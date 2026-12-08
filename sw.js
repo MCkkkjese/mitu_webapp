@@ -10,7 +10,7 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.08-9';
+const VERSION = '2026.12.08-10';
 
 // 快取名稱帶「網址範圍」：main（網站根目錄）和 /preview/xxx/ 分支預覽各用各的快取，互不刪除
 // 例：mitu:/mitu_webapp/:2026.12.08-5、mitu:/mitu_webapp/preview/chen/:2026.12.08-6
@@ -76,7 +76,9 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith(
       caches.open(CACHE)
-        .then((cache) => cache.match('./index.html'))
+        // 先找使用者點的那一頁（例如 friends.html）；網址是資料夾結尾（/）才回 index.html
+        .then((cache) => cache.match(req, { ignoreSearch: true })
+          .then((hit) => hit || (url.pathname.endsWith('/') ? cache.match('./index.html') : null)))
         .then((cached) => cached || fetch(req))
     );
     return;
