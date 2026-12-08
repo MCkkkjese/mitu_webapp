@@ -50,10 +50,11 @@
 | `main` | 合併後的正式版 | https://mckkkjese.github.io/mitu_webapp/ |
 | `陳威中` | 陳威中 | https://mckkkjese.github.io/mitu_webapp/preview/chen/ |
 | `何彥緻` | 何彥緻 | https://mckkkjese.github.io/mitu_webapp/preview/ho/ |
+| `遊戲` | 遊戲開發 | https://mckkkjese.github.io/mitu_webapp/preview/game/ |
 
-- 部署由 `.github/workflows/pages.yml`（GitHub Actions）負責：任何一個分支 push，就把三個分支最新的內容組成一個網站重新部署，約 1～2 分鐘。部署進度在 GitHub 的 Actions 分頁看。
+- 部署由 `.github/workflows/pages.yml`（GitHub Actions）負責：任何一個分支 push，就把所有分支最新的內容組成一個網站重新部署，約 1～2 分鐘。部署進度在 GitHub 的 Actions 分頁看。
 - GitHub Pages 設定的來源（Source）是「GitHub Actions」，不是「Deploy from a branch」。
-- 三個網址各有自己的 Service Worker 和快取（快取名稱帶網址範圍），互不干擾；在手機上可以分別「加入主畫面」成三個 App。
+- 每個網址各有自己的 Service Worker 和快取（快取名稱帶網址範圍），互不干擾；在手機上可以分別「加入主畫面」成不同的 App。
 - **分支要包含 `.github/workflows/pages.yml` 和新版 `sw.js`**（從 `main` 合併過來即可），否則推那個分支不會觸發部署，預覽也可能清掉別人的快取。
 - 要新增分支預覽：在 `pages.yml` 的 `PREVIEWS` 和 `on.push.branches` 各加一行。
 
@@ -95,3 +96,4 @@
 | 2026-12-08 | Claude | 新增啟動動畫：全螢幕墨綠漸層＋Logo 一筆畫出、圓點彈出、放大淡出，同一次開啟只播一次；新增 iOS 啟動圖 `icons/splash/`（10 種 iPhone 尺寸）避免白畫面；動畫結束後重播輪播進場；manifest 底色改 `#2E6A4D`；`sw.js` 的 `VERSION` 升到 `2026.12.08-4` |
 | 2026-12-08 | Claude | 兩人分支分工：新增 `.github/workflows/pages.yml`，Pages 改用 GitHub Actions 部署，main 在根網址、`陳威中`／`何彥緻` 分支在 `/preview/chen/`、`/preview/ho/`；`sw.js` 快取改成依網址範圍命名、只刪自己範圍的舊快取、根目錄不攔截 `/preview/`；`VERSION` 升到 `2026.12.08-5` |
 | 2026-12-08 | Claude | 新增 `README.md`：列出 `陳威中`、`何彥緻` 分支與 `main` 的預覽網址、部署說明、發布新版方式（先推到 `main`） |
+| 2026-12-08 | Claude | 新增 `遊戲` 分支預覽網址 https://mckkkjese.github.io/mitu_webapp/preview/game/：`pages.yml` 的 `PREVIEWS` 加上 `遊戲:game`、`on.push.branches` 加上 `遊戲`；GitHub Pages 環境開放 `遊戲` 分支部署；README 與本檔網址表同步更新（在 `main` 分支） |
