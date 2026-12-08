@@ -182,8 +182,44 @@
 .fr-qr-card[hidden] { display: none; }
 .fr-qr-card strong { font-family: var(--serif); font-weight: 900; font-size: 20px; }
 .fr-qr { width: 220px; height: 220px; }
+.fr-qr svg { display: block; width: 100%; height: 100%; }
 .fr-id { font-size: 13px; font-weight: 700; color: var(--muted); }
-.fr-scan-box { width: 220px; height: 220px; border-radius: 24px; border: 4px dashed var(--gold); }
+/* 掃描好友：相機畫面 */
+.fr-scan-box {
+  position: relative; width: 240px; height: 240px; border-radius: 24px; overflow: hidden;
+  border: 4px dashed var(--gold); background: #1E2420;
+}
+.fr-scan-box[hidden] { display: none; }
+.fr-scan-box video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.fr-scan-box.is-live { border-style: solid; }
+.fr-scan-box.is-live video { opacity: 1; }
+.fr-scan-idle { position: absolute; inset: 0; display: grid; place-items: center; color: #8C9A8F; }
+.fr-scan-idle svg { width: 64px; height: 64px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.fr-scan-box.is-live .fr-scan-idle { display: none; }
+/* 對焦框四個角 */
+.fr-scan-corner { position: absolute; inset: 36px; pointer-events: none; opacity: 0;
+  background:
+    linear-gradient(var(--gold), var(--gold)) top left / 26px 4px, linear-gradient(var(--gold), var(--gold)) top left / 4px 26px,
+    linear-gradient(var(--gold), var(--gold)) top right / 26px 4px, linear-gradient(var(--gold), var(--gold)) top right / 4px 26px,
+    linear-gradient(var(--gold), var(--gold)) bottom left / 26px 4px, linear-gradient(var(--gold), var(--gold)) bottom left / 4px 26px,
+    linear-gradient(var(--gold), var(--gold)) bottom right / 26px 4px, linear-gradient(var(--gold), var(--gold)) bottom right / 4px 26px;
+  background-repeat: no-repeat; }
+.fr-scan-line { position: absolute; left: 36px; right: 36px; top: 36px; height: 2px; background: var(--gold); box-shadow: 0 0 8px var(--gold); opacity: 0; }
+.fr-scan-box.is-live .fr-scan-corner { opacity: 1; }
+.fr-scan-box.is-live .fr-scan-line { opacity: .9; animation: fr-scan 2s ease-in-out infinite alternate; }
+@keyframes fr-scan { to { top: calc(100% - 38px); } }
+@media (prefers-reduced-motion: reduce) { .fr-scan-box.is-live .fr-scan-line { animation: none; top: 50%; } }
+.fr-full { width: 100%; margin-top: 0; }
+.fr-full[hidden] { display: none; }
+.fr-file { position: relative; display: grid; place-items: center; cursor: pointer; }
+.fr-file input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.fr-btn:disabled { opacity: .5; cursor: default; }
+/* 掃到好友 */
+.fr-found { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.fr-found[hidden] { display: none; }
+.fr-found strong { display: block; font-family: var(--serif); font-weight: 900; font-size: 20px; }
+.fr-found span { font-size: 13px; color: var(--muted); }
+.fr-found .fr-row-btns { margin-top: 6px; }
 .fr-scan p, .fr-note { font-size: 13px; color: var(--muted); text-align: center; line-height: 1.6; }
 
 /* 小提示 */

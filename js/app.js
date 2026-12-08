@@ -145,12 +145,13 @@ document.querySelectorAll('.tab').forEach((tab) => {
   });
 });
 
-// TODO: 開始遊戲、地圖頁尚未實作
+// TODO: 開始遊戲尚未實作
 document.getElementById('playBtn').addEventListener('click', () => {
   alert('開始遊戲（尚未實作）');
 });
+// 右上角「地圖」→ 附近頁（目前有附近 YouBike 即時車輛，之後再加謎題起點）
 document.getElementById('mapBtn').addEventListener('click', () => {
-  alert('地圖頁（尚未實作）');
+  location.href = 'nearby.html';
 });
 
 /* =========================================================

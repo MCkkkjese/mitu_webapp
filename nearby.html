@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!--
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 附近（從主畫面右上角「地圖」進來）
+  目前有：附近 YouBike 站點與即時可借車輛／可還空位（js/youbike.js）。之後再加上附近的謎題起點與街道地圖。
+-->
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>MiTu 謎途</title>
+
+  <!-- iOS Safari「加入主畫面」設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <!-- black-translucent：讓頂部輪播延伸到狀態列底下（沉浸式）；狀態列文字為白色 -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MiTu 謎途" />
+  <meta name="theme-color" content="#1B3A2B" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/friends.css" />
+  <link rel="stylesheet" href="css/nearby.css" />
+</head>
+<body class="fr-page">
+  <div class="fr-statusbar" aria-hidden="true"></div>
+
+  <main class="fr-main nb-main">
+    <header class="nb-top">
+      <a class="fr-icon-btn" href="index.html" aria-label="回主畫面"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
+      <h1>附近</h1>
+      <button class="fr-icon-btn" type="button" id="ybRefresh" aria-label="重新整理 YouBike 資料">
+        <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+      </button>
+    </header>
+
+    <!-- 低碳提醒 -->
+    <section class="card nb-hero">
+      <svg class="nb-bike" viewBox="0 0 48 32" aria-hidden="true"><circle cx="10" cy="22" r="8"/><circle cx="38" cy="22" r="8"/><path d="M10 22l9-13h12l7 13M19 9l6 13h-15M28 5h5"/></svg>
+      <div>
+        <strong>騎 YouBike 去解謎</strong>
+        <span>短程改用騎的取代開車，是最簡單的減碳。出發前先看看哪一站有車。</span>
+      </div>
+    </section>
+
+    <!-- 位置 -->
+    <div class="nb-where">
+      <span class="nb-pin" aria-hidden="true"></span>
+      <span id="ybWhere">正在取得你的位置…</span>
+      <button type="button" class="nb-link" id="ybPickBtn">換地點</button>
+    </div>
+    <div class="nb-pick" id="ybPick" hidden>
+      <label class="fr-field">
+        <span class="fr-sr">搜尋站名或地址</span>
+        <input id="ybSearch" type="search" placeholder="搜尋站名或地址，例如：草悟道、台北車站" autocomplete="off" />
+      </label>
+      <div class="fr-pills fr-pills-wrap" id="ybSpots"></div>
+      <button type="button" class="nb-link" id="ybUseGps">改用我的位置</button>
+    </div>
+
+    <div class="fr-h2"><h2>附近 YouBike</h2><span id="ybTime"></span></div>
+    <p class="nb-status" id="ybStatus" aria-live="polite"></p>
+    <div id="ybList" class="nb-list"></div>
+    <p class="nb-foot">資料來源：YouBike 微笑單車公開站點資訊，約每分鐘更新。車輛數以現場為準。</p>
+  </main>
+
+  <div class="fr-toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/youbike.js"></script>
+</body>
+</html>

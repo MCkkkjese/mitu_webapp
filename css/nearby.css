@@ -1,0 +1,46 @@
+/*
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 附近頁樣式（nearby.html 專用，nb- 開頭；面板、提示、欄位沿用 css/friends.css）
+*/
+.nb-main { padding-bottom: calc(env(safe-area-inset-bottom) + 30px); }
+.nb-top { display: flex; align-items: center; gap: 12px; }
+.nb-top h1 { flex: 1; font-family: var(--serif); font-weight: 900; font-size: 26px; }
+.nb-top a.fr-icon-btn { text-decoration: none; }
+
+.nb-hero { margin-top: 14px; padding: 14px 16px; display: flex; align-items: center; gap: 14px; background: var(--green); color: #fff; }
+.nb-hero strong { display: block; font-family: var(--serif); font-weight: 900; font-size: 17px; }
+.nb-hero span { display: block; margin-top: 2px; font-size: 13px; opacity: .9; line-height: 1.5; }
+.nb-bike { width: 52px; height: 36px; flex: none; fill: none; stroke: var(--gold); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.nb-where { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 13px; color: var(--muted); }
+.nb-where span:nth-child(2) { flex: 1; }
+.nb-pin { width: 10px; height: 10px; border-radius: 50%; background: #3E7BD6; box-shadow: 0 0 0 4px rgba(62, 123, 214, .2); flex: none; }
+.nb-link { border: none; background: none; padding: 8px 4px; min-height: 40px; font: 700 13px var(--sans); color: var(--green); cursor: pointer; }
+.nb-pick { margin-top: 6px; }
+.nb-pick[hidden] { display: none; }
+
+.nb-status { font-size: 13px; color: var(--muted); }
+.nb-status:empty { display: none; }
+.nb-list { display: flex; flex-direction: column; gap: 10px; }
+.nb-station { display: block; padding: 14px 16px; text-decoration: none; color: var(--ink); }
+.nb-head { display: flex; align-items: baseline; gap: 8px; }
+.nb-head strong { flex: 1; font-size: 15px; }
+.nb-dist { font-size: 12px; font-weight: 700; color: var(--green); white-space: nowrap; }
+.nb-addr { margin-top: 2px; font-size: 12px; color: var(--muted); }
+.nb-nums { display: flex; gap: 10px; margin-top: 10px; }
+.nb-num { flex: 1; border-radius: 14px; padding: 8px 10px; background: var(--green-soft); }
+.nb-num b { font-family: var(--sans); font-size: 22px; font-weight: 800; color: var(--green); }
+.nb-num span { font-size: 12px; color: var(--muted); margin-left: 4px; }
+.nb-num small { display: block; font-size: 11px; color: var(--muted); }
+.nb-num.is-low { background: #F8E6D6; }
+.nb-num.is-low b { color: #B5643C; }
+.nb-num.is-zero { background: #EFE9DC; }
+.nb-num.is-zero b { color: #8A8578; }
+.nb-go { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--green); }
+.nb-go svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.nb-skel { height: 128px; border-radius: var(--radius); background: linear-gradient(90deg, #EDE6D6 0%, #F6F1E6 50%, #EDE6D6 100%); background-size: 200% 100%; animation: nb-shine 1.2s linear infinite; }
+@keyframes nb-shine { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .nb-skel { animation: none; } }
+.nb-foot { margin-top: 16px; font-size: 11px; color: var(--muted); text-align: center; line-height: 1.6; }
+#ybRefresh.is-spin svg { animation: nb-spin .8s linear infinite; }
+@keyframes nb-spin { to { transform: rotate(360deg); } }

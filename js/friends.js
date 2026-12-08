@@ -2,17 +2,19 @@
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   MiTu 謎途 — 好友頁互動（friends.html）
   目前全部是示範用的假資料，集中寫在下面的 DATA；之後接資料庫時只要換掉這裡。
-  需要先載入 js/avatar.js（畫卡通小人）。
+  需要先載入 js/avatar.js（畫卡通小人）、js/levels.js（段位）、js/vendor/qrcode.js（產生條碼）；
+  掃描條碼時才會載入 js/vendor/jsQR.js（辨識條碼）。
 */
 
 /* ========== 假資料 ========== */
+// lv：等級（1–50），段位名稱由 js/levels.js 的 mituRank() 換算
 const PEOPLE = {
-  me:  { name: '你',   look: { hat: true },                                          level: 'Lv.3 巷弄偵探' },
-  dad: { name: '爸爸', look: { hair: '#23302A', shirt: '#7A4E2D' },                  level: 'Lv.2 社區偵探' },
-  mom: { name: '媽媽', look: { hair: '#4A2E18', shirt: '#D9A04A', hat: true },       level: 'Lv.2 社區偵探' },
-  sis: { name: '妹妹', look: { skin: '#F5D2B0', hair: '#7A4E2D', shirt: '#8CC08A' }, level: 'Lv.1 見習偵探' },
-  mei: { name: '小美', look: { hair: '#4A2E18', shirt: '#D9A04A' },                  level: 'Lv.5 港都偵探' },
-  kai: { name: '阿凱', look: { skin: '#E8B88E', hair: '#23302A', shirt: '#3E6B4F' }, level: 'Lv.3 巷弄偵探' },
+  me:  { name: '你',   look: { hat: true },                                          lv: MITU_ME.lv },
+  dad: { name: '爸爸', look: { hair: '#23302A', shirt: '#7A4E2D' },                  lv: 12 },
+  mom: { name: '媽媽', look: { hair: '#4A2E18', shirt: '#D9A04A', hat: true },       lv: 14 },
+  sis: { name: '妹妹', look: { skin: '#F5D2B0', hair: '#7A4E2D', shirt: '#8CC08A' }, lv: 3 },
+  mei: { name: '小美', look: { hair: '#4A2E18', shirt: '#D9A04A' },                  lv: 23 },
+  kai: { name: '阿凱', look: { skin: '#E8B88E', hair: '#23302A', shirt: '#3E6B4F' }, lv: 9 },
 };
 
 const TEAMS = [
@@ -60,6 +62,16 @@ const ROUTES = [
   { id: 'signs', title: '巷弄裡的老招牌',     meta: '4 關・2.6 km・建議騎 YouBike' },
 ];
 const TIMES = ['今天下午', '週六上午 10:00', '自訂時間'];
+
+// 用 QR Code 加的好友：存在這支手機（localStorage 的 mitu-added-friends），重開 App 還在
+const ADDED_KEY = 'mitu-added-friends';
+try {
+  (JSON.parse(localStorage.getItem(ADDED_KEY) || '[]') || []).forEach((f) => {
+    PEOPLE['f-' + f.id] = { name: f.name, look: f.look || {}, lv: 1, id: f.id };
+    FRIENDS.push({ who: 'f-' + f.id, note: '用 QR Code 加的好友', shared: [], photos: [], days: 0 });
+  });
+} catch (e) {}
+Object.values(PEOPLE).forEach((p) => { p.level = mituRank(p.lv); });
 
 /* 照片示意圖（之後換成玩家真的拍的照片） */
 const PHOTO = {
@@ -271,14 +283,212 @@ $('newTeamCreate').addEventListener('click', () => {
   pills.scrollTo({ left: pills.scrollWidth, behavior: 'smooth' });
 });
 
-/* ========== QR Code ========== */
+/* ========== QR Code：我的條碼 ========== */
+// 每支手機第一次開會產生一個示範 ID（mitu-四位數），存在 localStorage
+let myId = 'mitu-0000';
+try {
+  myId = localStorage.getItem('mitu-my-id') || ('mitu-' + String(Math.floor(1000 + Math.random() * 9000)));
+  localStorage.setItem('mitu-my-id', myId);
+} catch (e) {}
+
+// 條碼內容是一個網址：用手機內建相機掃也能直接打開謎途並加好友
+// ?addfriend=ID&n=暱稱&lk=膚色-髮色-衣服-帽子
+function myQrUrl() {
+  const l = Object.assign({ skin: '#F2C9A0', hair: '#4A2E18', shirt: '#3E6B4F' }, PEOPLE.me.look);
+  const lk = [l.skin, l.hair, l.shirt].map((c) => c.replace('#', '')).join('-') + '-' + (l.hat ? 1 : 0);
+  const url = new URL('friends.html', location.href);
+  url.search = `?addfriend=${encodeURIComponent(myId)}&n=${encodeURIComponent(myName)}&lk=${lk}`;
+  return url.href;
+}
+function renderMyQr() {
+  const qr = qrcode(0, 'H'); // H：容錯最高，中間蓋金點也掃得到
+  qr.addData(myQrUrl());
+  qr.make();
+  const n = qr.getModuleCount();
+  let cells = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) cells += `M${c} ${r}h1v1h-1z`;
+  const mid = n / 2;
+  $('qrCode').innerHTML = `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#FBF8F0"/><path d="${cells}" fill="#1E2420"/>
+    <circle cx="${mid}" cy="${mid}" r="${n * 0.07}" fill="#FBF8F0" shape-rendering="auto"/>
+    <circle cx="${mid}" cy="${mid}" r="${n * 0.05}" fill="#D9A04A" shape-rendering="auto"/></svg>`;
+}
 $('qrAvatar').innerHTML = av('me', 72);
 $('qrName').textContent = myName;
-document.querySelectorAll('[data-qr]').forEach((b) => b.addEventListener('click', () => {
-  document.querySelectorAll('[data-qr]').forEach((x) => { x.classList.toggle('is-on', x === b); x.setAttribute('aria-selected', x === b); });
-  $('qrMine').hidden = b.dataset.qr !== 'mine';
-  $('qrScan').hidden = b.dataset.qr !== 'scan';
-}));
+$('qrId').textContent = 'ID：' + myId;
+renderMyQr();
+
+function switchQrTab(mode) {
+  document.querySelectorAll('[data-qr]').forEach((x) => { const on = x.dataset.qr === mode; x.classList.toggle('is-on', on); x.setAttribute('aria-selected', on); });
+  $('qrMine').hidden = mode !== 'mine';
+  $('qrScan').hidden = mode !== 'scan';
+  $('qrNote').textContent = mode === 'mine' ? '見面時讓對方掃這個條碼，就能直接加為好友' : '也可以用手機內建相機掃好友的條碼，會自動打開謎途';
+  if (mode === 'scan') startScan(); else stopScan();
+}
+document.querySelectorAll('[data-qr]').forEach((b) => b.addEventListener('click', () => switchQrTab(b.dataset.qr)));
+
+/* ========== QR Code：掃描好友 ========== */
+let scanStream = null, scanTimer = null, jsQRReady = null;
+const scanCanvas = document.createElement('canvas');
+const scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+
+// jsQR 檔案比較大（約 250 KB），第一次要掃描時才載入
+function loadJsQR() {
+  if (window.jsQR) return Promise.resolve();
+  if (!jsQRReady) jsQRReady = new Promise((ok, fail) => {
+    const sc = document.createElement('script');
+    sc.src = 'js/vendor/jsQR.js';
+    sc.onload = ok; sc.onerror = () => { jsQRReady = null; fail(); };
+    document.head.appendChild(sc);
+  });
+  return jsQRReady;
+}
+function setScanStatus(msg) { $('scanStatus').textContent = msg; }
+
+async function startScan() {
+  if (scanStream || !$('scanFound').hidden) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setScanStatus('這個瀏覽器不能開相機，請改用「從相簿選」');
+    return;
+  }
+  setScanStatus('正在開啟相機…');
+  try {
+    const [stream] = await Promise.all([
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }),
+      loadJsQR(),
+    ]);
+    // 開相機的同時使用者可能已經切走或關掉面板
+    if ($('qrScan').hidden || !$('scanFound').hidden || !$('panel-qr').classList.contains('is-open')) { stream.getTracks().forEach((t) => t.stop()); return; }
+    scanStream = stream;
+    const v = $('scanVideo');
+    v.srcObject = stream;
+    await v.play();
+    $('scanBox').classList.add('is-live');
+    $('scanStart').textContent = '關閉相機';
+    setScanStatus('把好友的條碼對準框框');
+    scanTimer = setInterval(scanFrame, 250);
+  } catch (err) {
+    stopScan();
+    const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+    setScanStatus(denied ? '沒有相機權限：請到手機設定允許瀏覽器使用相機，或改用「從相簿選」' : '打不開相機，請改用「從相簿選」');
+  }
+}
+function stopScan() {
+  clearInterval(scanTimer); scanTimer = null;
+  if (scanStream) scanStream.getTracks().forEach((t) => t.stop());
+  scanStream = null;
+  const v = $('scanVideo');
+  v.srcObject = null;
+  $('scanBox').classList.remove('is-live');
+  $('scanStart').textContent = '開啟相機';
+}
+function decode(source, w, h) {
+  // 縮到最長邊 640px 再辨識，比較快
+  const k = Math.min(1, 640 / Math.max(w, h));
+  scanCanvas.width = Math.round(w * k); scanCanvas.height = Math.round(h * k);
+  scanCtx.drawImage(source, 0, 0, scanCanvas.width, scanCanvas.height);
+  const img = scanCtx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+  return jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+}
+function scanFrame() {
+  const v = $('scanVideo');
+  if (!v.videoWidth) return;
+  const code = decode(v, v.videoWidth, v.videoHeight);
+  if (code && code.data) { stopScan(); handleScanned(code.data); }
+}
+$('scanStart').addEventListener('click', () => { if (scanStream) { stopScan(); setScanStatus('相機已關閉'); } else startScan(); });
+
+// 從相簿選一張有條碼的照片（電腦或不能開相機時用）
+$('scanFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  stopScan();
+  setScanStatus('辨識照片中…');
+  try {
+    await loadJsQR();
+    const bmp = await createImageBitmap(file);
+    const code = decode(bmp, bmp.width, bmp.height);
+    if (code && code.data) handleScanned(code.data);
+    else setScanStatus('這張照片裡找不到條碼，換一張試試');
+  } catch (err) { setScanStatus('讀不到這張照片，換一張試試'); }
+});
+
+// 解析條碼內容：只接受謎途的好友條碼
+function parseFriendCode(text) {
+  try {
+    const u = new URL(text, location.href);
+    const id = u.searchParams.get('addfriend');
+    if (!id || !/^mitu-\w{1,12}$/.test(id)) return null;
+    // 暱稱會顯示在好友清單，先拿掉 HTML 符號，避免別人的條碼塞進奇怪的內容
+    const name = (u.searchParams.get('n') || '').replace(/[<>&"'`]/g, '').trim().slice(0, 10) || '謎途玩家';
+    const lk = (u.searchParams.get('lk') || '').split('-');
+    const hex = (x) => (/^[0-9A-Fa-f]{6}$/.test(x || '') ? '#' + x : undefined);
+    const look = { skin: hex(lk[0]), hair: hex(lk[1]), shirt: hex(lk[2]), hat: lk[3] === '1' };
+    Object.keys(look).forEach((k) => look[k] === undefined && delete look[k]);
+    return { id, name, look };
+  } catch (e) { return null; }
+}
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let scanned = null;
+function handleScanned(text) {
+  const f = parseFriendCode(text);
+  const box = $('scanFound');
+  if (!f) {
+    setScanStatus('這不是謎途的好友條碼，再掃一次試試');
+    setTimeout(() => { if ($('scanFound').hidden && !$('qrScan').hidden) startScan(); }, 1600);
+    return;
+  }
+  scanned = f;
+  const already = !!PEOPLE['f-' + f.id];
+  const self = f.id === myId;
+  if (navigator.vibrate) navigator.vibrate(60);
+  box.innerHTML = `${mituAvatar(Object.assign({ size: 64, label: f.name }, f.look))}
+    <div><strong>${esc(f.name)}</strong><span>ID：${esc(f.id)}</span></div>
+    <div class="fr-row-btns fr-full">
+      <button class="fr-btn fr-btn-line" type="button" id="scanAgain">重新掃描</button>
+      <button class="fr-btn" type="button" id="scanAdd" ${already || self ? 'disabled' : ''}>${self ? '這是你自己' : already ? '已經是好友' : '加為好友'}</button>
+    </div>`;
+  box.hidden = false;
+  $('scanBox').hidden = true;
+  $('scanStart').parentElement.hidden = true;
+  setScanStatus(self ? '這是你自己的條碼喔' : already ? `${f.name} 已經在你的好友清單裡` : '找到了！');
+}
+function resetScanResult() {
+  scanned = null;
+  $('scanFound').hidden = true;
+  $('scanBox').hidden = false;
+  $('scanStart').parentElement.hidden = false;
+}
+$('scanFound').addEventListener('click', (e) => {
+  if (e.target.closest('#scanAgain')) { resetScanResult(); startScan(); return; }
+  if (e.target.closest('#scanAdd') && scanned) {
+    const f = scanned;
+    PEOPLE['f-' + f.id] = { name: f.name, look: f.look, lv: 1, level: mituRank(1), id: f.id };
+    FRIENDS.push({ who: 'f-' + f.id, note: '用 QR Code 加的好友', shared: [], photos: [], days: 0 });
+    try {
+      const saved = JSON.parse(localStorage.getItem(ADDED_KEY) || '[]');
+      saved.push({ id: f.id, name: f.name, look: f.look });
+      localStorage.setItem(ADDED_KEY, JSON.stringify(saved));
+    } catch (err) {}
+    renderFriends();
+    resetScanResult();
+    closePanel();
+    toast(`已加「${f.name}」為好友`);
+  }
+});
+
+// 用手機內建相機掃到條碼 → 直接打開 friends.html?addfriend=… → 跳出加好友畫面
+function openFromLink() {
+  const params = new URLSearchParams(location.search);
+  if (!params.has('addfriend')) return;
+  const text = location.href;
+  history.replaceState(null, '', location.pathname);
+  openPanel('qr');
+  handleScanned(text); // 先顯示結果，切到「掃描好友」時就不會再開相機
+  switchQrTab('scan');
+}
 
 /* ========== 子頁面開關 ========== */
 let openStack = [];
@@ -295,6 +505,7 @@ function openPanel(name, opener) {
 function closePanel() {
   const top = openStack.pop();
   if (!top) return;
+  if (top.panel.id === 'panel-qr') { stopScan(); resetScanResult(); switchQrTab('mine'); }
   top.panel.classList.remove('is-open');
   setTimeout(() => { top.panel.hidden = true; }, 300);
   if (top.opener) top.opener.focus({ preventScroll: true });
@@ -323,3 +534,4 @@ renderSos();
 renderRanking();
 renderFeed();
 renderFriends();
+openFromLink();

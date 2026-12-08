@@ -106,6 +106,7 @@ function switchRow([key, label, desc]) {
 function renderMain() {
   $('meAvatar').innerHTML = meAvatar(52);
   $('meName').textContent = profile.name;
+  $('meLevel').textContent = mituRank(MITU_ME.lv);
   $('avatarValue').textContent = profile.look.hat ? '偵探帽' : '不戴帽子';
   $('difficultyValue').textContent = DIFFICULTIES.find((d) => d.id === settings.difficulty).name;
   const onCount = SWITCHES.notify.filter(([k]) => settings[k]).length;
@@ -132,8 +133,17 @@ document.addEventListener('click', (e) => {
 });
 
 /* ========== 編輯個人資料 ========== */
+function rankHint() {
+  const L = MITU_LEVELS, lv = MITU_ME.lv;
+  if (lv >= L.MAX_LV) return '已經是最高段位';
+  const left = Math.ceil((L.xpToNext(lv) - MITU_ME.xp) / L.XP_PER_PUZZLE);
+  const next = L.tierOf(lv + 1);
+  return next !== L.tierOf(lv) ? `再解 ${left} 題升到「${next.name}」` : `再解 ${left} 題升到 Lv.${lv + 1}`;
+}
 function renderProfile() {
   $('profileAvatar').innerHTML = meAvatar(96);
+  $('profileRank').textContent = mituRank(MITU_ME.lv);
+  $('profileRankHint').textContent = rankHint();
   $('nameInput').value = profile.name;
   updateNameButton();
 }
@@ -186,6 +196,44 @@ $('avatarSave').addEventListener('click', () => {
   renderMain();
   closePanel();
   toast('卡通小人已更新，好友頁也會換成新樣子');
+});
+
+/* ========== 段位一覽 ========== */
+const LOCK = '<svg class="st-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+let openTier = null;
+function renderLevels() {
+  const L = MITU_LEVELS, lv = MITU_ME.lv, cur = L.tierOf(lv);
+  const need = L.xpToNext(lv), pct = Math.round((MITU_ME.xp / need) * 100);
+  $('levelNow').innerHTML = `
+    <div class="st-now-head">${meAvatar(56)}<div><span>目前段位</span><strong>${mituRank(lv)}</strong></div><em>${lv} / ${L.MAX_LV}</em></div>
+    <div class="progress" role="progressbar" aria-label="升級進度" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${MITU_ME.xp}"><div class="progress-bar" style="--p: ${pct}%"></div></div>
+    <p>${MITU_ME.xp} / ${need} 經驗・${rankHint()}</p>`;
+  if (openTier === null) openTier = cur.from;
+  $('tierList').innerHTML = L.TIERS.map((t, i) => {
+    const state = lv > t.to ? 'done' : lv >= t.from ? 'now' : 'lock';
+    const open = openTier === t.from;
+    const levels = [];
+    for (let n = t.from; n <= t.to; n++) {
+      const cls = n < lv ? 'is-done' : n === lv ? 'is-now' : '';
+      levels.push(`<li class="${cls}"><b>Lv.${n}</b><span>${n === t.from ? '解鎖：' + t.reward : n === lv ? '你在這裡' : `升級需要 ${L.xpToNext(n - 1 || 1)} 經驗`}</span></li>`);
+    }
+    return `<div class="st-tier st-tier-${state}${open ? ' is-open' : ''}">
+      <button class="st-tier-head" type="button" aria-expanded="${open}" data-tier="${t.from}">
+        <span class="st-tier-no">${i + 1}</span>
+        <span class="st-grow"><strong>${t.name}</strong><span>Lv.${t.from}–${t.to}・${t.feel}</span></span>
+        ${state === 'now' ? '<span class="chip st-chip">目前</span>' : state === 'lock' ? LOCK : '<span class="st-done">✓</span>'}
+      </button>
+      <ul class="st-tier-levels" ${open ? '' : 'hidden'}>${levels.join('')}</ul>
+    </div>`;
+  }).join('');
+}
+$('tierList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tier]');
+  if (!b) return;
+  const from = Number(b.dataset.tier);
+  openTier = openTier === from ? -1 : from;
+  renderLevels();
+  $('tierList').querySelector(`[data-tier="${from}"]`).focus({ preventScroll: true });
 });
 
 /* ========== 謎題難度 ========== */
@@ -266,6 +314,7 @@ function openPanel(name, opener) {
   if (name === 'avatar') { draftLook = Object.assign({}, profile.look); renderAvatarEditor(); }
   if (name === 'difficulty') renderDifficulty();
   if (name === 'notify') renderNotify();
+  if (name === 'levels') { openTier = null; renderLevels(); }
   const p = $('panel-' + name);
   p.hidden = false;
   requestAnimationFrame(() => p.classList.add('is-open'));
@@ -303,3 +352,5 @@ $('playBtn').addEventListener('click', () => toast('開始遊戲（尚未實作�
 /* ========== 初次畫面 ========== */
 renderMain();
 showVersion();
+// 從主畫面的段位卡點進來（settings.html#levels）就直接打開段位一覽
+if (location.hash === '#levels') { history.replaceState(null, '', location.pathname); openPanel('levels'); }

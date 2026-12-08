@@ -10,7 +10,7 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.08-11';
+const VERSION = '2026.12.08-13';
 
 // 快取名稱帶「網址範圍」：main（網站根目錄）和 /preview/xxx/ 分支預覽各用各的快取，互不刪除
 // 例：mitu:/mitu_webapp/:2026.12.08-5、mitu:/mitu_webapp/preview/chen/:2026.12.08-6
@@ -31,6 +31,12 @@ const ASSETS = [
   './settings.html',
   './css/settings.css',
   './js/settings.js',
+  './js/levels.js',
+  './nearby.html',
+  './css/nearby.css',
+  './js/youbike.js',
+  './js/vendor/qrcode.js',
+  './js/vendor/jsQR.js',
   './manifest.webmanifest',
   './icons/favicon-32.png',
   './icons/apple-touch-icon.png',
@@ -76,6 +82,9 @@ self.addEventListener('fetch', (event) => {
       (!url.pathname.startsWith(SCOPE_PATH) || url.pathname.startsWith(SCOPE_PATH + 'preview/'))) return;
 
   // 開頁面（導覽）一律回傳快取裡的 index.html，離線也能開
+  // 別的網站只快取 Google 字型；YouBike 這類即時資料一律直接上網抓，不能存快取
+  if (url.origin !== location.origin && !/(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return;
+
   if (req.mode === 'navigate') {
     event.respondWith(
       caches.open(CACHE)

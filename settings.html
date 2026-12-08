@@ -41,7 +41,7 @@
     <section class="card st-group">
       <button class="st-row st-me" type="button" data-open="profile">
         <span id="meAvatar"></span>
-        <span class="st-grow"><strong id="meName"></strong><span id="meLevel">Lv.3 巷弄偵探</span></span>
+        <span class="st-grow"><strong id="meName"></strong><span id="meLevel"></span></span>
         <span class="st-value">編輯</span><svg class="fr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </button>
       <button class="st-row" type="button" data-open="avatar">
@@ -97,9 +97,19 @@
       </label>
       <p class="fr-hint">暱稱會顯示在好友頁的 QR Code 卡片上，最多 10 個字。</p>
       <p class="fr-step">偵探段位</p>
-      <div class="card st-group"><div class="st-row st-static"><span class="st-grow"><strong>Lv.3 巷弄偵探</strong><span>再解 4 題升級到「街區偵探」</span></span></div></div>
+      <div class="card st-group"><button class="st-row" type="button" data-open="levels"><span class="st-grow"><strong id="profileRank"></strong><span id="profileRankHint"></span></span><span class="st-value">段位一覽</span><svg class="fr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
     </div>
     <button class="fr-cta" type="button" id="nameSave" disabled>儲存</button>
+  </section>
+
+  <!-- ===== 子頁面：段位一覽（分級表在 js/levels.js） ===== -->
+  <section class="fr-panel" id="panel-levels" aria-label="段位一覽" hidden>
+    <header class="fr-panel-top"><button class="fr-icon-btn" type="button" data-close aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h2>段位一覽</h2></header>
+    <div class="fr-panel-body">
+      <div class="card st-now" id="levelNow"></div>
+      <p class="fr-hint st-top">共 50 等、10 個段位，每段 5 等。解一題約得 40 經驗，走路、騎 YouBike 完成還有加分。點段位可以看升級獎勵。</p>
+      <div class="st-tiers" id="tierList"></div>
+    </div>
   </section>
 
   <!-- ===== 子頁面：我的卡通小人 ===== -->
@@ -207,6 +217,7 @@
   </nav>
 
   <script src="js/avatar.js"></script>
+  <script src="js/levels.js"></script>
   <script src="js/settings.js"></script>
 </body>
 </html>
