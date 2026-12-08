@@ -1,0 +1,84 @@
+/*
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 足跡地圖頁樣式（map.html 專用，mp- 開頭；按鈕、提示沿用 css/friends.css，地圖顏色在 css/style.css 的 fp-）
+*/
+.mp-main { padding-bottom: calc(env(safe-area-inset-bottom) + 30px); }
+.mp-top { display: flex; align-items: center; gap: 12px; }
+.mp-top h1 { flex: 1; font-family: var(--serif); font-weight: 900; font-size: 24px; }
+.mp-top a.fr-icon-btn { text-decoration: none; }
+.fr-icon-btn svg { fill: none; }
+
+.mp-stats { margin-top: 14px; padding: 14px 16px; }
+.mp-nums { display: flex; gap: 8px; }
+.mp-num { flex: 1; }
+.mp-num b { font-family: var(--sans); font-size: 22px; font-weight: 800; color: var(--ink); }
+.mp-num b small { font-size: 13px; color: var(--muted); font-weight: 700; margin-left: 2px; }
+.mp-num span { display: block; font-size: 12px; color: var(--muted); }
+.mp-bar { margin-top: 10px; background: var(--track); }
+.mp-bar .progress-bar { background: #E9A23B; }
+
+.mp-card { margin-top: 12px; padding: 10px 8px 14px; }
+#mpMap { max-width: 360px; margin: 0 auto; }
+#mpMap .fp-c { cursor: pointer; transition: filter .15s; }
+#mpMap .fp-c:hover { filter: brightness(.95); }
+#mpMap .fp-c:focus { outline: none; }
+#mpMap .fp-c:focus-visible { stroke: var(--ink); stroke-width: 2.4; }
+.mp-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.mp-legend span { display: flex; align-items: center; gap: 6px; }
+.mp-sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+.mp-sw-done { background: #E9A23B; }
+.mp-sw-visit { background: #F5DCA8; }
+.mp-sw-none { background: #CFE2D4; }
+.mp-hint { margin-top: 6px; text-align: center; font-size: 12px; color: var(--muted); }
+.mp-share { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; width: 100%; }
+.mp-share svg, .mp-share-box svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 下方滑出面板 */
+.mp-sheet { position: fixed; inset: 0; z-index: 30; }
+.mp-sheet[hidden] { display: none; }
+.mp-sheet-bg { position: absolute; inset: 0; background: rgba(20, 28, 24, .35); opacity: 0; transition: opacity .25s; }
+.mp-sheet.is-open .mp-sheet-bg { opacity: 1; }
+.mp-sheet-box {
+  position: absolute; left: 0; right: 0; bottom: 0; max-width: 480px; margin: 0 auto; max-height: 78vh;
+  display: flex; flex-direction: column; background: #FFFBF2; border-radius: 28px 28px 0 0;
+  box-shadow: 0 -8px 24px rgba(35, 48, 42, .14); transform: translateY(100%); transition: transform .3s cubic-bezier(.3, .7, .3, 1);
+}
+.mp-sheet.is-open .mp-sheet-box { transform: none; }
+.mp-grab { flex: none; align-self: center; width: 64px; height: 24px; border: none; background: none; cursor: pointer; position: relative; }
+.mp-grab::after { content: ""; position: absolute; left: 12px; right: 12px; top: 10px; height: 5px; border-radius: 3px; background: #D9CFBA; }
+.mp-sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 6px; }
+.mp-sheet-btns { flex: none; display: flex; gap: 10px; padding: 10px 20px calc(env(safe-area-inset-bottom) + 18px); border-top: 1px solid #EFE7D6; }
+.mp-sheet-btns .fr-btn { min-height: 48px; font-size: 15px; display: grid; place-items: center; text-decoration: none; }
+@media (prefers-reduced-motion: reduce) { .mp-sheet-box, .mp-sheet-bg { transition: none; } }
+
+.mp-title { display: flex; align-items: center; gap: 10px; }
+.mp-title h2 { font-family: var(--serif); font-weight: 900; font-size: 22px; }
+.mp-tag { font-size: 12px; font-weight: 700; border-radius: 10px; padding: 4px 10px; }
+.mp-tag-done { background: #E9A23B; color: var(--ink); }
+.mp-tag-visit { background: #F5DCA8; color: #6A4A1F; }
+.mp-tag-none { background: var(--green-soft); color: var(--green); }
+.mp-sub { margin-top: 4px; font-size: 13px; color: var(--muted); }
+.mp-box { display: flex; gap: 8px; margin-top: 12px; background: #F4ECDA; border-radius: 16px; padding: 12px 14px; }
+.mp-h3 { margin: 16px 0 4px; font-size: 14px; font-weight: 700; color: var(--brown); letter-spacing: 1px; }
+.mp-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #EFE7D6; }
+.mp-row:last-child { border-bottom: none; }
+.mp-check { width: 30px; height: 30px; border-radius: 50%; background: var(--green-soft); display: grid; place-items: center; flex: none; }
+.mp-check svg { width: 18px; height: 18px; fill: none; stroke: var(--green); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mp-row strong { display: block; font-size: 14px; }
+.mp-row span { display: block; font-size: 12px; color: var(--muted); }
+.mp-transit { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border-radius: 16px; background: #FFF3DC; border: 1.5px solid #E9A23B; font-size: 13px; line-height: 1.55; }
+.mp-transit svg { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--brown); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mp-routes { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.mp-route { display: flex; gap: 12px; padding: 12px; background: #F4ECDA; border-radius: 18px; }
+.mp-route-ic { width: 48px; height: 48px; border-radius: 14px; background: var(--green); display: grid; place-items: center; flex: none; }
+.mp-route-ic svg { width: 24px; height: 24px; fill: none; stroke: #E9A23B; stroke-width: 2.4; stroke-linecap: round; }
+.mp-route strong { display: block; font-size: 15px; }
+.mp-route span { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.mp-route em { display: inline-block; margin-top: 4px; font-style: normal; font-size: 11px; font-weight: 700; color: var(--green); background: var(--green-soft); border-radius: 8px; padding: 2px 8px; }
+.mp-empty { margin-top: 12px; padding: 16px; border-radius: 16px; background: #F4ECDA; font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+.mp-share-box { padding: 0 20px; }
+.mp-share-box .fr-step { margin-top: 0; }
+.mp-share-box img { display: block; width: 62%; max-width: 260px; margin: 6px auto 12px; border-radius: 16px; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); }
+.mp-share-box .mp-sheet-btns { padding-left: 0; padding-right: 0; }
+.fr-toast { z-index: 60; }

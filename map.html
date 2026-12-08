@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<!--
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 足跡地圖（從主畫面「我的足跡」卡片進來）
+  台灣 22 縣市照真實邊界分區：完成的縣市金黃色、去過還沒完成淺黃色、沒去過綠色。
+  點縣市從下方滑出面板：去過的看回憶，沒去過的看推薦路線。內容由 js/map.js 產生，資料在 js/footprint.js。
+  ⚠️ 底部導覽在 index.html 和這裡各有一份，改選單時兩邊都要改。
+-->
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>MiTu 謎途</title>
+
+  <!-- iOS Safari「加入主畫面」設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <!-- black-translucent：讓頂部輪播延伸到狀態列底下（沉浸式）；狀態列文字為白色 -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MiTu 謎途" />
+  <meta name="theme-color" content="#1B3A2B" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/friends.css" />
+  <link rel="stylesheet" href="css/map.css" />
+</head>
+<body class="fr-page">
+  <div class="fr-statusbar" aria-hidden="true"></div>
+
+  <main class="fr-main mp-main">
+    <header class="nb-top mp-top">
+      <a class="fr-icon-btn" href="index.html" aria-label="回主畫面"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
+      <h1>我的足跡</h1>
+      <button class="fr-icon-btn" type="button" id="shareTop" aria-label="分享我的足跡"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
+    </header>
+
+    <!-- 點亮進度 -->
+    <section class="card mp-stats">
+      <div class="mp-nums" id="mpNums"></div>
+      <div class="progress mp-bar" role="progressbar" aria-label="點亮縣市進度" aria-valuemin="0" aria-valuemax="22" id="mpBar"><div class="progress-bar" id="mpBarFill"></div></div>
+    </section>
+
+    <!-- 地圖 -->
+    <section class="card mp-card">
+      <div id="mpMap"></div>
+      <div class="mp-legend" aria-hidden="true">
+        <span><i class="mp-sw mp-sw-done"></i>已完成</span>
+        <span><i class="mp-sw mp-sw-visit"></i>去過、還沒完成</span>
+        <span><i class="mp-sw mp-sw-none"></i>還沒去過</span>
+      </div>
+      <p class="mp-hint">點一下縣市，看回憶或推薦路線</p>
+    </section>
+
+    <button class="fr-cta mp-share" type="button" id="shareBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>分享我的足跡</button>
+  </main>
+
+  <!-- ===== 點縣市：下方滑出的面板 ===== -->
+  <div class="mp-sheet" id="sheet" hidden>
+    <div class="mp-sheet-bg" data-close-sheet></div>
+    <section class="mp-sheet-box" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <button class="mp-grab" type="button" data-close-sheet aria-label="關閉"></button>
+      <div class="mp-sheet-body" id="sheetBody"></div>
+      <div class="mp-sheet-btns" id="sheetBtns"></div>
+    </section>
+  </div>
+
+  <!-- ===== 分享卡預覽 ===== -->
+  <div class="mp-sheet" id="shareSheet" hidden>
+    <div class="mp-sheet-bg" data-close-share></div>
+    <section class="mp-sheet-box mp-share-box" role="dialog" aria-modal="true" aria-label="分享我的足跡">
+      <button class="mp-grab" type="button" data-close-share aria-label="關閉"></button>
+      <p class="fr-step">分享卡（IG 限動尺寸）</p>
+      <img id="shareImg" alt="我的謎途足跡分享卡" />
+      <div class="mp-sheet-btns">
+        <a class="fr-btn fr-btn-line" id="shareDownload" download="謎途足跡.png">下載圖片</a>
+        <button class="fr-btn" type="button" id="shareSend">分享</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="fr-toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/avatar.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/counties.js"></script>
+  <script src="js/footprint.js"></script>
+  <script src="js/map.js"></script>
+</body>
+</html>
