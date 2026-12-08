@@ -3,6 +3,131 @@
   MiTu 謎途 — 主畫面互動（目前為假資料示意）
 */
 
+/* =========================================================
+   頂部沉浸式輪播
+   新增 / 修改投影片：只要改下面 HERO_SLIDES 陣列
+     c1 / c2  ：背景漸層（上 → 下）
+     accent   ：小標、圖示、光環的顏色
+     art      ：中間圖示，對應 HERO_ART 裡的 key
+   ========================================================= */
+const HERO_SLIDES = [
+  { eyebrow: '本週主打謎題', title: '府城暗號',       sub: '台南・限時 7 天',   cta: '開始解謎', c1: '#3E7A57', c2: '#1B3A2B', accent: '#F2C46D', art: 'magnifier' },
+  { eyebrow: '冬季限定活動', title: '湖畔失蹤案',     sub: '日月潭・雙人合作', cta: '查看活動', c1: '#2F7488', c2: '#123543', accent: '#A8E3EA', art: 'lake' },
+  { eyebrow: '好友對決',     title: '誰先找到出口？', sub: '邀請好友即時對戰', cta: '邀請好友', c1: '#C98A3C', c2: '#5E3613', accent: '#FFE6B0', art: 'duel' },
+  { eyebrow: '新城市解鎖',   title: '太魯閣密道',     sub: '花蓮・即將開放',   cta: '搶先預約', c1: '#7A5845', c2: '#2B1E17', accent: '#F0C59A', art: 'mountain' },
+];
+const HERO_DURATION = 5; // 每張停留秒數
+
+// 圖示（viewBox 0 0 100 100；用 stroke 畫線，class="fill" 為實心）
+const HERO_ART = {
+  magnifier: '<circle cx="43" cy="43" r="24"/><path d="M61 61 80 80"/><path d="M43 32c-6 0-10 4.5-10 10 0 7.5 10 16 10 16s10-8.5 10-16c0-5.5-4-10-10-10Z"/><circle class="fill" cx="43" cy="42" r="3.5"/>',
+  lake: '<circle class="fill" cx="70" cy="28" r="10"/><path d="M14 56c8-6 14-6 22 0s14 6 22 0 14-6 22 0"/><path d="M14 70c8-6 14-6 22 0s14 6 22 0 14-6 22 0"/><path d="M24 84c6-4 10-4 16 0s10 4 16 0 10-4 16 0"/>',
+  duel: '<circle cx="30" cy="34" r="10"/><path d="M14 74c0-11 7-18 16-18s16 7 16 18"/><circle cx="70" cy="34" r="10"/><path d="M54 74c0-11 7-18 16-18s16 7 16 18"/><path d="M44 18l6 10 6-10"/>',
+  mountain: '<path d="M8 80 36 34l14 22 10-14 32 38Z"/><path d="M30 44l6-10 6 10" /><path d="M50 80c0-8 8-10 8-18" stroke-dasharray="3 6"/><circle class="fill" cx="58" cy="60" r="3.5"/>',
+};
+
+(function setupHero() {
+  const hero = document.getElementById('hero');
+  const track = document.getElementById('heroTrack');
+  const dotsBox = document.getElementById('heroDots');
+  hero.style.setProperty('--hero-dur', HERO_DURATION + 's');
+
+  const rings = `<svg class="rings" viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="r3" cx="100" cy="100" r="94"/>
+      <circle class="r2" cx="100" cy="100" r="84"/>
+      <circle class="r1" cx="100" cy="100" r="74"/></svg>`;
+
+  HERO_SLIDES.forEach((s, i) => {
+    const el = document.createElement('article');
+    el.className = 'slide';
+    el.setAttribute('role', 'group');
+    el.setAttribute('aria-label', `${i + 1} / ${HERO_SLIDES.length}：${s.title}`);
+    el.style.cssText = `--c1:${s.c1};--c2:${s.c2};--accent:${s.accent}`;
+    el.innerHTML = `
+      <div class="slide-art">${rings}
+        <div class="tile-wrap"><div class="tile"><svg viewBox="0 0 100 100" aria-hidden="true">${HERO_ART[s.art] || ''}</svg></div></div>
+      </div>
+      <div class="slide-text">
+        <div class="slide-eyebrow">${s.eyebrow}</div>
+        <h2 class="slide-title">${s.title}</h2>
+        <div class="slide-sub">${s.sub}</div>
+      </div>
+      <button class="slide-cta" type="button">${s.cta}</button>`;
+    // TODO: 各活動頁尚未實作
+    el.querySelector('.slide-cta').addEventListener('click', () => alert(`${s.title}（尚未實作）`));
+    track.appendChild(el);
+
+    const dot = document.createElement('button');
+    dot.className = 'hero-dot';
+    dot.type = 'button';
+    dot.setAttribute('role', 'tab');
+    dot.setAttribute('aria-label', `第 ${i + 1} 張：${s.title}`);
+    dot.addEventListener('click', () => goTo(i));
+    dotsBox.appendChild(dot);
+  });
+
+  const slides = [...track.children];
+  const dots = [...dotsBox.children];
+  let current = -1;
+
+  function setActive(i) {
+    if (i === current) return;
+    current = i;
+    slides.forEach((el, k) => el.classList.toggle('is-active', k === i));
+    dots.forEach((d, k) => {
+      d.classList.remove('is-active');
+      d.setAttribute('aria-selected', k === i);
+    });
+    void dotsBox.offsetWidth;              // 重新觸發進度條動畫
+    dots[i].classList.add('is-active');
+  }
+
+  function goTo(i) {
+    track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' });
+    setActive(i);
+  }
+
+  // 進度條跑完 → 自動下一張（最後一張回到第一張）
+  dotsBox.addEventListener('animationend', (e) => {
+    if (e.target === dots[current]) goTo((current + 1) % slides.length);
+  });
+
+  // 手滑之後依位置更新目前是哪一張
+  let scrollTimer;
+  track.addEventListener('scroll', () => {
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => setActive(Math.round(track.scrollLeft / track.clientWidth)), 80);
+  }, { passive: true });
+
+  // 手指按著時暫停自動播放
+  const pause = () => hero.classList.add('is-paused');
+  const resume = () => hero.classList.remove('is-paused');
+  track.addEventListener('pointerdown', pause);
+  track.addEventListener('touchstart', pause, { passive: true });
+  ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach((ev) => track.addEventListener(ev, resume));
+  document.addEventListener('visibilitychange', () => (document.hidden ? pause() : resume()));
+
+  // 視窗大小改變（轉向）時對齊目前這張
+  window.addEventListener('resize', () => { track.scrollLeft = current * track.clientWidth; });
+
+  setActive(0);
+
+  // 啟動動畫結束後，重播第一張的進場動畫並重新計時（不然會被啟動畫面蓋掉）
+  window.addEventListener('mitu:splashdone', () => {
+    const i = current;
+    current = -1;
+    slides[i].classList.remove('is-active');
+    void track.offsetWidth;
+    setActive(i);
+  });
+
+  // 捲離輪播後，狀態列加上底色
+  const shade = document.getElementById('statusbarShade');
+  const onScroll = () => shade.classList.toggle('is-show', window.scrollY > hero.offsetHeight - 60);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+})();
+
 // 依時間顯示問候語
 (function setGreeting() {
   const h = new Date().getHours();
