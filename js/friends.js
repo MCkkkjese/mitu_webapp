@@ -68,6 +68,14 @@ const PHOTO = {
   park:   '<rect width="300" height="200" fill="#DCE7EC"/><rect y="130" width="300" height="70" fill="#B9D3BE"/><circle cx="80" cy="90" r="44" fill="#5E9A5C"/><rect x="74" y="110" width="12" height="40" fill="#7A4E2D"/><circle cx="220" cy="100" r="34" fill="#8CC08A"/><rect x="215" y="118" width="10" height="34" fill="#7A4E2D"/>',
 };
 
+// 自己的暱稱與卡通小人：在設定頁改（js/settings.js 存在 localStorage 的 mitu-profile）
+let myName = '偵探';
+try {
+  const prof = JSON.parse(localStorage.getItem('mitu-profile') || 'null');
+  if (prof && prof.look) PEOPLE.me.look = Object.assign({}, PEOPLE.me.look, prof.look);
+  if (prof && prof.name) myName = prof.name;
+} catch (e) {}
+
 /* ========== 小工具 ========== */
 const $ = (id) => document.getElementById(id);
 const av = (key, size) => mituAvatar(Object.assign({ size: size || 40, label: PEOPLE[key].name }, PEOPLE[key].look));
@@ -265,6 +273,7 @@ $('newTeamCreate').addEventListener('click', () => {
 
 /* ========== QR Code ========== */
 $('qrAvatar').innerHTML = av('me', 72);
+$('qrName').textContent = myName;
 document.querySelectorAll('[data-qr]').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('[data-qr]').forEach((x) => { x.classList.toggle('is-on', x === b); x.setAttribute('aria-selected', x === b); });
   $('qrMine').hidden = b.dataset.qr !== 'mine';

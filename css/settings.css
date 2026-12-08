@@ -1,0 +1,85 @@
+/*
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 設定頁樣式（settings.html 專用）
+  面板、按鈕、提示、欄位沿用 css/friends.css（fr- 開頭），這裡只放設定頁自己的部分（st- 開頭）。
+*/
+
+/* 分組小標 */
+.st-label { margin: 22px 4px 8px; font-size: 13px; font-weight: 700; color: var(--brown); letter-spacing: 1px; }
+.st-label:first-of-type { margin-top: 16px; }
+
+/* 一組設定（白色圓角卡片） */
+.st-group { padding: 0 18px; }
+.st-row {
+  width: 100%; min-height: 58px; display: flex; align-items: center; gap: 12px; padding: 12px 0;
+  border: none; border-bottom: 1px solid #EFE7D6; background: none; text-align: left;
+  font-family: var(--sans); color: var(--ink); cursor: pointer;
+}
+.st-row:last-child { border-bottom: none; }
+.st-row.st-static { cursor: default; }
+.st-grow { flex: 1; min-width: 0; }
+.st-grow strong { display: block; font-size: 15px; font-weight: 700; }
+.st-grow > span { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.st-value { font-size: 13px; color: var(--muted); text-align: right; }
+.st-me strong { font-family: var(--serif); font-weight: 900; font-size: 18px; }
+.st-danger strong { color: #B5643C; }
+
+/* 開關 */
+.st-switch {
+  position: relative; flex: none; width: 52px; height: 32px; border-radius: 16px;
+  border: none; padding: 0; cursor: pointer; background: #D6CFBD; transition: background .2s;
+}
+.st-switch::after {
+  content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%;
+  background: #FFFBF2; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: left .2s;
+}
+.st-switch[aria-checked="true"] { background: var(--green); }
+.st-switch[aria-checked="true"]::after { left: 24px; }
+.st-switch:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.st-foot { margin: 18px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
+
+/* 子頁面 */
+.st-top { margin-top: 8px; margin-bottom: 14px; }
+.st-top-gap { margin-top: 10px; }
+.st-hero { display: flex; justify-content: center; margin: 10px 0 4px; }
+.st-hero .avatar { box-shadow: 0 6px 18px rgba(60, 50, 30, .15); }
+
+/* 卡通小人：顏色圓點 */
+.st-swatches { display: flex; gap: 12px; flex-wrap: wrap; }
+.st-swatch {
+  width: 44px; height: 44px; border-radius: 50%; cursor: pointer; padding: 0;
+  border: 3px solid var(--card); box-shadow: 0 0 0 2px #D9CFBA;
+}
+.st-swatch[aria-checked="true"] { box-shadow: 0 0 0 3px var(--green); }
+
+/* 即將推出的語言 */
+.st-soon { opacity: .55; }
+
+/* 關於 */
+.st-about { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.st-about .st-group { width: 100%; text-align: left; margin-top: 18px; }
+.st-about .fr-hint { text-align: left; }
+.st-logo { margin-top: 14px; border-radius: 22px; box-shadow: 0 6px 18px rgba(60, 50, 30, .15); }
+.st-about h3 { margin-top: 14px; font-family: var(--sans); font-weight: 700; font-size: 28px; color: var(--green); }
+.st-about h3 span { margin-left: 8px; font-family: var(--serif); font-weight: 900; font-size: 22px; color: var(--ink); letter-spacing: 3px; }
+.st-slogan { margin-top: 6px; font-family: var(--serif); font-weight: 700; font-size: 15px; color: var(--brown); letter-spacing: 2px; }
+.st-wide { width: 100%; flex: none; margin-top: 18px; }
+
+/* 確認視窗 */
+.st-sheet { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+.st-sheet[hidden] { display: none; }
+.st-sheet-bg { position: absolute; inset: 0; background: rgba(20, 28, 24, .45); }
+.st-sheet-box {
+  position: relative; width: calc(100% - 24px); max-width: 456px;
+  margin-bottom: calc(env(safe-area-inset-bottom) + 12px);
+  padding: 22px 20px 18px; border-radius: 26px; background: var(--card);
+  animation: st-up .25s cubic-bezier(.3, .7, .3, 1);
+}
+.st-sheet-box strong { display: block; font-family: var(--serif); font-weight: 900; font-size: 19px; }
+.st-sheet-box p { margin-top: 8px; font-size: 14px; color: var(--muted); line-height: 1.6; }
+.st-sheet-box .fr-row-btns { margin-top: 18px; }
+.st-flex { flex: 1; width: auto; }
+.st-red { background: #B5643C; }
+@keyframes st-up { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .st-sheet-box { animation: none; } }

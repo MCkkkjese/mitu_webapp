@@ -1,0 +1,305 @@
+/*
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 設定頁
+  所有設定存在這支手機的瀏覽器（localStorage），之後接帳號系統再改成存到雲端：
+    mitu-settings ：開關與選項（難度、YouBike、音效、位置、兒童模式、模糊路人、通知）
+    mitu-profile  ：暱稱與卡通小人樣子，好友頁（js/friends.js）也會讀這個
+*/
+
+/* ========== 資料 ========== */
+const SETTINGS_KEY = 'mitu-settings';
+const PROFILE_KEY = 'mitu-profile';
+
+const DEFAULTS = {
+  difficulty: 'auto',
+  bike: true, sound: false,
+  loc: true, kid: true, photo: true,
+  nInvite: true, nSos: true, nRank: true, nNew: false, quiet: true,
+};
+const DEFAULT_PROFILE = { name: '偵探', look: { skin: '#F2C9A0', hair: '#4A2E18', shirt: '#3E6B4F', hat: true } };
+
+const DIFFICULTIES = [
+  { id: 'auto',   name: '依成員自動調整', desc: '隊伍有小孩就出簡單一點，全是大人就難一點' },
+  { id: 'easy',   name: '輕鬆散步',       desc: '線索直白，適合第一次玩或帶小朋友' },
+  { id: 'normal', name: '標準',           desc: '要動一下腦，偶爾需要問路' },
+  { id: 'hard',   name: '挑戰偵探',       desc: '線索藏在歷史和諧音裡，沒有提示' },
+];
+
+// 開關：key 對應 DEFAULTS 的欄位
+const SWITCHES = {
+  game:   [['bike', '優先推薦 YouBike 路線', '距離超過 1 公里時建議騎車'],
+           ['sound', '音效', '解謎成功時播放音效']],
+  safety: [['loc', '和隊友分享位置', '只有同隊成員看得到'],
+           ['kid', '兒童安全模式', '小孩不能單獨分頭，避開大馬路'],
+           ['photo', '照片自動模糊路人', '上傳前用 AI 模糊陌生人的臉']],
+  notify: [['nInvite', '隊友邀請出發', '有人約你一起解謎時'],
+           ['nSos', '好友求救', '隊友卡關想要提示時'],
+           ['nRank', '每週排行榜結算', '週日晚上公布低碳排行'],
+           ['nNew', '新謎題上架', '附近有新的謎題路線時']],
+  quiet:  [['quiet', '晚上 10 點到早上 8 點不打擾', '這段時間只會收到好友求救']],
+};
+
+// 卡通小人可以選的顏色
+const PALETTE = {
+  skin:  [['#F7DCC0', '白皙'], ['#F2C9A0', '自然'], ['#E8B88E', '小麥'], ['#C98E64', '古銅'], ['#8F5E3E', '深棕']],
+  hair:  [['#23302A', '黑'], ['#4A2E18', '深棕'], ['#7A4E2D', '栗色'], ['#B07A45', '淺棕'], ['#8A8A86', '銀灰']],
+  shirt: [['#3E6B4F', '墨綠'], ['#D9A04A', '金黃'], ['#7A4E2D', '咖啡'], ['#8CC08A', '草綠'], ['#4F7FA8', '湖水藍'], ['#B5643C', '磚紅']],
+};
+
+function load(key, fallback) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    if (saved && typeof saved === 'object') {
+      const out = Object.assign({}, fallback, saved);
+      if (fallback.look) out.look = Object.assign({}, fallback.look, saved.look);
+      return out;
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(fallback));
+}
+function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+
+let settings = load(SETTINGS_KEY, DEFAULTS);
+let profile = load(PROFILE_KEY, DEFAULT_PROFILE);
+
+/* ========== 小工具 ========== */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const meAvatar = (size, look) => mituAvatar(Object.assign({ size: size, label: '我的卡通小人' }, look || profile.look));
+
+let toastTimer;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('is-show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('is-show'), 2200);
+}
+
+// 開音效時播一聲「叮咚」當示範（不用音檔，用瀏覽器內建的 Web Audio 產生）
+function chime() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    [[880, 0], [1320, 0.14]].forEach(([freq, at]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + at);
+      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + at + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + 0.45);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + at); o.stop(ctx.currentTime + at + 0.5);
+    });
+    setTimeout(() => ctx.close(), 900);
+  } catch (e) {}
+}
+
+/* ========== 主畫面 ========== */
+function switchRow([key, label, desc]) {
+  return `<div class="st-row st-static">
+    <span class="st-grow" id="lbl-${key}"><strong>${label}</strong><span>${desc}</span></span>
+    <button class="st-switch" type="button" role="switch" aria-checked="${!!settings[key]}" aria-labelledby="lbl-${key}" data-switch="${key}"></button>
+  </div>`;
+}
+
+function renderMain() {
+  $('meAvatar').innerHTML = meAvatar(52);
+  $('meName').textContent = profile.name;
+  $('avatarValue').textContent = profile.look.hat ? '偵探帽' : '不戴帽子';
+  $('difficultyValue').textContent = DIFFICULTIES.find((d) => d.id === settings.difficulty).name;
+  const onCount = SWITCHES.notify.filter(([k]) => settings[k]).length;
+  $('notifyValue').textContent = onCount ? `開啟 ${onCount} 項` : '全部關閉';
+
+  // 遊戲：第一列「謎題難度」寫在 HTML，後面接開關
+  const game = $('groupGame');
+  game.querySelectorAll('.st-static').forEach((r) => r.remove());
+  game.insertAdjacentHTML('beforeend', SWITCHES.game.map(switchRow).join(''));
+  $('groupSafety').innerHTML = SWITCHES.safety.map(switchRow).join('');
+}
+
+// 所有開關共用一個點擊處理
+document.addEventListener('click', (e) => {
+  const sw = e.target.closest('[data-switch]');
+  if (!sw) return;
+  const key = sw.dataset.switch;
+  settings[key] = !settings[key];
+  save(SETTINGS_KEY, settings);
+  sw.setAttribute('aria-checked', settings[key]);
+  if (key === 'sound' && settings.sound) chime();
+  if (key === 'kid' && !settings.kid) toast('兒童安全模式已關閉，請大人多留意');
+  if (key.startsWith('n') || key === 'quiet') renderMain();
+});
+
+/* ========== 編輯個人資料 ========== */
+function renderProfile() {
+  $('profileAvatar').innerHTML = meAvatar(96);
+  $('nameInput').value = profile.name;
+  updateNameButton();
+}
+function updateNameButton() {
+  const v = $('nameInput').value.trim();
+  const btn = $('nameSave');
+  btn.disabled = !v || v === profile.name;
+  btn.textContent = !v ? '先輸入暱稱' : '儲存';
+}
+$('nameInput').addEventListener('input', updateNameButton);
+$('nameInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !$('nameSave').disabled) $('nameSave').click(); });
+$('nameSave').addEventListener('click', () => {
+  profile.name = $('nameInput').value.trim();
+  save(PROFILE_KEY, profile);
+  renderMain();
+  closePanel();
+  toast(`暱稱已改成「${profile.name}」`);
+});
+
+/* ========== 我的卡通小人 ========== */
+let draftLook = null;
+function renderAvatarEditor() {
+  $('avatarPreview').innerHTML = meAvatar(120, draftLook);
+  document.querySelectorAll('.st-swatches').forEach((box) => {
+    const part = box.dataset.part;
+    box.innerHTML = PALETTE[part].map(([color, name]) =>
+      `<button class="st-swatch" type="button" role="radio" aria-checked="${draftLook[part] === color}" aria-label="${name}" data-color="${color}" style="background:${color}"></button>`).join('');
+  });
+  $('hatGroup').innerHTML = `<div class="st-row st-static">
+    <span class="st-grow" id="lbl-hat"><strong>戴偵探帽</strong><span>謎途玩家的招牌配件</span></span>
+    <button class="st-switch" type="button" role="switch" aria-checked="${!!draftLook.hat}" aria-labelledby="lbl-hat" id="hatSwitch"></button>
+  </div>`;
+}
+document.querySelectorAll('.st-swatches').forEach((box) => box.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-color]');
+  if (!b) return;
+  draftLook[box.dataset.part] = b.dataset.color;
+  renderAvatarEditor();
+  box.querySelector(`[data-color="${b.dataset.color}"]`).focus({ preventScroll: true });
+}));
+$('hatGroup').addEventListener('click', (e) => {
+  if (!e.target.closest('#hatSwitch')) return;
+  draftLook.hat = !draftLook.hat;
+  renderAvatarEditor();
+  $('hatSwitch').focus({ preventScroll: true });
+});
+$('avatarSave').addEventListener('click', () => {
+  profile.look = Object.assign({}, draftLook);
+  save(PROFILE_KEY, profile);
+  renderMain();
+  closePanel();
+  toast('卡通小人已更新，好友頁也會換成新樣子');
+});
+
+/* ========== 謎題難度 ========== */
+function renderDifficulty() {
+  $('difficultyList').innerHTML = DIFFICULTIES.map((d) =>
+    `<button class="fr-route" type="button" role="radio" aria-checked="${d.id === settings.difficulty}" data-diff="${d.id}">
+      <span class="fr-radio"></span><span><strong>${d.name}</strong><span>${d.desc}</span></span></button>`).join('');
+}
+$('difficultyList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-diff]');
+  if (!b) return;
+  settings.difficulty = b.dataset.diff;
+  save(SETTINGS_KEY, settings);
+  renderDifficulty();
+  renderMain();
+  toast(`謎題難度：${DIFFICULTIES.find((d) => d.id === settings.difficulty).name}`);
+});
+
+/* ========== 通知 ========== */
+function renderNotify() {
+  $('notifyList').innerHTML = SWITCHES.notify.map(switchRow).join('');
+  $('quietList').innerHTML = SWITCHES.quiet.map(switchRow).join('');
+}
+
+/* ========== 語言 ========== */
+document.querySelectorAll('[data-soon]').forEach((b) => b.addEventListener('click', () => toast(`${b.dataset.soon} 版本即將推出`)));
+
+/* ========== 關於：版本號從 service worker 的快取名稱讀（mitu:範圍:版本） ========== */
+function showVersion() {
+  const set = (v) => { $('aboutVersion').textContent = v; $('aboutValue').textContent = v; };
+  set('開發版');
+  if (!('caches' in window)) return;
+  caches.keys().then((keys) => {
+    const scope = new URL('./', location.href).pathname;
+    const mine = keys.filter((k) => k.startsWith(`mitu:${scope}:`)).map((k) => k.split(':').pop()).sort();
+    if (mine.length) set('v' + mine[mine.length - 1]);
+  }).catch(() => {});
+}
+
+/* ========== 確認視窗 ========== */
+let sheetAction = null;
+let sheetOpener = null;
+function openSheet(title, text, okLabel, action) {
+  $('sheetTitle').textContent = title;
+  $('sheetText').textContent = text;
+  $('sheetOk').textContent = okLabel;
+  sheetAction = action;
+  sheetOpener = document.activeElement;
+  $('sheet').hidden = false;
+  $('sheetOk').focus();
+}
+function closeSheet() {
+  $('sheet').hidden = true;
+  sheetAction = null;
+  if (sheetOpener) sheetOpener.focus({ preventScroll: true });
+}
+document.querySelectorAll('[data-sheet-cancel]').forEach((b) => b.addEventListener('click', closeSheet));
+$('sheetOk').addEventListener('click', () => { const run = sheetAction; closeSheet(); if (run) run(); });
+
+$('logoutBtn').addEventListener('click', () => openSheet(
+  '要登出嗎？', '登出後要重新登入才能和隊友一起解謎。（示範版不會真的登出）', '登出',
+  () => toast('已登出（示範）')));
+
+$('resetBtn').addEventListener('click', () => openSheet(
+  '清除示範資料？', `會把設定、暱稱、卡通小人和自己建立的隊伍都恢復成預設值。`, '清除',
+  () => {
+    try { [SETTINGS_KEY, PROFILE_KEY, 'mitu-custom-teams'].forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+    settings = load(SETTINGS_KEY, DEFAULTS);
+    profile = load(PROFILE_KEY, DEFAULT_PROFILE);
+    renderMain();
+    toast('已恢復成預設值');
+  }));
+
+/* ========== 子頁面開關（和好友頁同一套寫法） ========== */
+let openStack = [];
+function openPanel(name, opener) {
+  if (name === 'profile') renderProfile();
+  if (name === 'avatar') { draftLook = Object.assign({}, profile.look); renderAvatarEditor(); }
+  if (name === 'difficulty') renderDifficulty();
+  if (name === 'notify') renderNotify();
+  const p = $('panel-' + name);
+  p.hidden = false;
+  requestAnimationFrame(() => p.classList.add('is-open'));
+  openStack.push({ panel: p, opener: opener });
+  const first = p.querySelector('[data-close]');
+  if (first) first.focus({ preventScroll: true });
+}
+function closePanel() {
+  const top = openStack.pop();
+  if (!top) return;
+  top.panel.classList.remove('is-open');
+  setTimeout(() => { top.panel.hidden = true; }, 300);
+  if (top.opener) top.opener.focus({ preventScroll: true });
+}
+document.addEventListener('click', (e) => {
+  const opener = e.target.closest('[data-open]');
+  if (opener) { openPanel(opener.dataset.open, opener); return; }
+  if (e.target.closest('[data-close]')) closePanel();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!$('sheet').hidden) closeSheet(); else closePanel();
+});
+
+/* ========== 底部導覽：還沒做的頁面先提示 ========== */
+document.querySelectorAll('.tab').forEach((tab) => {
+  tab.addEventListener('click', (e) => {
+    if (tab.getAttribute('href') !== '#') return; // 有獨立頁面的（個人、好友、設定）就直接換頁
+    e.preventDefault();
+    toast(`${tab.textContent.trim()}頁（尚未實作）`);
+  });
+});
+$('playBtn').addEventListener('click', () => toast('開始遊戲（尚未實作）'));
+
+/* ========== 初次畫面 ========== */
+renderMain();
+showVersion();

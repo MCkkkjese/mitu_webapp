@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<!--
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 設定頁
+  開關與選項由 js/settings.js 產生並存在這支手機（localStorage）；子頁面（個人資料、卡通小人、謎題難度、通知、語言、關於）是從右邊滑進來的面板，沿用 css/friends.css 的面板樣式。
+  ⚠️ 底部導覽在 index.html 和這裡各有一份，改選單時兩邊都要改。
+-->
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>MiTu 謎途</title>
+
+  <!-- iOS Safari「加入主畫面」設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <!-- black-translucent：讓頂部輪播延伸到狀態列底下（沉浸式）；狀態列文字為白色 -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MiTu 謎途" />
+  <meta name="theme-color" content="#1B3A2B" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/friends.css" />
+  <link rel="stylesheet" href="css/settings.css" />
+</head>
+<body class="fr-page">
+  <!-- 狀態列底色（black-translucent 模式下狀態列文字是白色，需要深色底） -->
+  <div class="fr-statusbar" aria-hidden="true"></div>
+
+  <main class="fr-main">
+    <header class="fr-top"><h1>設定</h1></header>
+
+    <!-- 帳號 -->
+    <p class="st-label">帳號</p>
+    <section class="card st-group">
+      <button class="st-row st-me" type="button" data-open="profile">
+        <span id="meAvatar"></span>
+        <span class="st-grow"><strong id="meName"></strong><span id="meLevel">Lv.3 巷弄偵探</span></span>
+        <span class="st-value">編輯</span><svg class="fr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <button class="st-row" type="button" data-open="avatar">
+        <span class="st-grow"><strong>我的卡通小人</strong></span>
+        <span class="st-value" id="avatarValue"></span><svg class="fr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </section>
+
+    <!-- 遊戲 -->
+    <p class="st-label">遊戲</p>
+    <section class="card st-group" id="groupGame">
+      <button class="st-row" type="button" data-open="difficulty">
+        <span class="st-grow"><strong>謎題難度</strong></span>
+        <span class="st-value" id="difficultyValue"></span><svg class="fr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </section>
+
+    <!-- 隱私與安全 -->
+    <p class="st-label">隱私與安全</p>
+    <section class="card st-group" id="groupSafety"></section>
+
+    <!-- 其他 -->
+    <p class="st-label">其他</p>
+    <section class="card st-group">
+      <button class="st-row" type="button" data-open="notify">
+        <span class="st-grow"><strong>通知</strong></span>
+        <span class="st-value" id="notifyValue"></span><svg class="fr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <button class="st-row" type="button" data-open="lang">
+        <span class="st-grow"><strong>語言</strong></span>
+        <span class="st-value">繁體中文</span><svg class="fr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <button class="st-row" type="button" data-open="about">
+        <span class="st-grow"><strong>關於謎途</strong></span>
+        <span class="st-value" id="aboutValue"></span><svg class="fr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <button class="st-row st-danger" type="button" id="logoutBtn">
+        <span class="st-grow"><strong>登出</strong></span>
+      </button>
+    </section>
+    <p class="st-foot">設定只存在這支手機上（示範用）</p>
+  </main>
+
+  <!-- ===== 子頁面：編輯個人資料 ===== -->
+  <section class="fr-panel" id="panel-profile" aria-label="編輯個人資料" hidden>
+    <header class="fr-panel-top"><button class="fr-icon-btn" type="button" data-close aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h2>編輯個人資料</h2></header>
+    <div class="fr-panel-body">
+      <div class="st-hero" id="profileAvatar"></div>
+      <p class="fr-step">暱稱</p>
+      <label class="fr-field">
+        <span class="fr-sr">暱稱</span>
+        <input id="nameInput" type="text" maxlength="10" placeholder="例如：小緻偵探" autocomplete="off" />
+      </label>
+      <p class="fr-hint">暱稱會顯示在好友頁的 QR Code 卡片上，最多 10 個字。</p>
+      <p class="fr-step">偵探段位</p>
+      <div class="card st-group"><div class="st-row st-static"><span class="st-grow"><strong>Lv.3 巷弄偵探</strong><span>再解 4 題升級到「街區偵探」</span></span></div></div>
+    </div>
+    <button class="fr-cta" type="button" id="nameSave" disabled>儲存</button>
+  </section>
+
+  <!-- ===== 子頁面：我的卡通小人 ===== -->
+  <section class="fr-panel" id="panel-avatar" aria-label="我的卡通小人" hidden>
+    <header class="fr-panel-top"><button class="fr-icon-btn" type="button" data-close aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h2>我的卡通小人</h2></header>
+    <div class="fr-panel-body">
+      <div class="st-hero" id="avatarPreview"></div>
+      <p class="fr-step">膚色</p>
+      <div class="st-swatches" data-part="skin" role="radiogroup" aria-label="膚色"></div>
+      <p class="fr-step">髮色</p>
+      <div class="st-swatches" data-part="hair" role="radiogroup" aria-label="髮色"></div>
+      <p class="fr-step">衣服</p>
+      <div class="st-swatches" data-part="shirt" role="radiogroup" aria-label="衣服顏色"></div>
+      <p class="fr-step">配件</p>
+      <div class="card st-group" id="hatGroup"></div>
+    </div>
+    <button class="fr-cta" type="button" id="avatarSave">套用這個樣子</button>
+  </section>
+
+  <!-- ===== 子頁面：謎題難度 ===== -->
+  <section class="fr-panel" id="panel-difficulty" aria-label="謎題難度" hidden>
+    <header class="fr-panel-top"><button class="fr-icon-btn" type="button" data-close aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h2>謎題難度</h2></header>
+    <div class="fr-panel-body">
+      <p class="fr-hint st-top">AI 出謎題時會依這裡的設定調整線索的難度。</p>
+      <div class="fr-routes" id="difficultyList" role="radiogroup" aria-label="謎題難度"></div>
+    </div>
+  </section>
+
+  <!-- ===== 子頁面：通知 ===== -->
+  <section class="fr-panel" id="panel-notify" aria-label="通知" hidden>
+    <header class="fr-panel-top"><button class="fr-icon-btn" type="button" data-close aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h2>通知</h2></header>
+    <div class="fr-panel-body">
+      <p class="fr-hint st-top">選擇要收到哪些通知。</p>
+      <div class="card st-group" id="notifyList"></div>
+      <p class="fr-step">安靜時段</p>
+      <div class="card st-group" id="quietList"></div>
+    </div>
+  </section>
+
+  <!-- ===== 子頁面：語言 ===== -->
+  <section class="fr-panel" id="panel-lang" aria-label="語言" hidden>
+    <header class="fr-panel-top"><button class="fr-icon-btn" type="button" data-close aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h2>語言</h2></header>
+    <div class="fr-panel-body">
+      <div class="fr-routes st-top-gap" role="radiogroup" aria-label="語言">
+        <button class="fr-route" type="button" role="radio" aria-checked="true"><span class="fr-radio"></span><span><strong>繁體中文</strong><span>目前使用</span></span></button>
+        <button class="fr-route st-soon" type="button" role="radio" aria-checked="false" data-soon="English"><span class="fr-radio"></span><span><strong>English</strong><span>即將推出</span></span></button>
+        <button class="fr-route st-soon" type="button" role="radio" aria-checked="false" data-soon="日本語"><span class="fr-radio"></span><span><strong>日本語</strong><span>即將推出</span></span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 子頁面：關於謎途 ===== -->
+  <section class="fr-panel" id="panel-about" aria-label="關於謎途" hidden>
+    <header class="fr-panel-top"><button class="fr-icon-btn" type="button" data-close aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h2>關於謎途</h2></header>
+    <div class="fr-panel-body st-about">
+      <img class="st-logo" src="icons/icon-192.png" alt="MiTu 謎途 圖示" width="88" height="88" />
+      <h3>MiTu <span>謎途</span></h3>
+      <p class="st-slogan">讓迷路，成為一種樂趣。</p>
+      <div class="card st-group">
+        <div class="st-row st-static"><span class="st-grow"><strong>版本</strong></span><span class="st-value" id="aboutVersion"></span></div>
+        <div class="st-row st-static"><span class="st-grow"><strong>參賽</strong></span><span class="st-value">育秀盃・數位應用類</span></div>
+        <div class="st-row st-static"><span class="st-grow"><strong>主題</strong></span><span class="st-value">綠色微旅，永續共遊</span></div>
+      </div>
+      <p class="fr-hint">謎途把社區變成一場解謎散步：跟著 AI 線索找到關鍵物、拍照解鎖，和家人朋友用走路、騎 YouBike 的低碳方式認識自己的城市。</p>
+      <button class="fr-btn fr-btn-line st-wide" type="button" id="resetBtn">清除這支手機上的示範資料</button>
+    </div>
+  </section>
+
+  <!-- ===== 確認視窗（登出、清除資料） ===== -->
+  <div class="st-sheet" id="sheet" hidden>
+    <div class="st-sheet-bg" data-sheet-cancel></div>
+    <div class="st-sheet-box" role="alertdialog" aria-modal="true" aria-labelledby="sheetTitle" aria-describedby="sheetText">
+      <strong id="sheetTitle"></strong>
+      <p id="sheetText"></p>
+      <div class="fr-row-btns">
+        <button class="fr-btn fr-btn-ghost st-flex" type="button" data-sheet-cancel>取消</button>
+        <button class="fr-btn st-red" type="button" id="sheetOk"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="fr-toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- ===== 底部導覽 ===== -->
+  <nav class="tabbar" aria-label="主導覽">
+    <a class="tab" href="index.html" data-tab="me">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
+      <span>個人</span>
+    </a>
+    <a class="tab" href="#" data-tab="mission">
+      <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1M9 13l2 2 4-4" /></svg>
+      <span>任務</span>
+    </a>
+    <button class="play" type="button" aria-label="開始遊戲" id="playBtn">
+      <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5Z" /></svg>
+    </button>
+    <a class="tab" href="friends.html" data-tab="friends">
+      <svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5" /><circle cx="17" cy="10" r="2.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 15c3 0 6 1.6 6 5" /></svg>
+      <span>好友</span>
+    </a>
+    <a class="tab is-active" href="settings.html" data-tab="settings" aria-current="page">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>
+      <span>設定</span>
+    </a>
+  </nav>
+
+  <script src="js/avatar.js"></script>
+  <script src="js/settings.js"></script>
+</body>
+</html>
