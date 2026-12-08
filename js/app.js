@@ -135,9 +135,10 @@ const HERO_ART = {
   document.getElementById('greetWord').textContent = word;
 })();
 
-// 底部導覽切換（其他頁面尚未實作，只切換選取狀態）
+// 底部導覽切換：有獨立頁面的（例如好友 friends.html）直接換頁；其他頁面尚未實作，只切換選取狀態
 document.querySelectorAll('.tab').forEach((tab) => {
   tab.addEventListener('click', (e) => {
+    if (tab.getAttribute('href') !== '#') return;
     e.preventDefault();
     document.querySelectorAll('.tab').forEach((t) => t.classList.remove('is-active'));
     tab.classList.add('is-active');
