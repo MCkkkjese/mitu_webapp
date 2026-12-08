@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!--
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 遊戲地圖（「開始遊戲」選單的「繼續冒險」進來）
+  全螢幕謎途風格地圖（MapLibre GL JS ＋ OpenFreeMap 圖磚），標出：
+    古蹟（文化資產局）、文化地點與地標（觀光署）、老地方店家（OpenStreetMap）。
+  資料檔在 data/game/，由 scripts/build-game-data.mjs 產生；程式在 js/game.js，樣式在 css/game.css。
+-->
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>MiTu 謎途</title>
+
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MiTu 謎途" />
+  <meta name="theme-color" content="#F3EEE2" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
+  <link rel="stylesheet" href="js/vendor/maplibre/maplibre-gl.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/friends.css" />
+  <link rel="stylesheet" href="css/game.css" />
+</head>
+<body class="gm-page">
+  <div id="gmMap" class="gm-map" aria-label="遊戲地圖"></div>
+
+  <!-- 上方：返回、標題、類別篩選 -->
+  <header class="gm-top">
+    <div class="gm-bar">
+      <a class="fr-icon-btn" href="index.html" aria-label="回主畫面"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+      <div class="gm-title">
+        <h1>謎途探索</h1>
+        <p id="gmCount">地圖載入中…</p>
+      </div>
+    </div>
+    <div class="gm-chips" role="group" aria-label="顯示的地點類別" id="gmChips"></div>
+  </header>
+
+  <!-- 右下：回到我的位置 -->
+  <button class="gm-locate" type="button" id="gmLocate" aria-label="回到我的位置">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg>
+  </button>
+
+  <!-- 下方：地點卡片 -->
+  <div class="gm-sheet" id="gmSheet" role="dialog" aria-modal="false" aria-labelledby="gmName" hidden>
+    <button class="gm-sheet-close" type="button" id="gmClose" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="gm-photo" id="gmPhoto"></div>
+    <div class="gm-body">
+      <p class="gm-kind" id="gmKind"></p>
+      <h2 id="gmName"></h2>
+      <p class="gm-meta" id="gmMeta"></p>
+      <p class="gm-desc" id="gmDesc"></p>
+      <div class="gm-actions">
+        <a class="gm-btn gm-btn-primary" id="gmNav" target="_blank" rel="noopener">導航前往</a>
+        <a class="gm-btn" id="gmMore" target="_blank" rel="noopener">詳細資料</a>
+      </div>
+      <p class="gm-source" id="gmSource"></p>
+    </div>
+  </div>
+
+  <div class="gm-toast" id="gmToast" role="status" aria-live="polite"></div>
+
+  <script src="js/avatar.js"></script>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

@@ -26,6 +26,13 @@
 | `.github/workflows/pages.yml` | GitHub Pages 自動部署（main ＋ 兩個分支預覽） |
 | `manifest.webmanifest` | PWA 設定（名稱、圖示、standalone） |
 | `icons/` | App 圖示：`icon-1024.png` 為官方 Logo 原檔，其他尺寸由它縮出（`apple-touch-icon.png` 180px 給 iOS 主畫面、`icon-192/512.png` 給 manifest、`favicon-32.png` 給瀏覽器分頁）。換 Logo 時用 `sips -z <尺寸> <尺寸> icon-1024.png --out <檔名>` 重新產生 |
+| `game.html` | 遊戲地圖頁（「開始遊戲」選單的「繼續冒險」進入）：全螢幕謎途風格地圖，標出古蹟、文化地點、地標、老店家四類地點，可篩選、點地點看卡片（照片、介紹、距離、導航），玩家位置用卡通小人顯示 |
+| `css/game.css` | 遊戲地圖頁樣式 |
+| `js/game.js` | 遊戲地圖頁程式（MapLibre 地圖、讀 `data/game/` 地點、定位、地點卡片） |
+| `js/vendor/maplibre/` | 地圖引擎 MapLibre GL JS 6.21.0（BSD-3，授權在同資料夾 `LICENSE.txt`）。ES module 版，`maplibre-gl-worker.mjs` 必須和主檔放在一起 |
+| `data/game/` | 遊戲地點資料與地圖樣式（由 `scripts/build-game-data.mjs` 產生，⚠️ 不要手改）：`heritage.json` 古蹟／歷史建築／紀念建築／史蹟（文化部文化資產局）、`places.json` 文化地點與地標（交通部觀光署景點）、`oldshops.json` 老店家（OpenStreetMap，用店名關鍵字「老店、百年、古早…」或 1979 年以前開業篩選）、`map-style.json` 謎途配色的地圖樣式（OpenFreeMap positron 改色） |
+| `scripts/build-game-data.mjs` | 整理遊戲資料的腳本，在自己電腦執行 `node scripts/build-game-data.mjs`；政府資料更新時重跑再推上去 |
+| `scripts/osm-oldshops.py` | 產生老店家 `data/game/oldshops.json`：公開的 OSM 查詢伺服器（Overpass）常塞車，所以改下載 Geofabrik 台灣資料檔（約 330 MB，`*.osm.pbf` 已列入 `.gitignore`）在本機篩選，需要 `pip install osmium`；用法寫在檔案開頭。政府資料可用 `node scripts/build-game-data.mjs --skip-osm` 單獨更新 |
 
 ## 啟動動畫（模擬 App 開啟）
 
@@ -114,3 +121,4 @@
 | 2026-12-08 | 何彥緻＋Claude | 開始遊戲改成右下角浮動鍵＋選單（`何彥緻` 分支，參考 `陳威中` 分支的設計）：新增共用 `js/playmenu.js`，在主頁、好友、設定三頁自動加上金色「開始遊戲」浮動鍵（會上下浮動、外圈呼吸光暈），點開是選單：繼續冒險、附近的謎題（→ `nearby.html`）、掃描 QR Code、組隊解謎（→ `friends.html`），沒做的先提示尚未實作；主畫面的開始遊戲卡片改成打開同一個選單；`css/style.css` 加上浮動鍵與選單樣式；`sw.js` 加入新檔案，`VERSION` 升到 `2026.12.08-16` |
 | 2026-12-08 | 何彥緻＋Claude | 主畫面的「開始遊戲」卡片改回原本的勝率卡（開始遊戲只留右下角浮動鍵）；`css/style.css` 移除 `.card-play` 樣式；`sw.js` 的 `VERSION` 升到 `2026.12.08-17` |
 | 2026-12-08 | Claude | 新增 `遊戲` 分支預覽網址 https://mckkkjese.github.io/mitu_webapp/preview/game/：`pages.yml` 的 `PREVIEWS` 加上 `遊戲:game`、`on.push.branches` 加上 `遊戲`；GitHub Pages 環境開放 `遊戲` 分支部署；README 與本檔網址表同步更新（在 `遊戲` 分支） |
+| 2026-12-08 | 陳威中＋Claude | 遊戲地圖頁（`遊戲` 分支）：主畫面頂部輪播高度從 `min(600px, 76svh)` 縮小到 `min(540px, 68svh)`；新增 `game.html`＋`css/game.css`＋`js/game.js`，用 MapLibre GL JS（放在 `js/vendor/maplibre/`）＋ OpenFreeMap 免費圖磚，地圖改成謎途配色（米色底、墨綠公園、金色主要道路）；標出四類地點：古蹟（文資局開放資料）、文化地點與地標（觀光署景點）、老店家（OpenStreetMap），點太密會合併成數量泡泡，上方可篩選類別，點地點從下方滑出卡片（照片、介紹、距離、Google 地圖步行導航、詳細資料連結、資料來源標示）；玩家位置用自己的卡通小人，沒定位權限時停在台南赤崁樓一帶；新增資料整理腳本 `scripts/build-game-data.mjs`（政府資料＋地圖樣式）與 `scripts/osm-oldshops.py`（老店家，從 Geofabrik 台灣 OSM 資料檔篩選）產生 `data/game/`，`.gitignore` 排除 `*.osm.pbf`；「開始遊戲」選單的「繼續冒險」與足跡地圖頁的開始遊戲按鈕都改成進入 `game.html`；`sw.js` 加入新檔案，`VERSION` 升到 `2026.12.08-18` |

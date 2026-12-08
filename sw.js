@@ -10,7 +10,7 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.08-17';
+const VERSION = '2026.12.08-18';
 
 // 快取名稱帶「網址範圍」：main（網站根目錄）和 /preview/xxx/ 分支預覽各用各的快取，互不刪除
 // 例：mitu:/mitu_webapp/:2026.12.08-5、mitu:/mitu_webapp/preview/chen/:2026.12.08-6
@@ -43,6 +43,11 @@ const ASSETS = [
   './js/playmenu.js',
   './js/vendor/qrcode.js',
   './js/vendor/jsQR.js',
+  './game.html',
+  './css/game.css',
+  './js/game.js',
+  './data/game/map-style.json',
+  // 地圖引擎與地點資料比較大，不預先下載：第一次進遊戲頁時才抓，抓到後一樣存進快取
   './manifest.webmanifest',
   './icons/favicon-32.png',
   './icons/apple-touch-icon.png',

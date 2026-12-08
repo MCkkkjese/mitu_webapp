@@ -125,7 +125,7 @@ $('sheetBtns').addEventListener('click', (e) => {
   if (!b) return;
   const id = $('sheetBtns').dataset.county;
   if (b.dataset.act === 'album') toast('相簿回憶（尚未實作）');
-  if (b.dataset.act === 'play') toast('開始遊戲（尚未實作）');
+  if (b.dataset.act === 'play') location.href = 'game.html';
   if (b.dataset.act === 'wish') {
     let list = loadWish();
     const on = !list.includes(id);

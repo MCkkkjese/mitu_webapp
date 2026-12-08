@@ -1,0 +1,101 @@
+/*
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 遊戲地圖頁（game.html）樣式。顏色沿用 css/style.css 的 :root 變數。
+*/
+.gm-page { margin: 0; height: 100svh; overflow: hidden; background: var(--bg); }
+.gm-map { position: fixed; inset: 0; }
+
+/* ===== 上方 ===== */
+.gm-top {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 10;
+  padding: calc(env(safe-area-inset-top) + 10px) 14px 10px;
+  background: linear-gradient(to bottom, rgba(243, 238, 226, .96) 55%, rgba(243, 238, 226, 0));
+  pointer-events: none;
+}
+.gm-top > * { pointer-events: auto; }
+.gm-top a.fr-icon-btn { text-decoration: none; }
+.gm-bar { display: flex; align-items: center; gap: 12px; }
+.gm-title h1 { margin: 0; font-family: var(--serif); font-weight: 900; font-size: 24px; letter-spacing: 1.5px; color: var(--ink); }
+.gm-title p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+
+.gm-chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0 4px; scrollbar-width: none; }
+.gm-chips::-webkit-scrollbar { display: none; }
+.gm-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  border: 1.5px solid var(--c); background: var(--card); color: var(--ink);
+  border-radius: 999px; padding: 6px 12px 6px 6px; font: 500 13.5px var(--sans); cursor: pointer;
+  box-shadow: 0 2px 8px rgba(60, 50, 30, .08); transition: background .15s, color .15s, opacity .15s;
+}
+.gm-chip i {
+  width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--c); color: #FBF6EA; font: 700 12px var(--serif); font-style: normal;
+}
+.gm-chip small { color: var(--muted); font-size: 11.5px; }
+.gm-chip[aria-pressed="false"] { opacity: .5; background: rgba(251, 248, 240, .7); }
+
+/* ===== 回到我的位置 ===== */
+.gm-locate {
+  position: fixed; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 34px); z-index: 10;
+  width: 50px; height: 50px; border-radius: 50%; border: none; cursor: pointer;
+  background: var(--card); color: var(--green); box-shadow: 0 4px 14px rgba(40, 40, 20, .18);
+  display: grid; place-items: center; transition: bottom .25s ease;
+}
+.gm-locate svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.gm-locate.is-off { color: var(--muted); }
+body.sheet-open .gm-locate { bottom: calc(env(safe-area-inset-bottom) + var(--sheet-h, 300px) + 16px); }
+
+/* ===== 玩家標記 ===== */
+.gm-me { position: relative; width: 48px; height: 48px; }
+.gm-me .avatar { position: relative; z-index: 1; border-radius: 50%; border: 3px solid #FBF6EA; box-shadow: 0 3px 10px rgba(30, 40, 30, .3); }
+.gm-me::before {
+  content: ""; position: absolute; inset: -10px; border-radius: 50%;
+  background: rgba(62, 107, 79, .25); animation: gm-pulse 2.2s ease-out infinite;
+}
+.gm-me.is-default::before { display: none; }
+@keyframes gm-pulse { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+
+/* ===== 地點卡片 ===== */
+.gm-sheet {
+  position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 10px); z-index: 20;
+  max-width: 520px; margin: 0 auto; max-height: 68svh; overflow-y: auto;
+  background: var(--card); border-radius: var(--radius); box-shadow: 0 10px 34px rgba(30, 30, 20, .25);
+  transform: translateY(calc(100% + 30px)); transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+}
+.gm-sheet.is-show { transform: none; }
+.gm-sheet[hidden] { display: block; visibility: hidden; }
+.gm-sheet-close {
+  position: absolute; right: 12px; top: 12px; z-index: 2; width: 34px; height: 34px; border-radius: 50%; border: none;
+  background: rgba(251, 248, 240, .92); display: grid; place-items: center; cursor: pointer; color: var(--ink);
+}
+.gm-sheet-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.gm-photo { height: 150px; background: var(--green-soft) center / cover no-repeat; border-radius: var(--radius) var(--radius) 0 0; }
+.gm-photo:empty:not([style]) { display: none; }
+.gm-body { padding: 16px 18px 18px; }
+.gm-kind { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--c, var(--green)); letter-spacing: 1px; }
+.gm-kind::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--green)); }
+.gm-body h2 { margin: 4px 40px 4px 0; font-family: var(--serif); font-weight: 900; font-size: 22px; letter-spacing: 1px; color: var(--ink); }
+.gm-meta { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.gm-desc { margin: 0 0 14px; font-size: 14px; line-height: 1.65; color: var(--ink); }
+.gm-desc:empty { display: none; }
+.gm-actions { display: flex; gap: 10px; }
+.gm-btn {
+  flex: 1; text-align: center; text-decoration: none; padding: 11px 0; border-radius: 999px;
+  font: 700 14.5px var(--sans); color: var(--green); background: var(--green-soft);
+}
+.gm-btn-primary { background: var(--green); color: #FBF6EA; }
+.gm-btn[hidden] { display: none; }
+.gm-source { margin: 12px 0 0; font-size: 11px; color: var(--muted); }
+
+/* ===== 提示 ===== */
+.gm-toast {
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 130px); z-index: 30;
+  transform: translate(-50%, -10px); opacity: 0; pointer-events: none;
+  background: var(--green-dark); color: #FBF6EA; font-size: 13.5px; padding: 9px 16px; border-radius: 999px;
+  transition: opacity .2s, transform .2s; white-space: nowrap;
+}
+.gm-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+
+/* MapLibre 版權標示縮小一點、避開 iPhone 底部橫條 */
+.gm-page .maplibregl-ctrl-bottom-left,
+.gm-page .maplibregl-ctrl-bottom-right { bottom: env(safe-area-inset-bottom); }
+.gm-page .maplibregl-ctrl-attrib { font-size: 10px; background: rgba(251, 248, 240, .8); }

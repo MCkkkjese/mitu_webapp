@@ -225,7 +225,7 @@ body {
 .statusbar-shade.is-show { opacity: 1; }
 
 .hero {
-  --hero-h: calc(env(safe-area-inset-top) + min(600px, 76svh));
+  --hero-h: calc(env(safe-area-inset-top) + min(540px, 68svh));
   position: relative;
   height: var(--hero-h);
   color: #FBF6EA;
