@@ -1,0 +1,67 @@
+# ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+#
+# GitHub Pages 自動部署：把 main 和兩個人的分支一起放上同一個網站
+#   main       → https://mckkkjese.github.io/mitu_webapp/
+#   陳威中分支 → https://mckkkjese.github.io/mitu_webapp/preview/chen/
+#   何彥緻分支 → https://mckkkjese.github.io/mitu_webapp/preview/ho/
+# 任何一個分支 push 都會重新部署全部（每次都抓三個分支最新的版本）。
+# 要新增分支預覽：在下面 PREVIEWS 加一行「分支名稱:資料夾名稱」，並在 on.push.branches 加上分支名稱。
+
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main, 陳威中, 何彥緻]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 取得所有分支
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          path: src
+
+      - name: 組合網站（main ＋ 分支預覽）
+        env:
+          PREVIEWS: |
+            陳威中:chen
+            何彥緻:ho
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          git -C src archive origin/main | tar -x -C _site
+          echo "$PREVIEWS" | while IFS=: read -r branch folder; do
+            [ -z "$branch" ] && continue
+            if git -C src rev-parse --verify --quiet "origin/$branch" >/dev/null; then
+              mkdir -p "_site/preview/$folder"
+              git -C src archive "origin/$branch" | tar -x -C "_site/preview/$folder"
+              echo "✅ $branch → preview/$folder/"
+            else
+              echo "⏭️  分支 $branch 還沒推上 GitHub，略過"
+            fi
+          done
+          # 不需要公開的檔案
+          find _site \( -name '*.docx' -o -name '.github' -o -name '.claude' \) -prune -exec rm -rf {} +
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

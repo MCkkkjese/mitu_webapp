@@ -10,8 +10,13 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.08-4';
-const CACHE = `mitu-${VERSION}`;
+const VERSION = '2026.12.08-5';
+
+// 快取名稱帶「網址範圍」：main（網站根目錄）和 /preview/xxx/ 分支預覽各用各的快取，互不刪除
+// 例：mitu:/mitu_webapp/:2026.12.08-5、mitu:/mitu_webapp/preview/chen/:2026.12.08-6
+const SCOPE_PATH = new URL(self.registration.scope).pathname;
+const PREFIX = `mitu:${SCOPE_PATH}:`;
+const CACHE = PREFIX + VERSION;
 
 // App 外殼：新增頁面 / 檔案時記得加進來
 const ASSETS = [
@@ -37,11 +42,13 @@ self.addEventListener('install', (event) => {
   // 不呼叫 skipWaiting()：讓新版停在 waiting，由使用者決定何時更新
 });
 
-// 啟用：刪除所有舊版本快取，並立刻接管頁面
+// 啟用：刪除「自己範圍內」的舊版本快取（＋舊命名 mitu-xxx），並立刻接管頁面
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys
+        .filter((k) => (k.startsWith(PREFIX) && k !== CACHE) || k.startsWith('mitu-'))
+        .map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -56,24 +63,30 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
+  // 不屬於自己範圍的網址不處理：根目錄的 SW 不能攔到 /preview/ 底下的分支預覽
+  const url = new URL(req.url);
+  if (url.origin === location.origin &&
+      (!url.pathname.startsWith(SCOPE_PATH) || url.pathname.startsWith(SCOPE_PATH + 'preview/'))) return;
+
   // 開頁面（導覽）一律回傳快取裡的 index.html，離線也能開
   if (req.mode === 'navigate') {
     event.respondWith(
-      caches.match('./index.html').then((cached) => cached || fetch(req))
+      caches.open(CACHE)
+        .then((cache) => cache.match('./index.html'))
+        .then((cached) => cached || fetch(req))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
-        if (res && (res.ok || res.type === 'opaque')) {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(req, copy));
-        }
-        return res;
-      });
-    })
+    caches.open(CACHE).then((cache) =>
+      cache.match(req, { ignoreSearch: true }).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((res) => {
+          if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
+          return res;
+        });
+      })
+    )
   );
 });

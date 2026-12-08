@@ -18,6 +18,7 @@
 | `css/style.css` | 全部樣式；顏色等設計變數集中在 `:root` |
 | `js/app.js` | 主畫面互動（頂部輪播、問候語依時間、底部導覽切換、按鈕暫時提示）＋ Service Worker 註冊與「有新版本」提示 |
 | `sw.js` | Service Worker：快取優先秒開、版本管理、清舊快取 |
+| `.github/workflows/pages.yml` | GitHub Pages 自動部署（main ＋ 兩個分支預覽） |
 | `manifest.webmanifest` | PWA 設定（名稱、圖示、standalone） |
 | `icons/` | App 圖示：`icon-1024.png` 為官方 Logo 原檔，其他尺寸由它縮出（`apple-touch-icon.png` 180px 給 iOS 主畫面、`icon-192/512.png` 給 manifest、`favicon-32.png` 給瀏覽器分頁）。換 Logo 時用 `sips -z <尺寸> <尺寸> icon-1024.png --out <檔名>` 重新產生 |
 
@@ -38,6 +39,22 @@
 - 按鈕目前只跳「尚未實作」提示。
 - 狀態列設為 `black-translucent`（白字），所以往下捲離開輪播後，`statusbar-shade` 會補上深綠底色讓時間、電量看得清楚。
 - 下方內容是一張蓋在輪播上的米色圓角卡片（`.app`）。
+
+## 分工與預覽網址（GitHub Pages）
+
+兩個人各自在自己的分支開發，之後再合併回 `main`：
+
+| 分支 | 負責人 | 預覽網址 |
+|---|---|---|
+| `main` | 合併後的正式版 | https://mckkkjese.github.io/mitu_webapp/ |
+| `陳威中` | 陳威中 | https://mckkkjese.github.io/mitu_webapp/preview/chen/ |
+| `何彥緻` | 何彥緻 | https://mckkkjese.github.io/mitu_webapp/preview/ho/ |
+
+- 部署由 `.github/workflows/pages.yml`（GitHub Actions）負責：任何一個分支 push，就把三個分支最新的內容組成一個網站重新部署，約 1～2 分鐘。部署進度在 GitHub 的 Actions 分頁看。
+- GitHub Pages 設定的來源（Source）是「GitHub Actions」，不是「Deploy from a branch」。
+- 三個網址各有自己的 Service Worker 和快取（快取名稱帶網址範圍），互不干擾；在手機上可以分別「加入主畫面」成三個 App。
+- **分支要包含 `.github/workflows/pages.yml` 和新版 `sw.js`**（從 `main` 合併過來即可），否則推那個分支不會觸發部署，預覽也可能清掉別人的快取。
+- 要新增分支預覽：在 `pages.yml` 的 `PREVIEWS` 和 `on.push.branches` 各加一行。
 
 ## 如何在 iPhone 上測試
 
@@ -75,3 +92,4 @@
 | 2026-12-08 | Claude | 換上官方 App Logo：以 `icons/icon-1024.png` 產生主畫面圖示、manifest 圖示與 favicon，移除舊的 `icons/icon.svg`；頁首 Logo 改畫成同造型 SVG；manifest 啟動底色改墨綠；`sw.js` 的 `VERSION` 升到 `2026.12.08-2` |
 | 2026-12-08 | Claude | 主畫面頂部改成沉浸式輪播（參考 App Store 首頁排版）：4 張精選投影片、浮動圖示＋點狀光環動畫、可按的按鈕、會跑進度的頁碼點與自動播放；Logo 與地圖按鈕移進輪播頂部；狀態列改 `black-translucent` 並加捲動後的底色；下方內容改成圓角卡片；`sw.js` 的 `VERSION` 升到 `2026.12.08-3` |
 | 2026-12-08 | Claude | 新增啟動動畫：全螢幕墨綠漸層＋Logo 一筆畫出、圓點彈出、放大淡出，同一次開啟只播一次；新增 iOS 啟動圖 `icons/splash/`（10 種 iPhone 尺寸）避免白畫面；動畫結束後重播輪播進場；manifest 底色改 `#2E6A4D`；`sw.js` 的 `VERSION` 升到 `2026.12.08-4` |
+| 2026-12-08 | Claude | 兩人分支分工：新增 `.github/workflows/pages.yml`，Pages 改用 GitHub Actions 部署，main 在根網址、`陳威中`／`何彥緻` 分支在 `/preview/chen/`、`/preview/ho/`；`sw.js` 快取改成依網址範圍命名、只刪自己範圍的舊快取、根目錄不攔截 `/preview/`；`VERSION` 升到 `2026.12.08-5` |
