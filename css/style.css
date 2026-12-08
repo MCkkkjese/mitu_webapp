@@ -175,22 +175,6 @@ body {
 .home-circle svg { width: 34px; height: 34px; fill: var(--green-dark); }
 .home-circle .home-cut { fill: var(--gold); }
 
-/* 主畫面「開始遊戲」卡片（原本勝率卡的位置） */
-.card-play {
-  border: none; cursor: pointer; text-align: left; font-family: var(--sans);
-  background: var(--gold); color: var(--green-dark);
-  padding: 16px 18px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
-  box-shadow: 0 6px 16px rgba(160, 110, 30, .25);
-  transition: transform .15s ease;
-}
-.card-play:active { transform: scale(.97); }
-.play-circle {
-  width: 48px; height: 48px; border-radius: 50%; background: var(--green-dark);
-  display: grid; place-items: center; margin-bottom: 8px;
-}
-.play-circle svg { width: 22px; height: 22px; fill: var(--gold); margin-left: 3px; }
-.play-title { font-family: var(--serif); font-weight: 900; font-size: 22px; }
-.play-sub { font-size: 12px; font-weight: 700; opacity: .8; }
 
 /* ---------- 新版本提示 ---------- */
 .update-banner {
@@ -404,3 +388,97 @@ body {
 .fp-home { display: block; max-width: 300px; margin: 8px auto 0; color: inherit; text-decoration: none; }
 .fp-home-more { display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--green); }
 .fp-home-more svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- 開始遊戲：右下角浮動鍵＋選單（js/playmenu.js 加到有底部導覽的頁面） ---------- */
+.play-fab {
+  position: fixed;
+  right: max(14px, calc(50% - 226px));      /* 對齊導覽列右緣 */
+  bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 20px);
+  height: 58px; padding: 0 22px 0 8px; border: 0; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(135deg, #F0BE68, var(--gold) 55%, #C4862F);
+  color: var(--green-dark);
+  box-shadow: 0 10px 24px rgba(150, 95, 20, .45), inset 0 1px 0 rgba(255, 255, 255, .45);
+  display: flex; align-items: center; gap: 10px;
+  font: 900 17px/1 var(--sans); letter-spacing: 1px;
+  z-index: 31;
+  animation: fab-bob 2.4s ease-in-out infinite;
+  transition: transform .2s ease, background .2s ease, opacity .2s ease, padding .2s ease;
+}
+.play-fab::before {
+  content: ""; position: absolute; inset: -2px; border-radius: inherit;
+  border: 3px solid var(--gold);
+  animation: fab-pulse 2.4s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes fab-pulse { 0% { opacity: .8; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.25, 1.5); } }
+@keyframes fab-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.play-fab:active { transform: scale(.95); }
+.fab-play {
+  width: 42px; height: 42px; padding: 11px 9px 11px 13px; border-radius: 50%; box-sizing: border-box;
+  background: var(--green-dark); fill: var(--gold);
+}
+.fab-close { display: none; width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; }
+.play-fab.is-open { background: var(--green-dark); color: #fff; padding: 0 17px; animation: none; }
+.play-fab.is-open::before { display: none; }
+.play-fab.is-open .fab-play, .play-fab.is-open .fab-label { display: none; }
+.play-fab.is-open .fab-close { display: block; }
+@media (prefers-reduced-motion: reduce) { .play-fab, .play-fab::before { animation: none; } }
+/* 更新提示出現時先把浮動鍵藏起來，避免重疊 */
+body:has(.update-banner.is-show) .play-fab { opacity: 0; pointer-events: none; }
+
+.play-scrim {
+  position: fixed; inset: 0; z-index: 29;
+  background: rgba(20, 28, 24, .38);
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  opacity: 0; transition: opacity .2s ease;
+}
+.play-scrim.is-show { opacity: 1; }
+.play-scrim[hidden], .play-menu[hidden] { display: none; }
+.play-menu {
+  position: fixed;
+  right: max(14px, calc(50% - 226px));
+  bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 92px);
+  width: min(300px, calc(100% - 28px));
+  padding: 14px 10px 10px;
+  background: var(--card);
+  border-radius: 24px;
+  box-shadow: 0 16px 40px rgba(20, 30, 25, .28);
+  transform-origin: bottom right;
+  transform: scale(.85) translateY(10px); opacity: 0;
+  transition: transform .22s cubic-bezier(.2, .9, .3, 1.2), opacity .18s ease;
+  z-index: 30;
+}
+.play-menu.is-show { transform: none; opacity: 1; }
+.play-menu-title { padding: 0 8px 8px; font-family: var(--serif); font-weight: 900; font-size: 17px; color: var(--green); }
+.play-opt {
+  width: 100%; border: 0; background: none; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 8px; border-radius: 16px;
+  opacity: 0; transform: translateY(6px);
+  transition: background .15s ease, opacity .25s ease, transform .25s ease;
+}
+.play-menu.is-show .play-opt { opacity: 1; transform: none; }
+.play-menu.is-show .play-opt:nth-of-type(2) { transition-delay: 0s, .04s, .04s; }
+.play-menu.is-show .play-opt:nth-of-type(3) { transition-delay: 0s, .08s, .08s; }
+.play-menu.is-show .play-opt:nth-of-type(4) { transition-delay: 0s, .12s, .12s; }
+.play-opt:active, .play-opt:hover { background: var(--green-soft); }
+.play-opt-icon {
+  flex: none; width: 42px; height: 42px; border-radius: 14px;
+  background: var(--green-soft); color: var(--green);
+  display: grid; place-items: center;
+}
+.play-opt-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.play-opt-text { display: flex; flex-direction: column; min-width: 0; }
+.play-opt-text strong { font-size: 15px; }
+.play-opt-text small { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.play-opt.is-primary { background: #F5E6CC; }
+.play-opt.is-primary .play-opt-icon { background: var(--gold); color: var(--green-dark); }
+.play-toast {
+  position: fixed; left: 50%; z-index: 40;
+  bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 96px);
+  transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  background: var(--green-dark); color: #fff; font: 700 14px var(--sans);
+  padding: 12px 20px; border-radius: 999px; white-space: nowrap;
+  transition: opacity .2s, transform .2s;
+}
+.play-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
