@@ -8,17 +8,36 @@
 - 形式：Web App（純 HTML / CSS / JS，無框架、無建置步驟）
 - 目前呈現方式：iPhone 用 Safari 開啟 → 分享 → 「加入主畫面」，以全螢幕 standalone 模式執行
 - 設計風格：米色點點底、墨綠主色 `#3E6B4F`、金色強調 `#D9A04A`、標題用襯線字（Noto Serif TC）
+- Logo：墨綠漸層底上的米白一筆畫「M」，左下空心圓、右下金點；頁首 Logo 是同造型的 SVG（在 `index.html` 的 `.brand-logo`）
 
 ## 檔案結構
 
 | 檔案 | 用途 |
 |---|---|
-| `index.html` | 主畫面（個人頁）：問候、段位卡、勝率卡、台灣足跡地圖、底部導覽 |
+| `index.html` | 主畫面（個人頁）：頂部沉浸式輪播、問候、段位卡、勝率卡、台灣足跡地圖、底部導覽 |
 | `css/style.css` | 全部樣式；顏色等設計變數集中在 `:root` |
-| `js/app.js` | 主畫面互動（問候語依時間、底部導覽切換、按鈕暫時提示）＋ Service Worker 註冊與「有新版本」提示 |
+| `js/app.js` | 主畫面互動（頂部輪播、問候語依時間、底部導覽切換、按鈕暫時提示）＋ Service Worker 註冊與「有新版本」提示 |
 | `sw.js` | Service Worker：快取優先秒開、版本管理、清舊快取 |
 | `manifest.webmanifest` | PWA 設定（名稱、圖示、standalone） |
-| `icons/` | App 圖示：`icon.svg` 為原檔，PNG 由它轉出（`apple-touch-icon.png` 給 iOS 主畫面用） |
+| `icons/` | App 圖示：`icon-1024.png` 為官方 Logo 原檔，其他尺寸由它縮出（`apple-touch-icon.png` 180px 給 iOS 主畫面、`icon-192/512.png` 給 manifest、`favicon-32.png` 給瀏覽器分頁）。換 Logo 時用 `sips -z <尺寸> <尺寸> icon-1024.png --out <檔名>` 重新產生 |
+
+## 啟動動畫（模擬 App 開啟）
+
+1. 點主畫面圖示 → iOS 先顯示 `icons/splash/launch-*.jpg`（純墨綠漸層，與 Logo 底色相同），避免白畫面閃一下
+2. 網頁載入後，全螢幕墨綠漸層上的 Logo「M」一筆畫出來 → 左下空心圓、右下金點彈出 → 整個放大淡出，露出主畫面（約 2 秒）
+3. 同一次開啟只播一次（用 `sessionStorage` 記錄），所以按「立即更新」重新整理後不會再播
+- 程式碼：`index.html` 的 `<style>`（寫在 HTML 裡，第一個畫面就能顯示）和 `#splash` 區塊；結束時發出 `mitu:splashdone` 事件，輪播會重播第一張的進場動畫
+- 啟動圖是用 Chrome 無頭模式依各 iPhone 尺寸截圖產生（10 種尺寸，見 `index.html` 的 `apple-touch-startup-image`）；啟動圖要等重新「加入主畫面」才會生效
+
+## 頂部沉浸式輪播
+
+- 版面參考 App Store 首頁：滿版漸層背景延伸到狀態列底下，中間是浮動圖示＋旋轉呼吸的點狀光環，下方小標／標題／副標＋可按的按鈕，最下面是頁碼點。
+- **修改內容只要改 `js/app.js` 最上面的 `HERO_SLIDES` 陣列**（每張的文字、按鈕字、顏色 `c1`/`c2`/`accent`、圖示 `art`）。圖示畫在 `HERO_ART`。
+- 每張停留 `HERO_DURATION` 秒（預設 5 秒），目前那顆頁碼點會跑進度條，跑完自動換下一張，最後一張回到第一張。
+- 可左右滑動、點頁碼點切換；手指按住時暫停。
+- 按鈕目前只跳「尚未實作」提示。
+- 狀態列設為 `black-translucent`（白字），所以往下捲離開輪播後，`statusbar-shade` 會補上深綠底色讓時間、電量看得清楚。
+- 下方內容是一張蓋在輪播上的米色圓角卡片（`.app`）。
 
 ## 如何在 iPhone 上測試
 
@@ -53,3 +72,6 @@
 |---|---|---|
 | 2026-12-07 | Claude | 依主畫面構思圖建立初版：`index.html`、`css/style.css`、`js/app.js`、`manifest.webmanifest`、`icons/`；加入 iOS「加入主畫面」相關 meta 與安全區域（瀏海／Home 條）處理；建立本紀錄檔 |
 | 2026-12-08 | Claude | 新增版本更新機制：`sw.js`（快取優先秒開、`VERSION` 版本號、更新時刪舊快取）、`js/app.js` 註冊 SW 並在開啟／切回前景時檢查更新、`index.html` + `css/style.css` 新增「有新版本」提示卡片；目前 `VERSION = 2026.12.08-1` |
+| 2026-12-08 | Claude | 換上官方 App Logo：以 `icons/icon-1024.png` 產生主畫面圖示、manifest 圖示與 favicon，移除舊的 `icons/icon.svg`；頁首 Logo 改畫成同造型 SVG；manifest 啟動底色改墨綠；`sw.js` 的 `VERSION` 升到 `2026.12.08-2` |
+| 2026-12-08 | Claude | 主畫面頂部改成沉浸式輪播（參考 App Store 首頁排版）：4 張精選投影片、浮動圖示＋點狀光環動畫、可按的按鈕、會跑進度的頁碼點與自動播放；Logo 與地圖按鈕移進輪播頂部；狀態列改 `black-translucent` 並加捲動後的底色；下方內容改成圓角卡片；`sw.js` 的 `VERSION` 升到 `2026.12.08-3` |
+| 2026-12-08 | Claude | 新增啟動動畫：全螢幕墨綠漸層＋Logo 一筆畫出、圓點彈出、放大淡出，同一次開啟只播一次；新增 iOS 啟動圖 `icons/splash/`（10 種 iPhone 尺寸）避免白畫面；動畫結束後重播輪播進場；manifest 底色改 `#2E6A4D`；`sw.js` 的 `VERSION` 升到 `2026.12.08-4` |

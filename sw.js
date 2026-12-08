@@ -10,7 +10,7 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.08-1';
+const VERSION = '2026.12.08-4';
 const CACHE = `mitu-${VERSION}`;
 
 // App 外殼：新增頁面 / 檔案時記得加進來
@@ -20,7 +20,7 @@ const ASSETS = [
   './css/style.css',
   './js/app.js',
   './manifest.webmanifest',
-  './icons/icon.svg',
+  './icons/favicon-32.png',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
