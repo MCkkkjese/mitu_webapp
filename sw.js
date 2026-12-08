@@ -10,7 +10,7 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.08-18';
+const VERSION = '2026.12.09-2';
 
 // 快取名稱帶「網址範圍」：main（網站根目錄）和 /preview/xxx/ 分支預覽各用各的快取，互不刪除
 // 例：mitu:/mitu_webapp/:2026.12.08-5、mitu:/mitu_webapp/preview/chen/:2026.12.08-6
@@ -46,7 +46,12 @@ const ASSETS = [
   './game.html',
   './css/game.css',
   './js/game.js',
+  './js/game-lobby.js',
   './data/game/map-style.json',
+  './js/avatar3d.js',
+  './avatar.html',
+  './css/avatar-maker.css',
+  './js/avatar-maker.js',
   // 地圖引擎與地點資料比較大，不預先下載：第一次進遊戲頁時才抓，抓到後一樣存進快取
   './manifest.webmanifest',
   './icons/favicon-32.png',
@@ -92,6 +97,13 @@ self.addEventListener('fetch', (event) => {
   if (url.origin === location.origin &&
       (!url.pathname.startsWith(SCOPE_PATH) || url.pathname.startsWith(SCOPE_PATH + 'preview/'))) return;
 
+  // 遊戲地圖的圖磚（OpenFreeMap）：存在獨立的 map-tiles 快取，換版本也不會刪，沒網路時照樣能看
+  //   /planet（圖磚目錄）先上網抓最新的，沒網路才用快取；其他（圖磚、字型、圖示）有快取就直接用
+  if (url.hostname === 'tiles.openfreemap.org') {
+    event.respondWith(tileFetch(req, url.pathname === '/planet'));
+    return;
+  }
+
   // 開頁面（導覽）一律回傳快取裡的 index.html，離線也能開
   // 別的網站只快取 Google 字型；YouBike 這類即時資料一律直接上網抓，不能存快取
   if (url.origin !== location.origin && !/(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return;
@@ -119,3 +131,33 @@ self.addEventListener('fetch', (event) => {
     )
   );
 });
+
+// ===== 離線地圖圖磚 =====
+const TILE_CACHE = 'map-tiles:v1';
+const MAX_TILES = 4000; // 大約 100～200 MB 以內；超過就刪掉最早存的
+let tileCount = -1;
+async function tileFetch(req, networkFirst) {
+  const cache = await caches.open(TILE_CACHE);
+  if (!networkFirst) {
+    const hit = await cache.match(req);
+    if (hit) return hit;
+  }
+  try {
+    const res = await fetch(req);
+    if (res && res.ok) {
+      await cache.put(req, res.clone());
+      trimTiles(cache);
+    }
+    return res;
+  } catch (e) {
+    const hit = await cache.match(req);
+    if (hit) return hit;
+    throw e;
+  }
+}
+async function trimTiles(cache) {
+  if (tileCount >= 0 && ++tileCount % 100) return; // 每存 100 塊才檢查一次
+  const keys = await cache.keys();
+  tileCount = keys.length;
+  if (keys.length > MAX_TILES) for (const k of keys.slice(0, keys.length - MAX_TILES)) await cache.delete(k);
+}

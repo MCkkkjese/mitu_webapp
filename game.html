@@ -1,10 +1,16 @@
 <!DOCTYPE html>
 <!--
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
-  MiTu 謎途 — 遊戲地圖（「開始遊戲」選單的「繼續冒險」進來）
-  全螢幕謎途風格地圖（MapLibre GL JS ＋ OpenFreeMap 圖磚），標出：
-    古蹟（文化資產局）、文化地點與地標（觀光署）、老地方店家（OpenStreetMap）。
-  資料檔在 data/game/，由 scripts/build-game-data.mjs 產生；程式在 js/game.js，樣式在 css/game.css。
+  MiTu 謎途 — 遊戲地圖
+    game.html            ＝「繼續冒險」：目前關卡（府城暗號），進來會自動下載關卡周圍的離線地圖
+    game.html?mode=free  ＝「新遊戲」：自由探索，不限關卡
+    網址加 &demo=1 可強制用示範模式（沒有定位，點地圖小人就自己走過去）；&resume=1 跳過大廳（從做小人頁回來時用）
+  進來先跑大廳（js/game-lobby.js）：開場動畫 → 選 2 位 AI 隊員 → 匹配，同時下載離線地圖。
+  上方是計分板（點開看隊伍分數、互動過的古蹟、解了幾題），右上齒輪是遊戲選單（退出／投降在這裡，不放返回鍵）。
+  玩法：3D 小人跟著你走、走過的路留下台灣（金）＋Logo（綠）交替的腳印、地圖內步行導航、
+        走近古蹟／老店拿「記憶碎片」、路邊撿「老物件」「謎題線索卡」「小夥伴 獅仔」。
+  地圖：MapLibre GL JS＋OpenFreeMap；3D：Three.js（js/avatar3d.js）；步行路線：FOSSGIS OSRM（routing.openstreetmap.de）
+  資料檔在 data/game/，由 scripts/ 的整理腳本產生；程式在 js/game.js，樣式在 css/game.css。
 -->
 <html lang="zh-Hant-TW">
 <head>
@@ -30,25 +36,39 @@
   <link rel="stylesheet" href="css/friends.css" />
   <link rel="stylesheet" href="css/game.css" />
 </head>
-<body class="gm-page">
+<body class="gm-page lobby-open">
   <div id="gmMap" class="gm-map" aria-label="遊戲地圖"></div>
 
-  <!-- 上方：返回、標題、類別篩選 -->
+  <!-- 上方：計分板（點開看詳細）＋遊戲選單 -->
   <header class="gm-top">
     <div class="gm-bar">
-      <a class="fr-icon-btn" href="index.html" aria-label="回主畫面"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
-      <div class="gm-title">
-        <h1>謎途探索</h1>
-        <p id="gmCount">地圖載入中…</p>
-      </div>
+      <button class="gm-score" type="button" id="gmScore" aria-label="計分板">
+        <span class="gm-score-team"><small id="gmTitle">謎途探索</small><b id="gmTeamScore">0</b></span>
+        <span class="gm-score-mates" id="gmMates"></span>
+      </button>
+      <button class="gm-gear" type="button" id="gmMenuBtn" aria-label="遊戲選單">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
     </div>
-    <div class="gm-chips" role="group" aria-label="顯示的地點類別" id="gmChips"></div>
+    <div class="gm-feed" id="gmFeed" aria-live="polite"></div>
   </header>
 
   <!-- 右下：回到我的位置 -->
-  <button class="gm-locate" type="button" id="gmLocate" aria-label="回到我的位置">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg>
-  </button>
+  <div class="gm-side">
+    <button class="gm-fab gm-locate" type="button" id="gmLocate" aria-label="回到我的位置">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg>
+    </button>
+  </div>
+
+  <!-- 導航面板 -->
+  <div class="gm-nav" id="gmNav" hidden>
+    <div class="gm-nav-arrow" id="gmNavArrow" aria-hidden="true"></div>
+    <div class="gm-nav-text">
+      <strong id="gmNavStep">規劃路線中…</strong>
+      <span id="gmNavLeft"></span>
+    </div>
+    <button class="gm-nav-end" type="button" id="gmNavEnd" aria-label="結束導航"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
 
   <!-- 下方：地點卡片 -->
   <div class="gm-sheet" id="gmSheet" role="dialog" aria-modal="false" aria-labelledby="gmName" hidden>
@@ -60,13 +80,47 @@
       <p class="gm-meta" id="gmMeta"></p>
       <p class="gm-desc" id="gmDesc"></p>
       <div class="gm-actions">
-        <a class="gm-btn gm-btn-primary" id="gmNav" target="_blank" rel="noopener">導航前往</a>
+        <button class="gm-btn gm-btn-primary" type="button" id="gmGo">走路過去</button>
         <a class="gm-btn" id="gmMore" target="_blank" rel="noopener">詳細資料</a>
       </div>
       <p class="gm-source" id="gmSource"></p>
     </div>
   </div>
 
+  <!-- 計分板：隊伍分數、探索紀錄、收藏 -->
+  <div class="gm-sheet gm-bag" id="gmBag" role="dialog" aria-modal="false" aria-labelledby="gmBagTitle" hidden>
+    <button class="gm-sheet-close" type="button" data-close-bag aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="gm-body">
+      <h2 id="gmBagTitle">計分板</h2>
+      <ol class="gm-board" id="gmBoard"></ol>
+      <div class="gm-bag-grid" id="gmBagGrid"></div>
+      <div id="gmBagList"></div>
+    </div>
+  </div>
+
+  <!-- 遊戲選單（暫停） -->
+  <div class="gm-sheet gm-menu" id="gmMenu" role="dialog" aria-modal="true" aria-labelledby="gmMenuTitle" hidden>
+    <div class="gm-body">
+      <h2 id="gmMenuTitle">遊戲選單</h2>
+      <button class="gm-btn gm-btn-primary" type="button" data-menu="resume">繼續遊戲</button>
+      <h3>地圖上顯示</h3>
+      <div class="gm-chips" role="group" aria-label="顯示的地點類別" id="gmChips"></div>
+      <div class="gm-menu-list">
+        <button type="button" data-menu="download">下載這一區的離線地圖<small>方圓 3 公里，沒網路也能看</small></button>
+        <a href="avatar.html?from=game">做我的 3D 小人<small>用照片或手動調整外觀</small></a>
+        <button type="button" data-menu="exit">退出遊戲<small>進度會自動保存</small></button>
+        <button type="button" data-menu="surrender" class="is-danger" id="gmSurrender">投降，放棄這一關<small>這一關的分數不會計入</small></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 大廳：開場動畫 → 選隊員 → 匹配＋載入 -->
+  <div class="gm-lobby" id="gmLobby" hidden>
+    <div class="lb-stage"></div>
+    <p class="lb-tip"></p>
+  </div>
+
+  <div class="gm-pop" id="gmPop" role="status" aria-live="polite"></div>
   <div class="gm-toast" id="gmToast" role="status" aria-live="polite"></div>
 
   <script src="js/avatar.js"></script>

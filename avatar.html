@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<!--
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 做我的小人（3D）
+  拍照或選一張照片 → 用 MediaPipe 臉部偵測在手機上分析膚色、髮色、臉型、眼睛大小、頭髮長短 → 套到原創 Q 版 3D 小人，
+  再手動微調。照片只在這支手機上分析，不會上傳、也不會存下來。
+  程式在 js/avatar-maker.js，3D 小人在 js/avatar3d.js；結果存在 localStorage 的 mitu-profile.look（遊戲地圖的小人也用它）。
+-->
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>MiTu 謎途</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MiTu 謎途" />
+  <meta name="theme-color" content="#1B3A2B" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/friends.css" />
+  <link rel="stylesheet" href="css/settings.css" />
+  <link rel="stylesheet" href="css/avatar-maker.css" />
+</head>
+<body class="fr-page">
+  <div class="fr-statusbar" aria-hidden="true"></div>
+
+  <main class="fr-main am-main">
+    <header class="nb-top am-top">
+      <a class="fr-icon-btn" id="amBack" href="settings.html" aria-label="返回"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+      <h1>做我的小人</h1>
+    </header>
+
+    <!-- 3D 預覽：可以左右拖曳轉動 -->
+    <section class="card am-stage">
+      <canvas id="amCanvas" aria-label="我的 3D 小人預覽，左右拖曳可以轉動"></canvas>
+      <p class="am-hint">左右拖曳可以轉一圈看看</p>
+    </section>
+
+    <!-- 用照片做 -->
+    <section class="card am-photo">
+      <div class="am-photo-row">
+        <img id="amPhoto" alt="" hidden />
+        <div>
+          <strong>用照片做我的小人</strong>
+          <p>自動幫你挑膚色、髮色、臉型和髮型，再自己微調。</p>
+        </div>
+      </div>
+      <label class="am-photo-btn">
+        <input type="file" id="amFile" accept="image/*" />
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <span id="amFileLabel">拍照或選一張照片</span>
+      </label>
+      <p class="am-status" id="amStatus" role="status" aria-live="polite"></p>
+      <p class="am-privacy">🔒 照片只在這支手機上分析，不會上傳，也不會存下來。</p>
+    </section>
+
+    <!-- 手動微調 -->
+    <p class="fr-step">臉型</p>
+    <div class="am-chips" data-part="face" role="radiogroup" aria-label="臉型"></div>
+    <p class="fr-step">髮型</p>
+    <div class="am-chips" data-part="hairStyle" role="radiogroup" aria-label="髮型"></div>
+    <p class="fr-step">膚色</p>
+    <div class="st-swatches" data-part="skin" role="radiogroup" aria-label="膚色"></div>
+    <p class="fr-step">髮色</p>
+    <div class="st-swatches" data-part="hair" role="radiogroup" aria-label="髮色"></div>
+    <p class="fr-step">衣服</p>
+    <div class="st-swatches" data-part="shirt" role="radiogroup" aria-label="衣服顏色"></div>
+    <p class="fr-step">眼睛大小</p>
+    <input class="am-range" type="range" id="amEye" min="0.8" max="1.25" step="0.05" aria-label="眼睛大小" />
+    <p class="fr-step">配件</p>
+    <div class="am-chips" id="amToggles"></div>
+  </main>
+
+  <button class="fr-cta am-save" type="button" id="amSave">套用這個樣子</button>
+  <div class="gm-toast am-toast" id="amToast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/avatar-maker.js"></script>
+</body>
+</html>

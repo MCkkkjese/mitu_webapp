@@ -27,8 +27,13 @@
 | `manifest.webmanifest` | PWA 設定（名稱、圖示、standalone） |
 | `icons/` | App 圖示：`icon-1024.png` 為官方 Logo 原檔，其他尺寸由它縮出（`apple-touch-icon.png` 180px 給 iOS 主畫面、`icon-192/512.png` 給 manifest、`favicon-32.png` 給瀏覽器分頁）。換 Logo 時用 `sips -z <尺寸> <尺寸> icon-1024.png --out <檔名>` 重新產生 |
 | `game.html` | 遊戲地圖頁（「開始遊戲」選單的「繼續冒險」進入）：全螢幕謎途風格地圖，標出古蹟、文化地點、地標、老店家四類地點，可篩選、點地點看卡片（照片、介紹、距離、導航），玩家位置用卡通小人顯示 |
-| `css/game.css` | 遊戲地圖頁樣式 |
-| `js/game.js` | 遊戲地圖頁程式（MapLibre 地圖、讀 `data/game/` 地點、定位、地點卡片） |
+| `css/game.css` | 遊戲地圖頁樣式（含大廳、計分板、遊戲選單） |
+| `js/game.js` | 遊戲地圖頁程式：MapLibre 地圖、`data/game/` 地點、3D 小人＋定位、腳印、路邊收集、地圖內步行導航（FOSSGIS OSRM）、計分板、遊戲選單、AI 隊員加分、離線地圖下載。`game.html` = 繼續冒險（關卡），`?mode=free` = 新遊戲（自由探索），`&demo=1` 示範模式，`&resume=1` 跳過大廳 |
+| `js/game-lobby.js` | 遊戲大廳：開場動畫（金色台灣＋綠色 Logo 腳印走成 M）→ 選 2 位 AI 隊員（原創角色 `ROSTER`）→ 匹配，同時下載離線地圖並顯示進度；下方輪播小提示 |
+| `js/avatar3d.js` | 3D 小人與小夥伴獅仔（Three.js），遊戲地圖和做小人頁共用 |
+| `avatar.html`＋`css/avatar-maker.css`＋`js/avatar-maker.js` | 做我的 3D 小人：用照片分析（MediaPipe Face Landmarker，照片只在手機分析不上傳）或手動調整臉型、髮型、顏色、眼鏡、帽子，存進 `mitu-profile.look` |
+| `js/vendor/three/` | Three.js 0.187.0（MIT） |
+| `js/vendor/mediapipe/` | MediaPipe Tasks Vision 1.3.0（Apache-2.0）＋臉部模型 `face_landmarker.task`，第一次選照片才載入 |
 | `js/vendor/maplibre/` | 地圖引擎 MapLibre GL JS 6.21.0（BSD-3，授權在同資料夾 `LICENSE.txt`）。ES module 版，`maplibre-gl-worker.mjs` 必須和主檔放在一起 |
 | `data/game/` | 遊戲地點資料與地圖樣式（由 `scripts/build-game-data.mjs` 產生，⚠️ 不要手改）：`heritage.json` 古蹟／歷史建築／紀念建築／史蹟（文化部文化資產局）、`places.json` 文化地點與地標（交通部觀光署景點）、`oldshops.json` 老店家（OpenStreetMap，用店名關鍵字「老店、百年、古早…」或 1979 年以前開業篩選）、`map-style.json` 謎途配色的地圖樣式（OpenFreeMap positron 改色） |
 | `scripts/build-game-data.mjs` | 整理遊戲資料的腳本，在自己電腦執行 `node scripts/build-game-data.mjs`；政府資料更新時重跑再推上去 |
@@ -93,7 +98,9 @@
 
 - [ ] 任務、設定、地圖頁
 - [x] 好友頁（`friends.html`，2026-12-08）
-- [ ] 中間「開始遊戲」按鈕的遊戲流程
+- [ ] 中間「開始遊戲」按鈕的遊戲流程（`遊戲` 分支進行中）
+- [ ] 國家文化記憶庫老照片：API 金鑰必須綁固定 IP（伺服器才有），網頁 App 無法直接用，2026-12-09 決定先不接；之後有自己的伺服器再考慮
+- [ ] 遊戲真人連線匹配（目前是 AI 隊員，需要後端）
 - [ ] 段位、勝率、足跡改由真實資料驅動（目前為寫死的假資料）
 - [x] 台灣地圖改用真實地圖資料繪製（2026-12-08）
 
@@ -123,3 +130,5 @@
 | 2026-12-08 | Claude | 新增 `遊戲` 分支預覽網址 https://mckkkjese.github.io/mitu_webapp/preview/game/：`pages.yml` 的 `PREVIEWS` 加上 `遊戲:game`、`on.push.branches` 加上 `遊戲`；GitHub Pages 環境開放 `遊戲` 分支部署；README 與本檔網址表同步更新（在 `遊戲` 分支） |
 | 2026-12-08 | 陳威中＋Claude | 遊戲地圖頁（`遊戲` 分支）：主畫面頂部輪播高度從 `min(600px, 76svh)` 縮小到 `min(540px, 68svh)`；新增 `game.html`＋`css/game.css`＋`js/game.js`，用 MapLibre GL JS（放在 `js/vendor/maplibre/`）＋ OpenFreeMap 免費圖磚，地圖改成謎途配色（米色底、墨綠公園、金色主要道路）；標出四類地點：古蹟（文資局開放資料）、文化地點與地標（觀光署景點）、老店家（OpenStreetMap），點太密會合併成數量泡泡，上方可篩選類別，點地點從下方滑出卡片（照片、介紹、距離、Google 地圖步行導航、詳細資料連結、資料來源標示）；玩家位置用自己的卡通小人，沒定位權限時停在台南赤崁樓一帶；新增資料整理腳本 `scripts/build-game-data.mjs`（政府資料＋地圖樣式）與 `scripts/osm-oldshops.py`（老店家，從 Geofabrik 台灣 OSM 資料檔篩選）產生 `data/game/`，`.gitignore` 排除 `*.osm.pbf`；「開始遊戲」選單的「繼續冒險」與足跡地圖頁的開始遊戲按鈕都改成進入 `game.html`；`sw.js` 加入新檔案，`VERSION` 升到 `2026.12.08-18` |
 | 2026-12-08 | 陳威中＋Claude | 修正 GitHub Pages 部署失敗（`遊戲` 分支的 `.github/workflows/pages.yml`）：GitHub 近期的問題會讓部署步驟找不到剛上傳的網站檔案（Found 0 artifact(s)），改成先等檔案出現在清單裡再部署，失敗時等 30 秒自動重試一次，並加上 `actions: read` 權限。⚠️ 每個分支用的是自己的 `pages.yml`，`main`、`陳威中`、`何彥緻` 合併前仍可能偶爾遇到同樣失敗 |
+| 2026-12-09 | 陳威中＋Claude | 遊戲大改版（`遊戲` 分支）：① 3D 小人（`js/avatar3d.js`，Three.js）在地圖上走、面向行進方向，撿到的獅仔會跟著走；② 腳印改成金色台灣＋綠色 Logo 一步一步交替；③ 地圖內步行導航（FOSSGIS OSRM，免金鑰），導航面板顯示「幾公尺後左轉」，不再跳 Google 地圖；④ 路邊每天隨機出現老物件、謎題線索卡（集 5 張解一題）、小夥伴獅仔，走近自動撿，走到地點 30 公尺內拿記憶碎片；⑤ 離線地圖：`sw.js` 把看過的圖磚存進 `map-tiles:v1`（最多 4000 塊），可下載方圓 3 公里；⑥ 新頁 `avatar.html` 做我的 3D 小人（MediaPipe 照片分析＋手動微調），設定頁加入口；⑦ 開始遊戲選單新增「新遊戲」（自由探索 `game.html?mode=free`）；⑧ 國家文化記憶庫因 API 金鑰要綁固定 IP，決定不接老照片 |
+| 2026-12-09 | 陳威中＋Claude | 遊戲化（`遊戲` 分支）：新增大廳 `js/game-lobby.js`：開場動畫 → 選 2 位 AI 隊員 → 匹配畫面（同時下載離線地圖、顯示進度）→ 出發，下方輪播小提示；拿掉返回鍵和「自由探索」標題，上方改成計分板（隊伍總分＋你和隊員各自分數，點開看排名、互動過的古蹟、解開幾題、收藏），右上齒輪是遊戲選單（繼續、地點篩選、下載離線地圖、做小人、退出、投降，退出／投降要按兩次確認）；AI 隊員在你走路時每 20～40 秒於附近「找到東西」加分；腳印改版：鏡頭拉近到 zoom 18.3、每 8 公尺一步，最近 60 步是圖示（越舊越淡）、更早的變成小圓點，走回同一處會取代舊腳印不再疊在一起，走過的導航路線會收掉；修正畫面很順（60fps）時每格移動太小被忽略、導致腳印／撿東西／導航都不動的 bug，存檔改成最多每 0.8 秒一次並在離開頁面時補存；`sw.js` 加入新檔案，`VERSION` 升到 `2026.12.09-2` |

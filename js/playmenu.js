@@ -10,6 +10,8 @@
   const OPTIONS = [
     { title: '繼續冒險', sub: '府城暗號・第 3 關', primary: true, href: 'game.html',
       icon: '<circle cx="12" cy="12" r="9" /><path d="M10 8.5v7l5.5-3.5Z" />' },
+    { title: '新遊戲', sub: '自由探索，邊走邊收集', href: 'game.html?mode=free',
+      icon: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><path d="M12 7v6M9 10h6" />' },
     { title: '附近的謎題', sub: '找出你身邊的關卡和 YouBike', href: 'nearby.html',
       icon: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" />' },
     { title: '掃描 QR Code', sub: '在活動現場掃碼開局',
