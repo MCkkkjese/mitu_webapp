@@ -54,10 +54,11 @@
 | `main` | 合併後的正式版 | https://mckkkjese.github.io/mitu_webapp/ |
 | `陳威中` | 陳威中 | https://mckkkjese.github.io/mitu_webapp/preview/chen/ |
 | `何彥緻` | 何彥緻 | https://mckkkjese.github.io/mitu_webapp/preview/ho/ |
+| `遊戲` | 遊戲開發 | https://mckkkjese.github.io/mitu_webapp/preview/game/ |
 
-- 部署由 `.github/workflows/pages.yml`（GitHub Actions）負責：任何一個分支 push，就把三個分支最新的內容組成一個網站重新部署，約 1～2 分鐘。部署進度在 GitHub 的 Actions 分頁看。
+- 部署由 `.github/workflows/pages.yml`（GitHub Actions）負責：任何一個分支 push，就把所有分支最新的內容組成一個網站重新部署，約 1～2 分鐘。部署進度在 GitHub 的 Actions 分頁看。
 - GitHub Pages 設定的來源（Source）是「GitHub Actions」，不是「Deploy from a branch」。
-- 三個網址各有自己的 Service Worker 和快取（快取名稱帶網址範圍），互不干擾；在手機上可以分別「加入主畫面」成三個 App。
+- 每個網址各有自己的 Service Worker 和快取（快取名稱帶網址範圍），互不干擾；在手機上可以分別「加入主畫面」成不同的 App。
 - **分支要包含 `.github/workflows/pages.yml` 和新版 `sw.js`**（從 `main` 合併過來即可），否則推那個分支不會觸發部署，預覽也可能清掉別人的快取。
 - 要新增分支預覽：在 `pages.yml` 的 `PREVIEWS` 和 `on.push.branches` 各加一行。
 
@@ -112,3 +113,4 @@
 | 2026-12-08 | 何彥緻＋Claude | 底部導覽改版（`何彥緻` 分支）：中間的金色圓鈕從「開始遊戲」改成「主頁」，圖示換成廟宇（符合在地主題），下方加「主頁」文字，`index.html`、`friends.html`、`settings.html` 三份導覽都改；「個人」分頁先變成尚未實作（之後做獨立個人頁）；主畫面移除勝率卡，原位置改成金色「開始遊戲」卡片（沿用 `playBtn`，遊戲流程尚未實作）；`js/app.js` 尚未實作的分頁改成跳提示；`css/style.css` 新增 `.home-tab`、`.card-play`，移除 `.play`；`sw.js` 的 `VERSION` 升到 `2026.12.08-15` |
 | 2026-12-08 | 何彥緻＋Claude | 開始遊戲改成右下角浮動鍵＋選單（`何彥緻` 分支，參考 `陳威中` 分支的設計）：新增共用 `js/playmenu.js`，在主頁、好友、設定三頁自動加上金色「開始遊戲」浮動鍵（會上下浮動、外圈呼吸光暈），點開是選單：繼續冒險、附近的謎題（→ `nearby.html`）、掃描 QR Code、組隊解謎（→ `friends.html`），沒做的先提示尚未實作；主畫面的開始遊戲卡片改成打開同一個選單；`css/style.css` 加上浮動鍵與選單樣式；`sw.js` 加入新檔案，`VERSION` 升到 `2026.12.08-16` |
 | 2026-12-08 | 何彥緻＋Claude | 主畫面的「開始遊戲」卡片改回原本的勝率卡（開始遊戲只留右下角浮動鍵）；`css/style.css` 移除 `.card-play` 樣式；`sw.js` 的 `VERSION` 升到 `2026.12.08-17` |
+| 2026-12-08 | Claude | 新增 `遊戲` 分支預覽網址 https://mckkkjese.github.io/mitu_webapp/preview/game/：`pages.yml` 的 `PREVIEWS` 加上 `遊戲:game`、`on.push.branches` 加上 `遊戲`；GitHub Pages 環境開放 `遊戲` 分支部署；README 與本檔網址表同步更新（在 `遊戲` 分支） |

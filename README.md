@@ -10,11 +10,12 @@
 |---|---|---|
 | `陳威中` | 陳威中 | https://mckkkjese.github.io/mitu_webapp/preview/chen/ |
 | `何彥緻` | 何彥緻 | https://mckkkjese.github.io/mitu_webapp/preview/ho/ |
+| `遊戲` | 遊戲開發 | https://mckkkjese.github.io/mitu_webapp/preview/game/ |
 | `main` | 合併後的正式版 | https://mckkkjese.github.io/mitu_webapp/ |
 
 - 推送到任何一個分支後，約 1～2 分鐘會自動部署（進度看 GitHub 的 **Actions** 分頁）。
 - `何彥緻` 的網址要等該分支推上 GitHub 後才會出現；推之前請先把 `main` 合併進來。
-- 三個網址的快取互不影響，可以在同一支手機上分別加入主畫面。
+- 各網址的快取互不影響，可以在同一支手機上分別加入主畫面。
 
 ## 發布新版
 

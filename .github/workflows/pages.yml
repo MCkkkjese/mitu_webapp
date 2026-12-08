@@ -4,14 +4,15 @@
 #   main       → https://mckkkjese.github.io/mitu_webapp/
 #   陳威中分支 → https://mckkkjese.github.io/mitu_webapp/preview/chen/
 #   何彥緻分支 → https://mckkkjese.github.io/mitu_webapp/preview/ho/
-# 任何一個分支 push 都會重新部署全部（每次都抓三個分支最新的版本）。
+#   遊戲分支   → https://mckkkjese.github.io/mitu_webapp/preview/game/
+# 任何一個分支 push 都會重新部署全部（每次都抓所有分支最新的版本）。
 # 要新增分支預覽：在下面 PREVIEWS 加一行「分支名稱:資料夾名稱」，並在 on.push.branches 加上分支名稱。
 
 name: Deploy GitHub Pages
 
 on:
   push:
-    branches: [main, 陳威中, 何彥緻]
+    branches: [main, 陳威中, 何彥緻, 遊戲]
   workflow_dispatch:
 
 permissions:
@@ -42,6 +43,7 @@ jobs:
           PREVIEWS: |
             陳威中:chen
             何彥緻:ho
+            遊戲:game
         run: |
           set -euo pipefail
           mkdir -p _site
