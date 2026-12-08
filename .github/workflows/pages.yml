@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: read
+  actions: read   # 讓「等上傳檔案出現」那一步可以查詢這次執行的 artifact
   pages: write
   id-token: write
 
@@ -29,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - name: 取得所有分支
         uses: actions/checkout@v4
@@ -65,5 +66,25 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      # GitHub 的已知問題（2026-12 起）：上傳完成後馬上部署，常常找不到剛上傳的檔案
+      # （Found 0 artifact(s)）。所以先等它真的出現在清單裡再部署，部署失敗再等 30 秒重試一次。
+      - name: 等上傳的網站檔案準備好
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 20); do
+            n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+                  -q '[.artifacts[] | select(.name == "github-pages")] | length')
+            if [ "$n" -gt 0 ]; then echo "✅ 找到上傳的檔案"; sleep 5; exit 0; fi
+            echo "還沒看到，3 秒後再查（第 $i 次）"; sleep 3
+          done
+          echo "⚠️ 等了 60 秒還沒看到，直接試著部署"
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: 部署失敗就等 30 秒再試一次
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
