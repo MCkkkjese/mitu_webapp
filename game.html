@@ -60,6 +60,25 @@
     </button>
   </div>
 
+  <!-- 下方遊戲按鍵 -->
+  <nav class="gm-dock" aria-label="遊戲動作">
+    <button type="button" data-act="scan" id="gmScan"><span class="gm-dock-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18.5 5.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg><i class="gm-cd"></i></span><span class="gm-dock-label">探索器</span></button>
+    <button type="button" data-act="send" id="gmSend"><span class="gm-dock-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="6.5"/><path d="M8.5 7.5 7 4M15.5 7.5 17 4"/><circle cx="10" cy="12.5" r=".9" fill="currentColor"/><circle cx="14" cy="12.5" r=".9" fill="currentColor"/><path d="M10.5 15.5q1.5 1 3 0"/></svg><i class="gm-cd"></i><b class="gm-badge" id="gmBuddyN">0</b></span><span class="gm-dock-label">派獅仔</span></button>
+    <button type="button" data-act="stamp" id="gmStamp" class="gm-dock-main"><span class="gm-dock-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5.5c0 1 1 1.5 2 2.5s1 2 1 3H6c0-1 0-2 1-3s2-1.5 2-2.5z"/><path d="M5 17h14v2.5H5z"/></svg></span><span class="gm-dock-label">蓋章</span></button>
+    <button type="button" data-act="book" id="gmBook"><span class="gm-dock-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/></svg></span><span class="gm-dock-label">圖鑑</span></button>
+    <button type="button" data-act="quest" id="gmQuest"><span class="gm-dock-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="m8.5 9 1.5 1.5L13 7.5M8.5 15l1.5 1.5L13 13.5M15 9.5h1M15 15.5h1"/></svg><b class="gm-badge is-dot" id="gmQuestDot" hidden></b></span><span class="gm-dock-label">任務</span></button>
+  </nav>
+
+  <!-- 每日任務 -->
+  <div class="gm-sheet gm-quest" id="gmQuestSheet" role="dialog" aria-modal="false" aria-labelledby="gmQuestTitle" hidden>
+    <button class="gm-sheet-close" type="button" data-close-quest aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="gm-body">
+      <h2 id="gmQuestTitle">今日任務</h2>
+      <p class="gm-meta">每天換一組，完成一項 +100 分</p>
+      <ul class="gm-missions" id="gmMissions"></ul>
+    </div>
+  </div>
+
   <!-- 導航面板 -->
   <div class="gm-nav" id="gmNav" hidden>
     <div class="gm-nav-arrow" id="gmNavArrow" aria-hidden="true"></div>

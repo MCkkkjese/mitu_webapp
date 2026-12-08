@@ -2,13 +2,15 @@
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   MiTu 謎途 — 遊戲地圖頁（game.html）樣式。顏色沿用 css/style.css 的 :root 變數。
 */
-.gm-page { margin: 0; height: 100svh; overflow: hidden; background: var(--bg); }
-.gm-map { position: fixed; inset: 0; }
+/* iOS 主畫面 Web App 的 100vh／svh 會算錯（底部留一塊白），所以高度用 JS 量好的 --app-h（見 game.js 的 fitScreen） */
+html:has(.gm-page) { height: var(--app-h, 100%); overflow: hidden; }
+.gm-page { --dock-h: 66px; margin: 0; height: var(--app-h, 100svh); min-height: 0; overflow: hidden; background: var(--bg); position: relative; }
+.gm-map { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); }
 
 /* ===== 上方 ===== */
 .gm-top {
   position: fixed; left: 0; right: 0; top: 0; z-index: 10;
-  padding: calc(env(safe-area-inset-top) + 10px) 14px 10px;
+  padding: calc(env(safe-area-inset-top) + 16px) 14px 10px; /* Safari 主畫面 App 頂部有一層霧狀陰影，往下避開 */
   background: linear-gradient(to bottom, rgba(243, 238, 226, .96) 55%, rgba(243, 238, 226, 0));
   pointer-events: none;
 }
@@ -35,11 +37,11 @@
 
 /* ===== 右側按鈕列 ===== */
 .gm-side {
-  position: fixed; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 30px); z-index: 10;
+  position: fixed; right: 14px; bottom: calc(env(safe-area-inset-bottom) + var(--dock-h) + 22px); z-index: 10;
   display: flex; flex-direction: column; gap: 10px; transition: bottom .25s ease;
 }
 body.sheet-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--sheet-h, 300px) + 16px); }
-body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + 108px); }
+body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h) + 110px); }
 .gm-fab {
   width: 50px; height: 50px; border-radius: 50%; border: none; cursor: pointer;
   background: var(--card); color: var(--green); box-shadow: 0 4px 14px rgba(40, 40, 20, .18);
@@ -66,7 +68,7 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + 108px); }
 
 /* ===== 導航面板 ===== */
 .gm-nav {
-  position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 12px); z-index: 15;
+  position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + var(--dock-h) + 18px); z-index: 15;
   max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 12px;
   background: var(--green-dark); color: #FBF6EA; border-radius: 22px; padding: 12px 12px 12px 14px;
   box-shadow: 0 10px 30px rgba(20, 30, 20, .3);
@@ -138,7 +140,7 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + 108px); }
 
 /* ===== 提示 ===== */
 .gm-toast {
-  position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 130px); z-index: 30;
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 170px); z-index: 30;
   transform: translate(-50%, -10px); opacity: 0; pointer-events: none;
   background: var(--green-dark); color: #FBF6EA; font-size: 13.5px; padding: 9px 16px; border-radius: 999px;
   transition: opacity .2s, transform .2s; white-space: nowrap;
@@ -147,7 +149,7 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + 108px); }
 
 /* MapLibre 版權標示縮小一點、避開 iPhone 底部橫條 */
 .gm-page .maplibregl-ctrl-bottom-left,
-.gm-page .maplibregl-ctrl-bottom-right { bottom: env(safe-area-inset-bottom); }
+.gm-page .maplibregl-ctrl-bottom-right { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h) + 10px); }
 .gm-page .maplibregl-ctrl-attrib { font-size: 10px; background: rgba(251, 248, 240, .8); }
 
 /* ===== 上方計分板＋齒輪 ===== */
@@ -210,15 +212,17 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + 108px); }
 /* ===== 大廳（開場動畫、選隊員、匹配） ===== */
 body.lobby-open .gm-top, body.lobby-open .gm-side { visibility: hidden; }
 .gm-lobby {
-  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column;
+  position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); z-index: 100; display: flex; flex-direction: column;
   background-color: #F4ECDA; background-image: radial-gradient(#E3D6BC 1px, transparent 1px); background-size: 18px 18px;
-  padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 18px);
+  padding: calc(env(safe-area-inset-top) + 24px) 18px calc(env(safe-area-inset-bottom) + 12px);
   transition: opacity .45s ease, transform .45s ease; color: var(--ink);
 }
 .gm-lobby[hidden] { display: none; }
 .gm-lobby.is-leaving { opacity: 0; transform: scale(1.06); }
-.lb-stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; overflow-y: auto; }
-.lb-tip { margin: 10px auto 0; min-height: 2.6em; max-width: 420px; text-align: center; font-size: 13.5px; color: var(--brown); opacity: 0; transition: opacity .22s; }
+.lb-stage { flex: 1; display: flex; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+/* 用 margin:auto 置中：內容比螢幕高時會從上面開始排、可以捲動，不會被切掉（align-items:center 會切掉上半部） */
+.lb-stage > * { margin: auto; }
+.lb-tip { flex: none; margin: 8px auto 0; min-height: 2.6em; max-width: 420px; text-align: center; font-size: 13.5px; color: var(--brown); opacity: 0; transition: opacity .22s; }
 .lb-tip.is-in { opacity: 1; }
 .lb-tip::before { content: "小提示"; display: block; font-size: 11px; font-weight: 700; letter-spacing: 2px; color: var(--green); margin-bottom: 2px; }
 
@@ -242,23 +246,23 @@ body.lobby-open .gm-top, body.lobby-open .gm-side { visibility: hidden; }
 
 .lb-pick, .lb-match { width: 100%; max-width: 460px; text-align: center; animation: lb-rise .4s ease-out; }
 .lb-kicker { margin: 0; font-size: 12.5px; letter-spacing: 3px; color: var(--muted); }
-.lb-pick h2, .lb-match h2 { margin: 4px 0 6px; font-family: var(--serif); font-weight: 900; font-size: 26px; letter-spacing: 2px; color: var(--green-dark); }
-.lb-hint { margin: 0 0 14px; font-size: 13.5px; color: var(--brown); }
-.lb-roster { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.lb-pick h2, .lb-match h2 { margin: 2px 0 4px; font-family: var(--serif); font-weight: 900; font-size: 26px; letter-spacing: 2px; color: var(--green-dark); }
+.lb-hint { margin: 0 0 12px; font-size: 13.5px; color: var(--brown); }
+.lb-roster { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left; }
 .lb-mate {
-  display: flex; align-items: center; gap: 12px; border: 2px solid transparent; background: var(--card); border-radius: 18px;
-  padding: 10px 12px; cursor: pointer; font-family: var(--sans); color: var(--ink); box-shadow: 0 2px 8px rgba(60, 50, 30, .08);
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 2px solid transparent; background: var(--card); border-radius: 18px;
+  padding: 10px 8px; cursor: pointer; font-family: var(--sans); color: var(--ink); box-shadow: 0 2px 8px rgba(60, 50, 30, .08);
   transition: border-color .15s, transform .15s;
 }
 .lb-mate .avatar { flex: none; }
-.lb-mate span { display: flex; flex-direction: column; align-items: flex-start; text-align: left; flex: 1; }
+.lb-mate span { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .lb-mate b { font-size: 16px; }
 .lb-mate small { font-size: 12px; color: var(--green); font-weight: 700; }
-.lb-mate em { font-style: normal; font-size: 12.5px; color: var(--muted); }
+.lb-mate em { font-style: normal; font-size: 11.5px; line-height: 1.35; color: var(--muted); }
 .lb-mate[aria-pressed="true"] { border-color: var(--gold); transform: scale(1.01); }
-.lb-mate[aria-pressed="true"]::after { content: "✓"; margin-left: auto; width: 26px; height: 26px; flex: none; border-radius: 50%; background: var(--gold); color: #24342A; display: grid; place-items: center; font-weight: 900; }
+.lb-mate[aria-pressed="true"]::after { content: "✓"; position: absolute; right: 8px; top: 8px; width: 24px; height: 24px; flex: none; border-radius: 50%; background: var(--gold); color: #24342A; display: grid; place-items: center; font-weight: 900; }
 .lb-go {
-  margin-top: 16px; width: 100%; border: none; border-radius: 999px; padding: 14px 0; cursor: pointer;
+  margin-top: 14px; width: 100%; border: none; border-radius: 999px; padding: 14px 0; position: sticky; bottom: 0; cursor: pointer;
   background: var(--green); color: #FBF6EA; font: 700 17px var(--sans); letter-spacing: 2px; box-shadow: 0 6px 18px rgba(30, 60, 40, .3);
 }
 .lb-go:disabled { background: #B9B3A3; box-shadow: none; cursor: default; }
@@ -278,3 +282,55 @@ body.lobby-open .gm-top, body.lobby-open .gm-side { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .lb-intro.is-play .lb-m-trail, .lb-intro.is-play .lb-step, .lb-intro.is-play .lb-word, .lb-intro.is-play .lb-quest, .lb-intro.is-play .lb-skip { animation-duration: .01s; animation-delay: 0s; }
 }
+
+/* 選隊員：5 位排兩欄，最後一位置中 */
+.lb-mate:last-child:nth-child(odd) { grid-column: 1 / -1; width: calc(50% - 4px); justify-self: center; }
+@media (max-height: 700px) {
+  .lb-mate .avatar { width: 42px; height: 42px; }
+  .lb-mate em { display: none; }
+  .lb-pick h2, .lb-match h2 { font-size: 22px; }
+  .lb-tip { font-size: 12.5px; min-height: 2.4em; }
+}
+
+/* ===== 下方遊戲按鍵 ===== */
+.gm-dock {
+  position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 8px); z-index: 12;
+  max-width: 520px; margin: 0 auto; height: var(--dock-h); display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;
+  background: rgba(251, 248, 240, .97); border-radius: 24px; box-shadow: 0 8px 26px rgba(40, 40, 20, .22); padding: 0 4px 7px;
+}
+body.lobby-open .gm-dock { visibility: hidden; }
+.gm-dock button {
+  border: none; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  font: 700 11.5px var(--sans); color: var(--green-dark); padding: 0; -webkit-user-select: none; user-select: none;
+}
+.gm-dock-ic { position: relative; width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; background: var(--green-soft); color: var(--green); transition: transform .12s; }
+.gm-dock button:active .gm-dock-ic { transform: scale(.9); }
+.gm-dock-ic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+/* 中間蓋章：浮起來的金色大圓鈕 */
+.gm-dock .gm-dock-main .gm-dock-ic {
+  width: 62px; height: 62px; border-radius: 50%; margin-top: -26px; background: var(--gold); color: #24342A;
+  border: 4px solid rgba(251, 248, 240, .97); box-shadow: 0 6px 16px rgba(120, 80, 20, .3);
+}
+.gm-dock .gm-dock-main .gm-dock-ic svg { width: 30px; height: 30px; }
+.gm-dock .gm-dock-main.is-ready .gm-dock-ic { animation: gm-ready 1.2s ease-in-out infinite; }
+@keyframes gm-ready { 50% { box-shadow: 0 0 0 8px rgba(217, 160, 74, .35), 0 6px 16px rgba(120, 80, 20, .3); transform: scale(1.06); } }
+/* 冷卻：灰色扇形倒數 */
+.gm-cd { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: conic-gradient(rgba(36, 52, 42, .55) calc(var(--p, 0) * 1turn), transparent 0); }
+.gm-dock button.is-cool { color: var(--muted); }
+.gm-badge {
+  position: absolute; right: -6px; top: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;
+  background: var(--gold); color: #24342A; font: 700 11px/18px var(--sans); text-align: center; border: 2px solid #FBF8F0;
+}
+.gm-badge.is-dot { min-width: 12px; width: 12px; height: 12px; padding: 0; right: -3px; top: -3px; background: #A4483A; }
+.gm-badge[hidden] { display: none; }
+
+/* 探索器掃描到的提示卡、每日任務 */
+.gm-missions { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gm-missions li { background: var(--bg); border-radius: 16px; padding: 12px 14px; }
+.gm-missions li b { display: flex; justify-content: space-between; font-size: 15px; }
+.gm-missions li b small { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.gm-missions li .gm-prog { margin-top: 8px; height: 8px; border-radius: 999px; background: rgba(60, 50, 30, .1); overflow: hidden; }
+.gm-missions li .gm-prog i { display: block; height: 100%; background: var(--gold); border-radius: inherit; }
+.gm-missions li.is-done { background: var(--green-soft); }
+.gm-missions li.is-done b::after { content: "完成 +100"; font-size: 12px; color: var(--green); }
+.gm-missions li.is-done .gm-prog i { background: var(--green); }

@@ -21,6 +21,22 @@ import { createAvatarStage } from './avatar3d.js';
 import { runLobby, ROSTER } from './game-lobby.js';
 
 const $ = (id) => document.getElementById(id);
+
+/* ========== 螢幕高度（iOS 主畫面 Web App 的 100vh 會算錯，底部留白） ========== */
+// 從主畫面打開（standalone）時，畫面一定是整個螢幕，所以直接用 screen 的高度；一般 Safari 用 innerHeight
+let fitTarget = null;
+function fitScreen() {
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const portrait = innerHeight >= innerWidth;
+  let h = innerHeight;
+  if (standalone) h = Math.max(h, portrait ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width));
+  document.documentElement.style.setProperty('--app-h', h + 'px');
+  fitTarget?.resize();
+}
+fitScreen();
+addEventListener('resize', fitScreen);
+addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
+addEventListener('pageshow', fitScreen);
 const params = new URLSearchParams(location.search);
 const MODE = params.get('mode') === 'free' ? 'free' : 'quest';
 sessionStorage.setItem('mitu-game-mode', MODE);
@@ -48,7 +64,7 @@ const PIECE_M = 30;            // 走到地點多近拿到記憶碎片
 /* ========== 存檔 ========== */
 const SAVE_KEY = 'mitu-game', TRAIL_KEY = 'mitu-trail';
 function load(key, fb) { try { return Object.assign(fb, JSON.parse(localStorage.getItem(key) || 'null') || {}); } catch (e) { return fb; } }
-const save = load(SAVE_KEY, { pieces: {}, pk: {}, items: {}, clues: 0, puzzles: 0, buddies: 0, meters: 0, taken: {}, team: [], mates: {} });
+const save = load(SAVE_KEY, { pieces: {}, pk: {}, items: {}, clues: 0, puzzles: 0, buddies: 0, meters: 0, taken: {}, team: [], mates: {}, stamps: {}, bonus: 0, daily: {} });
 let trail = (() => { try { return JSON.parse(localStorage.getItem(TRAIL_KEY) || '[]'); } catch (e) { return []; } })();
 let saveTimer;
 // 走路時每一格畫面都會呼叫，所以用「最多每 0.8 秒存一次」，離開頁面時再補存
@@ -211,11 +227,12 @@ $('gmChips').addEventListener('click', (e) => {
 renderChips();
 /* ========== 計分 ========== */
 // 分數全部由收藏算出來，不另外存，不會對不上
-const POINTS = { piece: 50, item: 10, clue: 20, puzzle: 100, buddy: 30, per100m: 5 };
+const POINTS = { piece: 50, item: 10, clue: 20, puzzle: 100, buddy: 30, stamp: 30, mission: 100, per100m: 5 };
 function scoreOf() {
   const items = Object.values(save.items).reduce((a, b) => a + b, 0);
   return Object.keys(save.pieces).length * POINTS.piece + items * POINTS.item + save.clues * POINTS.clue +
-    save.puzzles * POINTS.puzzle + save.buddies * POINTS.buddy + Math.floor(save.meters / 100) * POINTS.per100m;
+    save.puzzles * POINTS.puzzle + save.buddies * POINTS.buddy + Object.keys(save.stamps).length * POINTS.stamp +
+    (save.bonus || 0) + Math.floor(save.meters / 100) * POINTS.per100m;
 }
 const mates = () => save.team.map((id) => ROSTER.find((r) => r.id === id)).filter(Boolean);
 const avatarHtml = (look, size, label) => (window.mituAvatar ? window.mituAvatar(Object.assign({}, look, { size, label })) : '');
@@ -226,6 +243,7 @@ function renderStats() {
   $('gmMates').innerHTML = [{ look: myLook(), name: '你', s: mine }, ...mates().map((m) => ({ look: m.look, name: m.name, s: save.mates[m.id] || 0 }))]
     .map((x) => `<span class="gm-mate">${avatarHtml(x.look, 26, x.name)}<b>${x.s.toLocaleString()}</b></span>`).join('');
   $('gmScore').setAttribute('aria-label', `計分板：隊伍 ${team} 分，你 ${mine} 分`);
+  if ($('gmBuddyN')) $('gmBuddyN').textContent = save.buddies;
 }
 $('gmTitle').textContent = MODE === 'free' ? '自由探索・隊伍分數' : `${QUEST.name}・${QUEST.sub}`;
 renderStats();
@@ -245,6 +263,7 @@ const map = new maplibregl.Map({
   attributionControl: { compact: true },
   localIdeographFontFamily: "'Noto Sans TC', 'PingFang TC', 'Heiti TC', sans-serif",
 });
+fitTarget = map;
 const emptyFC = () => ({ type: 'FeatureCollection', features: [] });
 
 function refreshPois() {
@@ -347,6 +366,10 @@ map.on('load', async () => {
     paint: { 'text-color': '#24342A', 'text-halo-color': '#F8F4EA', 'text-halo-width': 1.6 },
   });
 
+  // 探索器的掃描波
+  map.addSource('scan', { type: 'geojson', data: emptyFC() });
+  map.addLayer({ id: 'scan', type: 'circle', source: 'scan', paint: { 'circle-color': GREEN, 'circle-opacity': 0, 'circle-radius': 0, 'circle-stroke-width': 3, 'circle-stroke-color': GOLD, 'circle-pitch-alignment': 'map' } });
+
   // 路邊收集物：底下一圈會呼吸的光暈＋圖示
   map.addSource('spawns', { type: 'geojson', data: emptyFC() });
   map.addLayer({ id: 'spawn-glow', type: 'circle', source: 'spawns', paint: { 'circle-color': ['match', ['get', 't'], 'clue', GREEN, GOLD], 'circle-opacity': 0.22, 'circle-radius': 18, 'circle-pitch-alignment': 'map' } });
@@ -375,12 +398,12 @@ map.on('load', async () => {
   }
   map.on('click', (e) => {
     if (map.queryRenderedFeatures(e.point, { layers: ['pois-pt', 'pois-cluster', 'spawns'] }).length) return;
-    if ($('gmSheet').classList.contains('is-show') || $('gmBag').classList.contains('is-show') || $('gmMenu').classList.contains('is-show')) { closeSheet(); closeBag(); closeMenu(); return; }
+    if (document.querySelector('.gm-sheet.is-show')) { closeSheet(); closeBag(); closeMenu(); closeQuest(); return; }
     // 示範模式：點地圖任一處，小人走過去
     if (sim) navigateTo([e.lngLat.lng, e.lngLat.lat], '這裡');
   });
 
-  lobbyDoneP.then(startPlayer); // 大廳結束才開始定位，提示才不會被大廳蓋住
+  lobbyDoneP.then(() => { startPlayer(); setTimeout(updateStampReady, 600); }); // 大廳結束才開始定位，提示才不會被大廳蓋住
 });
 
 /* ========== 地點卡片 ========== */
@@ -434,11 +457,11 @@ $('gmGo').addEventListener('click', () => {
   closeSheet();
   navigateTo(f.geometry.coordinates, f.properties.n);
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeBag(); closeMenu(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeBag(); closeMenu(); closeQuest(); } });
 
 /* ========== 計分板（點上方分數打開） ========== */
 function openBag() {
-  closeSheet(); closeMenu();
+  closeSheet(); closeMenu(); closeQuest();
   const mine = scoreOf();
   const rows = [{ look: myLook(), name: '你', role: '隊長', s: mine, me: true }, ...mates().map((m) => ({ look: m.look, name: m.name, role: m.role, s: save.mates[m.id] || 0 }))]
     .sort((a, b) => b.s - a.s);
@@ -452,11 +475,14 @@ function openBag() {
   $('gmBagGrid').innerHTML =
     cell(heritage.length, '互動過的古蹟') + cell(save.puzzles, `解開的謎題（線索卡 ${save.clues} 張）`) +
     cell(pieces.length, '記憶碎片') + cell(itemN, '老物件') +
-    cell(save.buddies, '小夥伴獅仔') + cell(fmtDist(save.meters).replace(' ', ''), '總共走了');
+    cell(Object.keys(save.stamps).length, '紀念章') + cell(save.buddies, '小夥伴獅仔') +
+    cell(fmtDist(save.meters).replace(' ', ''), '總共走了') + cell(trail.length, '腳印');
   const list = $('gmBagList');
   list.className = 'gm-bag-list';
-  list.innerHTML = '<h3>互動過的古蹟</h3><p id="bagHeritage"></p><h3>其他記憶碎片</h3><p id="bagPieces"></p><h3>老物件圖鑑</h3><p id="bagItems"></p>' +
-    `<p class="gm-bag-rule">計分：記憶碎片 ${POINTS.piece}、謎題 ${POINTS.puzzle}、獅仔 ${POINTS.buddy}、線索卡 ${POINTS.clue}、老物件 ${POINTS.item}、每走 100 公尺 ${POINTS.per100m} 分</p>`;
+  list.innerHTML = '<h3>紀念章冊</h3><p id="bagStamps"></p><h3>互動過的古蹟</h3><p id="bagHeritage"></p><h3>其他記憶碎片</h3><p id="bagPieces"></p><h3>老物件圖鑑</h3><p id="bagItems"></p>' +
+    `<p class="gm-bag-rule">計分：每日任務 ${POINTS.mission}、記憶碎片 ${POINTS.piece}、紀念章 ${POINTS.stamp}、謎題 ${POINTS.puzzle}、獅仔 ${POINTS.buddy}、線索卡 ${POINTS.clue}、老物件 ${POINTS.item}、每走 100 公尺 ${POINTS.per100m} 分</p>`;
+  const st = Object.values(save.stamps);
+  $('bagStamps').textContent = st.length ? st.slice(-30).reverse().map((x) => x.n).join('、') : '走到古蹟、老店 40 公尺內，按下方金色「蓋章」。';
   $('bagHeritage').textContent = heritage.length ? heritage.slice(-30).reverse().join('、') : '走到古蹟 30 公尺內，就算互動過。';
   const others = pieces.filter(([id]) => save.pk[id] !== 'heritage').map(([, n]) => n);
   $('bagPieces').textContent = others.length ? others.slice(-30).reverse().join('、') : '文化地點、地標、老店家也有記憶碎片。';
@@ -476,7 +502,7 @@ document.querySelector('[data-close-bag]').addEventListener('click', closeBag);
 /* ========== 遊戲選單（齒輪）：退出、投降都在這裡，畫面上不放返回鍵 ========== */
 let confirmAct = null;
 function openMenu() {
-  closeSheet(); closeBag();
+  closeSheet(); closeBag(); closeQuest();
   confirmAct = null;
   document.querySelectorAll('[data-menu][data-label]').forEach((b) => { b.firstChild.textContent = b.dataset.label; b.classList.remove('is-confirm'); });
   showSheet($('gmMenu'));
@@ -558,7 +584,8 @@ function moveTo(next) {
   walkingTimer = setTimeout(() => stage.setWalking(false), sim ? 250 : 1600);
   const before = Math.floor(save.meters / 100);
   save.meters += d;
-  if (Math.floor(save.meters / 100) !== before) renderStats(); // 每走 100 公尺加分
+  daily().meters += d;
+  if (Math.floor(save.meters / 100) !== before) { renderStats(); bumpDaily('meters', 0); } // 每走 100 公尺加分
   addFootprints(prev, next, d);
   checkPickups();
   if (nav) updateNav();
@@ -643,54 +670,65 @@ setInterval(() => { if (trailDirty && map.getSource('trail')) { map.getSource('t
 /* ========== 路邊收集 ========== */
 const CELL = 0.0015; // 約 160 公尺一格
 const spawnCache = new Map(); // cellKey → [{id,t,pos}]
-let roadLayers = null;
+// 路邊的東西要放在路上：從已載入的圖磚資料找道路（不受畫面範圍限制，鏡頭拉很近也找得到）
+const ROAD_CLASSES = new Set(['minor', 'service', 'track', 'path', 'tertiary', 'secondary', 'primary', 'pedestrian']);
+let roadCache = null, roadCacheAt = 0;
+function roadLines() {
+  if (roadCache?.length && performance.now() - roadCacheAt < 8000) return roadCache;
+  roadCache = [];
+  for (const f of map.querySourceFeatures('openmaptiles', { sourceLayer: 'transportation' })) {
+    if (!ROAD_CLASSES.has(f.properties.class) || f.properties.brunnel === 'tunnel') continue;
+    const g = f.geometry;
+    if (g.type === 'LineString') roadCache.push(g.coordinates);
+    else if (g.type === 'MultiLineString') roadCache.push(...g.coordinates);
+  }
+  roadCacheAt = performance.now();
+  return roadCache;
+}
 function snapToRoad(pos) {
-  roadLayers ||= map.getStyle().layers.filter((l) => l.type === 'line' && /^highway_(minor|path|major_inner)|^road_/.test(l.id)).map((l) => l.id);
-  const px = map.project(pos);
-  const cv = map.getCanvas();
-  if (px.x < 0 || px.y < 0 || px.x > cv.clientWidth || px.y > cv.clientHeight) return null;
-  const feats = map.queryRenderedFeatures([[px.x - 60, px.y - 60], [px.x + 60, px.y + 60]], { layers: roadLayers });
+  const lines = roadLines();
+  if (!lines.length) return null; // 圖磚還沒載入，等等再試
+  const k = Math.cos((pos[1] * Math.PI) / 180);
   let best = null, bd = Infinity;
-  const near = (a, b) => { // 線段 a-b 上離 pos 最近的點
-    const k = Math.cos((pos[1] * Math.PI) / 180);
+  for (const line of lines) for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1], b = line[i];
+    if (Math.abs(a[1] - pos[1]) > 0.0012 && Math.abs(b[1] - pos[1]) > 0.0012) continue;
+    if (Math.abs(a[0] - pos[0]) > 0.0013 && Math.abs(b[0] - pos[0]) > 0.0013) continue;
+    // 線段 a-b 上離 pos 最近的點
     const ax = (a[0] - pos[0]) * k, ay = a[1] - pos[1], bx = (b[0] - pos[0]) * k, by = b[1] - pos[1];
     const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
     const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
-    return lerp(a, b, t);
-  };
-  for (const f of feats) {
-    const lines = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [];
-    for (const line of lines) for (let i = 1; i < line.length; i++) {
-      const q = near(line[i - 1], line[i]);
-      const d = meters(pos, q);
-      if (d < bd) { bd = d; best = q; }
-    }
+    const q = lerp(a, b, t), d = meters(pos, q);
+    if (d < bd) { bd = d; best = q; }
   }
-  return bd < 60 ? best : null;
+  return bd < 80 ? best : false; // false = 附近真的沒路（例如公園中間），這個就不放
 }
 function cellSpawns(cx, cy) {
   const key = `${cx},${cy}`;
   if (spawnCache.has(key)) return spawnCache.get(key);
   const r = rng(`${today()}|${key}`);
   const list = [];
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 3; i++) { // 第 3 個是藏起來的，要用探索器才看得到
     const raw = [(cx + r()) * CELL, (cy + r()) * CELL];
     const pos = snapToRoad(raw);
-    const roll = r();
-    if (!pos) return null; // 這一格的道路還沒畫出來，等等再試
+    const roll = r(), pick = Math.floor(r() * OLD_ITEMS.length);
+    if (pos === null) return null; // 圖磚還沒載入，等等再試
+    if (!pos) continue;
     const t = roll < 0.62 ? 'item' : roll < 0.88 ? 'clue' : 'buddy';
-    list.push({ id: `${today()}|${key}|${i}`, t, pos, pick: Math.floor(r() * OLD_ITEMS.length) });
+    list.push({ id: `${today()}|${key}|${i}`, t, pos, pick, hidden: i === 2 });
   }
   spawnCache.set(key, list);
   return list;
 }
+const revealed = new Set(); // 探索器找到的隱藏東西
+const visibleSpawn = (s) => !save.taken[s.id] && !(s.t === 'buddy' && save.buddies >= MAX_BUDDIES) && (!s.hidden || revealed.has(s.id));
 function refreshSpawns() {
   if (!me || !map.getSource('spawns') || map.getZoom() < 15) return;
   const cx = Math.floor(me[0] / CELL), cy = Math.floor(me[1] / CELL);
   const out = [];
   for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) {
     const list = cellSpawns(cx + dx, cy + dy);
-    if (list) for (const s of list) if (!save.taken[s.id] && !(s.t === 'buddy' && save.buddies >= MAX_BUDDIES)) out.push(s);
+    if (list) for (const s of list) if (visibleSpawn(s)) out.push(s);
   }
   map.getSource('spawns').setData({ type: 'FeatureCollection', features: out.map((s) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: s.pos }, properties: { id: s.id, t: s.t, pick: s.pick } })) });
 }
@@ -699,7 +737,7 @@ function checkPickups() {
   if (!lastSpawnAt || meters(lastSpawnAt, me) > 40) { lastSpawnAt = me; refreshSpawns(); }
   // 路邊東西：走近自動撿
   for (const list of spawnCache.values()) for (const s of list) {
-    if (!save.taken[s.id] && meters(me, s.pos) < PICK_AUTO_M) collect(s);
+    if (visibleSpawn(s) && meters(me, s.pos) < PICK_AUTO_M) collect(s);
   }
   // 記憶碎片：走近地點
   let changed = false;
@@ -710,10 +748,12 @@ function checkPickups() {
     f.properties.c = 1;
     save.pieces[f.properties.id] = f.properties.n;
     save.pk[f.properties.id] = f.properties.k;
+    bumpDaily('pieces');
     changed = true;
     pop('記憶碎片', f.properties.n, `${KINDS[f.properties.k].label}的回憶，收進收藏了`, null);
   }
   if (changed) { refreshPois(); renderStats(); }
+  updateStampReady();
 }
 function collect(s) {
   if (save.taken[s.id]) return;
@@ -721,9 +761,11 @@ function collect(s) {
   if (s.t === 'item') {
     const name = OLD_ITEMS[s.pick % OLD_ITEMS.length];
     save.items[name] = (save.items[name] || 0) + 1;
+    bumpDaily('items');
     pop('撿到老物件', name, save.items[name] > 1 ? `已經有 ${save.items[name]} 個了` : '新的收藏！', iconUrl('sp-item'));
   } else if (s.t === 'clue') {
     save.clues++;
+    bumpDaily('clues');
     const left = CLUES_PER_PUZZLE - (save.clues % CLUES_PER_PUZZLE);
     if (save.clues % CLUES_PER_PUZZLE === 0) { save.puzzles++; pop('謎題線索卡', `集滿 ${CLUES_PER_PUZZLE} 張！`, `解開第 ${save.puzzles} 道謎題`, iconUrl('sp-clue')); }
     else pop('謎題線索卡', `第 ${save.clues} 張`, `再 ${left} 張就能解開一道謎題`, iconUrl('sp-clue'));
@@ -926,6 +968,194 @@ function mateTick() {
   renderStats();
   persist();
 }
+
+
+/* ========== 下方遊戲按鍵：探索器、派獅仔、蓋章、圖鑑、任務 ========== */
+const SCAN_M = 200, SEND_M = 150, STAMP_M = 40;
+const cooling = {};
+function startCool(id, sec) {
+  const btn = $(id), cd = btn.querySelector('.gm-cd');
+  const end = Date.now() + sec * 1000;
+  cooling[id] = end;
+  btn.classList.add('is-cool');
+  const t = setInterval(() => {
+    const left = (end - Date.now()) / (sec * 1000);
+    if (left <= 0) { clearInterval(t); delete cooling[id]; btn.classList.remove('is-cool'); cd?.style.removeProperty('--p'); return; }
+    cd?.style.setProperty('--p', left.toFixed(3));
+  }, 200);
+}
+const coolLeft = (id) => Math.ceil(((cooling[id] || 0) - Date.now()) / 1000);
+const DIRS = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'];
+const dirOf = (from, to) => DIRS[Math.round((((bearingOf(from, to) % 360) + 360) % 360) / 45) % 8];
+const SP_NAME = { item: '老物件', clue: '線索卡', buddy: '獅仔' };
+
+// 探索器：掃描方圓 200 公尺，找出藏起來的東西
+function scan() {
+  if (!me) return;
+  if (cooling.gmScan) { toast(`探索器充電中，${coolLeft('gmScan')} 秒後可以再用`); return; }
+  startCool('gmScan', 30);
+  // 地圖上一圈往外擴散的波
+  const src = map.getSource('scan');
+  src?.setData({ type: 'Feature', geometry: { type: 'Point', coordinates: me }, properties: {} });
+  const mpp = (40075016.686 * Math.cos((me[1] * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
+  const full = SCAN_M / mpp, t0 = performance.now();
+  const wave = (now) => {
+    const k = Math.min(1, (now - t0) / 1100);
+    map.setPaintProperty('scan', 'circle-radius', full * k);
+    map.setPaintProperty('scan', 'circle-opacity', 0.25 * (1 - k));
+    map.setPaintProperty('scan', 'circle-stroke-opacity', 1 - k * 0.8);
+    if (k < 1) requestAnimationFrame(wave); else src?.setData(emptyFC());
+  };
+  requestAnimationFrame(wave);
+  let found = 0;
+  const near = [];
+  for (const list of spawnCache.values()) for (const s of list) {
+    if (save.taken[s.id] || (s.t === 'buddy' && save.buddies >= MAX_BUDDIES)) continue;
+    const d = meters(me, s.pos);
+    if (d > SCAN_M) continue;
+    if (s.hidden && !revealed.has(s.id)) { revealed.add(s.id); found++; }
+    near.push([d, s]);
+  }
+  setTimeout(() => {
+    refreshSpawns();
+    if (!near.length) { feed('附近 200 公尺內沒有東西，換個方向走走看'); return; }
+    near.sort((a, b) => a[0] - b[0]);
+    const [d, s] = near[0];
+    const cnt = { item: 0, clue: 0, buddy: 0 };
+    near.forEach(([, x]) => cnt[x.t]++);
+    const parts = Object.entries(cnt).filter(([, n]) => n).map(([t, n]) => `${SP_NAME[t]} ${n}`).join('、');
+    feed(`${found ? `找到 ${found} 個藏起來的東西！` : ''}附近有 ${parts}；最近的${SP_NAME[s.t]}在${dirOf(me, s.pos)}方 ${fmtDist(d)}`);
+  }, 900);
+}
+
+// 派獅仔：獅仔跑去把 150 公尺內最近的東西叼回來
+function sendBuddy() {
+  if (!me) return;
+  if (!save.buddies) { toast('還沒有獅仔！路邊撿到獅仔才能派牠出去'); return; }
+  if (cooling.gmSend) { toast(`獅仔在休息，${coolLeft('gmSend')} 秒後再派`); return; }
+  let best = null, bd = Infinity;
+  for (const list of spawnCache.values()) for (const s of list) {
+    if (!visibleSpawn(s) || s.t === 'buddy') continue;
+    const d = meters(me, s.pos);
+    if (d < bd) { bd = d; best = s; }
+  }
+  if (!best || bd > SEND_M) { toast('附近 150 公尺內沒有東西可以叼，先用探索器找找'); return; }
+  startCool('gmSend', Math.max(20, 50 - save.buddies * 5)); // 獅仔越多，休息越短
+  feed(`獅仔衝向${dirOf(me, best.pos)}方 ${fmtDist(bd)} 的${SP_NAME[best.t]}…`);
+  setTimeout(() => { if (!save.taken[best.id]) { collect(best); feed('獅仔叼回來了！'); } }, 1500 + Math.min(4000, bd * 20));
+}
+
+// 蓋章：走到古蹟、老店 40 公尺內就能蓋一個紀念章
+function nearestPlace(maxM) {
+  if (!me) return null;
+  let best = null, bd = Infinity;
+  for (const f of allPoints) {
+    const c = f.geometry.coordinates;
+    if (Math.abs(c[1] - me[1]) > maxM / 100000 || Math.abs(c[0] - me[0]) > maxM / 90000) continue;
+    const d = meters(me, c);
+    if (d < bd) { bd = d; best = f; }
+  }
+  return best && bd <= maxM ? { f: best, d: bd } : null;
+}
+function updateStampReady() {
+  const n = nearestPlace(STAMP_M);
+  $('gmStamp').classList.toggle('is-ready', !!(n && !save.stamps[n.f.properties.id]));
+}
+function stamp() {
+  const n = nearestPlace(STAMP_M);
+  if (!n) {
+    const far = nearestPlace(600);
+    toast(far ? `走到地點 40 公尺內就能蓋章（最近的「${far.f.properties.n}」在${dirOf(me, far.f.geometry.coordinates)}方 ${fmtDist(far.d)}）` : '附近沒有可以蓋章的地點，走去古蹟或老店看看', 3600);
+    return;
+  }
+  const p = n.f.properties;
+  if (save.stamps[p.id]) { toast(`「${p.n}」已經蓋過章了`); return; }
+  save.stamps[p.id] = { n: p.n, k: p.k, d: today() };
+  pop(`${KINDS[p.k].label}紀念章`, p.n, `蓋章成功！+${POINTS.stamp} 分（第 ${Object.keys(save.stamps).length} 個章）`, stampIcon(p.n, KINDS[p.k].color));
+  bumpDaily('stamps');
+  renderStats();
+  updateStampReady();
+  persist();
+}
+// 紀念章圖案：圓形印框＋地點名稱前兩個字
+function stampIcon(name, color) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.translate(64, 64); g.rotate(-0.12);
+  g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 6;
+  g.beginPath(); g.arc(0, 0, 56, 0, 7); g.stroke();
+  g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 47, 0, 7); g.stroke();
+  g.font = '900 34px "Noto Serif TC", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(name.replace(/[（(].*$/, '').slice(0, 2), 0, -6);
+  g.font = '700 13px "Noto Sans TC", sans-serif'; g.fillText(today().slice(5).replace('-', '.'), 0, 28);
+  return c.toDataURL();
+}
+
+/* ========== 每日任務 ========== */
+const MISSION_POOL = [
+  { id: 'walk', name: '走 800 公尺', key: 'meters', goal: 800 },
+  { id: 'walk2', name: '走 1.5 公里', key: 'meters', goal: 1500 },
+  { id: 'items', name: '撿 3 個老物件', key: 'items', goal: 3 },
+  { id: 'stamp', name: '蓋 1 個紀念章', key: 'stamps', goal: 1 },
+  { id: 'stamp2', name: '蓋 2 個紀念章', key: 'stamps', goal: 2 },
+  { id: 'pieces', name: '拿到 2 個記憶碎片', key: 'pieces', goal: 2 },
+  { id: 'clues', name: '收集 2 張線索卡', key: 'clues', goal: 2 },
+];
+function daily() {
+  if (save.daily?.d !== today()) save.daily = { d: today(), meters: 0, items: 0, stamps: 0, pieces: 0, clues: 0, done: {} };
+  return save.daily;
+}
+function todayMissions() { // 每天固定 3 項，不同種類
+  const r = rng('mission|' + today()), pool = MISSION_POOL.slice(), out = [];
+  while (out.length < 3 && pool.length) {
+    const m = pool.splice(Math.floor(r() * pool.length), 1)[0];
+    if (!out.some((x) => x.key === m.key)) out.push(m);
+  }
+  return out;
+}
+function bumpDaily(key, n = 1) {
+  daily()[key] += n;
+  for (const m of todayMissions()) {
+    if (daily().done[m.id] || daily()[m.key] < m.goal) continue;
+    daily().done[m.id] = 1;
+    save.bonus = (save.bonus || 0) + POINTS.mission;
+    pop('今日任務完成', m.name, `+${POINTS.mission} 分`, null);
+    renderStats();
+  }
+  $('gmQuestDot').hidden = todayMissions().every((m) => daily().done[m.id]);
+}
+function openQuest() {
+  closeSheet(); closeBag(); closeMenu();
+  const dd = daily();
+  $('gmMissions').innerHTML = todayMissions().map((m) => {
+    const v = Math.min(m.goal, dd[m.key]), done = !!dd.done[m.id];
+    const txt = m.key === 'meters' ? `${fmtDist(v)} / ${fmtDist(m.goal)}` : `${Math.floor(v)} / ${m.goal}`;
+    return `<li class="${done ? 'is-done' : ''}"><b>${m.name}<small>${done ? '' : txt}</small></b><div class="gm-prog"><i style="width:${(v / m.goal) * 100}%"></i></div></li>`;
+  }).join('');
+  showSheet($('gmQuestSheet'));
+}
+function closeQuest() {
+  const q = $('gmQuestSheet');
+  if (!q.classList.contains('is-show')) return;
+  q.classList.remove('is-show');
+  document.body.classList.remove('sheet-open');
+  setTimeout(() => { if (!q.classList.contains('is-show')) q.hidden = true; }, 320);
+}
+document.querySelector('[data-close-quest]').addEventListener('click', closeQuest);
+
+document.querySelector('.gm-dock').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const act = b.dataset.act;
+  if (act !== 'quest') closeQuest();
+  if (act === 'scan') scan();
+  else if (act === 'send') sendBuddy();
+  else if (act === 'stamp') stamp();
+  else if (act === 'book') ($('gmBag').classList.contains('is-show') ? closeBag() : openBag());
+  else if (act === 'quest') ($('gmQuestSheet').classList.contains('is-show') ? closeQuest() : openQuest());
+});
+daily();
+$('gmQuestDot').hidden = todayMissions().every((m) => daily().done[m.id]);
 
 /* ========== 開始：先跑大廳（開場動畫 → 選隊員 → 匹配＋下載地圖） ========== */
 async function lobbyLoad(progress) {
