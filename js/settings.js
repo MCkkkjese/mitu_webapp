@@ -347,7 +347,6 @@ document.querySelectorAll('.tab').forEach((tab) => {
     toast(`${tab.textContent.trim()}頁（尚未實作）`);
   });
 });
-$('playBtn').addEventListener('click', () => toast('開始遊戲（尚未實作）'));
 
 /* ========== 初次畫面 ========== */
 renderMain();

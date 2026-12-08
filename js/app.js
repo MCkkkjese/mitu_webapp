@@ -140,8 +140,7 @@ document.querySelectorAll('.tab').forEach((tab) => {
   tab.addEventListener('click', (e) => {
     if (tab.getAttribute('href') !== '#') return;
     e.preventDefault();
-    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('is-active'));
-    tab.classList.add('is-active');
+    alert(`${tab.textContent.trim()}頁（尚未實作）`);
   });
 });
 

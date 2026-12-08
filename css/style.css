@@ -156,17 +156,41 @@ body {
 .tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .tab.is-active { color: var(--gold); }
 
-.play {
-  justify-self: center;
-  width: 76px; height: 76px; margin-top: -34px;
-  border-radius: 50%; border: 6px solid var(--bg);
+.home-tab {
+  justify-self: center; align-self: start;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  margin-top: -30px; text-decoration: none;
+  color: #C9CFC9; font-size: 12px; font-weight: 700;
+}
+.home-tab.is-active { color: var(--gold); }
+.home-circle {
+  width: 68px; height: 68px;
+  border-radius: 50%; border: 5px solid var(--bg);
   background: var(--gold);
   display: grid; place-items: center;
   box-shadow: 0 6px 16px rgba(120, 80, 20, .3);
   transition: transform .15s ease;
 }
-.play:active { transform: scale(.94); }
-.play svg { width: 28px; height: 28px; fill: var(--green-dark); margin-left: 3px; }
+.home-tab:active .home-circle { transform: scale(.94); }
+.home-circle svg { width: 34px; height: 34px; fill: var(--green-dark); }
+.home-circle .home-cut { fill: var(--gold); }
+
+/* 主畫面「開始遊戲」卡片（原本勝率卡的位置） */
+.card-play {
+  border: none; cursor: pointer; text-align: left; font-family: var(--sans);
+  background: var(--gold); color: var(--green-dark);
+  padding: 16px 18px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
+  box-shadow: 0 6px 16px rgba(160, 110, 30, .25);
+  transition: transform .15s ease;
+}
+.card-play:active { transform: scale(.97); }
+.play-circle {
+  width: 48px; height: 48px; border-radius: 50%; background: var(--green-dark);
+  display: grid; place-items: center; margin-bottom: 8px;
+}
+.play-circle svg { width: 22px; height: 22px; fill: var(--gold); margin-left: 3px; }
+.play-title { font-family: var(--serif); font-weight: 900; font-size: 22px; }
+.play-sub { font-size: 12px; font-weight: 700; opacity: .8; }
 
 /* ---------- 新版本提示 ---------- */
 .update-banner {
