@@ -161,6 +161,19 @@
     </a>
   </nav>
 
+  <!-- ===== 新版本提示（由 js/app.js 控制顯示） ===== -->
+  <div class="update-banner" id="updateBanner" role="alertdialog" aria-labelledby="updateTitle" hidden>
+    <div class="update-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5" /></svg>
+    </div>
+    <div class="update-text">
+      <strong id="updateTitle">有新版本囉</strong>
+      <span>點更新就能用最新版</span>
+    </div>
+    <button class="update-later" type="button" id="updateLater">稍後</button>
+    <button class="update-now" type="button" id="updateNow">立即更新</button>
+  </div>
+
   <script src="js/app.js"></script>
 </body>
 </html>
