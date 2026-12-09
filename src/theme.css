@@ -1,0 +1,97 @@
+/*
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 繪本風配色與共用樣式（React 頁面用，Tailwind CSS v4）
+  配色來自「插畫素材清單」風格規格：
+    鼠尾草綠 #CFE0D3（頁面底色）、奶油白 #FBF7EE（卡片）、深棕線條 #4A3B32（外框、文字）、
+    珊瑚紅 #BF4733（主要按鈕）、森林綠 #3D6B55、芥末黃 #F2C661、薰衣草紫 #C9BCE3、天空藍 #BFDCEB
+  規則：深棕細描邊（不用純黑）、平塗不做漸層和強烈陰影，按鈕和卡片底下一條實心深棕「厚度」。
+  疊在地圖上的東西（遊戲頂部、下方按鍵列、定位鈕、底部導覽）用 Liquid Glass 玻璃元件。
+*/
+@import "tailwindcss";
+
+/* 只用淺色：iPhone 開深色模式時玻璃元件也維持淺色 */
+@custom-variant dark (&:where(.mitu-dark, .mitu-dark *));
+
+@theme {
+  --color-sage: #CFE0D3;
+  --color-sage-deep: #B9D0BF;
+  --color-cream: #FBF7EE;
+  --color-line: #4A3B32;
+  --color-line-soft: #8A7A6E;
+  --color-coral: #BF4733;
+  --color-coral-deep: #9E3727;
+  --color-forest: #3D6B55;
+  --color-mustard: #F2C661;
+  --color-lavender: #C9BCE3;
+  --color-sky: #BFDCEB;
+  --color-paper: #F4EFE3;
+
+  --font-sans: "Noto Sans TC", -apple-system, "PingFang TC", "Heiti TC", sans-serif;
+  --font-serif: "Noto Serif TC", "Songti TC", serif;
+
+  /* 字級 13／16／20／25／31（1.25 倍） */
+  --text-xs: 13px;
+  --text-base: 16px;
+  --text-lg: 20px;
+  --text-xl: 25px;
+  --text-2xl: 31px;
+
+  --radius-card: 22px;
+}
+
+@layer base {
+  html, body {
+    background: var(--color-sage);
+    color: var(--color-line);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+    touch-action: manipulation; /* 不等「點兩下放大」的判斷，點了就立刻反應 */
+  }
+  body { margin: 0; min-height: 100dvh; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+}
+
+/* 繪本風共用樣式（Tailwind v4 用 @utility 定義，和其他 class 一起用不會互相蓋掉） */
+/* 繪本卡片：奶油白、深棕描邊、底下一條實心厚度 */
+@utility book-card {
+  background-color: var(--color-cream);
+  border: 2.5px solid var(--color-line);
+  border-radius: var(--radius-card);
+  box-shadow: 0 4px 0 var(--color-line);
+}
+/* 繪本按鈕：按下去往下沉，厚度變薄（圓角用 rounded-* 另外給，預設 18px） */
+@utility book-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 2.5px solid var(--color-line);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 var(--color-line);
+  font-weight: 700;
+  transition: transform .08s, box-shadow .08s;
+  &:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--color-line); }
+}
+@utility book-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 999px;
+  border: 2px solid var(--color-line);
+  font-size: 13px; font-weight: 700;
+}
+/* 背景的小點點（紙張質感） */
+@utility paper-dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-line) 12%, transparent) 1px, transparent 1.3px);
+  background-size: 18px 18px;
+}
+
+/* 台灣足跡地圖（js/footprint.js 畫的 SVG） */
+.fp-c { stroke: var(--color-line); stroke-width: .9; stroke-linejoin: round; }
+.fp-inset { fill: none; stroke: var(--color-line-soft); stroke-width: 1; stroke-dasharray: 3 3; }
+.fp-label { font-size: 10px; font-weight: 700; fill: var(--color-line); paint-order: stroke; stroke: var(--color-cream); stroke-width: 2.5px; }
+.fp-dim { fill: var(--color-line-soft); }
+.fp-done { fill: var(--color-mustard); }
+.fp-visit { fill: #F8E4AE; }
+.fp-none { fill: var(--color-cream); }
+
+@keyframes mitu-fill { from { width: 0; } to { width: 100%; } }
+@keyframes mitu-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; } }

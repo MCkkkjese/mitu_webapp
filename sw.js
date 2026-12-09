@@ -63,6 +63,11 @@ const ASSETS = [
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  // React 建置出來的檔案（npm run build 自動填）
+  // @build-assets-start
+  './assets/index-11id98Cy.js',
+  './assets/index-Bk6loETu.css',
+  // @build-assets-end
 ];
 
 // 安裝：把新版檔案全部抓下來放進新的快取

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<!--
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 主畫面（React 版原始碼；npm run build 後輸出到根目錄 index.html）
+  畫面在 src/pages/Home.jsx，配色在 src/theme.css
+-->
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>MiTu 謎途</title>
+
+  <!-- iOS Safari「加入主畫面」設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" /><!-- iOS 26 主畫面 App 用透明狀態列會少一截高度、頂部有霧影，改不透明 -->
+  <meta name="apple-mobile-web-app-title" content="MiTu 謎途" />
+  <meta name="theme-color" content="#CFE0D3" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <!-- iOS 啟動畫面（主畫面 App 開啟瞬間、網頁還沒載入前顯示）：和啟動動畫同色，避免白畫面閃一下。
+       圖檔在 icons/splash/，新機型尺寸可再補 -->
+  <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/launch-1320x2868.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/launch-1206x2622.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/launch-1290x2796.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/launch-1179x2556.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/launch-1284x2778.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/launch-1170x2532.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/launch-1125x2436.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/launch-1242x2688.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/launch-828x1792.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/launch-750x1334.jpg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+  <!-- ===== 啟動動畫樣式：直接寫在 HTML 裡，確保第一個畫面就出現（不用等 CSS 檔） =====
+       腳印沿著 Logo 的 m 路線走到終點 → 放大鏡出現搖一搖 → 變回金點 → Logo 跳一下 → 字與標語浮出 → 淡出 -->
+  <style>
+    html { background: #CFE0D3; }
+    .splash {
+      position: fixed; inset: 0; z-index: 1000;
+      display: grid; place-items: center;
+      background-color: #CFE0D3;
+      background-image: radial-gradient(#B9D0BF 1px, transparent 1.2px);
+      background-size: 18px 18px;
+      animation: splash-out .5s ease 4.9s forwards;
+      cursor: pointer;
+    }
+    .splash.is-skip { animation: splash-out .3s ease forwards; }
+    .splash-box { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .splash-jump { display: flex; flex-direction: column; align-items: center; animation: splash-jump .6s cubic-bezier(.3,0,.3,1) 3.75s; }
+    .splash-logo { width: min(62vw, 300px); height: auto; overflow: visible; }
+    .splash-fp { fill: #4A3B32; opacity: 0; animation: splash-in .22s ease-out forwards, splash-fade .4s ease forwards; }
+    .splash-m {
+      fill: none; stroke: #3D6B55; stroke-width: 50; stroke-linecap: round; stroke-linejoin: round;
+      stroke-dasharray: 1; stroke-dashoffset: 1;
+      animation: splash-draw .7s cubic-bezier(.6,0,.3,1) 2.4s forwards;
+    }
+    .splash-ring { fill: none; stroke: #4A3B32; stroke-width: 13; }
+    .splash-dot, .splash-mag { transform-box: fill-box; transform-origin: center; scale: 0; }
+    .splash-dot { fill: #F2C661; animation: splash-pop .35s cubic-bezier(.3,1.6,.5,1) 3.45s forwards; }
+    .splash-mag { transform-origin: 35% 35%; animation: splash-pop .35s cubic-bezier(.3,1.6,.5,1) 2.45s forwards, splash-shrink .25s ease-in 3.25s forwards; }
+    .splash-peek { transform-box: fill-box; transform-origin: 35% 35%; animation: splash-peek .7s ease-in-out 2.8s; }
+    .splash-word, .splash-tag { margin: 0; opacity: 0; animation: splash-rise .5s ease-out forwards; }
+    .splash-word { font-family: 'Noto Sans TC', sans-serif; font-weight: 700; font-size: 38px; color: #3D6B55; letter-spacing: .5px; animation-delay: 3.55s; }
+    .splash-word span { font-family: 'Noto Serif TC', serif; font-weight: 900; font-size: 30px; color: #4A3B32; letter-spacing: 4px; margin-left: 10px; }
+    .splash-tag { font-family: 'Noto Serif TC', serif; font-weight: 700; font-size: 16px; color: #4A3B32; letter-spacing: 2px; margin-top: 14px; animation-delay: 4.15s; }
+    @keyframes splash-in    { to { opacity: 1; } }
+    @keyframes splash-fade  { to { opacity: 0; } }
+    @keyframes splash-draw  { to { stroke-dashoffset: 0; } }
+    @keyframes splash-pop   { to { scale: 1; } }
+    @keyframes splash-shrink { from { scale: 1; } to { scale: 0; } }
+    @keyframes splash-peek  { 0%, 100% { rotate: 0deg; } 30% { rotate: -14deg; } 65% { rotate: 12deg; } }
+    @keyframes splash-jump  { 0%, 100% { translate: 0 0; } 35% { translate: 0 -26px; } 60% { translate: 0 0; scale: 1 .96; } 80% { translate: 0 -6px; } }
+    @keyframes splash-rise  { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+    @keyframes splash-out   { to { opacity: 0; visibility: hidden; } }
+    @media (prefers-reduced-motion: reduce) {
+      .splash-fp, .splash-mag { display: none; }
+      .splash-m { stroke-dashoffset: 0; animation: none; }
+      .splash-dot { scale: 1; animation: none; }
+      .splash-jump { animation: none; }
+      .splash-word, .splash-tag { opacity: 1; animation: none; }
+      .splash { animation-delay: 1.2s; }
+    }
+  </style>
+</head>
+<body>
+  <!-- ===== 啟動動畫（模擬 App 開啟）：腳印沿 m 路線走到終點 → 放大鏡 → 金點 → Logo 跳一下 → 淡出 =====
+       同一次開啟只播一次（更新後重新整理不會再播），點一下可以跳過，播完會從畫面移除 -->
+  <div class="splash" id="splash" aria-hidden="true">
+    <div class="splash-box">
+      <div class="splash-jump">
+        <svg class="splash-logo" viewBox="170 230 684 600">
+      <g class="splash-fp" style="animation-delay:0.30s,2.5s" transform="translate(197 601) rotate(0) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:0.36s,2.5s" transform="translate(227 545) rotate(0) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:0.43s,2.5s" transform="translate(197 489) rotate(0) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:0.49s,2.5s" transform="translate(227 433) rotate(0) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:0.56s,2.5s" transform="translate(197 377) rotate(0) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:0.62s,2.5s" transform="translate(236 329) rotate(26) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:0.69s,2.5s" transform="translate(252 269) rotate(58) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:0.76s,2.5s" transform="translate(313 282) rotate(90) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:0.82s,2.5s" transform="translate(374 270) rotate(122) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:0.89s,2.5s" transform="translate(389 331) rotate(154) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:0.95s,2.5s" transform="translate(427 379) rotate(180) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:1.02s,2.5s" transform="translate(397 435) rotate(180) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:1.08s,2.5s" transform="translate(429 487) rotate(167) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:1.15s,2.5s" transform="translate(432 549) rotate(134) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:1.21s,2.5s" transform="translate(494 550) rotate(102) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:1.28s,2.5s" transform="translate(551 575) rotate(70) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:1.34s,2.5s" transform="translate(579 519) rotate(38) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:1.41s,2.5s" transform="translate(626 479) rotate(6) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:1.47s,2.5s" transform="translate(597 421) rotate(0) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:1.54s,2.5s" transform="translate(627 365) rotate(1) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:1.60s,2.5s" transform="translate(616 304) rotate(33) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:1.67s,2.5s" transform="translate(677 290) rotate(65) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:1.73s,2.5s" transform="translate(727 253) rotate(97) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:1.80s,2.5s" transform="translate(766 302) rotate(129) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:1.86s,2.5s" transform="translate(821 331) rotate(161) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:1.93s,2.5s" transform="translate(797 391) rotate(180) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:1.99s,2.5s" transform="translate(827 447) rotate(180) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:2.06s,2.5s" transform="translate(797 503) rotate(180) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:2.12s,2.5s" transform="translate(827 559) rotate(180) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+      <g class="splash-fp" style="animation-delay:2.19s,2.5s" transform="translate(797 615) rotate(180) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
+          <path class="splash-m" pathLength="1" d="M212 657 V367 A100 100 0 0 1 412 367 V467 A100 100 0 0 0 612 467 V367 A100 100 0 0 1 812 367 V657" />
+          <circle class="splash-ring" cx="212" cy="757" r="20" />
+          <g class="splash-mag"><g class="splash-peek">
+            <path d="M842 787 L878 823" stroke="#4A3B32" stroke-width="20" stroke-linecap="round" />
+            <circle cx="812" cy="757" r="38" fill="#FBF7EE" stroke="#F2C661" stroke-width="15" />
+            <path d="M792 745 A22 22 0 0 1 806 731" fill="none" stroke="#F2C661" stroke-width="6" stroke-linecap="round" opacity=".7" />
+          </g></g>
+          <circle class="splash-dot" cx="812" cy="757" r="25" />
+        </svg>
+        <p class="splash-word">MiTu<span>謎途</span></p>
+      </div>
+      <p class="splash-tag">讓迷路，成為一種樂趣。</p>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var el = document.getElementById('splash');
+      var finished = false;
+      var done = function () {
+        if (finished) return; finished = true;
+        el.remove(); window.dispatchEvent(new Event('mitu:splashdone'));
+      };
+      try {
+        if (sessionStorage.getItem('mitu-splash')) { el.remove(); return; }
+        sessionStorage.setItem('mitu-splash', '1');
+      } catch (e) {}
+      el.addEventListener('animationend', function (e) { if (e.target === el) done(); });
+      el.addEventListener('click', function () { el.classList.add('is-skip'); }); // 點一下跳過
+      setTimeout(function () { if (el.isConnected) done(); }, 7000); // 保險：動畫事件沒觸發也會關掉
+    })();
+  </script>
+  <div id="root"></div>
+  <!-- 縣市邊界和足跡資料還是舊的共用檔（足跡地圖頁也在用），先用一般 script 載入 -->
+  <script src="js/counties.js"></script>
+  <script src="js/footprint.js"></script>
+  <script type="module" src="./main.jsx"></script>
+</body>
+</html>
