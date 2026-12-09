@@ -481,10 +481,10 @@ $('gmMenu').addEventListener('click', (e) => {
 
 /* ========== 玩家：3D 小人 ========== */
 const meEl = document.createElement('div');
-meEl.className = 'gm-me3d';
+meEl.className = 'gm-me3d is-roam'; // 畫布大一點，獅仔在旁邊跑
 const meCanvas = document.createElement('canvas');
 meEl.appendChild(meCanvas);
-const stage = createAvatarStage(meCanvas, { look: myLook(), companions: save.buddies });
+const stage = createAvatarStage(meCanvas, { look: myLook(), companions: save.buddies, roam: true });
 // 小人腳底大約在畫布高度 62% 的地方，往上移一點讓腳踩在定位點
 const meMarker = new maplibregl.Marker({ element: meEl, offset: [0, -24], pitchAlignment: 'viewport', rotationAlignment: 'viewport' });
 map.on('rotate', () => stage.setMapBearing(map.getBearing()));
@@ -983,10 +983,14 @@ function sendBuddy() {
     const d = meters(me, s.pos);
     if (d < bd) { bd = d; best = s; }
   }
-  if (!best || bd > SEND_M) { toast('附近 150 公尺內沒有東西可以叼，先用探索器找找'); return; }
+  if (!best || bd > SEND_M) { stage.gather(); toast('獅仔集合了，但附近 150 公尺內沒有東西可以叼，先用探索器找找'); return; }
   startCool('gmSend', Math.max(20, 50 - save.buddies * 5)); // 獅仔越多，休息越短
-  feed(`獅仔衝向${dirOf(me, best.pos)}方 ${fmtDist(bd)} 的${SP_NAME[best.t]}…`);
-  setTimeout(() => { if (!save.taken[best.id]) { collect(best); feed('獅仔叼回來了！'); } }, 1500 + Math.min(4000, bd * 20));
+  // 先全部集合回小人身後，再衝出去叼東西
+  feed('獅仔集合！');
+  stage.gather().then(() => {
+    feed(`獅仔衝向${dirOf(me, best.pos)}方 ${fmtDist(bd)} 的${SP_NAME[best.t]}…`);
+    setTimeout(() => { if (!save.taken[best.id]) { collect(best); feed('獅仔叼回來了！'); } }, 1500 + Math.min(4000, bd * 20));
+  });
 }
 
 // 蓋章：走到古蹟、老店 40 公尺內就能蓋一個紀念章

@@ -15,9 +15,14 @@ const $ = (id) => document.getElementById(id);
 const PROFILE_KEY = 'mitu-profile';
 // 色票和設定頁（js/settings.js）相同，2D 小人也看得懂
 const PALETTE = {
-  skin: [['#FBE5D0', '粉白'], ['#F7DCC0', '白皙'], ['#F2C9A0', '自然'], ['#E8B88E', '小麥'], ['#D9A276', '蜜色'], ['#C98E64', '古銅'], ['#8F5E3E', '深棕']],
-  hair: [['#1E1E22', '黑'], ['#4A2E18', '深棕'], ['#7A4E2D', '栗色'], ['#B07A45', '淺棕'], ['#D8B878', '金色'], ['#8A8A86', '銀灰'], ['#E4E2DC', '白髮']],
-  shirt: [['#3E6B4F', '墨綠'], ['#D9A04A', '金黃'], ['#7A4E2D', '咖啡'], ['#8CC08A', '草綠'], ['#4F7FA8', '湖水藍'], ['#B5643C', '磚紅']],
+  skin: [['#FFF0E4', '瓷白'], ['#FBE5D0', '粉白'], ['#F7DCC0', '白皙'], ['#F5D2B0', '暖白'], ['#F2C9A0', '自然'], ['#EDC29A', '橄欖'], ['#E8B88E', '小麥'], ['#E0AC80', '暖黃'],
+         ['#D9A276', '蜜色'], ['#C98E64', '古銅'], ['#B57A52', '焦糖'], ['#9C6644', '可可'], ['#8F5E3E', '深棕'], ['#6E4530', '黑巧克力'], ['#4E3022', '深可可']],
+  hair: [['#1E1E22', '黑'], ['#2E2A3A', '藍黑'], ['#4A2E18', '深棕'], ['#7A4E2D', '栗色'], ['#B07A45', '淺棕'], ['#D8B878', '金色'], ['#F0D9A0', '奶茶金'],
+         ['#B5462E', '紅棕'], ['#E06A3A', '橘色'], ['#8A8A86', '銀灰'], ['#E4E2DC', '白髮'], ['#F2A7BE', '粉紅'], ['#9A7BC9', '紫色'], ['#4F7FA8', '藍色'], ['#5A9E7A', '綠色']],
+  shirt: [['#3E6B4F', '墨綠'], ['#D9A04A', '金黃'], ['#7A4E2D', '咖啡'], ['#8CC08A', '草綠'], ['#4F7FA8', '湖水藍'], ['#B5643C', '磚紅'],
+          ['#BF4733', '珊瑚紅'], ['#C9BCE3', '薰衣草'], ['#F2C661', '芥末黃'], ['#2B2F3A', '黑'], ['#FBF7EE', '白'], ['#E8A0B4', '粉紅']],
+  lip: [['#5A2E22', '自然'], ['#B97A66', '裸色'], ['#D97F86', '淡粉'], ['#E06A5A', '珊瑚'], ['#C2303A', '正紅'], ['#8E2F4F', '莓果'], ['#6B3A2E', '深棕']],
+  eyeColor: [['#23302A', '黑'], ['#4A2E18', '深棕'], ['#8A5A2B', '琥珀'], ['#3F6E9E', '藍'], ['#3D7A55', '綠'], ['#7A7F88', '灰'], ['#7A4F9E', '紫']],
 };
 
 function loadProfile() {
@@ -29,7 +34,10 @@ const look = Object.assign({}, DEFAULT_LOOK, profile.look || {});
 // 從遊戲進來就回遊戲
 const from = new URLSearchParams(location.search).get('from');
 if (from === 'profile') $('amBack').href = 'profile.html';
-else if (from === 'game') $('amBack').href = 'game.html?resume=1' + (sessionStorage.getItem('mitu-game-mode') === 'free' ? '&mode=free' : '');
+else if (from === 'game') { // 主頁玩的回主頁；遊戲頁（關卡）回遊戲頁
+  const gm = sessionStorage.getItem('mitu-game-mode');
+  $('amBack').href = gm === 'home' ? 'index.html' : 'game.html?resume=1' + (gm === 'free' ? '&mode=free' : '');
+}
 
 let toastTimer;
 function toast(msg) {
@@ -71,8 +79,8 @@ function renderControls() {
   chipSet('mouth', MOUTHS);
   chipSet('beard', BEARDS);
   $('amEye').value = look.eye;
-  $('amToggles').innerHTML = [['bangs', '瀏海'], ['glasses', '眼鏡'], ['hat', '偵探帽']].map(([k, name]) =>
-    `<button class="am-chip" type="button" aria-pressed="${!!look[k]}" data-toggle="${k}">${name}</button>`).join('');
+  $('amToggles').innerHTML = [['bangs', '瀏海'], ['glasses', '眼鏡'], ['hat', '偵探帽'], ['blush', '腮紅'], ['freckles', '雀斑']].map(([k, name]) =>
+    `<button class="am-chip" type="button" aria-pressed="${k === 'blush' ? look[k] !== false : !!look[k]}" data-toggle="${k}">${name}</button>`).join('');
 }
 document.addEventListener('click', (e) => {
   const sw = e.target.closest('[data-part] [data-v]');
@@ -80,13 +88,13 @@ document.addEventListener('click', (e) => {
     const part = sw.parentElement.dataset.part;
     look[part] = sw.dataset.v;
     // 手動改了就不要再用照片量到的細節，選的樣子才看得出差別
-    if (part === 'brows') { delete look.browThick; }
+    if (part === 'brows') { delete look.browThick; delete look.browTilt; delete look.browArch; }
     if (part === 'hair') { delete look.browColor; }
     if (part === 'hairStyle') { delete look.hairVol; delete look.hairTop; delete look.hairLen; }
     refresh(); return;
   }
   const tg = e.target.closest('[data-toggle]');
-  if (tg) { look[tg.dataset.toggle] = !look[tg.dataset.toggle]; refresh(); }
+  if (tg) { const k = tg.dataset.toggle; look[k] = k === 'blush' ? look[k] === false : !look[k]; refresh(); }
 });
 $('amEye').addEventListener('input', (e) => { look.eye = Number(e.target.value); stage.setLook(look); });
 renderControls();
