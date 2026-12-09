@@ -1,0 +1,17 @@
+/*
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  舊頁面（好友、個人、設定）上的 React 導覽列用的樣式：只有 Tailwind 的變數和 class，
+  不含基礎重設（preflight），所以不會動到舊頁面原本的排版。由 src/nav.jsx 以 <style> 放進頁面。
+*/
+@import "tailwindcss/theme.css" layer(theme);
+/* utilities 不放進 layer：舊頁面的 * { margin:0; padding:0 } 沒有 layer，放進 layer 會被它蓋掉 */
+@import "tailwindcss/utilities.css";
+@import "./tokens.css";
+@custom-variant dark (&:where(.mitu-dark, .mitu-dark *));
+@source "./ui";
+@source "./components";
+
+/* 導覽列範圍內的最小重設（瀏覽器預設的按鈕外框、灰底），用 :where 讓 Tailwind class 優先 */
+:where(.mitu-nav) :where(*, ::before, ::after) { box-sizing: border-box; border: 0 solid; }
+:where(.mitu-nav) :where(button) { background: none; font: inherit; color: inherit; padding: 0; margin: 0; -webkit-appearance: none; appearance: none; }
+:where(.mitu-nav) :where(svg) { display: block; }

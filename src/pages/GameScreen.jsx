@@ -27,13 +27,22 @@ const CloseBtn = (props) => (
 );
 
 // 下方遊戲按鍵
+// 下方遊戲按鍵：和主導覽列同一種樣子（奶油白半透明底、深棕圖示），不是每顆各自一塊玻璃；
+// 只有中間「拍照驗證」是浮起來的珊瑚紅玻璃鈕
 function DockBtn({ id, act, label, children, main, extra }) {
-  return (
-    <GlassButton id={id} data-act={act} material={main ? 'tinted' : 'clear'} tint={main ? undefined : 0}
-      className={`gm-dock-btn !h-auto flex-1 flex-col !gap-0.5 !rounded-2xl !px-1 !py-1.5 text-xs font-bold ${main ? 'gm-dock-main -mt-7 bg-coral/90 text-cream shadow-[0_8px_22px_rgba(191,71,51,.32),inset_0_1px_0_rgba(255,255,255,.45)]' : 'text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line'}`}>
+  if (main) return (
+    <GlassButton id={id} data-act={act} material="tinted"
+      className="gm-dock-btn gm-dock-main !h-auto flex-1 flex-col !gap-0.5 !rounded-2xl !px-1 !py-1.5 -mt-7 text-xs font-bold bg-coral text-cream shadow-[0_8px_22px_rgba(191,71,51,.35),inset_0_1px_0_rgba(255,255,255,.45)]">
       <span className="gm-dock-ic">{children}{extra}</span>
       <span className="gm-dock-label">{label}</span>
     </GlassButton>
+  );
+  return (
+    <button type="button" id={id} data-act={act}
+      className="gm-dock-btn flex flex-1 flex-col items-center gap-1 rounded-2xl py-1.5 text-xs font-bold text-line transition-transform active:scale-90">
+      <span className="gm-dock-ic">{children}{extra}</span>
+      <span className="gm-dock-label">{label}</span>
+    </button>
   );
 }
 
@@ -100,7 +109,7 @@ export default function GameScreen({ mode = 'game' }) {
       </div>
 
       {/* 下方遊戲按鍵（主頁藏起來，換成主導覽列） */}
-      <GlassCard tint={0.9} optics={{ tintColor: '#FBF7EE' }} className="gm-dock !fixed inset-x-3 z-20 flex items-end gap-1 px-1.5 py-1.5 rounded-[26px] text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" aria-label="遊戲動作" style={{ bottom: "calc(env(safe-area-inset-bottom) + 10px)" }}>
+      <div className="gm-dock !fixed inset-x-3 z-20 flex items-end gap-1 px-1.5 py-1.5 rounded-[26px] border border-white/70 bg-cream/75 text-line shadow-[0_10px_30px_rgba(40,40,30,.16),inset_0_1px_0_rgba(255,255,255,.8)] backdrop-blur-xl backdrop-saturate-150" aria-label="遊戲動作" style={{ bottom: "calc(env(safe-area-inset-bottom) + 10px)" }}>
         <DockBtn id="gmScan" act="scan" label="探索器" extra={<i className="gm-cd" />}>
           <Svg><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><path d="M12 12 18.5 5.5" /></Svg>
         </DockBtn>
@@ -119,7 +128,7 @@ export default function GameScreen({ mode = 'game' }) {
         <DockBtn id="gmQuest" act="quest" label="任務" extra={<b className="gm-badge is-dot" id="gmQuestDot" hidden />}>
           <Svg><rect x="5" y="3.5" width="14" height="17" rx="2.5" /><path d="m8.5 9 1.5 1.5L13 7.5M8.5 15l1.5 1.5L13 13.5" /></Svg>
         </DockBtn>
-      </GlassCard>
+      </div>
 
       {/* 每日任務 */}
       <GlassCard tint={0.85} optics={{ tintColor: '#FBF7EE' }} className="gm-sheet gm-quest !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmQuestSheet" role="dialog" aria-labelledby="gmQuestTitle" hidden>

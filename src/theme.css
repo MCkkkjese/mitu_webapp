@@ -12,33 +12,7 @@
 /* 只用淺色：iPhone 開深色模式時玻璃元件也維持淺色 */
 @custom-variant dark (&:where(.mitu-dark, .mitu-dark *));
 
-@theme {
-  --color-sage: #CFE0D3;
-  --color-sage-deep: #B9D0BF;
-  --color-cream: #FBF7EE;
-  --color-line: #4A3B32;
-  --color-line-soft: #8A7A6E;
-  --color-coral: #BF4733;
-  --color-coral-deep: #9E3727;
-  --color-forest: #3D6B55;
-  --color-mustard: #F2C661;
-  --color-lavender: #C9BCE3;
-  --color-sky: #BFDCEB;
-  --color-paper: #F4EFE3;
-
-  /* 字體：jf open 粉圓（Huninn，OFL 開源，Google Fonts），原型的圓體；中英數都是它（英數字來自 Varela Round） */
-  --font-sans: "Huninn", "PingFang TC", "Heiti TC", sans-serif;
-  --font-serif: "Huninn", "PingFang TC", sans-serif;
-
-  /* 字級 13／16／20／25／31（1.25 倍） */
-  --text-xs: 13px;
-  --text-base: 16px;
-  --text-lg: 20px;
-  --text-xl: 25px;
-  --text-2xl: 31px;
-
-  --radius-card: 22px;
-}
+@import "./tokens.css";
 
 @layer base {
   html, body {

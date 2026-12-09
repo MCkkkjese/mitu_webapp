@@ -48,7 +48,7 @@ export function addFog(map, getMe) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(247,250,252,0.78)';
+    ctx.fillStyle = 'rgba(196,212,224,0.72)'; // 灰藍色的霧（原本近白色，整個畫面太亮）
     ctx.fillRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'destination-out';
     const lat = map.getCenter().lat;

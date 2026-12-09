@@ -10,7 +10,7 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.09-14';
+const VERSION = '2026.12.09-15';
 
 // 快取名稱帶「網址範圍」：main（網站根目錄）和 /preview/xxx/ 分支預覽各用各的快取，互不刪除
 // 例：mitu:/mitu_webapp/:2026.12.08-5、mitu:/mitu_webapp/preview/chen/:2026.12.08-6
@@ -68,13 +68,16 @@ const ASSETS = [
   './icons/icon-512.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-PY7MvJST.js',
-  './assets/Quest-B_EDmKqs.css',
-  './assets/Quest-CTNLO0AM.js',
+  './assets/GameScreen-BZ_wX-tT.js',
+  './assets/Quest-CIWySCAG.css',
+  './assets/Quest-DUMWROvC.js',
+  './assets/TabBar-DU2OzMNO.js',
+  './assets/Toast-Bh-ZbRS4.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-CzBtKhK1.js',
-  './assets/index-vmNosjkd.js',
-  './assets/quest-Cxdyba9O.js',
+  './assets/game-C2W3tiyx.js',
+  './assets/index-qDStlJOC.js',
+  './assets/mitu-nav.js',
+  './assets/quest-D9W-l6jF.js',
   // @build-assets-end
 ];
 
