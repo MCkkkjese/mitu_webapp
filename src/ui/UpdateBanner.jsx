@@ -6,6 +6,8 @@
 */
 import { useEffect, useRef, useState } from 'react';
 import { IconRefresh } from './icons';
+import { Card, Btn } from './book';
+import { GlassButton } from '../components/liquid-glass';
 
 export default function UpdateBanner() {
   const [worker, setWorker] = useState(null);
@@ -41,18 +43,17 @@ export default function UpdateBanner() {
   if (!worker) return null;
   const now = () => { setBusy(true); asked.current = true; worker.postMessage('SKIP_WAITING'); };
   return (
-    <div role="alertdialog" aria-labelledby="updateTitle"
-      className="book-card fixed inset-x-4 z-50 mx-auto flex max-w-[452px] items-center gap-3 p-3"
+    <div role="alertdialog" aria-labelledby="updateTitle" className="fixed inset-x-4 z-50 mx-auto max-w-[452px]"
       style={{ top: 'calc(env(safe-area-inset-top) + 10px)' }}>
-      <span className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-line bg-sky"><IconRefresh size={20} /></span>
+      <Card className="flex items-center gap-3 p-3">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sky"><IconRefresh size={20} /></span>
       <span className="flex flex-1 flex-col leading-tight">
         <strong id="updateTitle">有新版本囉</strong>
         <span className="text-xs text-line-soft">點更新就能用最新版</span>
       </span>
-      <button type="button" onClick={() => setWorker(null)} className="px-2 text-xs font-bold text-line-soft">稍後</button>
-      <button type="button" onClick={now} disabled={busy} className="book-btn bg-coral px-3 py-2 text-xs text-cream">
-        {busy ? '更新中…' : '立即更新'}
-      </button>
+      <GlassButton size="sm" material="clear" onClick={() => setWorker(null)} className="text-line-soft">稍後</GlassButton>
+      <Btn tone="coral" size="sm" onClick={now} disabled={busy}>{busy ? '更新中…' : '立即更新'}</Btn>
+      </Card>
     </div>
   );
 }

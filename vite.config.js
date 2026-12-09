@@ -40,7 +40,7 @@ export default defineConfig({
     emptyOutDir: false,
     copyPublicDir: false,
     assetsDir: 'assets',
-    rollupOptions: { input: { index: path.join(ROOT, 'src/index.html') } },
+    rollupOptions: { input: { index: path.join(ROOT, 'src/index.html'), quest: path.join(ROOT, 'src/quest.html') } },
   },
   server: { port: 5173 },
 });

@@ -95,3 +95,19 @@
 @keyframes mitu-fill { from { width: 0; } to { width: 100%; } }
 @keyframes mitu-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; } }
+
+/* 繪本地圖上的標記（src/ui/BookMap.jsx） */
+.bm-num { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #BF4733; color: #FBF7EE; font: 800 12px var(--font-sans); border: 2px solid #FBF7EE; box-shadow: 0 0 0 1.5px #4A3B32; }
+.bm-label span { display: inline-block; padding: 3px 8px; border-radius: 8px; background: #FBF7EE; border: 2px solid #4A3B32; font: 700 12px var(--font-sans); color: #4A3B32; white-space: nowrap; }
+.bm-meet { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 2px dashed #8A7A6E; color: #8A7A6E; font: 700 11px var(--font-sans); background: rgba(251,247,238,.5); }
+.bm-ask { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid #BF4733; color: #BF4733; font: 900 16px var(--font-sans); background: #FBF7EE; }
+.bm-me { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #F2C661; border: 2.5px solid #4A3B32; color: #4A3B32; font: 800 12px var(--font-sans); }
+/* 迷霧：還沒解開的地方像起霧（白色雲團），路線附近比較清楚 */
+.bm-fog {
+  background:
+    radial-gradient(38% 22% at 72% 70%, rgba(251,249,244,.92), transparent 72%),
+    radial-gradient(30% 18% at 22% 22%, rgba(251,249,244,.85), transparent 72%),
+    radial-gradient(40% 26% at 85% 18%, rgba(251,249,244,.8), transparent 72%),
+    radial-gradient(34% 20% at 15% 82%, rgba(251,249,244,.85), transparent 72%),
+    linear-gradient(rgba(246,241,230,.35), rgba(246,241,230,.35));
+}

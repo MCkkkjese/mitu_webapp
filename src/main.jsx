@@ -14,7 +14,7 @@ createRoot(document.getElementById('root')).render(
   <>
     <Home />
     <PlayMenu />
-    <TabBar active="home" />
+    <TabBar active="map" />
     <ToastHost />
     <UpdateBanner />
   </>
