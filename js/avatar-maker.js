@@ -117,6 +117,47 @@ function getModels() {
   return landmarkerPromise;
 }
 
+/* ---------- CLIP（OpenAI 開源，看圖對文字的模型）：判斷髮型、瀏海、鬍子、眼鏡 ----------
+  執行：transformers.js 4.3.2（Hugging Face，Apache-2.0）＋ onnxruntime-web（MIT），從 jsDelivr CDN 載入
+  模型：Xenova/clip-vit-base-patch32 的影像部分（量化版 88 MB），從 Hugging Face 下載，之後存在瀏覽器快取
+  為什麼選它：2026-12-09 用 5 張測試臉比較，Apple MobileCLIP-S0（12 MB）髮型幾乎全錯、ViT-B/16 也較差，B/32 最準。
+  文字部分（「綁馬尾的人」「妹妹頭」…）已在電腦上先算好：js/vendor/clip/text-embeds.json，手機不用載文字模型。
+  描述句在 js/vendor/clip/prompts.json；改了描述要用 js/vendor/clip/make-embeds.mjs 重新算（方法見 ai.md）。
+  照片只在手機上分析，不上傳；只會「下載」模型。 */
+const CLIP_MODEL = 'Xenova/clip-vit-base-patch32';
+const TRANSFORMERS_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
+let clipPromise = null;
+function getClip() {
+  clipPromise ||= (async () => {
+    const T = await import(TRANSFORMERS_URL);
+    T.env.allowLocalModels = false;
+    T.env.backends.onnx.wasm.numThreads = 1;
+    const [model, processor, embeds] = await Promise.all([
+      T.CLIPVisionModelWithProjection.from_pretrained(CLIP_MODEL, { dtype: 'q8', device: 'wasm' }),
+      T.AutoProcessor.from_pretrained(CLIP_MODEL),
+      fetch(new URL('./vendor/clip/text-embeds.json', import.meta.url)).then((r) => r.json()),
+    ]);
+    return { T, model, processor, embeds };
+  })();
+  clipPromise.catch(() => (clipPromise = null));
+  return clipPromise;
+}
+// 傳入頭到胸口的正方形裁切，回傳每一組（髮型、瀏海、眼鏡、鬍子）各類別的機率
+async function clipScores(canvas) {
+  const { T, model, processor, embeds } = await getClip();
+  const { image_embeds } = await model(await processor(T.RawImage.fromCanvas(canvas)));
+  const v = Array.from(image_embeds.data), n = Math.hypot(...v), u = v.map((x) => x / n);
+  const out = {};
+  for (const [grp, classes] of Object.entries(embeds)) {
+    const sims = Object.entries(classes).map(([c, t]) => [c, 100 * t.reduce((s2, x, i) => s2 + x * u[i], 0)]);
+    const mx = Math.max(...sims.map((x) => x[1]));
+    const ex = sims.map(([c, s2]) => [c, Math.exp(s2 - mx)]), z = ex.reduce((a, b) => a + b[1], 0);
+    out[grp] = Object.fromEntries(ex.map(([c, e]) => [c, e / z]));
+  }
+  return out;
+}
+const argmax = (o) => Object.entries(o).sort((a, b) => b[1] - a[1])[0][0];
+
 const hexToRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const lum = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b;
 const colorDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -159,6 +200,7 @@ async function analyse(file) {
     const W = cv.width, H = cv.height;
     const pix = ctx.getImageData(0, 0, W, H).data; // 先整張讀出來，之後取色都從這裡拿
 
+    getClip().catch(() => {}); // 同時下載髮型模型
     const { landmarker, segmenter } = await getModels();
     status.textContent = '分析臉部中…';
     const res = landmarker.detect(cv);
@@ -208,8 +250,10 @@ async function analyse(file) {
     let skinRGB = trimmedColor(faceSkin.rgb);
     if (skinRGB) {
       const [h, sat, l] = rgbToHsl(skinRGB);
-      // 只做輕微曝光修正：保留每個人原本的深淺
-      look.skin = toHex(hslToRgb([Math.min(0.12, Math.max(0.015, h > 0.5 ? 0.04 : h)), Math.min(0.62, Math.max(0.18, sat)), Math.min(0.88, Math.max(0.28, l * 1.06 + 0.03))]));
+      // 照片多半偏暗（室內光、陰影、背光），直接用會把人變深膚色：
+      // 亮度往明亮的膚色（0.84）拉近一半，最低不低於 0.6；飽和度壓低一點，色相固定在膚色範圍
+      const ll = Math.min(0.9, Math.max(0.6, l + (0.84 - l) * 0.5));
+      look.skin = toHex(hslToRgb([Math.min(0.1, Math.max(0.04, h > 0.5 ? 0.06 : h)), Math.min(0.55, Math.max(0.3, sat * 0.9)), ll]));
     }
     // ---- 頭髮：整張照片的頭髮像素 ----
     const hairAll = whole(1);
@@ -299,15 +343,48 @@ async function analyse(file) {
     const hasMust = mustA > 0.25 || mustD > 0.45, hasChin = chinA > 0.25 || chinD > 0.45;
     const beard = hasMust && hasChin && jawA > 0.3 ? 'full' : hasChin ? 'goatee' : hasMust ? 'mustache' : 'none';
 
+    // ---- 用 CLIP 看「頭到胸口」的裁切，判斷髮型／瀏海／眼鏡／鬍子；人像分割的量測當輔助 ----
+    let finalHair = hairStyle, finalBangs = bangs, finalGlasses = glasses, finalBeard = beard, clip = null;
+    try {
+      status.textContent = '分析髮型中…（第一次要下載髮型模型，約 90 MB，之後就不用）';
+      // 裁切不超出照片底部：超出的地方會補白，頭髮看起來像被剪斷（長髮會被當成妹妹頭）
+      const side = Math.min(faceH * 3.2, Math.max(faceH * 2.2, H - (topY - faceH * 0.95))), sx = cx - side / 2, sy = Math.max(topY - faceH * 0.95, Math.min(topY - faceH * 0.95, H - side));
+      const crop = document.createElement('canvas');
+      crop.width = crop.height = 256;
+      const cg = crop.getContext('2d', { willReadFrequently: true });
+      cg.fillStyle = '#ffffff'; cg.fillRect(0, 0, 256, 256);
+      cg.drawImage(cv, sx, sy, side, side, 0, 0, 256, 256);
+      clip = await clipScores(crop);
+      // 人像分割的量測：頭髮明顯比下巴低很多 → 長髮比較可能；頭髮很少 → 平頭比較可能
+      const prior = { buzz: 1, short: 1, side: 1, bob: 1, long: 1, ponytail: 1, bun: 1, curly: 1 };
+      const hairToBottom = hy1 > H * 0.97; // 頭髮一路到照片底部（照片切到肩膀以上）
+      const sidesCovered = sideL > 0.5 && sideR > 0.5, sidesOpen = sideL < 0.2 && sideR < 0.2;
+      if (hairToBottom && below > 0.05 && sidesCovered) { prior.long *= 8; prior.bob *= 0.4; prior.ponytail *= 0.2; prior.bun *= 0.2; prior.buzz *= 0.1; prior.short *= 0.2; }
+      else if (below > 0.45 || (hairToBottom && below > 0.05)) { prior.long *= 3; prior.bob *= 0.5; prior.buzz *= 0.2; prior.short *= 0.3; prior.side *= 0.4; }
+      else if (below < -0.35) { prior.bob *= 0.3; prior.long *= 0.2; } // 頭髮連下巴都沒到 → 不會是妹妹頭、長髮
+      else if (sideL > 0.3 && sideR > 0.3) prior.bob *= 1.5;
+      if (hairPx < faceArea * 0.15) { prior.buzz *= 1.8; prior.long *= 0.3; prior.bob *= 0.4; }
+      else if (hairPx > faceArea * 0.6) prior.buzz *= 0.3;
+      // 男生／女生常見髮型不同（CLIP 判斷）
+      if (clip.who?.woman > 0.7) { prior.buzz *= 0.3; prior.short *= 0.5; prior.side *= 0.5; if (sidesOpen) { prior.ponytail *= 1.6; prior.bun *= 1.3; } }
+      if (sidesCovered) { prior.ponytail *= 0.4; prior.bun *= 0.4; } // 兩側有頭髮蓋住 → 不是綁起來
+      else if (clip.who?.man > 0.7) { prior.ponytail *= 0.3; prior.bun *= 0.3; prior.bob *= 0.4; prior.long *= 0.5; }
+      const hp = Object.fromEntries(Object.entries(clip.hair).map(([k, v]) => [k, v * (prior[k] || 1)]));
+      finalHair = argmax(hp);
+      finalBangs = clip.bangs.yes > 0.6 || (clip.bangs.yes > 0.4 && fh.frac > 0.35);
+      finalGlasses = eyeBox.frac > 0.06 || clip.glasses.yes > 0.9; // CLIP 對眼鏡容易誤判，主要看人像分割
+      const bt = argmax(clip.beard);
+      finalBeard = bt !== 'none' && clip.beard[bt] > 0.5 ? bt : 'none';
+    } catch (e) { console.warn('髮型模型無法使用，改用人像分割的判斷', e); }
     look.face = face; look.eye = eye; look.eyeShape = eyeShape; look.brows = brows; look.mouth = mouth;
-    look.beard = beard; look.bangs = bangs; look.hairStyle = hairStyle; look.glasses = glasses;
-    lastAnalysis = { hairPx, faceArea: Math.round(faceArea), below, above, wide, sideL, sideR, fh: fh.frac, fl, fr, eyeBox: eyeBox.frac, brow, mustA, mustD, chinA, chinD, jawA, open, ratio, jawW, smileS };
+    look.beard = finalBeard; look.bangs = finalBangs; look.hairStyle = finalHair; look.glasses = finalGlasses;
+    lastAnalysis = { clip, hairBottom: hy1 / H, hairPx, faceArea: Math.round(faceArea), below, above, wide, sideL, sideR, fh: fh.frac, fl, fr, eyeBox: eyeBox.frac, brow, mustA, mustD, chinA, chinD, jawA, open, ratio, jawW, smileS };
     refresh();
 
     $('amPhoto').src = url;
     $('amPhoto').hidden = false;
     const name = (list, v) => (list.find((x) => x[0] === v) || [, ''])[1];
-    status.textContent = `完成！看起來是${name(FACES, face)}、${name(HAIR_STYLES, hairStyle)}${bangs ? '有瀏海' : ''}、${name(EYE_SHAPES, eyeShape)}、${name(BROWS, brows)}${beard !== 'none' ? '、' + name(BEARDS, beard) : ''}${glasses ? '、戴眼鏡' : ''}，膚色、髮色、衣服顏色直接取自照片。不像的地方可以在下面調整。`;
+    status.textContent = `完成！看起來是${name(FACES, face)}、${name(HAIR_STYLES, look.hairStyle)}${look.bangs ? '有瀏海' : ''}、${name(EYE_SHAPES, eyeShape)}、${name(BROWS, brows)}${look.beard !== 'none' ? '、' + name(BEARDS, look.beard) : ''}${look.glasses ? '、戴眼鏡' : ''}，膚色、髮色、衣服顏色直接取自照片。不像的地方可以在下面調整。`;
   } catch (e) {
     status.classList.add('is-error');
     status.textContent = e.message === 'noface'

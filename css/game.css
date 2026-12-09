@@ -354,3 +354,6 @@ body.lobby-open .gm-dock { visibility: hidden; }
 /* 大廳開機畫面（程式還沒跑完前就顯示的標題） */
 .lb-boot { text-align: center; }
 .lb-boot .lb-word { opacity: 1; }
+
+/* 遊戲選單最下面的畫面數字（排查 iPhone 底部空白用，見 js/game-boot.js 的 fitScreen） */
+.gm-screen-info { margin: 14px 0 0; font-size: 10.5px; color: #A39C8E; text-align: center; }

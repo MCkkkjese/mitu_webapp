@@ -150,8 +150,9 @@ export function buildAvatar(lookIn) {
     }
   }
   if (look.beard === 'goatee') {
-    const g = mesh(new THREE.SphereGeometry(0.06, 14, 10), beardMat, 0, -0.27, fz - 0.07);
-    g.scale.set(1, 1.2, 0.7);
+    // 山羊鬍：下巴下面一個往下的小尖角（圓的會看起來像張開的嘴）
+    const g = mesh(new THREE.ConeGeometry(0.055, 0.1, 14), toon(new THREE.Color(look.hair).lerp(new THREE.Color(look.skin), 0.25)), 0, -0.36, fz - 0.16);
+    g.rotation.x = Math.PI + 0.35;
     head.add(g);
   }
   if (look.beard === 'full') { // 下半臉一圈
