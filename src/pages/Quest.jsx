@@ -231,10 +231,12 @@ export default function Quest() {
     addEventListener('hashchange', on);
     return () => removeEventListener('hashchange', on);
   }, []);
-  useEffect(() => { scrollTo(0, 0); }, [step]);
+  const page = useRef(null);
+  useEffect(() => { page.current?.scrollTo(0, 0); }, [step]);
   const go = (s) => { location.hash = s; };
   return (
-    <div className="paper-dots min-h-dvh bg-sage pb-[calc(env(safe-area-inset-bottom)+110px)]">
+    // 整頁 fixed 貼滿螢幕、裡面自己捲動（不靠 dvh／innerHeight，iPhone 底部才不會空白）
+    <div ref={page} className="paper-dots fixed inset-0 overflow-y-auto overscroll-contain bg-sage pb-[calc(env(safe-area-inset-bottom)+110px)]">
       {step === 'team' && <TeamUp next={() => go('puzzle')} />}
       {step === 'puzzle' && <Puzzle back={() => history.back()} next={() => go('photo')} />}
       {step === 'photo' && <Photo back={() => history.back()} next={() => go('result')} />}

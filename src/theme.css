@@ -50,6 +50,11 @@
     touch-action: manipulation; /* 不等「點兩下放大」的判斷，點了就立刻反應 */
   }
   body { margin: 0; min-height: 100dvh; }
+  /* iPhone 主畫面 App：dvh／innerHeight 在部分裝置不準（會比螢幕短，底部露出空白），
+     和遊戲頁同樣的修法：根元素用 100vh，整頁畫面一律 position:fixed; inset:0 貼滿螢幕，不用 JS 量高度 */
+  @media (display-mode: standalone) {
+    html, body { min-height: 100vh; }
+  }
   button { font: inherit; color: inherit; cursor: pointer; }
 }
 
