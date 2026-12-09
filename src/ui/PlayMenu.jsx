@@ -13,13 +13,13 @@ import { toast } from './Toast';
 const OPTIONS = [
   { title: '繼續冒險', sub: '埤塘暗號・第 3 關', primary: true, href: 'quest.html#puzzle', dot: 'bg-mustard',
     icon: <><circle cx="12" cy="12" r="9" /><path d="M10 8.5v7l5.5-3.5Z" /></> },
-  { title: '新遊戲', sub: '自由探索，邊走邊收集', href: 'game.html?mode=free', dot: 'bg-sage',
+  { title: '新遊戲', sub: '自由探索，邊走邊收集', href: 'quest.html?next=game#team', dot: 'bg-sage',
     icon: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></> },
   { title: '附近的謎題', sub: '找出你身邊的關卡和 YouBike', href: 'nearby.html', dot: 'bg-sage',
     icon: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></> },
   { title: '掃描 QR Code', sub: '在活動現場掃碼開局', dot: 'bg-lavender',
     icon: <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16" /> },
-  { title: '組隊解謎', sub: '邀請隊友，一起出發', href: 'friends.html', dot: 'bg-[#F4C9BF]',
+  { title: '組隊解謎', sub: '邀請隊友，一起出發', href: 'quest.html?next=game#team', dot: 'bg-[#F4C9BF]',
     icon: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M19 8v6M16 11h6" /></> },
 ];
 
@@ -32,6 +32,7 @@ export default function PlayMenu() {
 
   useEffect(() => {
     openFn = () => setOpen(true);
+    window.mituOpenPlay = openFn; // 給主頁上方「開始遊戲」按鈕用
     const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
     const onShow = () => { setCover(false); }; // 從下一頁按返回（頁面從快取還原）時拿掉轉場畫面
     addEventListener('keydown', onKey);

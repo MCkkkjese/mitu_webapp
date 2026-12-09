@@ -47,10 +47,10 @@ function Footer({ children }) {
 function TeamUp({ next }) {
   return (
     <>
-      <Header eyebrow="TEAM UP" title="邀請家人，一起出發" onBack={() => history.back()} />
+      <Header title={<span className="tracking-[6px]">TEAM UP</span>} sub={<p className="m-0 mt-0.5 text-xs text-line-soft">邀請家人，一起出發</p>} onBack={() => history.back()} />
       <div className="flex flex-col gap-4 px-4 pt-3">
         <Card className="p-3">
-          <BookMap quest={QUEST} padding={26} className="h-44 rounded-2xl" />
+          <BookMap quest={QUEST} padding={26} className="h-44 rounded-2xl border-2 border-line" />
           <h2 className="m-0 mt-3 text-lg font-bold">{QUEST.name}・{QUEST.area}</h2>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {[[`${QUEST.stops.length} 關`, '關卡'], [`${QUEST.km} km`, '步行'], [`約 ${QUEST.minutes} 分`, '預估']].map(([a, b]) => (
@@ -94,7 +94,7 @@ function Puzzle({ back, next }) {
       <div className="flex flex-col gap-4 px-4 pt-3">
         <Card className="p-2">
           <div className="relative">
-            <BookMap quest={QUEST} padding={30} className="h-52 rounded-2xl" />
+            <BookMap quest={QUEST} me={QUEST.me} padding={30} className="h-52 rounded-2xl border-2 border-line" />
             <Tag tone="cream" className="absolute bottom-2 left-2">低碳步行中</Tag>
           </div>
         </Card>
@@ -127,7 +127,7 @@ function Puzzle({ back, next }) {
 }
 
 /* ---------- 05 拍照驗證 ---------- */
-function Photo({ back, next }) {
+export function Photo({ back, next, nextLabel = '前往會合點' }) {
   const input = useRef(null);
   const [shot, setShot] = useState(null);
   useEffect(() => () => shot && URL.revokeObjectURL(shot), [shot]);
@@ -172,7 +172,7 @@ function Photo({ back, next }) {
       </div>
       <Footer>
         <Btn tone="cream" className="flex-1" onClick={take}>重拍</Btn>
-        <Btn tone="coral" className="flex-[2]" onClick={next}>前往會合點</Btn>
+        <Btn tone="coral" className="flex-[2]" onClick={next}>{nextLabel}</Btn>
       </Footer>
     </>
   );
@@ -186,7 +186,7 @@ function Result() {
       <div className="flex flex-col gap-4 px-4 pt-3">
         <Card className="p-2">
           <div className="relative">
-            <BookMap quest={QUEST} padding={26} className="h-40 rounded-2xl" />
+            <BookMap quest={QUEST} padding={26} className="h-40 rounded-2xl border-2 border-line" />
             <Tag tone="cream" className="absolute bottom-2 right-2">全家今天的足跡</Tag>
           </div>
         </Card>
@@ -223,6 +223,8 @@ function Result() {
 }
 
 const STEPS = ['team', 'puzzle', 'photo', 'result'];
+// 從「新遊戲／組隊解謎」進來（quest.html?next=game#team）：組隊按出發後進遊戲
+const NEXT_GAME = new URLSearchParams(location.search).get('next') === 'game';
 export default function Quest() {
   const [step, setStep] = useState(() => (STEPS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'team'));
   // 每一步寫進網址（#puzzle…），手機的返回手勢會回上一步
@@ -237,7 +239,7 @@ export default function Quest() {
   return (
     // 整頁 fixed 貼滿螢幕、裡面自己捲動（不靠 dvh／innerHeight，iPhone 底部才不會空白）
     <div ref={page} className="paper-dots fixed inset-0 overflow-y-auto overscroll-contain bg-sage pb-[calc(env(safe-area-inset-bottom)+110px)]">
-      {step === 'team' && <TeamUp next={() => go('puzzle')} />}
+      {step === 'team' && <TeamUp next={() => (NEXT_GAME ? (location.href = 'game.html?mode=free&from=team') : go('puzzle'))} />}
       {step === 'puzzle' && <Puzzle back={() => history.back()} next={() => go('photo')} />}
       {step === 'photo' && <Photo back={() => history.back()} next={() => go('result')} />}
       {step === 'result' && <Result />}

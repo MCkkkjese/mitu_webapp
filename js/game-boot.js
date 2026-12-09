@@ -33,8 +33,10 @@ addEventListener('pageshow', screenInfo);
 document.addEventListener('click', (e) => { if (e.target.closest('#gmMenuBtn')) screenInfo(); });
 
 const params = new URLSearchParams(location.search);
-const MODE = params.get('mode') === 'free' ? 'free' : 'quest';
+const MODE = window.MITU_MODE === 'home' ? 'home' : (params.get('mode') === 'free' ? 'free' : 'quest');
 sessionStorage.setItem('mitu-game-mode', MODE);
+// 從「組隊」頁按出發進來（?from=team）：已經選好隊伍，大廳只播載入畫面，不再選隊員
+const FROM_TEAM = params.get('from') === 'team';
 
 // 在背景載入遊戲本體（地圖會在大廳底下先建好）。
 // 等開場畫面先畫出第一格再開始：地圖引擎很大，一開始就編譯會拖慢第一個畫面
@@ -50,7 +52,12 @@ function fail(e) {
   if (tip) tip.textContent = '遊戲載入失敗，請確認網路後重新整理';
 }
 
-if (params.get('resume') === '1' && savedTeam.length) {
+if (MODE === 'home') {
+  // 主頁：沒有大廳，地圖載好就直接開始（小人、附近地點、迷霧）
+  document.getElementById('gmLobby').hidden = true;
+  document.body.classList.remove('lobby-open');
+  gameP.then(async (g) => { await g.lobbyLoad(() => {}); g.beginGame(savedTeam); }).catch(fail);
+} else if (params.get('resume') === '1' && savedTeam.length) {
   // 從做小人頁回來：不用再跑大廳
   document.getElementById('gmLobby').hidden = true;
   document.body.classList.remove('lobby-open');
@@ -61,6 +68,7 @@ if (params.get('resume') === '1' && savedTeam.length) {
     sub: MODE === 'free' ? '新遊戲' : '第 3 關',
     me: { name: profile.name || '你', look: profile.look || {} },
     team: savedTeam,
+    skipPick: FROM_TEAM,
     footIcons: { tw: iconUrl('tw'), logo: iconUrl('logo') },
     load: async (progress) => {
       progress(0.02, '載入遊戲引擎');

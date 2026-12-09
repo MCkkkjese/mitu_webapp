@@ -116,3 +116,15 @@
   border: 2.5px solid #4A3B32; border-left: 7px solid var(--q); box-shadow: 0 3px 0 #4A3B32; color: #4A3B32; font-family: var(--font-sans); white-space: nowrap; }
 .bm-quest b { font-size: 13px; } .bm-quest small { font-size: 11px; color: #8A7A6E; }
 .bm-quest::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 10px; height: 10px; margin-left: -5px; background: #4A3B32; transform: rotate(45deg); z-index: -1; }
+
+/* 遊戲地圖畫面（src/pages/GameScreen.jsx） */
+[hidden] { display: none !important; }
+.gm-home .gm-top, .gm-home .gm-dock { display: none !important; }
+.gm-pop:empty, .gm-toast:empty, .gm-feed:empty { display: none !important; }
+/* 遊戲下方按鍵：用玻璃按鈕，拿掉舊的綠色圖示底 */
+.gm-dock { display: flex !important; height: auto !important; max-width: 520px; margin: 0 auto; }
+.gm-dock .gm-dock-ic { width: 32px; height: 28px; background: none; color: inherit; border-radius: 0; }
+.gm-dock .gm-dock-main .gm-dock-ic { width: 40px; height: 34px; margin: 0; background: none; border: 0; box-shadow: none; color: inherit; }
+.gm-dock .gm-dock-main { min-height: 72px; }
+.gm-dock .gm-dock-main.is-ready { animation: gm-ready2 1.2s ease-in-out infinite; }
+@keyframes gm-ready2 { 50% { transform: translateY(-3px) scale(1.05); } }

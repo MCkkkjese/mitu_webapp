@@ -96,7 +96,7 @@ export default function BookMap({ quest, quests, active, fog = false, labels = f
       });
       mapRef.current = map;
       if (interactive) map.touchZoomRotate.disableRotation();
-      const meAt = me || cur.me || null;
+      const meAt = me || (labels ? cur.me : null) || null; // 小地圖不畫「我」（原型 03／06 沒有）
 
       map.on('load', () => {
         // 其他關卡：淡淡的虛線

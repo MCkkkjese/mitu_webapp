@@ -18,6 +18,7 @@
 */
 import * as maplibregl from './vendor/maplibre/maplibre-gl.mjs';
 import { createAvatarStage } from './avatar3d.js';
+import { addFog, markVisited } from './fog.js';
 import { ROSTER } from './game-lobby.js';
 import { ICONS, iconUrl, stampIcon, GOLD, GREEN, CREAM } from './game-icons.js';
 
@@ -28,7 +29,9 @@ const $ = (id) => document.getElementById(id);
 let fitTarget = null;
 addEventListener('mitu-fit', () => fitTarget?.resize());
 const params = new URLSearchParams(location.search);
-const MODE = params.get('mode') === 'free' ? 'free' : 'quest';
+// home＝主頁（沒有大廳，一打開就是小人＋附近地點＋迷霧，和自由探索一樣用 GPS）；free＝新遊戲；quest＝關卡
+const MODE = window.MITU_MODE === 'home' ? 'home' : (params.get('mode') === 'free' ? 'free' : 'quest');
+const FREE = MODE !== 'quest';
 sessionStorage.setItem('mitu-game-mode', MODE);
 const QUEST = { id: 'fucheng', name: '府城暗號', sub: '第 3 關', center: [120.2025, 22.9975] };
 const DEFAULT_CENTER = QUEST.center; // 台南 赤崁樓
@@ -76,7 +79,7 @@ const HISTORY_KEY = 'mitu-game-history';
 let session = null;
 const tally = () => ({ score: scoreOf(), m: save.meters, st: Object.keys(save.stamps).length, pc: Object.keys(save.pieces).length, pz: save.puzzles });
 function startSession() {
-  session = { t: Date.now(), mode: MODE, title: MODE === 'free' ? '自由探索' : `${QUEST.name}・${QUEST.sub}`, team: save.team.slice(), b: tally(), mb: Object.assign({}, save.mates) };
+  session = { t: Date.now(), mode: MODE, title: FREE ? '自由探索' : `${QUEST.name}・${QUEST.sub}`, team: save.team.slice(), b: tally(), mb: Object.assign({}, save.mates) };
 }
 function recordSession() {
   if (!session) return;
@@ -184,7 +187,7 @@ function renderStats() {
   $('gmScore').setAttribute('aria-label', `計分板：隊伍 ${team} 分，你 ${mine} 分`);
   if ($('gmBuddyN')) $('gmBuddyN').textContent = save.buddies;
 }
-$('gmTitle').textContent = MODE === 'free' ? '自由探索・隊伍分數' : `${QUEST.name}・${QUEST.sub}`;
+$('gmTitle').textContent = FREE ? '自由探索・隊伍分數' : `${QUEST.name}・${QUEST.sub}`;
 renderStats();
 
 /* ========== 地圖 ========== */
@@ -238,6 +241,7 @@ async function loadPoints() {
 }
 
 map.on('load', async () => {
+  addFog(map, () => me); // 迷霧（js/fog.js）
   for (const [name, make] of Object.entries(ICONS)) map.addImage(name, make(), { pixelRatio: 2 });
 
   // 導航路線
@@ -506,6 +510,7 @@ let lastMoveAt = 0;
 let stepFrom = null; // 上一次算進距離的位置（畫面很順時每格只移動幾公分，要累積起來才算）
 function moveTo(next) {
   me = next;
+  markVisited(next); // 迷霧：走過的地方點亮
   meMarker.setLngLat(next);
   if (!meMarker._map) meMarker.addTo(map);
   if (following) map.jumpTo({ center: next });
@@ -1068,7 +1073,9 @@ function closeQuest() {
 }
 document.querySelector('[data-close-quest]').addEventListener('click', closeQuest);
 
-document.querySelector('.gm-dock').addEventListener('click', (e) => {
+// 中間的「拍照驗證」（React 的 src/pages/GameScreen.jsx 處理拍照）驗證通過後，在附近地點蓋章
+addEventListener('mitu-photo-ok', () => stamp());
+document.querySelector('.gm-dock')?.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act;
@@ -1087,8 +1094,9 @@ async function lobbyLoad(progress) {
   progress(0.05, '載入地圖');
   await mapReadyP;
   progress(0.3, '地點資料讀好了');
+  if (MODE === 'home') return; // 主頁不下載離線地圖（進遊戲時才下載）
   let center = QUEST.center;
-  if (MODE === 'free') {
+  if (FREE) {
     progress(0.32, '確認你的位置');
     center = await new Promise((res) => {
       if (sim || !navigator.geolocation) { res(DEFAULT_CENTER); return; }

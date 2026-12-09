@@ -1,16 +1,10 @@
 <!DOCTYPE html>
 <!--
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
-  MiTu 謎途 — 遊戲地圖
-    game.html            ＝「繼續冒險」：目前關卡（府城暗號），進來會自動下載關卡周圍的離線地圖
-    game.html?mode=free  ＝「新遊戲」：自由探索，不限關卡
-    網址加 &demo=1 可強制用示範模式（沒有定位，點地圖小人就自己走過去）；&resume=1 跳過大廳（從做小人頁回來時用）
-  進來先跑大廳（js/game-lobby.js）：開場動畫 → 選 2 位 AI 隊員 → 匹配，同時下載離線地圖。
-  上方是計分板（點開看隊伍分數、互動過的古蹟、解了幾題），右上齒輪是遊戲選單（退出／投降在這裡，不放返回鍵）。
-  玩法：3D 小人跟著你走、走過的路留下台灣（金）＋Logo（綠）交替的腳印、地圖內步行導航、
-        走近古蹟／老店拿「記憶碎片」、路邊撿「老物件」「謎題線索卡」「小夥伴 獅仔」。
-  地圖：MapLibre GL JS＋OpenFreeMap；3D：Three.js（js/avatar3d.js）；步行路線：FOSSGIS OSRM（routing.openstreetmap.de）
-  資料檔在 data/game/，由 scripts/ 的整理腳本產生；程式在 js/game.js，樣式在 css/game.css。
+  MiTu 謎途 — 遊戲頁（React 版原始碼；npm run build 後輸出到根目錄 game.html）
+  畫面按鈕在 src/pages/GameScreen.jsx（Liquid Glass），地圖／小人／迷霧是 js/game.js（遊戲引擎）
+    game.html?mode=free&from=team ＝ 從組隊頁按「出發」：載入畫面 → 自由探索（用 GPS）
+    game.html                     ＝ 關卡模式；&demo=1 強制示範模式；&resume=1 跳過大廳
 -->
 <html lang="zh-Hant-TW">
 <head>
@@ -18,133 +12,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
   <title>MiTu 謎途</title>
 
+  <!-- iOS Safari「加入主畫面」設定 -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" /><!-- iOS 26 主畫面 App 用透明狀態列會少一截高度、頂部有霧影，改不透明 -->
   <meta name="apple-mobile-web-app-title" content="MiTu 謎途" />
-  <meta name="theme-color" content="#F3EEE2" />
+  <meta name="theme-color" content="#CFE0D3" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <!-- iOS 啟動畫面（主畫面 App 開啟瞬間、網頁還沒載入前顯示）：和啟動動畫同色，避免白畫面閃一下。
+       圖檔在 icons/splash/，新機型尺寸可再補 -->
+  <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/launch-1320x2868.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/launch-1206x2622.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/launch-1290x2796.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/launch-1179x2556.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/launch-1284x2778.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/launch-1170x2532.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/launch-1125x2436.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash/launch-1242x2688.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/launch-828x1792.jpg" />
+  <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/launch-750x1334.jpg" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" />
-  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
-  <link rel="stylesheet" href="js/vendor/maplibre/maplibre-gl.css" />
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="css/friends.css" />
-  <link rel="stylesheet" href="css/game.css" />
+  <script type="module" crossorigin src="./assets/game-B3BH54QT.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/Quest-Dzkb31Lh.js">
+  <link rel="modulepreload" crossorigin href="./assets/GameScreen-BMiMZB9N.js">
+  <link rel="stylesheet" crossorigin href="./assets/Quest-PGkd6ewO.css">
 </head>
-<body class="gm-page lobby-open">
-  <div id="gmMap" class="gm-map" aria-label="遊戲地圖"></div>
-
-  <!-- 上方：計分板（點開看詳細）＋遊戲選單 -->
-  <header class="gm-top">
-    <div class="gm-bar">
-      <button class="gm-score" type="button" id="gmScore" aria-label="計分板">
-        <span class="gm-score-team"><small id="gmTitle">謎途探索</small><b id="gmTeamScore">0</b></span>
-        <span class="gm-score-mates" id="gmMates"></span>
-      </button>
-      <button class="gm-gear" type="button" id="gmMenuBtn" aria-label="遊戲選單">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-      </button>
-    </div>
-    <div class="gm-feed" id="gmFeed" aria-live="polite"></div>
-  </header>
-
-  <!-- 右下：回到我的位置 -->
-  <div class="gm-side">
-    <button class="gm-fab gm-locate" type="button" id="gmLocate" aria-label="回到我的位置">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg>
-    </button>
-  </div>
-
-  <!-- 下方遊戲按鍵 -->
-  <nav class="gm-dock" aria-label="遊戲動作">
-    <button type="button" data-act="scan" id="gmScan"><span class="gm-dock-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18.5 5.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg><i class="gm-cd"></i></span><span class="gm-dock-label">探索器</span></button>
-    <button type="button" data-act="send" id="gmSend"><span class="gm-dock-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="6.5"/><path d="M8.5 7.5 7 4M15.5 7.5 17 4"/><circle cx="10" cy="12.5" r=".9" fill="currentColor"/><circle cx="14" cy="12.5" r=".9" fill="currentColor"/><path d="M10.5 15.5q1.5 1 3 0"/></svg><i class="gm-cd"></i><b class="gm-badge" id="gmBuddyN">0</b></span><span class="gm-dock-label">派獅仔</span></button>
-    <button type="button" data-act="stamp" id="gmStamp" class="gm-dock-main"><span class="gm-dock-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5.5c0 1 1 1.5 2 2.5s1 2 1 3H6c0-1 0-2 1-3s2-1.5 2-2.5z"/><path d="M5 17h14v2.5H5z"/></svg></span><span class="gm-dock-label">蓋章</span></button>
-    <button type="button" data-act="book" id="gmBook"><span class="gm-dock-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/></svg></span><span class="gm-dock-label">圖鑑</span></button>
-    <button type="button" data-act="quest" id="gmQuest"><span class="gm-dock-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="m8.5 9 1.5 1.5L13 7.5M8.5 15l1.5 1.5L13 13.5M15 9.5h1M15 15.5h1"/></svg><b class="gm-badge is-dot" id="gmQuestDot" hidden></b></span><span class="gm-dock-label">任務</span></button>
-  </nav>
-
-  <!-- 每日任務 -->
-  <div class="gm-sheet gm-quest" id="gmQuestSheet" role="dialog" aria-modal="false" aria-labelledby="gmQuestTitle" hidden>
-    <button class="gm-sheet-close" type="button" data-close-quest aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <div class="gm-body">
-      <h2 id="gmQuestTitle">今日任務</h2>
-      <p class="gm-meta">每天換一組，完成一項 +100 分</p>
-      <ul class="gm-missions" id="gmMissions"></ul>
-    </div>
-  </div>
-
-  <!-- 導航面板 -->
-  <div class="gm-nav" id="gmNav" hidden>
-    <div class="gm-nav-arrow" id="gmNavArrow" aria-hidden="true"></div>
-    <div class="gm-nav-text">
-      <strong id="gmNavStep">規劃路線中…</strong>
-      <span id="gmNavLeft"></span>
-    </div>
-    <button class="gm-nav-end" type="button" id="gmNavEnd" aria-label="結束導航"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-  </div>
-
-  <!-- 下方：地點卡片 -->
-  <div class="gm-sheet" id="gmSheet" role="dialog" aria-modal="false" aria-labelledby="gmName" hidden>
-    <button class="gm-sheet-close" type="button" id="gmClose" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <div class="gm-photo" id="gmPhoto"></div>
-    <div class="gm-body">
-      <p class="gm-kind" id="gmKind"></p>
-      <h2 id="gmName"></h2>
-      <p class="gm-meta" id="gmMeta"></p>
-      <p class="gm-desc" id="gmDesc"></p>
-      <div class="gm-actions">
-        <button class="gm-btn gm-btn-primary" type="button" id="gmGo">走路過去</button>
-        <a class="gm-btn" id="gmMore" target="_blank" rel="noopener">詳細資料</a>
-      </div>
-      <p class="gm-source" id="gmSource"></p>
-    </div>
-  </div>
-
-  <!-- 計分板：隊伍分數、探索紀錄、收藏 -->
-  <div class="gm-sheet gm-bag" id="gmBag" role="dialog" aria-modal="false" aria-labelledby="gmBagTitle" hidden>
-    <button class="gm-sheet-close" type="button" data-close-bag aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <div class="gm-body">
-      <h2 id="gmBagTitle">計分板</h2>
-      <ol class="gm-board" id="gmBoard"></ol>
-      <div class="gm-bag-grid" id="gmBagGrid"></div>
-      <div id="gmBagList"></div>
-    </div>
-  </div>
-
-  <!-- 遊戲選單（暫停） -->
-  <div class="gm-sheet gm-menu" id="gmMenu" role="dialog" aria-modal="true" aria-labelledby="gmMenuTitle" hidden>
-    <div class="gm-body">
-      <h2 id="gmMenuTitle">遊戲選單</h2>
-      <button class="gm-btn gm-btn-primary" type="button" data-menu="resume">繼續遊戲</button>
-      <h3>地圖上顯示</h3>
-      <div class="gm-chips" role="group" aria-label="顯示的地點類別" id="gmChips"></div>
-      <div class="gm-menu-list">
-        <button type="button" data-menu="download">下載這一區的離線地圖<small>方圓 3 公里，沒網路也能看</small></button>
-        <a href="avatar.html?from=game">做我的 3D 小人<small>用照片或手動調整外觀</small></a>
-        <button type="button" data-menu="exit">退出遊戲<small>進度會自動保存</small></button>
-        <button type="button" data-menu="surrender" class="is-danger" id="gmSurrender">投降，放棄這一關<small>這一關的分數不會計入</small></button>
-      </div>
-      <p class="gm-screen-info" id="gmScreenInfo"></p>
-    </div>
-  </div>
-
-  <!-- 大廳：開場動畫 → 選隊員 → 匹配＋載入 -->
-  <!-- 大廳一開始就看得到標題（不等程式）：iPhone 換頁時會一直停在上一頁，直到新頁面畫出內容為止 -->
-  <div class="gm-lobby" id="gmLobby">
-    <div class="lb-stage"><div class="lb-boot"><h1 class="lb-word">謎途 <span>MiTu</span></h1></div></div>
-    <p class="lb-tip"></p>
-  </div>
-
-  <div class="gm-pop" id="gmPop" role="status" aria-live="polite"></div>
-  <div class="gm-toast" id="gmToast" role="status" aria-live="polite"></div>
-
-  <script src="js/avatar.js"></script>
-  <script type="module" src="js/game-boot.js"></script>
+<body>
+  <div id="root"></div>
 </body>
 </html>

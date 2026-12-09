@@ -1,0 +1,209 @@
+/*
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  遊戲地圖畫面（主頁和遊戲頁共用）：地圖、3D 小人、附近地點、迷霧都是 js/game.js（遊戲引擎，原生 JS）畫的；
+  這個元件只負責畫面上的按鈕和卡片，全部是 Liquid Glass 元件（src/ui/book.jsx、src/components/liquid-glass）。
+  ⚠️ 遊戲引擎是用 id 找元素（gmScore、gmStamp、gmSheet…），這裡的 id／class／data-act 不能隨便改。
+    React 畫好之後（useEffect）才載入 js/game-boot.js，引擎才找得到這些元素。
+
+  mode="home"：主頁。沒有大廳、沒有計分板和遊戲按鍵（藏起來，引擎還是找得到），下面是主導覽列。
+  mode="game"：遊戲頁。大廳（載入畫面）→ 計分板＋下方遊戲按鍵，中間是「拍照驗證」（原本的蓋章）。
+*/
+import { useEffect, useState } from 'react';
+import { GlassButton, GlassCard } from '../components/liquid-glass';
+import { Card, Btn, RoundBtn } from '../ui/book';
+import { Photo } from './Quest';
+
+const base = new URL('.', document.baseURI).href;
+const Svg = ({ children, size = 24, sw = 1.9 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+);
+const IconClose = () => <Svg size={20} sw={2.4}><path d="M6 6l12 12M18 6 6 18" /></Svg>;
+
+// 卡片右上角的關閉鈕（引擎用 id 或 data-close-* 綁定）
+const CloseBtn = (props) => (
+  <GlassButton material="tinted" size="sm" aria-label="關閉" className="gm-sheet-close aspect-square !h-9 !rounded-full !px-0 bg-cream text-line outline-2 -outline-offset-2 outline-line" {...props}>
+    <IconClose />
+  </GlassButton>
+);
+
+// 下方遊戲按鍵
+function DockBtn({ id, act, label, children, main, extra }) {
+  return (
+    <GlassButton id={id} data-act={act} material={main ? 'tinted' : 'clear'} tint={0}
+      className={`gm-dock-btn !h-auto flex-1 flex-col !gap-0.5 !rounded-2xl !px-1 !py-1.5 text-xs font-bold ${main ? 'gm-dock-main -mt-7 bg-coral text-cream outline-[2.5px] -outline-offset-[2.5px] outline-line !shadow-[0_4px_0_#4A3B32]' : 'text-line'}`}>
+      <span className="gm-dock-ic">{children}{extra}</span>
+      <span className="gm-dock-label">{label}</span>
+    </GlassButton>
+  );
+}
+
+export default function GameScreen({ mode = 'game' }) {
+  const [photo, setPhoto] = useState(false);
+
+  useEffect(() => {
+    window.MITU_MODE = mode;
+    document.body.classList.add('gm-page');
+    if (mode === 'home') document.body.classList.add('gm-home');
+    else document.body.classList.add('lobby-open');
+    // 遊戲引擎的舊樣式放進 CSS layer（legacy）：比 Tailwind 的基礎重設優先、比玻璃元件和 class 低（舊 CSS 沒有 layer 的話會蓋過所有 Tailwind 樣式）
+    if (!document.getElementById('gameCss')) {
+      const st = document.createElement('style');
+      st.id = 'gameCss';
+      // 層的順序：Tailwind 的 theme、base（基礎重設）→ legacy（舊樣式）→ components、utilities（玻璃元件、class）
+      st.textContent = '@layer theme, base, legacy, components, utilities;\n' + ['js/vendor/maplibre/maplibre-gl.css', 'css/style.css', 'css/game.css']
+        .map((h) => `@import url("${base + h}") layer(legacy);`).join('\n');
+      document.head.prepend(st);
+    }
+    const sc = document.createElement('script');
+    sc.src = base + 'js/avatar.js';
+    sc.onload = sc.onerror = () => import(/* @vite-ignore */ base + 'js/game-boot.js');
+    document.head.appendChild(sc);
+  }, [mode]);
+
+  return (
+    <>
+      <div id="gmMap" className="gm-map" aria-label="遊戲地圖" />
+
+      {/* 上方：計分板＋遊戲選單（主頁藏起來） */}
+      <header className="gm-top">
+        <div className="gm-bar">
+          <GlassButton id="gmScore" material="tinted" aria-label="計分板"
+            className="gm-score !h-auto flex-1 !justify-between !rounded-[20px] !px-4 !py-2 bg-cream text-line outline-[2.5px] -outline-offset-[2.5px] outline-line !shadow-[0_4px_0_#4A3B32]">
+            <span className="gm-score-team"><small id="gmTitle">謎途探索</small><b id="gmTeamScore">0</b></span>
+            <span className="gm-score-mates" id="gmMates" />
+          </GlassButton>
+          <RoundBtn id="gmMenuBtn" label="遊戲選單" className="gm-gear">
+            <Svg><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></Svg>
+          </RoundBtn>
+        </div>
+        <div className="gm-feed" id="gmFeed" aria-live="polite" />
+      </header>
+
+      {/* 主頁上方：一句提示 */}
+      {mode === 'home' && (
+        <div className="gm-home-top fixed inset-x-4 z-10" style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}>
+          <Card className="flex items-center gap-3 px-4 py-3">
+            <div className="flex-1">
+              <p className="m-0 text-lg font-bold leading-tight">附近探索</p>
+              <p className="m-0 mt-0.5 text-xs text-line-soft">霧裡還沒去過，邊走邊點亮</p>
+            </div>
+            <Btn tone="coral" size="md" onClick={() => window.mituOpenPlay?.()}>開始遊戲</Btn>
+          </Card>
+        </div>
+      )}
+
+      {/* 右下：回到我的位置 */}
+      <div className="gm-side">
+        <RoundBtn id="gmLocate" label="回到我的位置" className="gm-locate">
+          <Svg><circle cx="12" cy="12" r="3.2" /><circle cx="12" cy="12" r="7.5" /><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" /></Svg>
+        </RoundBtn>
+      </div>
+
+      {/* 下方遊戲按鍵（主頁藏起來，換成主導覽列） */}
+      <GlassCard material="tinted" className="gm-dock !fixed inset-x-3 z-20 flex items-end gap-1 px-1.5 py-1.5 rounded-[26px] bg-cream text-line outline-[2.5px] -outline-offset-[2.5px] outline-line !shadow-[0_4px_0_#4A3B32]" aria-label="遊戲動作" style={{ bottom: "calc(env(safe-area-inset-bottom) + 10px)" }}>
+        <DockBtn id="gmScan" act="scan" label="探索器" extra={<i className="gm-cd" />}>
+          <Svg><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><path d="M12 12 18.5 5.5" /></Svg>
+        </DockBtn>
+        <DockBtn id="gmSend" act="send" label="派獅仔" extra={<><i className="gm-cd" /><b className="gm-badge" id="gmBuddyN">0</b></>}>
+          <Svg><circle cx="12" cy="13" r="6.5" /><path d="M8.5 7.5 7 4M15.5 7.5 17 4" /><path d="M10.5 15.5q1.5 1 3 0" /></Svg>
+        </DockBtn>
+        {/* 中間：拍照驗證（原本的蓋章）。id 留 gmStamp：引擎靠它提示「附近有地點可以驗證」 */}
+        <span className="relative flex-1" onClick={() => setPhoto(true)}>
+          <DockBtn id="gmStamp" act="photo" label="拍照驗證" main>
+            <Svg size={28}><path d="M4 8h3l2-3h6l2 3h3v11H4Z" /><circle cx="12" cy="13" r="3.5" /></Svg>
+          </DockBtn>
+        </span>
+        <DockBtn id="gmBook" act="book" label="圖鑑">
+          <Svg><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z" /><path d="M12 6v13.5" /></Svg>
+        </DockBtn>
+        <DockBtn id="gmQuest" act="quest" label="任務" extra={<b className="gm-badge is-dot" id="gmQuestDot" hidden />}>
+          <Svg><rect x="5" y="3.5" width="14" height="17" rx="2.5" /><path d="m8.5 9 1.5 1.5L13 7.5M8.5 15l1.5 1.5L13 13.5" /></Svg>
+        </DockBtn>
+      </GlassCard>
+
+      {/* 每日任務 */}
+      <GlassCard material="tinted" className="gm-sheet gm-quest !fixed bg-cream text-line" id="gmQuestSheet" role="dialog" aria-labelledby="gmQuestTitle" hidden>
+        <CloseBtn data-close-quest="" />
+        <div className="gm-body">
+          <h2 id="gmQuestTitle">今日任務</h2>
+          <p className="gm-meta">每天換一組，完成一項 +100 分</p>
+          <ul className="gm-missions" id="gmMissions" />
+        </div>
+      </GlassCard>
+
+      {/* 導航面板 */}
+      <GlassCard material="tinted" className="gm-nav !fixed bg-cream text-line" id="gmNav" hidden>
+        <div className="gm-nav-arrow" id="gmNavArrow" aria-hidden="true" />
+        <div className="gm-nav-text">
+          <strong id="gmNavStep">規劃路線中…</strong>
+          <span id="gmNavLeft" />
+        </div>
+        <CloseBtn id="gmNavEnd" aria-label="結束導航" />
+      </GlassCard>
+
+      {/* 地點卡片 */}
+      <GlassCard material="tinted" className="gm-sheet !fixed bg-cream text-line" id="gmSheet" role="dialog" aria-labelledby="gmName" hidden>
+        <CloseBtn id="gmClose" />
+        <div className="gm-photo" id="gmPhoto" />
+        <div className="gm-body">
+          <p className="gm-kind" id="gmKind" />
+          <h2 id="gmName" />
+          <p className="gm-meta" id="gmMeta" />
+          <p className="gm-desc" id="gmDesc" />
+          <div className="gm-actions">
+            <Btn tone="coral" size="md" id="gmGo" className="flex-1">走路過去</Btn>
+            <GlassButton asChild material="tinted" size="md">
+              <a id="gmMore" target="_blank" rel="noopener" className="flex-1 !rounded-[18px] bg-cream font-bold text-line no-underline outline-[2.5px] -outline-offset-[2.5px] outline-line">詳細資料</a>
+            </GlassButton>
+          </div>
+          <p className="gm-source" id="gmSource" />
+        </div>
+      </GlassCard>
+
+      {/* 計分板詳細 */}
+      <GlassCard material="tinted" className="gm-sheet gm-bag !fixed bg-cream text-line" id="gmBag" role="dialog" aria-labelledby="gmBagTitle" hidden>
+        <CloseBtn data-close-bag="" />
+        <div className="gm-body">
+          <h2 id="gmBagTitle">計分板</h2>
+          <ol className="gm-board" id="gmBoard" />
+          <div className="gm-bag-grid" id="gmBagGrid" />
+          <div id="gmBagList" />
+        </div>
+      </GlassCard>
+
+      {/* 遊戲選單 */}
+      <GlassCard material="tinted" className="gm-sheet gm-menu !fixed bg-cream text-line" id="gmMenu" role="dialog" aria-modal="true" aria-labelledby="gmMenuTitle" hidden>
+        <div className="gm-body">
+          <h2 id="gmMenuTitle">遊戲選單</h2>
+          <Btn tone="coral" size="md" data-menu="resume" className="w-full">繼續遊戲</Btn>
+          <h3>地圖上顯示</h3>
+          <div className="gm-chips" role="group" aria-label="顯示的地點類別" id="gmChips" />
+          <div className="gm-menu-list">
+            <GlassButton material="clear" data-menu="download" className="gm-menu-item">下載這一區的離線地圖<small>方圓 3 公里，沒網路也能看</small></GlassButton>
+            <GlassButton asChild material="clear"><a className="gm-menu-item" href="avatar.html?from=game">做我的 3D 小人<small>用照片或手動調整外觀</small></a></GlassButton>
+            <GlassButton material="clear" data-menu="exit" className="gm-menu-item">退出遊戲<small>進度會自動保存</small></GlassButton>
+            <GlassButton material="clear" data-menu="surrender" id="gmSurrender" className="gm-menu-item is-danger">投降，放棄這一關<small>這一關的分數不會計入</small></GlassButton>
+          </div>
+          <p className="gm-screen-info" id="gmScreenInfo" />
+        </div>
+      </GlassCard>
+
+      {/* 大廳：開場動畫 → 載入（主頁不用） */}
+      <div className="gm-lobby" id="gmLobby" hidden={mode === 'home'}>
+        <div className="lb-stage"><div className="lb-boot"><h1 className="lb-word">謎途 <span>MiTu</span></h1></div></div>
+        <p className="lb-tip" />
+      </div>
+
+      <div className="gm-pop" id="gmPop" role="status" aria-live="polite" />
+      <div className="gm-toast" id="gmToast" role="status" aria-live="polite" />
+
+      {/* 拍照驗證（照繪本風原型 05）：通過後在附近地點蓋章 */}
+      {photo && (
+        <div className="paper-dots fixed inset-0 z-[60] overflow-y-auto bg-sage pb-[calc(env(safe-area-inset-bottom)+110px)]">
+          <Photo back={() => setPhoto(false)} nextLabel="完成，回到地圖"
+            next={() => { setPhoto(false); dispatchEvent(new Event('mitu-photo-ok')); }} />
+        </div>
+      )}
+    </>
+  );
+}

@@ -23,7 +23,7 @@ const TIPS = [
   '地圖會先存進手機，沒有網路也看得到',
   '隊員會在附近幫忙找東西，分數一起算',
   '按下方「探索器」，能找出藏在附近的東西',
-  '走到古蹟、老店旁邊，按金色「蓋章」收集紀念章',
+  '走到古蹟、老店旁邊，按中間「拍照驗證」收集紀念章',
   '有獅仔就能「派獅仔」，幫你把附近的東西叼回來',
   '每天有 3 個任務，完成一項 +100 分',
   '過馬路請看路，不要邊走邊盯著手機',
@@ -73,8 +73,9 @@ export async function runLobby(o) {
   }
   root.querySelector('.lb-load')?.classList.add('is-done');
   await wait(350);
-  const team = await pickTeam(root, o);
-  await matchTeam(root, o, team);
+  // skipPick：組隊頁已經選好隊伍（從組隊頁按「出發」進來），只播載入畫面
+  const team = o.skipPick ? (o.team?.length ? o.team : ROSTER.slice(0, TEAM_SIZE).map((m) => m.id)) : await pickTeam(root, o);
+  if (!o.skipPick) await matchTeam(root, o, team);
 
   root.classList.add('is-leaving');
   await wait(450);
