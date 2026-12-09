@@ -1,0 +1,1 @@
+import{d as e,f as t,r as n}from"./Quest-B3gz-aAL.js";import{t as r}from"./GameScreen-BlX1ACj6.js";var i=t(),a=e();(0,i.createRoot)(document.getElementById(`root`)).render((0,a.jsxs)(a.Fragment,{children:[(0,a.jsx)(r,{mode:`game`}),(0,a.jsx)(n,{})]}));

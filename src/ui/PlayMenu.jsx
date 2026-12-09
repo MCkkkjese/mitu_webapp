@@ -62,8 +62,8 @@ export default function PlayMenu() {
             <div className="flex flex-col gap-2.5">
               {OPTIONS.map((o) => (
                 <GlassButton key={o.title} material="tinted" onClick={() => pick(o)}
-                  className={`!h-auto !justify-start !gap-3 !rounded-2xl !px-3 !py-2.5 text-left text-line ${o.primary ? 'bg-mustard outline-2 -outline-offset-2 outline-line' : 'bg-paper'}`}>
-                  <span className={`grid size-10 shrink-0 place-items-center rounded-full ${o.primary ? 'bg-cream outline-2 outline-line' : o.dot}`}>
+                  className={`!h-auto !justify-start !gap-3 !rounded-2xl !px-3 !py-2.5 text-left text-line ${o.primary ? 'bg-mustard/90 shadow-[0_6px_18px_rgba(242,198,97,.35),inset_0_1px_0_rgba(255,255,255,.5)]' : 'bg-white/45'}`}>
+                  <span className={`grid size-10 shrink-0 place-items-center rounded-full ${o.primary ? 'bg-cream/80' : o.dot}`}>
                     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{o.icon}</svg>
                   </span>
                   <span className="flex flex-col">

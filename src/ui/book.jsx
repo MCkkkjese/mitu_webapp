@@ -1,7 +1,8 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   謎途的共用元件：全部是 Liquid Glass 玻璃元件（src/components/liquid-glass），
-  顏色照繪本風原型（material="tinted" ＋ 背景色 class，玻璃就是那個顏色），外緣一圈深棕描邊。
+  彩色（珊瑚紅、芥末黃…）＝彩色玻璃（material="tinted"）；奶油白＝透光玻璃（material="clear"，看得到後面模糊的地圖）。
+  不畫深色外框和實心厚度（2026-12-09 使用者：黑框沒有玻璃感），用玻璃本身的亮邊和柔和陰影。
   ⚠️ 規則（2026-12-09 使用者指定、最優先）：所有元件一律用 Liquid Glass，不要自己手刻卡片或按鈕。
 
   用法：
@@ -24,16 +25,18 @@ export const TONES = {
   ink: 'bg-line text-cream',
 };
 
-// 深棕描邊（插畫的線條感）
-// 按鈕沒有 optics 設定，描邊用 CSS 外框畫在玻璃上
-const LINE = 'outline-[2.5px] outline-line -outline-offset-[2.5px]';
-// 原型的「厚度」：底下一條實心深棕，按下去往下沉
-const THICK = '!shadow-[0_4px_0_#4A3B32] active:!shadow-[0_1px_0_#4A3B32] active:translate-y-[3px] transition-[transform,box-shadow] duration-75';
-export const LINE_OPTICS = { borderColor: '#4A3B32', borderAlpha: 0.95, borderWidth: 2, outlineColor: '#4A3B32', outlineAlpha: 0.35 };
+// 透光玻璃的顏色（奶油白、鼠尾草…）：clear 材質，染一層淡淡的顏色
+const CLEAR = { cream: '#FBF7EE', paper: '#FBF7EE', sage: '#CFE0D3', sky: '#BFDCEB' };
+const clearText = 'text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line';
+// 彩色玻璃：柔和的同色陰影＋上緣一條亮光
+const GLOW = 'shadow-[0_8px_22px_rgba(74,59,50,.16),inset_0_1px_0_rgba(255,255,255,.45)]';
 
 export function Btn({ tone = 'coral', size = 'lg', className = '', children, ...rest }) {
+  if (CLEAR[tone]) return (
+    <GlassButton material="clear" tint={0.45} size={size} className={`!rounded-[18px] font-bold ${clearText} ${className}`} {...rest}>{children}</GlassButton>
+  );
   return (
-    <GlassButton material="tinted" size={size} className={`!rounded-[18px] font-bold ${TONES[tone]} ${LINE} ${THICK} ${className}`} {...rest}>
+    <GlassButton material="tinted" size={size} className={`!rounded-[18px] font-bold ${TONES[tone]} ${GLOW} ${className}`} {...rest}>
       {children}
     </GlassButton>
   );
@@ -41,16 +44,23 @@ export function Btn({ tone = 'coral', size = 'lg', className = '', children, ...
 
 export function RoundBtn({ tone = 'cream', label, className = '', children, ...rest }) {
   return (
-    <GlassButton material="tinted" size="lg" aria-label={label} className={`aspect-square !h-12 !rounded-[16px] !px-0 ${TONES[tone]} ${LINE} ${THICK} ${className}`} {...rest}>
+    <GlassButton material={CLEAR[tone] ? 'clear' : 'tinted'} tint={CLEAR[tone] ? 0.45 : undefined} size="lg" aria-label={label}
+      className={`aspect-square !h-12 !rounded-full !px-0 ${CLEAR[tone] ? clearText : `${TONES[tone]} ${GLOW}`} ${className}`} {...rest}>
       {children}
     </GlassButton>
   );
 }
 
-// flat：卡片裡的小格子（不要描邊和厚度）
+// 奶油白／鼠尾草／天空藍＝透光玻璃（看得到後面）；芥末黃、薰衣草等＝彩色玻璃
+// flat：卡片裡的小格子（淡一點的玻璃、沒有陰影）
 export function Card({ tone = 'cream', flat = false, className = '', children, ...rest }) {
+  if (CLEAR[tone]) return (
+    <GlassCard tint={flat ? 0.35 : 0.5} optics={{ tintColor: CLEAR[tone] }} className={`rounded-[22px] ${clearText} ${flat ? '!shadow-none' : ''} ${className}`} {...rest}>
+      {children}
+    </GlassCard>
+  );
   return (
-    <GlassCard material="tinted" className={`rounded-[22px] ${TONES[tone]} ${flat ? '' : 'outline-[2.5px] -outline-offset-[2.5px] outline-line !shadow-[0_4px_0_#4A3B32]'} ${className}`} optics={LINE_OPTICS} {...rest}>
+    <GlassCard material="tinted" className={`rounded-[22px] ${TONES[tone]} ${flat ? '' : GLOW} ${className}`} {...rest}>
       {children}
     </GlassCard>
   );

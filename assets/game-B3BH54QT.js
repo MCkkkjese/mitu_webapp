@@ -1,1 +1,0 @@
-import{d as e,f as t,r as n}from"./Quest-Dzkb31Lh.js";import{t as r}from"./GameScreen-BMiMZB9N.js";var i=t(),a=e();(0,i.createRoot)(document.getElementById(`root`)).render((0,a.jsxs)(a.Fragment,{children:[(0,a.jsx)(r,{mode:`game`}),(0,a.jsx)(n,{})]}));

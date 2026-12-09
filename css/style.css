@@ -498,59 +498,61 @@ body:has(.update-banner.is-show) .play-fab { opacity: 0; pointer-events: none; }
 /* =========================================================
    繪本風＋玻璃（2026-12-09，照繪本風原型）
    還沒改成 React 的舊頁面（好友、設定、個人、附近、足跡地圖、捏臉、遊戲）共用這一段：
-   卡片＝奶油白半透明玻璃（背景模糊）＋深棕 2.5px 描邊＋底下一條實心深棕厚度；
-   主要按鈕＝珊瑚紅；次要按鈕＝奶油白玻璃；小標籤＝深棕描邊、選中芥末黃。
+   卡片＝奶油白半透明玻璃（背景模糊、白色細亮邊、柔和陰影，不畫深色外框——使用者：黑框沒有玻璃感）；
+   主要按鈕＝珊瑚紅玻璃；次要按鈕＝奶油白玻璃；小標籤＝半透明玻璃、選中芥末黃。
    這些頁面之後會逐頁改成 React＋Liquid Glass 元件（src/components/liquid-glass）。
    ========================================================= */
 :is(.card, .st-sheet-box, .st-tier, .gm-nav, .gm-pop, .gm-sheet, .gm-score, .fr-team, .fr-panel, .fr-qr-card,
     .mp-card, .mp-sheet, .nb-hero, .update-banner, .play-menu, .lb-mate) {
-  background: rgba(251, 247, 238, .84) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  backdrop-filter: blur(14px) saturate(1.6);
-  border: 2.5px solid #4A3B32 !important;
+  background: rgba(251, 247, 238, .55) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.8);
+  backdrop-filter: blur(18px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, .7) !important;
   border-radius: 22px !important;
-  box-shadow: 0 4px 0 #4A3B32, inset 0 1px 0 rgba(255, 255, 255, .7) !important;
+  box-shadow: 0 10px 30px rgba(40, 60, 80, .12), inset 0 1px 0 rgba(255, 255, 255, .8) !important;
   color: #4A3B32;
 }
 :is(.gm-btn-primary, .fr-cta, .lb-go, .pf-save, .fab-play, .gm-fab, .fr-gold-btn) {
-  background: #BF4733 !important; color: #FBF7EE !important;
-  border: 2.5px solid #4A3B32 !important; border-radius: 18px !important;
-  box-shadow: 0 4px 0 #4A3B32 !important;
-  transition: transform .08s, box-shadow .08s;
+  background: rgba(191, 71, 51, .88) !important; color: #FBF7EE !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, .45) !important; border-radius: 18px !important;
+  box-shadow: 0 8px 22px rgba(191, 71, 51, .28), inset 0 1px 0 rgba(255, 255, 255, .45) !important;
+  transition: transform .12s;
 }
 :is(.pill-btn, .fr-btn, .gm-btn, .fr-icon-btn, .gm-gear, .gm-bag-btn, .gm-locate, .pf-edit, .fr-pick-btn, .am-photo-btn) {
-  background: rgba(251, 247, 238, .86) !important; color: #4A3B32 !important;
-  -webkit-backdrop-filter: blur(10px) saturate(1.5); backdrop-filter: blur(10px) saturate(1.5);
-  border: 2.5px solid #4A3B32 !important;
-  box-shadow: 0 3px 0 #4A3B32 !important;
-  transition: transform .08s, box-shadow .08s;
+  background: rgba(251, 247, 238, .5) !important; color: #4A3B32 !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.7); backdrop-filter: blur(14px) saturate(1.7);
+  border: 1px solid rgba(255, 255, 255, .7) !important;
+  box-shadow: 0 6px 18px rgba(40, 60, 80, .12), inset 0 1px 0 rgba(255, 255, 255, .8) !important;
+  transition: transform .12s;
 }
 :is(.gm-btn-primary, .fr-cta, .lb-go, .pf-save, .fab-play, .gm-fab, .fr-gold-btn, .pill-btn, .fr-btn, .gm-btn, .fr-icon-btn, .gm-gear, .gm-bag-btn, .gm-locate, .pf-edit, .fr-pick-btn, .am-photo-btn):active {
-  transform: translateY(3px); box-shadow: 0 1px 0 #4A3B32 !important;
+  transform: scale(.96);
 }
 :is(.gm-chip, .am-chip, .st-chip, .fr-pill) {
-  background: #FBF7EE !important; color: #4A3B32 !important; border: 2px solid #4A3B32 !important;
+  background: rgba(251, 247, 238, .55) !important; color: #4A3B32 !important; border: 1px solid rgba(255, 255, 255, .7) !important;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
 :is(.am-chip[aria-checked="true"], .am-chip[aria-pressed="true"], .fr-pill.is-on, .fr-seg button.is-on, .st-switch[aria-checked="true"]) {
   background: #F2C661 !important; color: #4A3B32 !important;
 }
 :is(.gm-toast, .fr-toast, .play-toast) {
-  background: rgba(251, 247, 238, .92) !important; color: #4A3B32 !important;
-  border: 2.5px solid #4A3B32 !important; box-shadow: 0 4px 0 #4A3B32 !important;
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  background: rgba(251, 247, 238, .7) !important; color: #4A3B32 !important;
+  border: 1px solid rgba(255, 255, 255, .7) !important; box-shadow: 0 10px 30px rgba(40, 60, 80, .12), inset 0 1px 0 rgba(255, 255, 255, .8) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6);
 }
 /* 舊的底部導覽：奶油白玻璃、選中珊瑚紅 */
 .tabbar {
-  background: rgba(251, 247, 238, .85) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6);
-  border: 2.5px solid #4A3B32 !important; box-shadow: 0 4px 0 #4A3B32 !important;
+  background: rgba(251, 247, 238, .55) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, .7) !important; box-shadow: 0 10px 30px rgba(40, 60, 80, .12), inset 0 1px 0 rgba(255, 255, 255, .8) !important;
 }
 .tabbar, .tabbar a, .tabbar button { color: #4A3B32 !important; }
 .tabbar [aria-current="page"] { color: #BF4733 !important; }
 h1, h2, h3 { font-family: var(--sans); }
 /* 舊導覽中間的「開始」：珊瑚紅圓鈕（和 React 主頁的 ▶ 一樣） */
 .home-tab { background: none; border: 0; font: inherit; cursor: pointer; color: #4A3B32 !important; }
-.home-circle { background: #BF4733 !important; border: 2.5px solid #4A3B32 !important; box-shadow: 0 4px 0 #4A3B32 !important; }
+.home-circle { background: rgba(191, 71, 51, .9) !important; border: 1px solid rgba(255, 255, 255, .5) !important; box-shadow: 0 8px 22px rgba(191, 71, 51, .3), inset 0 1px 0 rgba(255, 255, 255, .45) !important; }
 .home-circle svg { fill: #FBF7EE !important; }
 .play-fab { display: none !important; } /* 導覽列中間已經有開始鈕，不用右下角浮動鍵 */
 .tab.is-active { color: #BF4733 !important; }

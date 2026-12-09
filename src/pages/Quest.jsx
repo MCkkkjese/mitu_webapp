@@ -50,7 +50,7 @@ function TeamUp({ next }) {
       <Header title={<span className="tracking-[6px]">TEAM UP</span>} sub={<p className="m-0 mt-0.5 text-xs text-line-soft">邀請家人，一起出發</p>} onBack={() => history.back()} />
       <div className="flex flex-col gap-4 px-4 pt-3">
         <Card className="p-3">
-          <BookMap quest={QUEST} padding={26} className="h-44 rounded-2xl border-2 border-line" />
+          <BookMap quest={QUEST} padding={26} className="h-44 rounded-2xl shadow-[inset_0_0_0_1px_rgba(255,255,255,.7)]" />
           <h2 className="m-0 mt-3 text-lg font-bold">{QUEST.name}・{QUEST.area}</h2>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {[[`${QUEST.stops.length} 關`, '關卡'], [`${QUEST.km} km`, '步行'], [`約 ${QUEST.minutes} 分`, '預估']].map(([a, b]) => (
@@ -66,7 +66,7 @@ function TeamUp({ next }) {
           {TEAM.map((m) => (
             <Card key={m.id} className="flex items-center gap-3 p-3">
               {/* 家人頭像（素材 A06 a／b／c，做好後換成圖） */}
-              <span className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-dashed border-line-soft text-xs text-line-soft" style={{ background: m.color + '55' }}>{m.id}</span>
+              <span className="grid size-11 shrink-0 place-items-center rounded-full border-[1.5px] border-dashed border-line-soft/50 text-xs text-line-soft" style={{ background: m.color + '55' }}>{m.id}</span>
               <span className="flex flex-1 flex-col">
                 <strong className="text-base">{m.name}</strong>
                 <small className="text-xs text-line-soft">{m.clue}</small>
@@ -86,7 +86,7 @@ function TeamUp({ next }) {
 
 /* ---------- 04 解謎任務 ---------- */
 function Puzzle({ back, next }) {
-  const segs = Array.from({ length: STAGE.steps }, (_, i) => (i + 1 < STAGE.step ? 'bg-forest' : i + 1 === STAGE.step ? 'bg-coral' : 'bg-cream outline-2 outline-line-soft'));
+  const segs = Array.from({ length: STAGE.steps }, (_, i) => (i + 1 < STAGE.step ? 'bg-forest' : i + 1 === STAGE.step ? 'bg-coral' : 'bg-white/50'));
   return (
     <>
       <Header title={STAGE.title} onBack={back} right={<span className="text-xs font-bold">{STAGE.score} 分</span>}
@@ -94,7 +94,7 @@ function Puzzle({ back, next }) {
       <div className="flex flex-col gap-4 px-4 pt-3">
         <Card className="p-2">
           <div className="relative">
-            <BookMap quest={QUEST} me={QUEST.me} padding={30} className="h-52 rounded-2xl border-2 border-line" />
+            <BookMap quest={QUEST} me={QUEST.me} padding={30} className="h-52 rounded-2xl shadow-[inset_0_0_0_1px_rgba(255,255,255,.7)]" />
             <Tag tone="cream" className="absolute bottom-2 left-2">低碳步行中</Tag>
           </div>
         </Card>
@@ -113,7 +113,7 @@ function Puzzle({ back, next }) {
           </div>
           <div className="mt-3 flex gap-2">
             {['bg-mustard', 'bg-lavender', '', ''].map((c, i) => (
-              <i key={i} className={`size-8 rounded-md ${c ? `${c} outline-2 outline-line` : 'border-2 border-dashed border-line-soft'}`} />
+              <i key={i} className={`size-8 rounded-md ${c ? `${c} shadow-[inset_0_1px_0_rgba(255,255,255,.6)]` : 'border-[1.5px] border-dashed border-line-soft/50'}`} />
             ))}
           </div>
         </Card>
@@ -158,15 +158,15 @@ export function Photo({ back, next, nextLabel = '前往會合點' }) {
         <Card className="p-4">
           <div className="flex items-center gap-3">
             {/* 素材 A09 小鹿歡呼 */}
-            <span className="grid size-12 place-items-center rounded-2xl border-2 border-dashed border-line-soft bg-mustard/40 text-xs">A09</span>
+            <span className="grid size-12 place-items-center rounded-2xl border-[1.5px] border-dashed border-line-soft/50 bg-mustard/40 text-xs">A09</span>
             <div>
               <p className="m-0 text-lg font-bold text-forest">過關！</p>
               <p className="m-0 text-xs text-line-soft">取得碎片 3／4・+100 分</p>
             </div>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-3 text-center text-xs text-line-soft">
-            <div><div className="grid h-24 place-items-center rounded-2xl border-2 border-dashed border-line-soft bg-paper">A08 老照片</div><p className="m-0 mt-1">[拍攝年代]</p></div>
-            <div><div className="grid h-24 place-items-center overflow-hidden rounded-2xl border-2 border-dashed border-line-soft bg-sky/50">{shot ? <img src={shot} alt="" className="size-full object-cover" /> : '你剛拍的'}</div><p className="m-0 mt-1">現在</p></div>
+            <div><div className="grid h-24 place-items-center rounded-2xl border-[1.5px] border-dashed border-line-soft/50 bg-paper">A08 老照片</div><p className="m-0 mt-1">[拍攝年代]</p></div>
+            <div><div className="grid h-24 place-items-center overflow-hidden rounded-2xl border-[1.5px] border-dashed border-line-soft/50 bg-sky/50">{shot ? <img src={shot} alt="" className="size-full object-cover" /> : '你剛拍的'}</div><p className="m-0 mt-1">現在</p></div>
           </div>
         </Card>
       </div>
@@ -186,13 +186,13 @@ function Result() {
       <div className="flex flex-col gap-4 px-4 pt-3">
         <Card className="p-2">
           <div className="relative">
-            <BookMap quest={QUEST} padding={26} className="h-40 rounded-2xl border-2 border-line" />
+            <BookMap quest={QUEST} padding={26} className="h-40 rounded-2xl shadow-[inset_0_0_0_1px_rgba(255,255,255,.7)]" />
             <Tag tone="cream" className="absolute bottom-2 right-2">全家今天的足跡</Tag>
           </div>
         </Card>
         <Card className="flex items-center gap-4 p-4">
           <div className="grid shrink-0 grid-cols-2 gap-1">
-            {['bg-mustard', 'bg-lavender', 'bg-[#F4C9BF]', 'bg-sky'].map((c) => <i key={c} className={`size-9 rounded-md outline-2 outline-line ${c}`} />)}
+            {['bg-mustard', 'bg-lavender', 'bg-[#F4C9BF]', 'bg-sky'].map((c) => <i key={c} className={`size-9 rounded-md shadow-[inset_0_1px_0_rgba(255,255,255,.6)] ${c}`} />)}
           </div>
           <div className="flex-1">
             <p className="m-0 text-base font-bold">最終謎題</p>

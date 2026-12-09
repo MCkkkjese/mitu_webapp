@@ -2,7 +2,7 @@
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   MiTu 謎途 — 繪本風配色與共用樣式（React 頁面用，Tailwind CSS v4）
   配色來自「插畫素材清單」風格規格：
-    鼠尾草綠 #CFE0D3（頁面底色）、奶油白 #FBF7EE（卡片）、深棕線條 #4A3B32（外框、文字）、
+    鼠尾草綠 #CFE0D3（頁面底色）、奶油白 #FBF7EE（卡片）、深棕 #4A3B32（文字；元件不畫深色外框，用玻璃亮邊）、
     珊瑚紅 #BF4733（主要按鈕）、森林綠 #3D6B55、芥末黃 #F2C661、薰衣草紫 #C9BCE3、天空藍 #BFDCEB
   規則：深棕細描邊（不用純黑）、平塗不做漸層和強烈陰影，按鈕和卡片底下一條實心深棕「厚度」。
   疊在地圖上的東西（遊戲頂部、下方按鍵列、定位鈕、底部導覽）用 Liquid Glass 玻璃元件。
@@ -60,27 +60,28 @@
 }
 
 /* 繪本風共用樣式（Tailwind v4 用 @utility 定義，和其他 class 一起用不會互相蓋掉） */
-/* 繪本卡片：奶油白、深棕描邊、底下一條實心厚度 */
+/* 玻璃卡片（不是 React 元件的地方用）：奶油白半透明＋模糊、白色亮邊、柔和陰影，不畫深色框 */
 @utility book-card {
-  background-color: var(--color-cream);
-  border: 2.5px solid var(--color-line);
+  background-color: rgb(251 247 238 / .55);
+  -webkit-backdrop-filter: blur(18px) saturate(1.8); backdrop-filter: blur(18px) saturate(1.8);
+  border: 1px solid rgba(255,255,255,.7);
   border-radius: var(--radius-card);
-  box-shadow: 0 4px 0 var(--color-line);
+  box-shadow: 0 8px 22px rgba(40,60,80,.12), inset 0 1px 0 rgba(255,255,255,.8);
 }
-/* 繪本按鈕：按下去往下沉，厚度變薄（圓角用 rounded-* 另外給，預設 18px） */
+/* 玻璃按鈕（不是 React 元件的地方用）：按下去微縮 */
 @utility book-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  border: 2.5px solid var(--color-line);
+  border: 1px solid rgba(255,255,255,.7);
   border-radius: 18px;
-  box-shadow: 0 4px 0 var(--color-line);
+  box-shadow: 0 8px 22px rgba(40,60,80,.12), inset 0 1px 0 rgba(255,255,255,.8);
   font-weight: 700;
-  transition: transform .08s, box-shadow .08s;
-  &:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--color-line); }
+  transition: transform .12s;
+  &:active { transform: scale(.96); }
 }
 @utility book-chip {
   display: inline-flex; align-items: center; gap: 4px;
   padding: 3px 10px; border-radius: 999px;
-  border: 2px solid var(--color-line);
+  border: 1px solid rgba(255,255,255,.7);
   font-size: 13px; font-weight: 700;
 }
 /* 背景的小點點（紙張質感） */
@@ -103,19 +104,19 @@
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; } }
 
 /* 繪本地圖上的標記（src/ui/BookMap.jsx） */
-.bm-num { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #BF4733; color: #FBF7EE; font: 800 12px var(--font-sans); border: 2px solid #FBF7EE; box-shadow: 0 0 0 1.5px #4A3B32; }
-.bm-label span { display: inline-block; padding: 3px 8px; border-radius: 8px; background: #FBF7EE; border: 2px solid #4A3B32; font: 700 12px var(--font-sans); color: #4A3B32; white-space: nowrap; }
+.bm-num { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #BF4733; color: #FBF7EE; font: 800 12px var(--font-sans); border: 2px solid #FBF7EE; box-shadow: 0 3px 8px rgba(191,71,51,.35); }
+.bm-label span { display: inline-block; padding: 3px 8px; border-radius: 8px; background: rgba(251,247,238,.75); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.8); box-shadow: 0 3px 10px rgba(40,60,80,.12); font: 700 12px var(--font-sans); color: #4A3B32; white-space: nowrap; }
 .bm-meet { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 2px dashed #8A7A6E; color: #8A7A6E; font: 700 11px var(--font-sans); background: rgba(251,247,238,.5); }
 .bm-ask { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid #BF4733; color: #BF4733; font: 900 16px var(--font-sans); background: #FBF7EE; }
-.bm-me { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #F2C661; border: 2.5px solid #4A3B32; color: #4A3B32; font: 800 12px var(--font-sans); }
+.bm-me { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #F2C661; border: 2px solid #FBF7EE; box-shadow: 0 3px 10px rgba(242,198,97,.5); color: #4A3B32; font: 800 12px var(--font-sans); }
 /* 迷霧 canvas（BookMap 的 makeFog 畫的），疊在地圖上、標記下面 */
 .bm-fog-canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
-/* 地圖上其他關卡的旗子：玻璃感奶油白小牌＋深棕描邊＋實心厚度，左邊一條關卡顏色 */
+/* 地圖上其他關卡的旗子：奶油白玻璃小牌（白色亮邊、柔和陰影），左邊一條關卡顏色 */
 .bm-quest { display: flex; flex-direction: column; padding: 5px 10px 5px 12px; border-radius: 14px;
-  background: rgba(251,247,238,.82); -webkit-backdrop-filter: blur(8px) saturate(1.4); backdrop-filter: blur(8px) saturate(1.4);
-  border: 2.5px solid #4A3B32; border-left: 7px solid var(--q); box-shadow: 0 3px 0 #4A3B32; color: #4A3B32; font-family: var(--font-sans); white-space: nowrap; }
+  background: rgba(251,247,238,.6); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
+  border: 1px solid rgba(255,255,255,.75); border-left: 6px solid var(--q); box-shadow: 0 8px 20px rgba(40,60,80,.15), inset 0 1px 0 rgba(255,255,255,.8); color: #4A3B32; font-family: var(--font-sans); white-space: nowrap; }
 .bm-quest b { font-size: 13px; } .bm-quest small { font-size: 11px; color: #8A7A6E; }
-.bm-quest::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 10px; height: 10px; margin-left: -5px; background: #4A3B32; transform: rotate(45deg); z-index: -1; }
+.bm-quest::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 10px; height: 10px; margin-left: -5px; background: rgba(251,247,238,.85); transform: rotate(45deg); z-index: -1; }
 
 /* 遊戲地圖畫面（src/pages/GameScreen.jsx） */
 [hidden] { display: none !important; }
