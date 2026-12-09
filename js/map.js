@@ -157,7 +157,7 @@ async function makeShareCard() {
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
-  const serif = '"Noto Serif TC", serif', sans = '"Noto Sans TC", sans-serif';
+  const serif = '"Huninn", sans-serif', sans = '"Huninn", sans-serif';
 
   ctx.fillStyle = '#2F6B4F'; ctx.fillRect(0, 0, W, H);
 

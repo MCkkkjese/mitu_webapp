@@ -85,8 +85,8 @@ export function stampIcon(name, color, date = today()) {
   g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 6;
   g.beginPath(); g.arc(0, 0, 56, 0, 7); g.stroke();
   g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 47, 0, 7); g.stroke();
-  g.font = '900 34px "Noto Serif TC", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '900 34px "Huninn", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(name.replace(/[（(].*$/, '').slice(0, 2), 0, -6);
-  g.font = '700 13px "Noto Sans TC", sans-serif'; g.fillText(date.slice(5).replace("-", "."), 0, 28);
+  g.font = '700 13px "Huninn", sans-serif'; g.fillText(date.slice(5).replace("-", "."), 0, 28);
   return c.toDataURL();
 }

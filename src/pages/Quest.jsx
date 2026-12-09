@@ -26,8 +26,8 @@ function Header({ title, sub, eyebrow, onBack, right }) {
     <header className="relative flex min-h-14 items-center justify-center px-4" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)' }}>
       {onBack && <RoundBtn label="返回" onClick={onBack} className="absolute left-4"><IconBack /></RoundBtn>}
       <div className="text-center">
-        {eyebrow && <p className="m-0 text-xs font-black tracking-[4px] text-forest">{eyebrow}</p>}
-        <h1 className="m-0 font-serif text-xl font-black leading-tight">{title}</h1>
+        {eyebrow && <p className="m-0 text-xs font-bold tracking-[4px] text-forest">{eyebrow}</p>}
+        <h1 className="m-0 text-xl font-bold leading-tight">{title}</h1>
         {sub}
       </div>
       {right && <div className="absolute right-4">{right}</div>}
@@ -51,15 +51,15 @@ function TeamUp({ next }) {
       <div className="flex flex-col gap-4 px-4 pt-3">
         <Card className="p-3">
           <BookMap quest={QUEST} padding={26} className="h-44 rounded-2xl" />
-          <h2 className="m-0 mt-3 font-serif text-lg font-black">{QUEST.name}・{QUEST.area}</h2>
+          <h2 className="m-0 mt-3 text-lg font-bold">{QUEST.name}・{QUEST.area}</h2>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {[[`${QUEST.stops.length} 關`, '關卡'], [`${QUEST.km} km`, '步行'], [`約 ${QUEST.minutes} 分`, '預估']].map(([a, b]) => (
-              <Card key={b} tone="sage" className="py-2 text-center"><div className="text-base font-black">{a}</div><div className="text-xs text-line-soft">{b}</div></Card>
+              <Card key={b} tone="sage" flat className="py-2 text-center"><div className="text-base font-bold">{a}</div><div className="text-xs text-line-soft">{b}</div></Card>
             ))}
           </div>
         </Card>
         <div className="flex items-baseline justify-between px-1">
-          <h2 className="m-0 font-serif text-lg font-black">隊員與角色</h2>
+          <h2 className="m-0 text-lg font-bold">隊員與角色</h2>
           <span className="text-xs text-line-soft">未滿 12 歲需與大人同組</span>
         </div>
         <div className="flex flex-col gap-2.5">
@@ -104,7 +104,7 @@ function Puzzle({ back, next }) {
         </Card>
         <Card className="p-4">
           <div className="flex items-baseline justify-between">
-            <h2 className="m-0 text-base font-black">隊友進度</h2>
+            <h2 className="m-0 text-base font-bold">隊友進度</h2>
             <span className="text-xs text-line-soft">碎片 {STAGE.pieces}／{STAGE.steps}</span>
           </div>
           <div className="mt-3 flex flex-col gap-2 text-xs">
@@ -160,7 +160,7 @@ function Photo({ back, next }) {
             {/* 素材 A09 小鹿歡呼 */}
             <span className="grid size-12 place-items-center rounded-2xl border-2 border-dashed border-line-soft bg-mustard/40 text-xs">A09</span>
             <div>
-              <p className="m-0 text-lg font-black text-forest">過關！</p>
+              <p className="m-0 text-lg font-bold text-forest">過關！</p>
               <p className="m-0 text-xs text-line-soft">取得碎片 3／4・+100 分</p>
             </div>
           </div>
@@ -195,7 +195,7 @@ function Result() {
             {['bg-mustard', 'bg-lavender', 'bg-[#F4C9BF]', 'bg-sky'].map((c) => <i key={c} className={`size-9 rounded-md outline-2 outline-line ${c}`} />)}
           </div>
           <div className="flex-1">
-            <p className="m-0 text-base font-black">最終謎題</p>
+            <p className="m-0 text-base font-bold">最終謎題</p>
             <p className="m-0 mt-1 text-xs text-line-soft">四片碎片拼起來，會出現哪兩個字？</p>
             <Btn tone="mustard" size="md" className="mt-2" onClick={() => toast('輸入答案（尚未實作）')}>輸入答案</Btn>
           </div>
@@ -203,14 +203,14 @@ function Result() {
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <div className="flex gap-1"><IconStar /><IconStar /><IconStar /></div>
-            <div className="text-2xl font-black text-coral">590 <span className="text-xs text-line">分</span></div>
+            <div className="text-2xl font-bold text-coral">590 <span className="text-xs text-line">分</span></div>
           </div>
           <p className="m-0 mt-2 text-xs text-line-soft">解謎 400・提示 −10・低碳 +100・最終 +100</p>
         </Card>
         <div className="grid grid-cols-3 gap-2">
-          <Card tone="forest" className="py-3 text-center"><div className="text-base font-black">{QUEST.km} km</div><div className="text-xs opacity-90">低碳里程</div></Card>
-          <Card className="py-3 text-center"><div className="text-base font-black">100%</div><div className="text-xs text-line-soft">低碳占比</div></Card>
-          <Card className="py-3 text-center"><div className="text-base font-black">約 0.2 kg</div><div className="text-xs text-line-soft">少排碳</div></Card>
+          <Card tone="forest" className="py-3 text-center"><div className="text-base font-bold">{QUEST.km} km</div><div className="text-xs opacity-90">低碳里程</div></Card>
+          <Card className="py-3 text-center"><div className="text-base font-bold">100%</div><div className="text-xs text-line-soft">低碳占比</div></Card>
+          <Card className="py-3 text-center"><div className="text-base font-bold">約 0.2 kg</div><div className="text-xs text-line-soft">少排碳</div></Card>
         </div>
         <p className="m-0 text-center text-xs text-line-soft">以同距離改開汽車換算，僅供參考</p>
       </div>

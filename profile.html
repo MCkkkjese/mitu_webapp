@@ -5,7 +5,7 @@
   我的 3D 小人（可拖曳轉動、點「改造型」到 avatar.html）、暱稱與本名、段位、累積成績、紀念章冊、歷史戰績。
   資料都在這支手機：mitu-profile（暱稱、本名、小人）、mitu-game（遊戲存檔）、mitu-game-history（每一場的紀錄，由 js/game.js 寫入）。
   程式：js/profile.js；樣式：css/profile.css。
-  ⚠️ 底部導覽在 index.html、friends.html、settings.html 和這裡各有一份，改選單時都要改。
+  ⚠️ 底部導覽在 friends.html、settings.html 和這裡各有一份（主頁是 React 的 src/ui/TabBar.jsx），改選單時都要改。設定頁從這頁右上角進去。
 -->
 <html lang="zh-Hant-TW">
 <head>
@@ -25,14 +25,16 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/friends.css" />
   <link rel="stylesheet" href="css/profile.css" />
 </head>
 <body class="fr-page pf-page">
   <main class="fr-main">
-    <header class="fr-top"><h1>個人</h1></header>
+    <header class="fr-top pf-top"><h1>個人</h1>
+      <a class="pill-btn pf-settings" href="settings.html" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>設定</a>
+    </header>
 
     <!-- 我的小人＋名片 -->
     <section class="card pf-hero">
@@ -72,25 +74,25 @@
   <div class="gm-toast pf-toast" id="pfToast" role="status" aria-live="polite"></div>
 
   <nav class="tabbar" aria-label="主導覽">
-    <a class="tab is-active" href="profile.html" data-tab="me" aria-current="page">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
-      <span>個人</span>
+    <a class="tab" href="index.html" data-tab="map">
+      <svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5Z" /><path d="M9 4v13.5M15 6.5V20" /></svg>
+      <span>地圖</span>
     </a>
     <a class="tab" href="#" data-tab="mission">
       <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1M9 13l2 2 4-4" /></svg>
       <span>任務</span>
     </a>
-    <a class="home-tab" href="index.html" data-tab="home">
-      <span class="home-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.4" r="1.4" /><path d="M2.6 9.8C5.8 9.5 8.2 8.1 9.6 5.9h4.8c1.4 2.2 3.8 3.6 7 3.9l-.7 1.6H3.3Z" /><path d="M5 11.4h14v8.2H5Z" /><path class="home-cut" d="M10 14.2h4v5.4h-4ZM7.2 12.8h1.2v6.8H7.2ZM15.6 12.8h1.2v6.8h-1.2Z" /><path d="M3.4 19.6h17.2v1.9H3.4Z" /></svg></span>
-      <span>主頁</span>
-    </a>
+    <button class="home-tab" type="button" data-open-play aria-label="開始遊戲">
+      <span class="home-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5Z" /></svg></span>
+      <span>開始</span>
+    </button>
     <a class="tab" href="friends.html" data-tab="friends">
       <svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5" /><circle cx="17" cy="10" r="2.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 15c3 0 6 1.6 6 5" /></svg>
       <span>好友</span>
     </a>
-    <a class="tab" href="settings.html" data-tab="settings">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>
-      <span>設定</span>
+    <a class="tab is-active" href="profile.html" data-tab="me" aria-current="page">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
+      <span>個人</span>
     </a>
   </nav>
 

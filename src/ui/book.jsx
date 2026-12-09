@@ -26,12 +26,14 @@ export const TONES = {
 
 // 深棕描邊（插畫的線條感）
 // 按鈕沒有 optics 設定，描邊用 CSS 外框畫在玻璃上
-const LINE = 'outline-2 outline-line -outline-offset-2';
+const LINE = 'outline-[2.5px] outline-line -outline-offset-[2.5px]';
+// 原型的「厚度」：底下一條實心深棕，按下去往下沉
+const THICK = '!shadow-[0_4px_0_#4A3B32] active:!shadow-[0_1px_0_#4A3B32] active:translate-y-[3px] transition-[transform,box-shadow] duration-75';
 export const LINE_OPTICS = { borderColor: '#4A3B32', borderAlpha: 0.95, borderWidth: 2, outlineColor: '#4A3B32', outlineAlpha: 0.35 };
 
 export function Btn({ tone = 'coral', size = 'lg', className = '', children, ...rest }) {
   return (
-    <GlassButton material="tinted" size={size} className={`font-bold ${TONES[tone]} ${LINE} ${className}`} {...rest}>
+    <GlassButton material="tinted" size={size} className={`!rounded-[18px] font-bold ${TONES[tone]} ${LINE} ${THICK} ${className}`} {...rest}>
       {children}
     </GlassButton>
   );
@@ -39,15 +41,16 @@ export function Btn({ tone = 'coral', size = 'lg', className = '', children, ...
 
 export function RoundBtn({ tone = 'cream', label, className = '', children, ...rest }) {
   return (
-    <GlassButton material="tinted" size="lg" aria-label={label} className={`aspect-square !h-12 !rounded-full !px-0 ${TONES[tone]} ${LINE} ${className}`} {...rest}>
+    <GlassButton material="tinted" size="lg" aria-label={label} className={`aspect-square !h-12 !rounded-[16px] !px-0 ${TONES[tone]} ${LINE} ${THICK} ${className}`} {...rest}>
       {children}
     </GlassButton>
   );
 }
 
-export function Card({ tone = 'cream', className = '', children, ...rest }) {
+// flat：卡片裡的小格子（不要描邊和厚度）
+export function Card({ tone = 'cream', flat = false, className = '', children, ...rest }) {
   return (
-    <GlassCard material="tinted" className={`rounded-[22px] ${TONES[tone]} ${className}`} optics={LINE_OPTICS} {...rest}>
+    <GlassCard material="tinted" className={`rounded-[22px] ${TONES[tone]} ${flat ? '' : 'outline-[2.5px] -outline-offset-[2.5px] outline-line !shadow-[0_4px_0_#4A3B32]'} ${className}`} optics={LINE_OPTICS} {...rest}>
       {children}
     </GlassCard>
   );

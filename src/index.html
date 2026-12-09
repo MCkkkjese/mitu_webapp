@@ -34,7 +34,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" />
   <!-- ===== 啟動動畫樣式：直接寫在 HTML 裡，確保第一個畫面就出現（不用等 CSS 檔） =====
        腳印沿著 Logo 的 m 路線走到終點 → 放大鏡出現搖一搖 → 變回金點 → Logo 跳一下 → 字與標語浮出 → 淡出 -->
   <style>
@@ -64,9 +64,9 @@
     .splash-mag { transform-origin: 35% 35%; animation: splash-pop .35s cubic-bezier(.3,1.6,.5,1) 2.45s forwards, splash-shrink .25s ease-in 3.25s forwards; }
     .splash-peek { transform-box: fill-box; transform-origin: 35% 35%; animation: splash-peek .7s ease-in-out 2.8s; }
     .splash-word, .splash-tag { margin: 0; opacity: 0; animation: splash-rise .5s ease-out forwards; }
-    .splash-word { font-family: 'Noto Sans TC', sans-serif; font-weight: 700; font-size: 38px; color: #3D6B55; letter-spacing: .5px; animation-delay: 3.55s; }
-    .splash-word span { font-family: 'Noto Serif TC', serif; font-weight: 900; font-size: 30px; color: #4A3B32; letter-spacing: 4px; margin-left: 10px; }
-    .splash-tag { font-family: 'Noto Serif TC', serif; font-weight: 700; font-size: 16px; color: #4A3B32; letter-spacing: 2px; margin-top: 14px; animation-delay: 4.15s; }
+    .splash-word { font-family: 'Huninn', sans-serif; font-weight: 700; font-size: 38px; color: #3D6B55; letter-spacing: .5px; animation-delay: 3.55s; }
+    .splash-word span { font-family: 'Huninn', sans-serif; font-weight: 900; font-size: 30px; color: #4A3B32; letter-spacing: 4px; margin-left: 10px; }
+    .splash-tag { font-family: 'Huninn', sans-serif; font-weight: 700; font-size: 16px; color: #4A3B32; letter-spacing: 2px; margin-top: 14px; animation-delay: 4.15s; }
     @keyframes splash-in    { to { opacity: 1; } }
     @keyframes splash-fade  { to { opacity: 0; } }
     @keyframes splash-draw  { to { stroke-dashoffset: 0; } }

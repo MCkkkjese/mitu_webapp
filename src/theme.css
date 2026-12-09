@@ -26,8 +26,9 @@
   --color-sky: #BFDCEB;
   --color-paper: #F4EFE3;
 
-  --font-sans: "Noto Sans TC", -apple-system, "PingFang TC", "Heiti TC", sans-serif;
-  --font-serif: "Noto Serif TC", "Songti TC", serif;
+  /* 字體：jf open 粉圓（Huninn，OFL 開源，Google Fonts），原型的圓體；中英數都是它（英數字來自 Varela Round） */
+  --font-sans: "Huninn", "PingFang TC", "Heiti TC", sans-serif;
+  --font-serif: "Huninn", "PingFang TC", sans-serif;
 
   /* 字級 13／16／20／25／31（1.25 倍） */
   --text-xs: 13px;
@@ -107,12 +108,11 @@
 .bm-meet { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 2px dashed #8A7A6E; color: #8A7A6E; font: 700 11px var(--font-sans); background: rgba(251,247,238,.5); }
 .bm-ask { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid #BF4733; color: #BF4733; font: 900 16px var(--font-sans); background: #FBF7EE; }
 .bm-me { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #F2C661; border: 2.5px solid #4A3B32; color: #4A3B32; font: 800 12px var(--font-sans); }
-/* 迷霧：還沒解開的地方像起霧（白色雲團），路線附近比較清楚 */
-.bm-fog {
-  background:
-    radial-gradient(38% 22% at 72% 70%, rgba(251,249,244,.92), transparent 72%),
-    radial-gradient(30% 18% at 22% 22%, rgba(251,249,244,.85), transparent 72%),
-    radial-gradient(40% 26% at 85% 18%, rgba(251,249,244,.8), transparent 72%),
-    radial-gradient(34% 20% at 15% 82%, rgba(251,249,244,.85), transparent 72%),
-    linear-gradient(rgba(246,241,230,.35), rgba(246,241,230,.35));
-}
+/* 迷霧 canvas（BookMap 的 makeFog 畫的），疊在地圖上、標記下面 */
+.bm-fog-canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+/* 地圖上其他關卡的旗子：玻璃感奶油白小牌＋深棕描邊＋實心厚度，左邊一條關卡顏色 */
+.bm-quest { display: flex; flex-direction: column; padding: 5px 10px 5px 12px; border-radius: 14px;
+  background: rgba(251,247,238,.82); -webkit-backdrop-filter: blur(8px) saturate(1.4); backdrop-filter: blur(8px) saturate(1.4);
+  border: 2.5px solid #4A3B32; border-left: 7px solid var(--q); box-shadow: 0 3px 0 #4A3B32; color: #4A3B32; font-family: var(--font-sans); white-space: nowrap; }
+.bm-quest b { font-size: 13px; } .bm-quest small { font-size: 11px; color: #8A7A6E; }
+.bm-quest::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 10px; height: 10px; margin-left: -5px; background: #4A3B32; transform: rotate(45deg); z-index: -1; }

@@ -4,20 +4,22 @@
 */
 
 :root {
-  --bg: #F3EEE2;          /* 米色背景 */
-  --bg-dot: #E2DAC6;      /* 背景點點 */
-  --card: #FBF8F0;        /* 卡片底色 */
-  --green: #3E6B4F;       /* 主色：墨綠 */
-  --green-dark: #24342A;  /* 底部導覽深綠 */
-  --green-soft: #DCE6DE;  /* 淺綠（島嶼、chip） */
-  --gold: #D9A04A;        /* 強調色：金 */
-  --brown: #7A5437;       /* 未去過的城市外框 */
-  --ink: #1E2420;         /* 主要文字 */
-  --muted: #5E625C;       /* 次要文字 */
-  --track: #E4DFD2;       /* 進度條軌道 */
-  --radius: 26px;
-  --serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
-  --sans: "Noto Sans TC", -apple-system, "PingFang TC", "Heiti TC", sans-serif;
+  /* 配色照繪本風原型（2026-12-09）：舊變數名稱保留，值換成原型色，舊頁面自動跟著換 */
+  --bg: #CFE0D3;          /* 鼠尾草綠（頁面底色） */
+  --bg-dot: #BCD2C2;      /* 背景點點 */
+  --card: #FBF7EE;        /* 奶油白（卡片） */
+  --green: #3D6B55;       /* 森林綠 */
+  --green-dark: #4A3B32;  /* 深棕（原本的深綠導覽列） */
+  --green-soft: #E3EDE5;  /* 淺鼠尾草 */
+  --gold: #F2C661;        /* 芥末黃 */
+  --brown: #4A3B32;       /* 深棕線條 */
+  --ink: #4A3B32;         /* 主要文字：深棕，不用純黑 */
+  --muted: #8A7A6E;       /* 次要文字 */
+  --track: #E6DDCB;       /* 進度條軌道 */
+  --coral: #BF4733;       /* 珊瑚紅（主要按鈕） */
+  --radius: 22px;
+  --serif: "Huninn", "PingFang TC", sans-serif;   /* 粉圓體（原型字體） */
+  --sans: "Huninn", "PingFang TC", "Heiti TC", sans-serif;
   --tabbar-h: 72px;
 }
 
@@ -492,3 +494,68 @@ body:has(.update-banner.is-show) .play-fab { opacity: 0; pointer-events: none; }
 .play-cover b { font-family: var(--serif); font-weight: 900; font-size: 44px; letter-spacing: 6px; color: var(--green-dark); }
 .play-cover span { font-family: var(--sans); font-size: 26px; letter-spacing: 1px; color: var(--gold); }
 @keyframes play-cover-in { from { opacity: 0; } }
+
+/* =========================================================
+   繪本風＋玻璃（2026-12-09，照繪本風原型）
+   還沒改成 React 的舊頁面（好友、設定、個人、附近、足跡地圖、捏臉、遊戲）共用這一段：
+   卡片＝奶油白半透明玻璃（背景模糊）＋深棕 2.5px 描邊＋底下一條實心深棕厚度；
+   主要按鈕＝珊瑚紅；次要按鈕＝奶油白玻璃；小標籤＝深棕描邊、選中芥末黃。
+   這些頁面之後會逐頁改成 React＋Liquid Glass 元件（src/components/liquid-glass）。
+   ========================================================= */
+:is(.card, .st-sheet-box, .st-tier, .gm-nav, .gm-pop, .gm-sheet, .gm-score, .fr-team, .fr-panel, .fr-qr-card,
+    .mp-card, .mp-sheet, .nb-hero, .update-banner, .play-menu, .lb-mate) {
+  background: rgba(251, 247, 238, .84) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  border: 2.5px solid #4A3B32 !important;
+  border-radius: 22px !important;
+  box-shadow: 0 4px 0 #4A3B32, inset 0 1px 0 rgba(255, 255, 255, .7) !important;
+  color: #4A3B32;
+}
+:is(.gm-btn-primary, .fr-cta, .lb-go, .pf-save, .fab-play, .gm-fab, .fr-gold-btn) {
+  background: #BF4733 !important; color: #FBF7EE !important;
+  border: 2.5px solid #4A3B32 !important; border-radius: 18px !important;
+  box-shadow: 0 4px 0 #4A3B32 !important;
+  transition: transform .08s, box-shadow .08s;
+}
+:is(.pill-btn, .fr-btn, .gm-btn, .fr-icon-btn, .gm-gear, .gm-bag-btn, .gm-locate, .pf-edit, .fr-pick-btn, .am-photo-btn) {
+  background: rgba(251, 247, 238, .86) !important; color: #4A3B32 !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.5); backdrop-filter: blur(10px) saturate(1.5);
+  border: 2.5px solid #4A3B32 !important;
+  box-shadow: 0 3px 0 #4A3B32 !important;
+  transition: transform .08s, box-shadow .08s;
+}
+:is(.gm-btn-primary, .fr-cta, .lb-go, .pf-save, .fab-play, .gm-fab, .fr-gold-btn, .pill-btn, .fr-btn, .gm-btn, .fr-icon-btn, .gm-gear, .gm-bag-btn, .gm-locate, .pf-edit, .fr-pick-btn, .am-photo-btn):active {
+  transform: translateY(3px); box-shadow: 0 1px 0 #4A3B32 !important;
+}
+:is(.gm-chip, .am-chip, .st-chip, .fr-pill) {
+  background: #FBF7EE !important; color: #4A3B32 !important; border: 2px solid #4A3B32 !important;
+}
+:is(.am-chip[aria-checked="true"], .am-chip[aria-pressed="true"], .fr-pill.is-on, .fr-seg button.is-on, .st-switch[aria-checked="true"]) {
+  background: #F2C661 !important; color: #4A3B32 !important;
+}
+:is(.gm-toast, .fr-toast, .play-toast) {
+  background: rgba(251, 247, 238, .92) !important; color: #4A3B32 !important;
+  border: 2.5px solid #4A3B32 !important; box-shadow: 0 4px 0 #4A3B32 !important;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+/* 舊的底部導覽：奶油白玻璃、選中珊瑚紅 */
+.tabbar {
+  background: rgba(251, 247, 238, .85) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6);
+  border: 2.5px solid #4A3B32 !important; box-shadow: 0 4px 0 #4A3B32 !important;
+}
+.tabbar, .tabbar a, .tabbar button { color: #4A3B32 !important; }
+.tabbar [aria-current="page"] { color: #BF4733 !important; }
+h1, h2, h3 { font-family: var(--sans); }
+/* 舊導覽中間的「開始」：珊瑚紅圓鈕（和 React 主頁的 ▶ 一樣） */
+.home-tab { background: none; border: 0; font: inherit; cursor: pointer; color: #4A3B32 !important; }
+.home-circle { background: #BF4733 !important; border: 2.5px solid #4A3B32 !important; box-shadow: 0 4px 0 #4A3B32 !important; }
+.home-circle svg { fill: #FBF7EE !important; }
+.play-fab { display: none !important; } /* 導覽列中間已經有開始鈕，不用右下角浮動鍵 */
+.tab.is-active { color: #BF4733 !important; }
+.pf-top { display: flex; align-items: center; justify-content: space-between; }
+.pf-settings { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; text-decoration: none; font-size: 14px; }
+.pf-settings svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+/* 原本深色底的卡片改成奶油白後，裡面的白字改深棕 */
+:is(.fr-team, .gm-score, .gm-nav, .nb-hero, .mp-card) :is(h1, h2, h3, p, span, small, strong, b, em, li, div):not(.fr-cta):not(.lb-go) { color: #4A3B32; }

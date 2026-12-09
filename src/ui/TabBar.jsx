@@ -26,14 +26,14 @@ function go(v) {
 export default function TabBar({ active }) {
   const group = (opts, label) => (
     <GlassTabs aria-label={label} options={opts} value={opts.some((o) => o.value === active) ? active : null} onValueChange={go}
-      size="lg" className="!h-14 flex-1 !bg-transparent [&_[role=radio]]:!h-12 [&_[role=radio]]:flex-1"
-      highlightClassName="bg-sage" />
+      size="lg" className="!h-14 flex-1 !bg-transparent [&_[role=radio]]:!h-12 [&_[role=radio]]:flex-1 [&_[aria-checked=true]]:!text-coral"
+      highlightClassName="bg-coral/10" />
   );
   return (
     <nav aria-label="主導覽" className="fixed inset-x-4 z-30 mx-auto max-w-[452px]" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 10px)' }}>
       <Card className="flex items-center gap-1 rounded-[26px] p-1 text-line">
         {group(LEFT, '主導覽（左）')}
-        <RoundBtn tone="coral" label="開始遊戲" onClick={openPlayMenu} className="-mt-8 !h-16 shrink-0">
+        <RoundBtn tone="coral" label="開始遊戲" onClick={openPlayMenu} className="-mt-8 !h-16 shrink-0 !rounded-full">
           <IconPlay size={26} />
         </RoundBtn>
         {group(RIGHT, '主導覽（右）')}

@@ -3,7 +3,7 @@
   MiTu 謎途 — 遊戲地圖（game.html）
 
   模式：game.html = 繼續冒險（府城暗號關卡）；game.html?mode=free = 新遊戲（自由探索）；加 &demo=1 = 示範模式
-  - 地圖：MapLibre GL JS（js/vendor/maplibre/）＋ OpenFreeMap 圖磚，樣式 data/game/map-style.json
+  - 地圖：MapLibre GL JS（js/vendor/maplibre/）＋ OpenFreeMap 圖磚，樣式 data/game/book-style.json（繪本風）
   - 地點：data/game/ 的 heritage.json（古蹟）、places.json（文化地點／地標）、oldshops.json（老店家）
   - 3D 小人＋小夥伴獅仔：js/avatar3d.js（Three.js），外觀讀 localStorage 的 mitu-profile.look
   - 大廳：js/game-lobby.js（開場動畫 → 選 AI 隊員 → 匹配，順便下載離線地圖）；網址有 resume=1 就跳過
@@ -192,7 +192,7 @@ let mapReady;
 const mapReadyP = new Promise((r) => (mapReady = r)); // 地圖和地點資料都好了
 const map = new maplibregl.Map({
   container: 'gmMap',
-  style: 'data/game/map-style.json',
+  style: 'data/game/book-style.json', // 繪本風（和主頁同一套，照素材圖配色）
   center: DEFAULT_CENTER,
   zoom: 18.3,
   minZoom: 6,
@@ -200,7 +200,7 @@ const map = new maplibregl.Map({
   pitch: 55,
   maxPitch: 65,
   attributionControl: { compact: true },
-  localIdeographFontFamily: "'Noto Sans TC', 'PingFang TC', 'Heiti TC', sans-serif",
+  localIdeographFontFamily: "'Huninn', 'PingFang TC', 'Heiti TC', sans-serif",
 });
 fitTarget = map;
 const emptyFC = () => ({ type: 'FeatureCollection', features: [] });

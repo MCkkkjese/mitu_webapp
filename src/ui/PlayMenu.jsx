@@ -11,7 +11,7 @@ import { IconClose, Logo } from './icons';
 import { toast } from './Toast';
 
 const OPTIONS = [
-  { title: '繼續冒險', sub: '埤塘暗號・第 3 關', primary: true, href: 'quest.html', dot: 'bg-mustard',
+  { title: '繼續冒險', sub: '埤塘暗號・第 3 關', primary: true, href: 'quest.html#puzzle', dot: 'bg-mustard',
     icon: <><circle cx="12" cy="12" r="9" /><path d="M10 8.5v7l5.5-3.5Z" /></> },
   { title: '新遊戲', sub: '自由探索，邊走邊收集', href: 'game.html?mode=free', dot: 'bg-sage',
     icon: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></> },
@@ -52,12 +52,12 @@ export default function PlayMenu() {
         <div role="dialog" aria-modal="true" aria-label="開始遊戲" className="paper-dots fixed inset-0 z-50 flex flex-col overflow-y-auto bg-sage px-5"
           style={{ paddingTop: 'calc(env(safe-area-inset-top) + 28px)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 20px)' }}>
           <p className="m-0 text-center text-xs font-bold tracking-[4px] text-forest">LET'S GO SOMEWHERE</p>
-          <h2 className="m-0 mt-1 text-center font-serif text-2xl font-black">誰先找到出口？</h2>
+          <h2 className="m-0 mt-1 text-center text-2xl font-bold">誰先找到出口？</h2>
           {/* 插畫位置（素材 A04 小鹿揮手，做好後放這裡） */}
           <div className="mx-auto my-5 grid h-32 w-44 place-items-center text-forest"><Logo className="h-24 w-auto" /></div>
 
           <Card className="p-4">
-            <p className="m-0 mb-3 text-lg font-black text-forest">開始遊戲</p>
+            <p className="m-0 mb-3 text-lg font-bold text-forest">開始遊戲</p>
             <div className="flex flex-col gap-2.5">
               {OPTIONS.map((o) => (
                 <GlassButton key={o.title} material="tinted" onClick={() => pick(o)}
@@ -75,14 +75,14 @@ export default function PlayMenu() {
           </Card>
 
           <div className="mt-6 flex justify-center">
-            <RoundBtn tone="ink" label="關閉" onClick={() => setOpen(false)} className="!h-14"><IconClose size={24} strokeWidth={2.6} /></RoundBtn>
+            <RoundBtn tone="ink" label="關閉" onClick={() => setOpen(false)} className="!h-14 !rounded-full"><IconClose size={24} strokeWidth={2.6} /></RoundBtn>
           </div>
         </div>
       )}
 
       {cover && (
         <div className="fixed inset-0 z-[100] grid place-items-center bg-sage">
-          <b className="font-serif text-2xl font-black text-line">謎途 <span className="font-sans text-forest">MiTu</span></b>
+          <b className="text-2xl font-bold text-line">謎途 <span className="font-sans text-forest">MiTu</span></b>
         </div>
       )}
     </>
