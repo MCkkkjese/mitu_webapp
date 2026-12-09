@@ -5,7 +5,8 @@
 /* 版面和主頁（css/style.css）一樣：body 用 100dvh、不鎖捲動，地圖和按鈕都用 position:fixed 貼著畫面邊緣。
    2026-12-09 試過用 JS 量 innerHeight 鎖高度＋overflow:hidden，結果 iPhone 主畫面 App 回報的 innerHeight 不可信
    （實測 955，比螢幕 874 還高），鎖住後底部畫不出來留一條空白；主頁這種排法在 iPhone 上是正常的，所以照抄。 */
-.gm-page { --dock-h: 66px; margin: 0; background: var(--bg); }
+.gm-page { --dock-h: 66px; margin: 0; background: var(--bg); touch-action: manipulation; }
+.gm-page button { touch-action: manipulation; }
 .gm-map { position: fixed; inset: 0; }
 
 /* ===== 上方 ===== */

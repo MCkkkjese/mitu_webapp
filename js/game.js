@@ -316,8 +316,7 @@ map.on('load', async () => {
     id: 'spawns', type: 'symbol', source: 'spawns',
     layout: { 'icon-image': ['concat', 'sp-', ['get', 't']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.45, 18, 0.9], 'icon-allow-overlap': true, 'icon-anchor': 'bottom' },
   });
-  let glowT = 0;
-  setInterval(() => { glowT += 0.25; if (map.getLayer('spawn-glow')) map.setPaintProperty('spawn-glow', 'circle-radius', 16 + Math.sin(glowT) * 6); }, 120);
+  // 光暈不再做呼吸動畫：每 0.12 秒改一次會讓整張地圖一直重畫，iPhone 點按鈕會變慢
 
   refreshPois();
   map.on('moveend', updateCount);

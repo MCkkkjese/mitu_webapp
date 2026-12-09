@@ -299,7 +299,8 @@ export function buildBuddy(i = 0) {
 /* ---------- 舞台：一個 canvas 畫小人（＋獅仔） ---------- */
 export function createAvatarStage(canvas, opts = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // iPhone 螢幕是 3 倍，畫 2 倍已經很清楚；再高只會吃 GPU、讓按鈕反應變慢
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight('#FFF8EA', '#9BAF9F', 1.6));
   const sun = new THREE.DirectionalLight('#FFFFFF', 1.6);
@@ -318,9 +319,11 @@ export function createAvatarStage(canvas, opts = {}) {
 
   let avatar = null, buddies = [];
   let walking = false, heading = 0, mapBearing = 0, pitch = 50, spin = 0;
-  let walkT = 0, last = performance.now(), raf = 0;
+  let walkT = 0, last = performance.now(), raf = 0, lastDraw = 0, busyUntil = 0;
+  const poke = () => { busyUntil = performance.now() + 600; }; // 有變動 → 接下來 0.6 秒畫滿格
 
   function setLook(look) {
+    poke();
     if (avatar) world.remove(avatar);
     avatar = buildAvatar(look);
     world.add(avatar);
@@ -358,6 +361,11 @@ export function createAvatarStage(canvas, opts = {}) {
   }
 
   function frame(now) {
+    raf = requestAnimationFrame(frame);
+    // 站著不動時只要每秒 15 張（呼吸的小動作看不出差別），把手機的運算留給點擊和地圖
+    if (!walking && now > busyUntil && now - lastDraw < 66) return;
+    if (!canvas.clientWidth) return; // 看不到（被隱藏）就不畫
+    lastDraw = now;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (avatar) {
@@ -386,7 +394,6 @@ export function createAvatarStage(canvas, opts = {}) {
     }
     placeCamera();
     renderer.render(scene, camera);
-    raf = requestAnimationFrame(frame);
   }
 
   resize();
@@ -399,10 +406,10 @@ export function createAvatarStage(canvas, opts = {}) {
     setLook,
     setCompanions,
     setWalking: (v) => { walking = !!v; },
-    setHeading: (deg) => { heading = deg; },
-    setMapBearing: (deg) => { mapBearing = deg; },
-    setPitch: (deg) => { pitch = deg; },
-    setSpin: (rad) => { spin = rad; },
+    setHeading: (deg) => { if (deg !== heading) poke(); heading = deg; },
+    setMapBearing: (deg) => { if (deg !== mapBearing) poke(); mapBearing = deg; },
+    setPitch: (deg) => { if (deg !== pitch) poke(); pitch = deg; },
+    setSpin: (rad) => { poke(); spin = rad; },
     getSpin: () => spin,
     destroy: () => { cancelAnimationFrame(raf); renderer.dispose(); },
   };
