@@ -1,7 +1,7 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   謎途的共用元件：全部是 Liquid Glass 玻璃元件（src/components/liquid-glass），
-  彩色（珊瑚紅、芥末黃…）＝彩色玻璃（material="tinted"）；奶油白＝透光玻璃（material="clear"，看得到後面模糊的地圖）。
+  彩色（珊瑚紅、芥末黃…）＝彩色玻璃（material="tinted"）；奶油白＝透光玻璃（material="clear"，染 75～80% 奶油白，讀起來是原型的奶油白，後面的地圖只隱約透出來）。
   不畫深色外框和實心厚度（2026-12-09 使用者：黑框沒有玻璃感），用玻璃本身的亮邊和柔和陰影。
   ⚠️ 規則（2026-12-09 使用者指定、最優先）：所有元件一律用 Liquid Glass，不要自己手刻卡片或按鈕。
 
@@ -33,7 +33,7 @@ const GLOW = 'shadow-[0_8px_22px_rgba(74,59,50,.16),inset_0_1px_0_rgba(255,255,2
 
 export function Btn({ tone = 'coral', size = 'lg', className = '', children, ...rest }) {
   if (CLEAR[tone]) return (
-    <GlassButton material="clear" tint={0.45} size={size} className={`!rounded-[18px] font-bold ${clearText} ${className}`} {...rest}>{children}</GlassButton>
+    <GlassButton material="clear" tint={0.75} size={size} className={`!rounded-[18px] font-bold ${clearText} ${className}`} {...rest}>{children}</GlassButton>
   );
   return (
     <GlassButton material="tinted" size={size} className={`!rounded-[18px] font-bold ${TONES[tone]} ${GLOW} ${className}`} {...rest}>
@@ -44,7 +44,7 @@ export function Btn({ tone = 'coral', size = 'lg', className = '', children, ...
 
 export function RoundBtn({ tone = 'cream', label, className = '', children, ...rest }) {
   return (
-    <GlassButton material={CLEAR[tone] ? 'clear' : 'tinted'} tint={CLEAR[tone] ? 0.45 : undefined} size="lg" aria-label={label}
+    <GlassButton material={CLEAR[tone] ? 'clear' : 'tinted'} tint={CLEAR[tone] ? 0.75 : undefined} size="lg" aria-label={label}
       className={`aspect-square !h-12 !rounded-full !px-0 ${CLEAR[tone] ? clearText : `${TONES[tone]} ${GLOW}`} ${className}`} {...rest}>
       {children}
     </GlassButton>
@@ -53,9 +53,9 @@ export function RoundBtn({ tone = 'cream', label, className = '', children, ...r
 
 // 奶油白／鼠尾草／天空藍＝透光玻璃（看得到後面）；芥末黃、薰衣草等＝彩色玻璃
 // flat：卡片裡的小格子（淡一點的玻璃、沒有陰影）
-export function Card({ tone = 'cream', flat = false, className = '', children, ...rest }) {
+export function Card({ tone = 'cream', flat = false, tint, className = '', children, ...rest }) {
   if (CLEAR[tone]) return (
-    <GlassCard tint={flat ? 0.35 : 0.5} optics={{ tintColor: CLEAR[tone] }} className={`rounded-[22px] ${clearText} ${flat ? '!shadow-none' : ''} ${className}`} {...rest}>
+    <GlassCard tint={tint ?? (flat ? 0.5 : 0.8)} optics={{ tintColor: CLEAR[tone] }} className={`rounded-[22px] ${clearText} ${flat ? '!shadow-none' : ''} ${className}`} {...rest}>
       {children}
     </GlassCard>
   );

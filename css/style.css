@@ -504,7 +504,7 @@ body:has(.update-banner.is-show) .play-fab { opacity: 0; pointer-events: none; }
    ========================================================= */
 :is(.card, .st-sheet-box, .st-tier, .gm-nav, .gm-pop, .gm-sheet, .gm-score, .fr-team, .fr-panel, .fr-qr-card,
     .mp-card, .mp-sheet, .nb-hero, .update-banner, .play-menu, .lb-mate) {
-  background: rgba(251, 247, 238, .55) !important;
+  background: rgba(251, 247, 238, .8) !important;
   -webkit-backdrop-filter: blur(18px) saturate(1.8);
   backdrop-filter: blur(18px) saturate(1.8);
   border: 1px solid rgba(255, 255, 255, .7) !important;
@@ -520,7 +520,7 @@ body:has(.update-banner.is-show) .play-fab { opacity: 0; pointer-events: none; }
   transition: transform .12s;
 }
 :is(.pill-btn, .fr-btn, .gm-btn, .fr-icon-btn, .gm-gear, .gm-bag-btn, .gm-locate, .pf-edit, .fr-pick-btn, .am-photo-btn) {
-  background: rgba(251, 247, 238, .5) !important; color: #4A3B32 !important;
+  background: rgba(251, 247, 238, .75) !important; color: #4A3B32 !important;
   -webkit-backdrop-filter: blur(14px) saturate(1.7); backdrop-filter: blur(14px) saturate(1.7);
   border: 1px solid rgba(255, 255, 255, .7) !important;
   box-shadow: 0 6px 18px rgba(40, 60, 80, .12), inset 0 1px 0 rgba(255, 255, 255, .8) !important;
@@ -543,7 +543,7 @@ body:has(.update-banner.is-show) .play-fab { opacity: 0; pointer-events: none; }
 }
 /* 舊的底部導覽：奶油白玻璃、選中珊瑚紅 */
 .tabbar {
-  background: rgba(251, 247, 238, .55) !important;
+  background: rgba(251, 247, 238, .9) !important;
   -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
   border: 1px solid rgba(255, 255, 255, .7) !important; box-shadow: 0 10px 30px rgba(40, 60, 80, .12), inset 0 1px 0 rgba(255, 255, 255, .8) !important;
 }

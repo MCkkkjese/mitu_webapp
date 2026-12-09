@@ -21,7 +21,7 @@ const IconClose = () => <Svg size={20} sw={2.4}><path d="M6 6l12 12M18 6 6 18" /
 
 // 卡片右上角的關閉鈕（引擎用 id 或 data-close-* 綁定）
 const CloseBtn = (props) => (
-  <GlassButton material="clear" tint={0.4} size="sm" aria-label="關閉" className="gm-sheet-close aspect-square !h-9 !rounded-full !px-0 text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" {...props}>
+  <GlassButton material="clear" tint={0.75} size="sm" aria-label="關閉" className="gm-sheet-close aspect-square !h-9 !rounded-full !px-0 text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" {...props}>
     <IconClose />
   </GlassButton>
 );
@@ -67,7 +67,7 @@ export default function GameScreen({ mode = 'game' }) {
       {/* 上方：計分板＋遊戲選單（主頁藏起來） */}
       <header className="gm-top">
         <div className="gm-bar">
-          <GlassButton id="gmScore" material="clear" tint={0.5} aria-label="計分板"
+          <GlassButton id="gmScore" material="clear" tint={0.85} aria-label="計分板"
             className="gm-score !h-auto flex-1 !justify-between !rounded-[20px] !px-4 !py-2 text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">
             <span className="gm-score-team"><small id="gmTitle">謎途探索</small><b id="gmTeamScore">0</b></span>
             <span className="gm-score-mates" id="gmMates" />
@@ -100,7 +100,7 @@ export default function GameScreen({ mode = 'game' }) {
       </div>
 
       {/* 下方遊戲按鍵（主頁藏起來，換成主導覽列） */}
-      <GlassCard tint={0.45} optics={{ tintColor: '#FBF7EE' }} className="gm-dock !fixed inset-x-3 z-20 flex items-end gap-1 px-1.5 py-1.5 rounded-[26px] text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" aria-label="遊戲動作" style={{ bottom: "calc(env(safe-area-inset-bottom) + 10px)" }}>
+      <GlassCard tint={0.9} optics={{ tintColor: '#FBF7EE' }} className="gm-dock !fixed inset-x-3 z-20 flex items-end gap-1 px-1.5 py-1.5 rounded-[26px] text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" aria-label="遊戲動作" style={{ bottom: "calc(env(safe-area-inset-bottom) + 10px)" }}>
         <DockBtn id="gmScan" act="scan" label="探索器" extra={<i className="gm-cd" />}>
           <Svg><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><path d="M12 12 18.5 5.5" /></Svg>
         </DockBtn>
@@ -122,7 +122,7 @@ export default function GameScreen({ mode = 'game' }) {
       </GlassCard>
 
       {/* 每日任務 */}
-      <GlassCard tint={0.6} optics={{ tintColor: '#FBF7EE' }} className="gm-sheet gm-quest !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmQuestSheet" role="dialog" aria-labelledby="gmQuestTitle" hidden>
+      <GlassCard tint={0.85} optics={{ tintColor: '#FBF7EE' }} className="gm-sheet gm-quest !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmQuestSheet" role="dialog" aria-labelledby="gmQuestTitle" hidden>
         <CloseBtn data-close-quest="" />
         <div className="gm-body">
           <h2 id="gmQuestTitle">今日任務</h2>
@@ -132,7 +132,7 @@ export default function GameScreen({ mode = 'game' }) {
       </GlassCard>
 
       {/* 導航面板 */}
-      <GlassCard tint={0.6} optics={{ tintColor: '#FBF7EE' }} className="gm-nav !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmNav" hidden>
+      <GlassCard tint={0.85} optics={{ tintColor: '#FBF7EE' }} className="gm-nav !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmNav" hidden>
         <div className="gm-nav-arrow" id="gmNavArrow" aria-hidden="true" />
         <div className="gm-nav-text">
           <strong id="gmNavStep">規劃路線中…</strong>
@@ -142,7 +142,7 @@ export default function GameScreen({ mode = 'game' }) {
       </GlassCard>
 
       {/* 地點卡片 */}
-      <GlassCard tint={0.6} optics={{ tintColor: '#FBF7EE' }} className="gm-sheet !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmSheet" role="dialog" aria-labelledby="gmName" hidden>
+      <GlassCard tint={0.85} optics={{ tintColor: '#FBF7EE' }} className="gm-sheet !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmSheet" role="dialog" aria-labelledby="gmName" hidden>
         <CloseBtn id="gmClose" />
         <div className="gm-photo" id="gmPhoto" />
         <div className="gm-body">
@@ -152,7 +152,7 @@ export default function GameScreen({ mode = 'game' }) {
           <p className="gm-desc" id="gmDesc" />
           <div className="gm-actions">
             <Btn tone="coral" size="md" id="gmGo" className="flex-1">走路過去</Btn>
-            <GlassButton asChild material="clear" tint={0.45} size="md">
+            <GlassButton asChild material="clear" tint={0.75} size="md">
               <a id="gmMore" target="_blank" rel="noopener" className="flex-1 !rounded-[18px] font-bold text-line no-underline data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">詳細資料</a>
             </GlassButton>
           </div>
@@ -161,7 +161,7 @@ export default function GameScreen({ mode = 'game' }) {
       </GlassCard>
 
       {/* 計分板詳細 */}
-      <GlassCard tint={0.6} optics={{ tintColor: '#FBF7EE' }} className="gm-sheet gm-bag !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmBag" role="dialog" aria-labelledby="gmBagTitle" hidden>
+      <GlassCard tint={0.85} optics={{ tintColor: '#FBF7EE' }} className="gm-sheet gm-bag !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmBag" role="dialog" aria-labelledby="gmBagTitle" hidden>
         <CloseBtn data-close-bag="" />
         <div className="gm-body">
           <h2 id="gmBagTitle">計分板</h2>
@@ -172,7 +172,7 @@ export default function GameScreen({ mode = 'game' }) {
       </GlassCard>
 
       {/* 遊戲選單 */}
-      <GlassCard tint={0.6} optics={{ tintColor: '#FBF7EE' }} className="gm-sheet gm-menu !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmMenu" role="dialog" aria-modal="true" aria-labelledby="gmMenuTitle" hidden>
+      <GlassCard tint={0.85} optics={{ tintColor: '#FBF7EE' }} className="gm-sheet gm-menu !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmMenu" role="dialog" aria-modal="true" aria-labelledby="gmMenuTitle" hidden>
         <div className="gm-body">
           <h2 id="gmMenuTitle">遊戲選單</h2>
           <Btn tone="coral" size="md" data-menu="resume" className="w-full">繼續遊戲</Btn>
