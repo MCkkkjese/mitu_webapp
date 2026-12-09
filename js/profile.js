@@ -1,0 +1,119 @@
+/*
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 個人頁（profile.html）
+  - 3D 小人：js/avatar3d.js，可以左右拖曳；「改造型」到 avatar.html?from=profile
+  - 暱稱（name，好友頁和遊戲大廳會用）、名字（realName，只存在手機）：存在 mitu-profile
+  - 累積成績、紀念章冊：讀遊戲存檔 mitu-game
+  - 歷史戰績：讀 mitu-game-history（js/game.js 每一場結束或離開時寫入，最多 60 筆）
+*/
+import { createAvatarStage, DEFAULT_LOOK } from './avatar3d.js';
+import { stampIcon } from './game-icons.js';
+import { ROSTER } from './game-lobby.js';
+
+const $ = (id) => document.getElementById(id);
+const read = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? fb; } catch (e) { return fb; } };
+const PROFILE_KEY = 'mitu-profile';
+const profile = read(PROFILE_KEY, null) || { name: '偵探' };
+const game = read('mitu-game', {}) || {};
+const history = read('mitu-game-history', []) || [];
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+let toastTimer;
+function toast(msg) {
+  const t = $('pfToast');
+  t.textContent = msg;
+  t.classList.add('is-show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('is-show'), 2400);
+}
+
+/* ---------- 小人 ---------- */
+const stage = createAvatarStage($('pfCanvas'), { look: Object.assign({}, DEFAULT_LOOK, profile.look || {}), camera: 'studio', companions: Math.min(6, game.buddies || 0) });
+stage.setSpin(-0.35);
+let drag = null;
+const cv = $('pfCanvas');
+cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, s: stage.getSpin() }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', (e) => { if (drag) stage.setSpin(drag.s + (e.clientX - drag.x) * 0.012); });
+cv.addEventListener('pointerup', () => (drag = null));
+cv.addEventListener('pointercancel', () => (drag = null));
+
+/* ---------- 名片、暱稱、名字 ---------- */
+function renderId() {
+  $('pfName').textContent = profile.name || '偵探';
+  $('pfRank').textContent = window.mituRank && window.MITU_ME ? mituRank(MITU_ME.lv) : '';
+}
+renderId();
+$('pfNick').value = profile.name || '';
+$('pfReal').value = profile.realName || '';
+const dirty = () => {
+  const n = $('pfNick').value.trim();
+  $('pfSave').disabled = !n || (n === (profile.name || '') && $('pfReal').value.trim() === (profile.realName || ''));
+};
+$('pfNick').addEventListener('input', dirty);
+$('pfReal').addEventListener('input', dirty);
+$('pfSave').addEventListener('click', () => {
+  const p = read(PROFILE_KEY, null) || {};
+  p.name = profile.name = $('pfNick').value.trim();
+  p.realName = profile.realName = $('pfReal').value.trim();
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (e) {}
+  renderId();
+  dirty();
+  toast('已儲存');
+});
+
+/* ---------- 累積成績 ---------- */
+const POINTS = { piece: 50, item: 10, clue: 20, puzzle: 100, buddy: 30, stamp: 30, per100m: 5 };
+const count = (o) => Object.keys(o || {}).length;
+const stamps = game.stamps || {};
+const total = count(game.pieces) * POINTS.piece + count(game.items) * POINTS.item + (game.clues || 0) * POINTS.clue
+  + (game.puzzles || 0) * POINTS.puzzle + (game.buddies || 0) * POINTS.buddy + count(stamps) * POINTS.stamp
+  + Math.floor((game.meters || 0) / 100) * POINTS.per100m + (game.bonus || 0);
+const km = (m) => (m >= 1000 ? (m / 1000).toFixed(1) + ' 公里' : Math.round(m) + ' 公尺');
+const stats = [
+  ['累積分數', total.toLocaleString()],
+  ['遊玩場數', history.length],
+  ['走了', km(game.meters || 0)],
+  ['紀念章', count(stamps)],
+  ['記憶碎片', count(game.pieces)],
+  ['解開謎題', game.puzzles || 0],
+  ['老物件', count(game.items)],
+  ['獅仔夥伴', game.buddies || 0],
+];
+$('pfStats').innerHTML = stats.map(([k, v]) => `<div class="card pf-stat"><b>${esc(v)}</b><span>${k}</span></div>`).join('');
+
+/* ---------- 紀念章冊 ---------- */
+const KIND_COLOR = { heritage: '#7A5437', culture: '#3E6B4F', landmark: '#C08A2E', oldshop: '#A4483A' };
+const stampList = Object.values(stamps).sort((a, b) => String(b.d).localeCompare(String(a.d)));
+$('pfStampN').textContent = stampList.length ? `共 ${stampList.length} 個` : '';
+$('pfStamps').innerHTML = stampList.length
+  ? stampList.slice(0, 24).map((s) => `<figure class="pf-stamp"><img alt="" src="${stampIcon(s.n, KIND_COLOR[s.k] || '#3E6B4F', s.d || undefined)}" /><figcaption>${esc(s.n)}</figcaption></figure>`).join('')
+    + (stampList.length > 24 ? `<p class="pf-more">還有 ${stampList.length - 24} 個…</p>` : '')
+  : '<p class="pf-empty">還沒蓋過章。到古蹟、老店家旁邊按遊戲裡的「蓋章」就能收集。</p>';
+
+/* ---------- 歷史戰績 ---------- */
+const mateName = (id) => ROSTER.find((r) => r.id === id)?.name || id;
+function when(t) {
+  const d = new Date(t);
+  const days = Math.floor((Date.now() - t) / 86400000);
+  const hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return days === 0 ? `今天 ${hm}` : days === 1 ? `昨天 ${hm}` : `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
+}
+const mins = (r) => Math.max(1, Math.round(((r.end || r.t) - r.t) / 60000));
+$('pfHistory').innerHTML = history.length
+  ? history.map((r) => `
+    <article class="card pf-match${r.gaveUp ? ' is-gaveup' : ''}">
+      <header><strong>${esc(r.title)}</strong><time>${when(r.t)}・${mins(r)} 分鐘${r.gaveUp ? '・已投降' : ''}</time></header>
+      <div class="pf-match-score"><b>${(r.score || 0).toLocaleString()}</b><span>分</span></div>
+      <p class="pf-match-detail">走了 ${km(r.m || 0)}・蓋章 ${r.st || 0}・碎片 ${r.pc || 0}${r.pz ? `・解謎 ${r.pz}` : ''}</p>
+      ${r.team?.length ? `<p class="pf-match-team">隊員：${r.team.map((id, i) => `${esc(mateName(id))} ${r.mates?.[i] ?? 0} 分`).join('、')}</p>` : ''}
+    </article>`).join('')
+  : '<p class="card pf-empty">還沒有戰績。按主頁的「開始遊戲」玩一場，結束後會記在這裡。</p>';
+
+/* ---------- 底部導覽：還沒做的頁面先提示 ---------- */
+document.querySelectorAll('.tab').forEach((tab) => {
+  tab.addEventListener('click', (e) => {
+    if (tab.getAttribute('href') !== '#') return;
+    e.preventDefault();
+    toast(`${tab.textContent.trim()}頁（尚未實作）`);
+  });
+});

@@ -10,7 +10,7 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.09-3';
+const VERSION = '2026.12.09-4';
 
 // 快取名稱帶「網址範圍」：main（網站根目錄）和 /preview/xxx/ 分支預覽各用各的快取，互不刪除
 // 例：mitu:/mitu_webapp/:2026.12.08-5、mitu:/mitu_webapp/preview/chen/:2026.12.08-6
@@ -47,6 +47,11 @@ const ASSETS = [
   './css/game.css',
   './js/game.js',
   './js/game-lobby.js',
+  './js/game-boot.js',
+  './js/game-icons.js',
+  './profile.html',
+  './js/profile.js',
+  './css/profile.css',
   './data/game/map-style.json',
   './js/avatar3d.js',
   './avatar.html',

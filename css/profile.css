@@ -1,0 +1,59 @@
+/*
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 個人頁樣式（profile.html 專用）
+  卡片、底部導覽、段落標題沿用 css/style.css、css/friends.css。
+*/
+.pf-hero { position: relative; margin-top: 14px; padding: 0 0 16px; overflow: hidden; text-align: center;
+  background: radial-gradient(circle at 50% 40%, #FFFDF6 0%, var(--card) 70%); }
+.pf-hero canvas { display: block; width: 100%; height: 260px; touch-action: pan-y; cursor: grab; }
+.pf-edit { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 13px; border-radius: 999px; background: var(--green-dark); color: #FBF6EA;
+  font-size: 13px; font-weight: 700; text-decoration: none; }
+.pf-edit svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.pf-id strong { display: block; font-family: var(--serif); font-weight: 900; font-size: 24px; }
+.pf-id span { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 999px;
+  background: #F3E3C2; color: var(--brown); font-size: 12.5px; font-weight: 700; }
+
+.pf-form { padding: 16px; display: grid; gap: 14px; }
+.pf-field { display: grid; gap: 6px; font-size: 14px; font-weight: 700; }
+.pf-field small { font-weight: 400; color: #8A8A80; font-size: 12px; margin-left: 4px; }
+.pf-field input { font: inherit; font-weight: 400; font-size: 16px; padding: 11px 13px; border-radius: 12px;
+  border: 1.5px solid #E3DCCB; background: #FFFDF8; color: inherit; }
+.pf-field input:focus { outline: none; border-color: var(--green); }
+.pf-save { justify-self: end; font: inherit; font-weight: 700; font-size: 14px; padding: 9px 22px; border: 0;
+  border-radius: 999px; background: var(--green-dark); color: #FBF6EA; }
+.pf-save:disabled { opacity: .35; }
+
+.pf-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pf-stat { padding: 12px 4px; text-align: center; display: grid; gap: 3px; }
+.pf-stat b { font-size: 17px; color: var(--green-dark); white-space: nowrap; }
+.pf-stat span { font-size: 11.5px; color: #7C7468; }
+
+.fr-step small { font-weight: 400; color: #8A8A80; letter-spacing: 0; margin-left: 4px; }
+.pf-stamps { padding: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 6px; }
+.pf-stamp { margin: 0; text-align: center; }
+.pf-stamp img { width: 100%; max-width: 68px; aspect-ratio: 1; }
+.pf-stamp figcaption { font-size: 11px; color: #5D574D; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-more, .pf-empty { grid-column: 1 / -1; margin: 0; font-size: 13.5px; color: #7C7468; line-height: 1.6; }
+.pf-empty { padding: 4px 2px; }
+p.card.pf-empty { padding: 16px; }
+
+.pf-history { display: grid; gap: 10px; }
+.pf-match { padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+.pf-match header { grid-column: 1; display: grid; gap: 2px; }
+.pf-match header strong { font-size: 15px; }
+.pf-match time { font-size: 12px; color: #8A8A80; }
+.pf-match-score { grid-column: 2; grid-row: 1 / span 2; text-align: right; align-self: center; }
+.pf-match-score b { font-size: 24px; color: #B07A2E; font-family: var(--serif); }
+.pf-match-score span { font-size: 12px; color: #7C7468; margin-left: 2px; }
+.pf-match-detail, .pf-match-team { grid-column: 1; margin: 0; font-size: 12.5px; color: #5D574D; }
+.pf-match-team { grid-column: 1 / -1; color: #7C7468; }
+.pf-match.is-gaveup { opacity: .75; }
+
+.gm-toast {
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 70px); z-index: 30;
+  transform: translate(-50%, -10px); opacity: 0; pointer-events: none;
+  background: var(--green-dark); color: #FBF6EA; font-size: 13.5px; padding: 9px 16px; border-radius: 999px;
+  transition: opacity .2s, transform .2s; white-space: nowrap;
+}
+.gm-toast.is-show { opacity: 1; transform: translate(-50%, 0); }

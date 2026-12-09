@@ -49,11 +49,12 @@ export async function runLobby(o) {
   startTips(root.querySelector('.lb-tip'));
 
   // 載入工作從一開始就跑，開場動畫和選隊員的時間都在偷偷下載
-  let pct = 0, msg = '準備地圖中…';
+  let pct = 0, msg = '準備地圖中…', failed = false;
   const loading = Promise.race([
-    Promise.resolve(o.load((p, m) => { pct = p; if (m) msg = m; renderLoad(); })).catch(() => {}),
+    Promise.resolve().then(() => o.load((p, m) => { pct = p; if (m) msg = m; renderLoad(); }))
+      .catch((e) => { console.error(e); failed = true; }),
     wait(25000),
-  ]).then(() => { pct = 1; msg = '地圖準備好了'; renderLoad(); });
+  ]).then(() => { pct = 1; msg = failed ? '載入失敗，請確認網路後重新整理' : '地圖準備好了'; renderLoad(); return failed; });
   function renderLoad() {
     const bar = root.querySelector('.lb-load i'), txt = root.querySelector('.lb-load span');
     if (bar) bar.style.width = Math.round(pct * 100) + '%';
@@ -193,9 +194,14 @@ async function matchTeam(root, o, team, loading, renderLoad) {
     slots[i + 1].outerHTML = slot(m.look, m.name, m.role, 'is-in is-new');
   }
   stage.querySelector('.lb-match-title').textContent = '隊伍到齊！';
-  await loading;
+  const failed = await loading;
   const go = stage.querySelector('.lb-go');
   go.disabled = false;
+  if (failed) {
+    go.textContent = '重新整理';
+    go.addEventListener('click', () => location.reload());
+    await new Promise(() => {}); // 停在這裡等重新整理
+  }
   go.textContent = '出發！';
   await new Promise((r) => go.addEventListener('click', r, { once: true }));
 }

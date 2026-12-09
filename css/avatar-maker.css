@@ -50,3 +50,5 @@
   transition: opacity .2s, transform .2s; white-space: nowrap;
 }
 .gm-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+/* 照片取到的顏色：外圈虛線，表示不是固定色票 */
+.st-swatch.is-photo { outline: 2px dashed var(--gold, #D9A04A); outline-offset: 2px; }

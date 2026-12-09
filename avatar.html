@@ -13,9 +13,9 @@
   <title>MiTu 謎途</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" /><!-- iOS 26 主畫面 App 用透明狀態列會少一截高度、頂部有霧影，改不透明 -->
   <meta name="apple-mobile-web-app-title" content="MiTu 謎途" />
-  <meta name="theme-color" content="#1B3A2B" />
+  <meta name="theme-color" content="#F3EEE2" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="manifest" href="manifest.webmanifest" />
@@ -48,7 +48,7 @@
         <img id="amPhoto" alt="" hidden />
         <div>
           <strong>用照片做我的小人</strong>
-          <p>自動幫你挑膚色、髮色、臉型和髮型，再自己微調。</p>
+          <p>從照片抓膚色、髮色、臉型、髮型、眉毛、鬍子，再自己微調。</p>
         </div>
       </div>
       <label class="am-photo-btn">
@@ -65,6 +65,14 @@
     <div class="am-chips" data-part="face" role="radiogroup" aria-label="臉型"></div>
     <p class="fr-step">髮型</p>
     <div class="am-chips" data-part="hairStyle" role="radiogroup" aria-label="髮型"></div>
+    <p class="fr-step">眼型</p>
+    <div class="am-chips" data-part="eyeShape" role="radiogroup" aria-label="眼型"></div>
+    <p class="fr-step">眉毛</p>
+    <div class="am-chips" data-part="brows" role="radiogroup" aria-label="眉毛"></div>
+    <p class="fr-step">嘴巴</p>
+    <div class="am-chips" data-part="mouth" role="radiogroup" aria-label="嘴巴"></div>
+    <p class="fr-step">鬍子</p>
+    <div class="am-chips" data-part="beard" role="radiogroup" aria-label="鬍子"></div>
     <p class="fr-step">膚色</p>
     <div class="st-swatches" data-part="skin" role="radiogroup" aria-label="膚色"></div>
     <p class="fr-step">髮色</p>

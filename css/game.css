@@ -10,7 +10,7 @@ html:has(.gm-page) { height: var(--app-h, 100%); overflow: hidden; }
 /* ===== 上方 ===== */
 .gm-top {
   position: fixed; left: 0; right: 0; top: 0; z-index: 10;
-  padding: calc(env(safe-area-inset-top) + 16px) 14px 10px; /* Safari 主畫面 App 頂部有一層霧狀陰影，往下避開 */
+  padding: calc(env(safe-area-inset-top) + 12px) 14px 10px;
   background: linear-gradient(to bottom, rgba(243, 238, 226, .96) 55%, rgba(243, 238, 226, 0));
   pointer-events: none;
 }

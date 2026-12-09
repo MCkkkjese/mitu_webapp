@@ -6,7 +6,10 @@
   外觀參數 look（存在 localStorage 的 mitu-profile.look，和 2D 小人 js/avatar.js 共用 skin/hair/shirt/hat）：
     skin 膚色、hair 髮色、shirt 衣服色、hat 偵探帽(true/false)、
     hairStyle 髮型（short 短髮／long 長髮／ponytail 馬尾／bun 包頭／curly 捲髮）、
-    face 臉型（round 圓臉／oval 鵝蛋臉／long 長臉）、eye 眼睛大小（0.8～1.25）、glasses 眼鏡(true/false)
+    face 臉型（round 圓臉／oval 鵝蛋臉／long 長臉／square 方臉）、eye 眼睛大小（0.8～1.25）、glasses 眼鏡(true/false)
+    eyeShape 眼型（round 圓眼／narrow 細長眼）、brows 眉毛（thin／normal／thick）、mouth 嘴巴（smile／grin／small／flat）
+    beard 鬍子（none／mustache 八字鬍／goatee 山羊鬍／full 落腮鬍）、bangs 瀏海(true/false)
+    顏色可以是任何 #RRGGBB（照片分析會直接用照片裡的顏色）
 
   用法：
     const stage = createAvatarStage(canvas, { look, companions: 2, camera: 'map' | 'studio' });
@@ -17,15 +20,20 @@ import * as THREE from './vendor/three/three.module.js';
 export const DEFAULT_LOOK = {
   skin: '#F2C9A0', hair: '#4A2E18', shirt: '#3E6B4F', hat: true,
   hairStyle: 'short', face: 'round', eye: 1, glasses: false,
+  eyeShape: 'round', brows: 'normal', mouth: 'smile', beard: 'none', bangs: false,
 };
-export const HAIR_STYLES = [['short', '短髮'], ['long', '長髮'], ['ponytail', '馬尾'], ['bun', '包頭'], ['curly', '捲髮']];
-export const FACES = [['round', '圓臉'], ['oval', '鵝蛋臉'], ['long', '長臉']];
+export const HAIR_STYLES = [['short', '短髮'], ['buzz', '平頭'], ['side', '旁分'], ['bob', '妹妹頭'], ['long', '長髮'], ['ponytail', '馬尾'], ['bun', '包頭'], ['curly', '捲髮']];
+export const FACES = [['round', '圓臉'], ['oval', '鵝蛋臉'], ['long', '長臉'], ['square', '方臉']];
+export const EYE_SHAPES = [['round', '圓眼'], ['narrow', '細長眼']];
+export const BROWS = [['thin', '細眉'], ['normal', '一般'], ['thick', '濃眉']];
+export const MOUTHS = [['smile', '微笑'], ['grin', '開心大笑'], ['small', '小嘴'], ['flat', '酷酷的']];
+export const BEARDS = [['none', '沒有'], ['mustache', '八字鬍'], ['goatee', '山羊鬍'], ['full', '落腮鬍']];
 
 /* ---------- 卡通質感：三階明暗 ---------- */
 let toonRamp = null;
 function ramp() {
   if (toonRamp) return toonRamp;
-  const data = new Uint8Array([110, 110, 110, 255, 190, 190, 190, 255, 255, 255, 255, 255]);
+  const data = new Uint8Array([165, 165, 165, 255, 215, 215, 215, 255, 255, 255, 255, 255]); // 暗部不要太暗，膚色才不會看起來變深
   toonRamp = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
   toonRamp.minFilter = toonRamp.magFilter = THREE.NearestFilter;
   toonRamp.needsUpdate = true;
@@ -84,34 +92,97 @@ export function buildAvatar(lookIn) {
   const head = new THREE.Group();
   head.position.y = 0.95;
   root.add(head);
-  const faceScale = { round: [1, 0.97, 0.98], oval: [0.93, 1.04, 0.95], long: [0.88, 1.1, 0.92] }[look.face] || [1, 1, 1];
+  const faceScale = { round: [1, 0.97, 0.98], oval: [0.93, 1.04, 0.95], long: [0.88, 1.1, 0.92], square: [1.02, 0.98, 0.96] }[look.face] || [1, 1, 1];
   const skull = mesh(new THREE.SphereGeometry(0.42, 32, 24), skin);
   skull.scale.set(...faceScale);
   head.add(skull);
   const fz = 0.4 * faceScale[2];
+  if (look.face === 'square') { // 方臉：下巴兩側寬一點
+    const jaw = mesh(new THREE.SphereGeometry(0.3, 24, 16), skin, 0, -0.16, 0.03);
+    jaw.scale.set(1.3, 0.72, 1.12);
+    head.add(jaw);
+  }
+  // 鼻子
+  const nose = mesh(new THREE.SphereGeometry(0.032, 12, 10), skin, 0, -0.065, fz + 0.005);
+  nose.scale.set(1, 0.85, 0.9);
+  head.add(nose);
 
   // 眼睛（黑眼珠＋白色反光）
   const es = Math.max(0.8, Math.min(1.25, Number(look.eye) || 1));
+  const narrow = look.eyeShape === 'narrow';
+  const browMat = toon(new THREE.Color(look.hair).multiplyScalar(0.8));
+  const browH = { thin: 0.011, normal: 0.019, thick: 0.03 }[look.brows] || 0.019;
   for (const side of [-1, 1]) {
     const eye = mesh(new THREE.SphereGeometry(0.055 * es, 16, 12), flat('#23302A'), side * 0.14, -0.02, fz - 0.02);
-    eye.scale.set(0.85, 1.15, 0.5);
+    eye.scale.set(narrow ? 1.05 : 0.85, narrow ? 0.62 : 1.15, 0.5);
     head.add(eye);
-    head.add(mesh(new THREE.SphereGeometry(0.018 * es, 8, 6), flat('#FFFFFF'), side * 0.14 + 0.018, 0.02 * es, fz + 0.01));
+    if (!narrow) head.add(mesh(new THREE.SphereGeometry(0.018 * es, 8, 6), flat('#FFFFFF'), side * 0.14 + 0.018, 0.02 * es, fz + 0.01));
+    // 眉毛
+    const brow = mesh(new THREE.BoxGeometry(0.1, browH, 0.02), browMat, side * 0.14, 0.085 + (narrow ? -0.01 : 0) + (es - 1) * 0.05, fz - 0.025);
+    brow.rotation.z = side * -0.12;
+    brow.rotation.x = -0.25;
+    head.add(brow);
     const blush = mesh(new THREE.CircleGeometry(0.05, 16), new THREE.MeshBasicMaterial({ color: '#F0A8A0', transparent: true, opacity: 0.6 }), side * 0.22, -0.11, fz - 0.07);
     blush.lookAt(side * 0.6, -0.2, 2);
     head.add(blush);
   }
-  // 嘴巴（小微笑）
-  const smile = mesh(new THREE.TorusGeometry(0.045, 0.011, 6, 16, Math.PI), flat('#5A2E22'), 0, -0.12, fz - 0.01);
-  smile.rotation.z = Math.PI;
-  head.add(smile);
+  // 嘴巴
+  const lip = flat('#5A2E22');
+  if (look.mouth === 'grin') {
+    const open = mesh(new THREE.CircleGeometry(0.055, 20, Math.PI, Math.PI), lip, 0, -0.115, fz - 0.005);
+    head.add(open);
+    head.add(mesh(new THREE.BoxGeometry(0.08, 0.016, 0.01), flat('#FFFFFF'), 0, -0.123, fz - 0.0));
+  } else if (look.mouth === 'flat') {
+    head.add(mesh(new THREE.BoxGeometry(0.07, 0.012, 0.012), lip, 0, -0.135, fz - 0.015));
+  } else {
+    const r = look.mouth === 'small' ? 0.028 : 0.045;
+    const smile = mesh(new THREE.TorusGeometry(r, 0.011, 6, 16, Math.PI), lip, 0, -0.12, fz - 0.01);
+    smile.rotation.z = Math.PI;
+    head.add(smile);
+  }
+  // 鬍子
+  const beardMat = toon(new THREE.Color(look.hair).multiplyScalar(0.85));
+  if (look.beard === 'mustache' || look.beard === 'full') {
+    for (const side of [-1, 1]) {
+      const m = mesh(new THREE.CapsuleGeometry(0.018, 0.05, 4, 8), beardMat, side * 0.038, -0.092, fz + 0.0);
+      m.rotation.z = Math.PI / 2 + side * 0.35;
+      head.add(m);
+    }
+  }
+  if (look.beard === 'goatee') {
+    const g = mesh(new THREE.SphereGeometry(0.06, 14, 10), beardMat, 0, -0.27, fz - 0.07);
+    g.scale.set(1, 1.2, 0.7);
+    head.add(g);
+  }
+  if (look.beard === 'full') { // 下半臉一圈
+    const shell = mesh(new THREE.SphereGeometry(0.43, 32, 16, Math.PI / 2 - 1.3, 2.6, Math.PI * 0.66, Math.PI * 0.3), beardMat);
+    shell.scale.set(faceScale[0] * 1.02, faceScale[1], faceScale[2] * 1.02);
+    head.add(shell);
+  }
 
   // 頭髮
   const hairCap = mesh(new THREE.SphereGeometry(0.445, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), hair, 0, 0.02, -0.02);
   hairCap.scale.set(faceScale[0] * 1.02, faceScale[1] * 1.02, faceScale[2] * 1.02);
   hairCap.rotation.x = -0.28; // 前面瀏海低一點
   head.add(hairCap);
-  if (look.hairStyle === 'long') {
+  if (look.bangs) { // 瀏海：額頭前一排
+    const fringe = mesh(new THREE.SphereGeometry(0.45, 32, 8, Math.PI / 2 - 0.85, 1.7, Math.PI * 0.2, Math.PI * 0.16), hair, 0, 0.02, 0.005);
+    fringe.scale.set(faceScale[0] * 1.02, faceScale[1] * 1.02, faceScale[2] * 1.04);
+    head.add(fringe);
+  }
+  if (look.hairStyle === 'buzz') {
+    hairCap.scale.multiplyScalar(0.975);
+    hairCap.rotation.x = -0.05;
+  } else if (look.hairStyle === 'side') {
+    const swoop = mesh(new THREE.SphereGeometry(0.2, 18, 12), hair, 0.16, 0.3, 0.2);
+    swoop.scale.set(1.3, 0.55, 0.9);
+    swoop.rotation.z = -0.3;
+    head.add(swoop);
+  } else if (look.hairStyle === 'bob') { // 妹妹頭：兩側和後面到下巴
+    const bob = mesh(new THREE.SphereGeometry(0.465, 32, 16, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, Math.PI * 0.68), hair);
+    bob.scale.set(faceScale[0] * 1.03, faceScale[1] * 1.03, faceScale[2] * 1.03);
+    head.add(bob);
+  } else if (look.hairStyle === 'long') {
     const back = mesh(new THREE.CapsuleGeometry(0.36, 0.32, 6, 16), hair, 0, -0.22, -0.13);
     back.scale.set(faceScale[0] * 1.05, 1, 0.55);
     head.add(back);
