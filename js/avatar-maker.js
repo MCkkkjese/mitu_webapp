@@ -2,11 +2,12 @@
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   MiTu 謎途 — 做我的小人（avatar.html）
   - 3D 預覽：js/avatar3d.js（Three.js）
-  - 用照片做：Google MediaPipe Face Landmarker（Apache-2.0，js/vendor/mediapipe/），第一次選照片才載入（約 19 MB，之後快取）
-    從 478 個臉部特徵點＋表情分數推算：臉型、眼睛大小與眼型、眉毛粗細、嘴型、鬍子、
-    膚色（多點中位數＋曝光修正，直接用照片的顏色，不再對到 5 個固定色票）、髮色（排除皮膚和背景色）、
-    髮型（耳下／下巴／肩膀是不是頭髮色、頭頂高度、左右對稱）、瀏海。照片只在手機上分析，不上傳、不保存。
-    2026-12-09 以前的版本：色票吸附＋陰影太深，導致大家都變深膚色、看起來都一樣。
+  - 用照片做：Google MediaPipe（Apache-2.0，js/vendor/mediapipe/），第一次選照片才載入，之後快取
+    ① Face Landmarker（face_landmarker.task）：478 個臉部特徵點＋表情分數 → 臉型、眼睛大小與眼型、眉毛、嘴型
+    ② 多類別人像分割（selfie_multiclass_256x256.tflite，16 MB）：每個像素標成頭髮／臉皮膚／身體皮膚／衣服／配件／背景
+       → 膚色、髮色、衣服顏色（取該類像素中間 50% 的中位數）、髮型（頭髮比下巴低多少、頭頂高度、寬度、兩側）、
+         瀏海（額頭被頭髮蓋住的比例）、眼鏡（眼睛周圍是「配件」）、鬍子（上唇／下巴是頭髮類或很暗）
+    照片只在手機上分析，不上傳、不保存。除錯：在主控台打 mituAvatarDebug() 看最近一次的數值。
 */
 import { createAvatarStage, DEFAULT_LOOK, HAIR_STYLES, FACES, EYE_SHAPES, BROWS, MOUTHS, BEARDS } from './avatar3d.js';
 
@@ -91,15 +92,26 @@ $('amSave').addEventListener('click', () => {
 
 /* ========== 用照片做 ========== */
 let landmarkerPromise = null;
-function getLandmarker() {
+let lastAnalysis = null; // 除錯用：最近一次分析的數值（window.mituAvatarDebug()）
+window.mituAvatarDebug = () => lastAnalysis;
+// 兩個模型共用同一套 MediaPipe：臉部特徵點（臉型、五官）＋多類別人像分割（每個像素是頭髮／臉皮膚／身體皮膚／衣服／配件／背景）
+function getModels() {
   landmarkerPromise ||= (async () => {
-    const { FilesetResolver, FaceLandmarker } = await import('./vendor/mediapipe/vision_bundle.mjs');
+    const { FilesetResolver, FaceLandmarker, ImageSegmenter } = await import('./vendor/mediapipe/vision_bundle.mjs');
     const fileset = await FilesetResolver.forVisionTasks(new URL('./vendor/mediapipe/wasm', import.meta.url).href);
-    const make = (delegate) => FaceLandmarker.createFromOptions(fileset, {
-      baseOptions: { modelAssetPath: new URL('./vendor/mediapipe/face_landmarker.task', import.meta.url).href, delegate },
-      runningMode: 'IMAGE', numFaces: 1, outputFaceBlendshapes: true,
-    });
-    try { return await make('GPU'); } catch (e) { return make('CPU'); }
+    const asset = (f) => new URL('./vendor/mediapipe/' + f, import.meta.url).href;
+    const withFallback = async (make) => { try { return await make('GPU'); } catch (e) { return make('CPU'); } };
+    const [landmarker, segmenter] = await Promise.all([
+      withFallback((delegate) => FaceLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: asset('face_landmarker.task'), delegate },
+        runningMode: 'IMAGE', numFaces: 1, outputFaceBlendshapes: true,
+      })),
+      withFallback((delegate) => ImageSegmenter.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: asset('selfie_multiclass_256x256.tflite'), delegate },
+        runningMode: 'IMAGE', outputCategoryMask: true, outputConfidenceMasks: false,
+      })),
+    ]);
+    return { landmarker, segmenter };
   })();
   landmarkerPromise.catch(() => (landmarkerPromise = null));
   return landmarkerPromise;
@@ -147,117 +159,155 @@ async function analyse(file) {
     const W = cv.width, H = cv.height;
     const pix = ctx.getImageData(0, 0, W, H).data; // 先整張讀出來，之後取色都從這裡拿
 
-    const lm = await getLandmarker();
+    const { landmarker, segmenter } = await getModels();
     status.textContent = '分析臉部中…';
-    const res = lm.detect(cv);
+    const res = landmarker.detect(cv);
     const pts = res.faceLandmarks?.[0];
     if (!pts) throw new Error('noface');
     const blend = {};
     for (const c of res.faceBlendshapes?.[0]?.categories || []) blend[c.categoryName] = c.score;
 
+    // ---- 人像分割：0 背景、1 頭髮、2 身體皮膚、3 臉部皮膚、4 衣服、5 其他（眼鏡、帽子等配件） ----
+    const seg = segmenter.segment(cv);
+    const cm = seg.categoryMask;
+    const MW = cm.width, MH = cm.height, mask = cm.getAsUint8Array().slice();
+    cm.close?.();
+    const cls = (x, y) => { // 照片座標 → 分割類別
+      const mx = Math.min(MW - 1, Math.max(0, Math.floor((x / W) * MW))), my = Math.min(MH - 1, Math.max(0, Math.floor((y / H) * MH)));
+      return mask[my * MW + mx];
+    };
+
     const P = (i) => [pts[i].x * W, pts[i].y * H];
     const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-    const mid = (a, b, t = 0.5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
     const faceW = dist(P(234), P(454)), faceH = dist(P(10), P(152));
-    const R = Math.max(2, Math.round(faceW * 0.025));
-    function sample(x, y, r = R) {
-      x = Math.round(x); y = Math.round(y);
-      if (x - r < 0 || y - r < 0 || x + r >= W || y + r >= H) return null;
-      const list = [];
-      for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) {
-        const i = (yy * W + xx) * 4;
-        list.push([pix[i], pix[i + 1], pix[i + 2]]);
-      }
-      return median(list);
-    }
-    const at = (i, dx = 0, dy = 0) => sample(P(i)[0] + dx * faceW, P(i)[1] + dy * faceH);
+    const cx = (P(234)[0] + P(454)[0]) / 2, topY = P(10)[1], chinY = P(152)[1];
 
-    // ---- 膚色：兩頰、額頭、鼻樑、下巴，多點取中位數，再修正照片曝光 ----
-    let skinRGB = median([at(50), at(280), at(101), at(330), at(151), at(9), at(4), at(199), at(205), at(425)]);
-    let skinHex = null;
+    // 某個區域（照片座標）裡各類別的像素：回傳 { n: 總數, k: 該類數量, rgb: [顏色...] }
+    function region(x0, y0, x1, y1, want, step = 2) {
+      x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(W - 1, Math.ceil(x1)); y1 = Math.min(H - 1, Math.ceil(y1));
+      let n = 0, k = 0; const rgb = [];
+      for (let y = y0; y <= y1; y += step) for (let x = x0; x <= x1; x += step) {
+        n++;
+        if (cls(x, y) !== want) continue;
+        k++;
+        const i = (y * W + x) * 4;
+        rgb.push([pix[i], pix[i + 1], pix[i + 2]]);
+      }
+      return { n, k, frac: n ? k / n : 0, rgb };
+    }
+    // 去掉最亮和最暗的 25%（反光、陰影），取中間的中位數
+    function trimmedColor(list) {
+      if (list.length < 12) return null;
+      const sorted = list.slice().sort((a, b) => lum(a) - lum(b));
+      return median(sorted.slice(Math.floor(sorted.length * 0.25), Math.ceil(sorted.length * 0.75)));
+    }
+    const whole = (want) => region(0, 0, W - 1, H - 1, want, 2);
+
+    // ---- 膚色 ----
+    const faceSkin = region(cx - faceW / 2, topY, cx + faceW / 2, chinY, 3);
+    let skinRGB = trimmedColor(faceSkin.rgb);
     if (skinRGB) {
       const [h, sat, l] = rgbToHsl(skinRGB);
-      // 室內光常讓照片偏暗偏黃：亮度拉回正常範圍、飽和度不要太高，色相限制在膚色範圍
-      const hh = Math.min(0.11, Math.max(0.02, h > 0.5 ? 0.04 : h));
-      const ll = Math.min(0.86, Math.max(0.36, 0.2 + l * 0.85));
-      const ss = Math.min(0.6, Math.max(0.25, sat));
-      skinHex = toHex(hslToRgb([hh, ss, ll]));
+      // 只做輕微曝光修正：保留每個人原本的深淺
+      look.skin = toHex(hslToRgb([Math.min(0.12, Math.max(0.015, h > 0.5 ? 0.04 : h)), Math.min(0.62, Math.max(0.18, sat)), Math.min(0.88, Math.max(0.28, l * 1.06 + 0.03))]));
     }
-    const skinL = skinRGB ? lum(skinRGB) : 150;
-
-    // ---- 背景色（照片兩側上方），用來分辨頭髮和背景 ----
-    const bg = median([sample(W * 0.05, H * 0.08, 4), sample(W * 0.95, H * 0.08, 4), sample(W * 0.04, H * 0.4, 4), sample(W * 0.96, H * 0.4, 4)]);
-    const isHairish = (c) => c && colorDist(c, skinRGB || [0, 0, 0]) > 38 && (!bg || colorDist(c, bg) > 30);
-
-    // ---- 髮色：額頭髮際線往上一圈取樣，排除像皮膚、像背景的點 ----
-    const hairPts = [];
-    for (const i of [10, 109, 338, 67, 297, 103, 332]) for (const up of [0.06, 0.12]) hairPts.push(at(i, 0, -up));
-    for (const i of [234, 454]) hairPts.push(at(i, i === 234 ? -0.04 : 0.04, -0.15));
-    const hairC = hairPts.filter(isHairish);
-    const hairRGB = median(hairC);
-    const bald = hairC.length < 3;
-
-    // ---- 頭髮長度：耳朵下方、下巴兩側、肩膀上方是不是頭髮色 ----
-    const like = (c) => c && hairRGB && colorDist(c, hairRGB) < 48;
-    const sideHits = [at(172, -0.12, 0), at(397, 0.12, 0), at(172, -0.12, 0.15), at(397, 0.12, 0.15)].filter(like).length;
-    const lowHits = [at(152, -0.55, 0.3), at(152, 0.55, 0.3), at(152, -0.5, 0.5), at(152, 0.5, 0.5)].filter(like).length;
-    const earHits = [at(234, -0.06, 0.05), at(454, 0.06, 0.05)].filter(like).length;
-    // ---- 瀏海：額頭上半部顏色比較像頭髮還是皮膚 ----
-    const foreheadTop = [sample(...mid(P(10), P(151), 0.35)), sample(...mid(P(109), P(108), 0.5)), sample(...mid(P(338), P(337), 0.5))];
-    const bangs = foreheadTop.filter((c) => like(c) && colorDist(c, skinRGB || [0, 0, 0]) > 40).length >= 2;
-    // ---- 頭頂高度：頭頂上方很多頭髮 → 包頭／捲髮 ----
-    const crown = [at(10, 0, -0.3), at(10, 0, -0.38)].filter(like).length;
-
-    let hairStyle = 'short';
-    if (bald) hairStyle = 'buzz';
-    else if (lowHits >= 2) hairStyle = 'long';
-    else if (sideHits >= 2) hairStyle = 'bob';
-    else if (crown >= 2) hairStyle = 'bun';
-    else if (earHits === 0 && hairC.length < 7) hairStyle = 'buzz';
-    else if (!bangs && hairRGB) {
-      // 左右額頭頭髮不對稱 → 旁分
-      const l = at(67, 0, -0.04), r = at(297, 0, -0.04);
-      if ((like(l) ? 1 : 0) !== (like(r) ? 1 : 0)) hairStyle = 'side';
+    // ---- 頭髮：整張照片的頭髮像素 ----
+    const hairAll = whole(1);
+    const hairPx = hairAll.k * 4; // step 2 → 約略像素數
+    const faceArea = faceW * faceH;
+    const hairRGB = trimmedColor(hairAll.rgb);
+    if (hairRGB) {
+      const [h, sat, l] = rgbToHsl(hairRGB);
+      look.hair = toHex(hslToRgb([h, Math.min(0.6, sat), Math.min(0.8, Math.max(0.08, l))]));
     }
+    // 頭髮的範圍：最低點、最高點、最寬
+    let hy0 = H, hy1 = 0, hx0 = W, hx1 = 0;
+    for (let my = 0; my < MH; my++) for (let mx = 0; mx < MW; mx++) if (mask[my * MW + mx] === 1) {
+      const x = ((mx + 0.5) / MW) * W, y = ((my + 0.5) / MH) * H;
+      if (Math.abs(x - cx) > faceW * 1.6) continue; // 太遠的不是這個人的頭髮
+      hy0 = Math.min(hy0, y); hy1 = Math.max(hy1, y); hx0 = Math.min(hx0, x); hx1 = Math.max(hx1, x);
+    }
+    const below = (hy1 - chinY) / faceH;           // 頭髮比下巴低多少（臉高的倍數）
+    const above = (topY - hy0) / faceH;            // 頭頂上方的頭髮高度
+    const wide = (hx1 - hx0) / faceW;              // 頭髮寬度
+    // 耳朵到下巴之間的兩側有沒有頭髮（妹妹頭、長髮會遮住）
+    const sideL = region(P(234)[0] - faceW * 0.25, P(234)[1], P(234)[0], chinY, 1).frac;
+    const sideR = region(P(454)[0], P(454)[1], P(454)[0] + faceW * 0.25, chinY, 1).frac;
+    // 瀏海：眉毛到額頭頂端之間，頭髮佔多少
+    const browY = Math.min(P(105)[1], P(334)[1]);
+    const fh = region(cx - faceW * 0.3, topY, cx + faceW * 0.3, browY - faceH * 0.03, 1);
+    const bangs = fh.frac > 0.35;
+    const fl = region(cx - faceW * 0.35, topY - faceH * 0.05, cx, browY - faceH * 0.05, 1).frac;
+    const fr = region(cx, topY - faceH * 0.05, cx + faceW * 0.35, browY - faceH * 0.05, 1).frac;
+
+    let hairStyle;
+    if (hairPx < faceArea * 0.12) hairStyle = 'buzz';
+    else if (below > 0.45) hairStyle = 'long';
+    else if (below > 0.05 || (sideL > 0.35 && sideR > 0.35)) hairStyle = 'bob';
+    else if (above > 0.42 && wide < 1.4) hairStyle = 'bun';
+    else if (wide > 1.55 && above > 0.25) hairStyle = 'curly';
+    else if (above < 0.1 && hairPx < faceArea * 0.35) hairStyle = 'buzz';
+    else if (!bangs && Math.abs(fl - fr) > 0.25) hairStyle = 'side';
+    else hairStyle = 'short';
+
+    // ---- 衣服顏色 ----
+    const shirt = region(cx - faceW * 1.2, chinY + faceH * 0.2, cx + faceW * 1.2, H - 1, 4);
+    const shirtRGB = trimmedColor(shirt.rgb);
+    if (shirtRGB && shirt.k > 40) {
+      const [h, sat, l] = rgbToHsl(shirtRGB);
+      look.shirt = toHex(hslToRgb([h, Math.min(0.7, sat), Math.min(0.78, Math.max(0.16, l * 1.08))]));
+    }
+    // ---- 眼鏡：眼睛周圍被分成「配件」的比例 ----
+    const eyeBox = region(P(33)[0] - faceW * 0.05, browY, P(263)[0] + faceW * 0.05, P(4)[1] - faceH * 0.05, 5);
+    const glasses = eyeBox.frac > 0.06;
 
     // ---- 臉型 ----
     const ratio = faceH / faceW;
     const jawW = dist(P(172), P(397)) / faceW;
     const face = jawW > 0.86 && ratio < 1.25 ? 'square' : ratio < 1.12 ? 'round' : ratio > 1.3 ? 'long' : 'oval';
-    // ---- 眼睛：大小、眼型（張開高度 ÷ 寬度） ----
+    // ---- 眼睛 ----
     const eyeW = (dist(P(33), P(133)) + dist(P(362), P(263))) / 2;
     const eye = Math.round(Math.max(0.8, Math.min(1.25, 0.8 + (eyeW / faceW - 0.17) * 5)) * 20) / 20;
     const open = (dist(P(159), P(145)) + dist(P(386), P(374))) / 2 / eyeW;
     const eyeShape = open < 0.26 ? 'narrow' : 'round';
-    // ---- 眉毛粗細：眉毛上緣到下緣 ÷ 臉高 ----
-    const browT = (dist(P(105), P(52)) + dist(P(334), P(282))) / 2 / faceH;
-    const browDark = median([at(105, 0, 0.005), at(334, 0, 0.005)]);
-    const browContrast = browDark ? skinL - lum(browDark) : 40;
-    const brows = browT > 0.05 && browContrast > 45 ? 'thick' : browT < 0.032 || browContrast < 22 ? 'thin' : 'normal';
-    // ---- 嘴巴：用表情分數（笑、張嘴） ----
+    // ---- 眉毛：眉毛區域裡比膚色暗很多的像素比例 ----
+    const skinL = skinRGB ? lum(skinRGB) : 150;
+    function darkFrac(x0, y0, x1, y1) {
+      let n = 0, d = 0;
+      for (let y = Math.floor(y0); y <= y1; y++) for (let x = Math.floor(x0); x <= x1; x++) {
+        if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        const i = (y * W + x) * 4; n++;
+        if (lum([pix[i], pix[i + 1], pix[i + 2]]) < skinL * 0.68) d++;
+      }
+      return n ? d / n : 0;
+    }
+    const bw = faceW * 0.18, bh = faceH * 0.07;
+    const brow = (darkFrac(P(105)[0] - bw / 2, P(105)[1] - bh / 2, P(105)[0] + bw / 2, P(105)[1] + bh / 2)
+      + darkFrac(P(334)[0] - bw / 2, P(334)[1] - bh / 2, P(334)[0] + bw / 2, P(334)[1] + bh / 2)) / 2;
+    const brows = brow > 0.42 ? 'thick' : brow < 0.16 ? 'thin' : 'normal';
+    // ---- 嘴巴：表情分數 ----
     const smileS = ((blend.mouthSmileLeft || 0) + (blend.mouthSmileRight || 0)) / 2;
     const mouth = smileS > 0.5 && (blend.jawOpen || 0) > 0.12 ? 'grin' : smileS > 0.25 ? 'smile' : dist(P(61), P(291)) / faceW < 0.33 ? 'small' : 'flat';
-    // ---- 鬍子：上唇、下巴比膚色暗很多 ----
-    const darker = (c) => c && lum(c) < skinL * 0.72 && colorDist(c, skinRGB || [0, 0, 0]) > 40;
-    const lipUp = [sample(...mid(P(2), P(0), 0.5)), sample(...mid(P(2), P(0), 0.5).map((v, k) => (k ? v : v - faceW * 0.06))), sample(...mid(P(2), P(0), 0.5).map((v, k) => (k ? v : v + faceW * 0.06)))].filter(darker).length;
-    const chin = [at(152, 0, -0.04), at(148, 0, -0.03), at(377, 0, -0.03)].filter(darker).length;
-    const jaw = [at(172, 0.03, 0), at(397, -0.03, 0)].filter(darker).length;
-    const beard = lipUp >= 2 && chin >= 2 && jaw >= 1 ? 'full' : chin >= 2 ? 'goatee' : lipUp >= 2 ? 'mustache' : 'none';
+    // ---- 鬍子：上唇、下巴區域，不是皮膚而是頭髮類，或明顯比膚色暗 ----
+    const lipTop = P(0)[1], noseB = P(2)[1], mouthB = P(17)[1];
+    const mustA = region(P(61)[0], noseB, P(291)[0], lipTop, 1).frac;
+    const mustD = darkFrac(P(61)[0], noseB + (lipTop - noseB) * 0.2, P(291)[0], lipTop - (lipTop - noseB) * 0.1);
+    const chinA = region(cx - faceW * 0.2, mouthB, cx + faceW * 0.2, chinY, 1).frac;
+    const chinD = darkFrac(cx - faceW * 0.15, mouthB + (chinY - mouthB) * 0.2, cx + faceW * 0.15, chinY - (chinY - mouthB) * 0.1);
+    const jawA = region(P(172)[0], P(172)[1] - faceH * 0.05, P(172)[0] + faceW * 0.12, P(172)[1] + faceH * 0.08, 1).frac
+      + region(P(397)[0] - faceW * 0.12, P(397)[1] - faceH * 0.05, P(397)[0], P(397)[1] + faceH * 0.08, 1).frac;
+    const hasMust = mustA > 0.25 || mustD > 0.45, hasChin = chinA > 0.25 || chinD > 0.45;
+    const beard = hasMust && hasChin && jawA > 0.3 ? 'full' : hasChin ? 'goatee' : hasMust ? 'mustache' : 'none';
 
     look.face = face; look.eye = eye; look.eyeShape = eyeShape; look.brows = brows; look.mouth = mouth;
-    look.beard = beard; look.bangs = bangs; look.hairStyle = hairStyle;
-    if (skinHex) look.skin = skinHex;
-    if (hairRGB) {
-      // 頭髮也做一點曝光修正，但保留原本的深淺
-      const [h, sat, l] = rgbToHsl(hairRGB);
-      look.hair = toHex(hslToRgb([h, Math.min(0.55, sat), Math.min(0.72, Math.max(0.1, l * 1.1))]));
-    }
+    look.beard = beard; look.bangs = bangs; look.hairStyle = hairStyle; look.glasses = glasses;
+    lastAnalysis = { hairPx, faceArea: Math.round(faceArea), below, above, wide, sideL, sideR, fh: fh.frac, fl, fr, eyeBox: eyeBox.frac, brow, mustA, mustD, chinA, chinD, jawA, open, ratio, jawW, smileS };
     refresh();
 
     $('amPhoto').src = url;
     $('amPhoto').hidden = false;
     const name = (list, v) => (list.find((x) => x[0] === v) || [, ''])[1];
-    status.textContent = `完成！看起來是${name(FACES, face)}、${name(HAIR_STYLES, hairStyle)}${bangs ? '有瀏海' : ''}、${name(EYE_SHAPES, eyeShape)}、${name(BROWS, brows)}${beard !== 'none' ? '、' + name(BEARDS, beard) : ''}，膚色和髮色直接取自照片。不像的地方可以在下面調整。`;
+    status.textContent = `完成！看起來是${name(FACES, face)}、${name(HAIR_STYLES, hairStyle)}${bangs ? '有瀏海' : ''}、${name(EYE_SHAPES, eyeShape)}、${name(BROWS, brows)}${beard !== 'none' ? '、' + name(BEARDS, beard) : ''}${glasses ? '、戴眼鏡' : ''}，膚色、髮色、衣服顏色直接取自照片。不像的地方可以在下面調整。`;
   } catch (e) {
     status.classList.add('is-error');
     status.textContent = e.message === 'noface'

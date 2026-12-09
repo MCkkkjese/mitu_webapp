@@ -88,9 +88,24 @@
     if (!b) return;
     const o = OPTIONS[b.dataset.opt];
     close(true);
-    if (o.href) { location.href = o.href; return; }
+    if (o.href) {
+      // 進遊戲：先蓋上和遊戲開場一樣的米色畫面，按下去馬上有反應（載入新頁面期間 iPhone 會一直停在這一頁）
+      if (o.href.startsWith('game.html')) {
+        const cover = document.createElement('div');
+        cover.className = 'play-cover';
+        cover.innerHTML = '<b>謎途 <span>MiTu</span></b>';
+        document.body.appendChild(cover);
+        requestAnimationFrame(() => requestAnimationFrame(() => { location.href = o.href; }));
+        return;
+      }
+      location.href = o.href;
+      return;
+    }
     setTimeout(() => toast(`${o.title}（尚未實作）`), 230);
   });
+
+  // 從遊戲按上一頁回來（頁面從快取還原）時，把米色畫面拿掉
+  addEventListener('pageshow', () => document.querySelectorAll('.play-cover').forEach((el) => el.remove()));
 
   window.mituPlayMenu = { open, close };
 })();

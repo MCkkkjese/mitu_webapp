@@ -24,16 +24,9 @@ import { ICONS, iconUrl, stampIcon, GOLD, GREEN, CREAM } from './game-icons.js';
 const $ = (id) => document.getElementById(id);
 
 /* ========== 螢幕高度 ========== */
-// 狀態列改成不透明（default）後，iOS 主畫面 App 的 innerHeight 就是正確的可用高度；用 JS 量是因為 100vh 在 iOS 會含網址列
+// 量高度的 fitScreen() 在 js/game-boot.js（大廳一打開就要對）；這裡只在高度變了之後讓地圖重新量一次
 let fitTarget = null;
-function fitScreen() {
-  document.documentElement.style.setProperty('--app-h', innerHeight + 'px');
-  fitTarget?.resize();
-}
-fitScreen();
-addEventListener('resize', fitScreen);
-addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
-addEventListener('pageshow', fitScreen);
+addEventListener('mitu-fit', () => fitTarget?.resize());
 const params = new URLSearchParams(location.search);
 const MODE = params.get('mode') === 'free' ? 'free' : 'quest';
 sessionStorage.setItem('mitu-game-mode', MODE);

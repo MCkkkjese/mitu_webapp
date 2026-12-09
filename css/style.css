@@ -482,3 +482,10 @@ body:has(.update-banner.is-show) .play-fab { opacity: 0; pointer-events: none; }
   transition: opacity .2s, transform .2s;
 }
 .play-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+
+/* 開始選單按「新遊戲／繼續冒險」後立刻蓋上的米色畫面（和遊戲大廳一樣），見 js/playmenu.js */
+.play-cover { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+  background: #F3EEE2; animation: play-cover-in .15s ease-out; }
+.play-cover b { font-family: var(--serif); font-weight: 900; font-size: 44px; letter-spacing: 6px; color: var(--green-dark); }
+.play-cover span { font-family: var(--sans); font-size: 26px; letter-spacing: 1px; color: var(--gold); }
+@keyframes play-cover-in { from { opacity: 0; } }

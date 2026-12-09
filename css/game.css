@@ -2,16 +2,21 @@
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   MiTu 謎途 — 遊戲地圖頁（game.html）樣式。顏色沿用 css/style.css 的 :root 變數。
 */
-/* iOS 主畫面 Web App 的 100vh／svh 會算錯（底部留一塊白），所以高度用 JS 量好的 --app-h（見 game.js 的 fitScreen） */
-html:has(.gm-page) { height: var(--app-h, 100%); overflow: hidden; }
-.gm-page { --dock-h: 66px; margin: 0; height: var(--app-h, 100svh); min-height: 0; overflow: hidden; background: var(--bg); position: relative; }
-.gm-map { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); }
+/* iOS 26 主畫面 Web App（舊的透明狀態列安裝）可視高度會少一個狀態列，底部留一條空白，
+   而且 position:fixed 的東西畫不進那一條。所以：高度用 JS 量好的 --app-h（見 js/game-boot.js 的 fitScreen），
+   html／body／.gm-page 撐到全螢幕，頁面上所有元件改用 position:absolute（body 不會捲動，效果和 fixed 一樣） */
+html:has(.gm-page), html:has(.gm-page) body { height: var(--app-h, 100%); min-height: var(--app-h, 100%); overflow: hidden; overflow: clip; }
+/* overflow: clip（不是 hidden）：hidden 的元素還是會被「點按鈕自動捲到看得到」捲動，整個地圖會被推上去 */
+.gm-page { --dock-h: 66px; margin: 0; height: var(--app-h, 100svh); min-height: 0; overflow: hidden; overflow: clip; background: var(--bg); position: relative; }
+.gm-map { position: absolute; left: 0; right: 0; top: 0; height: var(--app-h, 100%); }
 
 /* ===== 上方 ===== */
 .gm-top {
-  position: fixed; left: 0; right: 0; top: 0; z-index: 10;
-  padding: calc(env(safe-area-inset-top) + 12px) 14px 10px;
-  background: linear-gradient(to bottom, rgba(243, 238, 226, .96) 55%, rgba(243, 238, 226, 0));
+  position: absolute; left: 0; right: 0; top: 0; z-index: 10;
+  /* iOS 26 透明狀態列的主畫面 App 會在狀態列下方再畫一段模糊（霧影），模糊到的東西會糊掉。
+     這段改成純色（模糊純色看起來不變＝靜止），計分板往下放到模糊範圍外；不透明狀態列時頂部安全區是 0，不受影響 */
+  padding: calc(env(safe-area-inset-top) + 12px + min(env(safe-area-inset-top), 20px)) 14px 10px;
+  background: linear-gradient(to bottom, #F3EEE2 0, #F3EEE2 calc(env(safe-area-inset-top) + min(env(safe-area-inset-top), 20px) + 30px), rgba(243, 238, 226, 0));
   pointer-events: none;
 }
 .gm-top > * { pointer-events: auto; }
@@ -37,7 +42,7 @@ html:has(.gm-page) { height: var(--app-h, 100%); overflow: hidden; }
 
 /* ===== 右側按鈕列 ===== */
 .gm-side {
-  position: fixed; right: 14px; bottom: calc(env(safe-area-inset-bottom) + var(--dock-h) + 22px); z-index: 10;
+  position: absolute; right: 14px; bottom: calc(env(safe-area-inset-bottom) + var(--dock-h) + 22px); z-index: 10;
   display: flex; flex-direction: column; gap: 10px; transition: bottom .25s ease;
 }
 body.sheet-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--sheet-h, 300px) + 16px); }
@@ -68,7 +73,7 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 
 /* ===== 導航面板 ===== */
 .gm-nav {
-  position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + var(--dock-h) + 18px); z-index: 15;
+  position: absolute; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + var(--dock-h) + 18px); z-index: 15;
   max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 12px;
   background: var(--green-dark); color: #FBF6EA; border-radius: 22px; padding: 12px 12px 12px 14px;
   box-shadow: 0 10px 30px rgba(20, 30, 20, .3);
@@ -84,7 +89,7 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 
 /* ===== 撿到東西的彈出卡片 ===== */
 .gm-pop {
-  position: fixed; left: 50%; top: 38%; z-index: 40; min-width: 220px; max-width: 80vw;
+  position: absolute; left: 50%; top: 38%; z-index: 40; min-width: 220px; max-width: 80vw;
   transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none;
   background: var(--card); border-radius: 24px; padding: 18px 22px; text-align: center;
   box-shadow: 0 16px 40px rgba(30, 30, 20, .3); border: 3px solid var(--gold);
@@ -108,7 +113,7 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 
 /* ===== 地點卡片 ===== */
 .gm-sheet {
-  position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 10px); z-index: 20;
+  position: absolute; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 10px); z-index: 20;
   max-width: 520px; margin: 0 auto; max-height: 68svh; overflow-y: auto;
   background: var(--card); border-radius: var(--radius); box-shadow: 0 10px 34px rgba(30, 30, 20, .25);
   transform: translateY(calc(100% + 30px)); transition: transform .3s cubic-bezier(.2, .8, .2, 1);
@@ -140,7 +145,7 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 
 /* ===== 提示 ===== */
 .gm-toast {
-  position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 170px); z-index: 30;
+  position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 170px); z-index: 30;
   transform: translate(-50%, -10px); opacity: 0; pointer-events: none;
   background: var(--green-dark); color: #FBF6EA; font-size: 13.5px; padding: 9px 16px; border-radius: 999px;
   transition: opacity .2s, transform .2s; white-space: nowrap;
@@ -212,7 +217,7 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 /* ===== 大廳（開場動畫、選隊員、匹配） ===== */
 body.lobby-open .gm-top, body.lobby-open .gm-side { visibility: hidden; }
 .gm-lobby {
-  position: fixed; left: 0; right: 0; top: 0; height: var(--app-h, 100%); z-index: 100; display: flex; flex-direction: column;
+  position: absolute; left: 0; right: 0; top: 0; height: var(--app-h, 100%); z-index: 100; display: flex; flex-direction: column;
   background-color: #F4ECDA; background-image: radial-gradient(#E3D6BC 1px, transparent 1px); background-size: 18px 18px;
   padding: calc(env(safe-area-inset-top) + 24px) 18px calc(env(safe-area-inset-bottom) + 12px);
   transition: opacity .45s ease, transform .45s ease; color: var(--ink);
@@ -294,7 +299,7 @@ body.lobby-open .gm-top, body.lobby-open .gm-side { visibility: hidden; }
 
 /* ===== 下方遊戲按鍵 ===== */
 .gm-dock {
-  position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 8px); z-index: 12;
+  position: absolute; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 8px); z-index: 12;
   max-width: 520px; margin: 0 auto; height: var(--dock-h); display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;
   background: rgba(251, 248, 240, .97); border-radius: 24px; box-shadow: 0 8px 26px rgba(40, 40, 20, .22); padding: 0 4px 7px;
 }
@@ -334,3 +339,18 @@ body.lobby-open .gm-dock { visibility: hidden; }
 .gm-missions li.is-done { background: var(--green-soft); }
 .gm-missions li.is-done b::after { content: "完成 +100"; font-size: 12px; color: var(--green); }
 .gm-missions li.is-done .gm-prog i { background: var(--green); }
+
+/* 開場動畫裡的地圖進度條：動畫播完還沒好就繼續顯示百分比；跳過時腳印、字直接出現 */
+.lb-intro .lb-load { width: min(280px, 76vw); margin: 22px auto 0; height: 26px; opacity: 0; transition: opacity .3s; }
+.lb-intro .lb-load span { line-height: 26px; font-size: 12px; text-align: center; }
+.lb-intro.is-play .lb-load { animation: lb-rise .5s 1s ease-out forwards; }
+.lb-intro.is-done .lb-load { opacity: 1; animation: none; }
+.lb-intro .lb-load.is-done i { background: var(--green); }
+.lb-intro .lb-load.is-done span { color: #FBF6EA; }
+.lb-intro.is-done .lb-m-trail { stroke-dashoffset: 0 !important; animation: none; }
+.lb-intro.is-done .lb-step, .lb-intro.is-done .lb-word, .lb-intro.is-done .lb-quest { animation: none; opacity: 1; transform: none; }
+.lb-skip .lb-go { width: auto; padding: 0 30px; }
+
+/* 大廳開機畫面（程式還沒跑完前就顯示的標題） */
+.lb-boot { text-align: center; }
+.lb-boot .lb-word { opacity: 1; }

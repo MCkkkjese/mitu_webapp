@@ -9,12 +9,42 @@
 import { runLobby } from './game-lobby.js';
 import { iconUrl } from './game-icons.js';
 
+/* ---------- 螢幕高度（iPhone 主畫面 App） ----------
+  正常情況：可用高度 = innerHeight。
+  iOS 26 bug：舊的「透明狀態列」安裝（black-translucent，頁面從螢幕最上面開始畫），innerHeight 會少一個狀態列高度，
+  底部留一條空白。判斷方式：主畫面 App ＋ 頂部安全區 > 0 ＋ 螢幕高度 − innerHeight ≈ 頂部安全區 → 用整個螢幕高度。
+  已改成不透明狀態列（重新加入主畫面）的安裝，頂部安全區是 0，就不會誤判。 */
+const safeProbe = document.createElement('div');
+safeProbe.style.cssText = 'position:absolute;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top,0px)';
+document.documentElement.appendChild(safeProbe);
+function fitScreen() {
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  let h = innerHeight;
+  if (standalone) {
+    const top = safeProbe.offsetHeight;
+    const full = innerHeight >= innerWidth ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
+    const gap = full - innerHeight;
+    if (top > 0 && gap > 0 && Math.abs(gap - top) <= 8) h = full;
+  }
+  document.documentElement.style.setProperty('--app-h', h + 'px');
+  document.body.scrollTop = 0; document.documentElement.scrollTop = 0;
+  dispatchEvent(new Event('mitu-fit'));
+}
+fitScreen();
+addEventListener('resize', fitScreen);
+addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
+addEventListener('pageshow', fitScreen);
+// 保險：頁面不應該捲動，被捲了就拉回來
+addEventListener('scroll', () => { if (document.body.scrollTop || document.documentElement.scrollTop) { document.body.scrollTop = 0; document.documentElement.scrollTop = 0; } }, true);
+setTimeout(fitScreen, 1200); // iOS 有時開啟後一秒才把高度調對
+
 const params = new URLSearchParams(location.search);
 const MODE = params.get('mode') === 'free' ? 'free' : 'quest';
 sessionStorage.setItem('mitu-game-mode', MODE);
 
-// 馬上開始在背景載入遊戲本體（地圖會在大廳底下先建好）
-const gameP = import('./game.js');
+// 在背景載入遊戲本體（地圖會在大廳底下先建好）。
+// 等開場畫面先畫出第一格再開始：地圖引擎很大，一開始就編譯會拖慢第一個畫面
+const gameP = new Promise((r) => requestAnimationFrame(() => setTimeout(r, 60))).then(() => import('./game.js'));
 
 const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const profile = readJSON('mitu-profile') || {};

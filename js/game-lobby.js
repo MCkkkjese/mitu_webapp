@@ -61,9 +61,20 @@ export async function runLobby(o) {
     if (txt) txt.textContent = `${msg} ${Math.round(pct * 100)}%`;
   }
 
+  // 開場動畫和地圖載入一起跑：動畫比較快就等地圖（顯示百分比），地圖比較快就等動畫播完
   await playIntro(root, o);
+  renderLoad();
+  const loadFailed = await loading;
+  if (loadFailed) {
+    const skipEl = root.querySelector('.lb-skip');
+    skipEl.innerHTML = '<button class="lb-go" type="button">重新整理</button>';
+    skipEl.querySelector('button').addEventListener('click', () => location.reload());
+    await new Promise(() => {}); // 停在這裡等重新整理
+  }
+  root.querySelector('.lb-load')?.classList.add('is-done');
+  await wait(350);
   const team = await pickTeam(root, o);
-  await matchTeam(root, o, team, loading, renderLoad);
+  await matchTeam(root, o, team);
 
   root.classList.add('is-leaving');
   await wait(450);
@@ -99,7 +110,8 @@ async function playIntro(root, o) {
       </svg>
       <h1 class="lb-word">謎途 <span>MiTu</span></h1>
       <p class="lb-quest"><small>${esc(o.sub || '')}</small>${esc(o.title)}</p>
-      <p class="lb-skip">點一下畫面跳過</p>
+      <div class="lb-load"><i></i><span>準備地圖中… 0%</span></div>
+      <p class="lb-skip">點一下畫面跳過動畫</p>
     </div>`;
   const svg = stage.querySelector('svg');
   const path = svg.querySelector('path');
@@ -130,6 +142,9 @@ async function playIntro(root, o) {
   const until = performance.now() + (reduce ? 1200 : 4200);
   while (!skipped && performance.now() < until) await wait(80);
   root.removeEventListener('click', skip);
+  // 動畫播完：腳印全部顯示（跳過時也一樣），提示改成等地圖
+  stage.querySelector('.lb-intro').classList.add('is-done');
+  stage.querySelector('.lb-skip').textContent = '';
 }
 
 /* ---------- ② 選隊員 ---------- */
@@ -170,8 +185,8 @@ function pickTeam(root, o) {
   });
 }
 
-/* ---------- ③ 匹配＋載入 ---------- */
-async function matchTeam(root, o, team, loading, renderLoad) {
+/* ---------- ③ 匹配（地圖已經準備好，隊員到齊就直接進遊戲） ---------- */
+async function matchTeam(root, o, team) {
   const stage = root.querySelector('.lb-stage');
   const mates = team.map((id) => ROSTER.find((r) => r.id === id));
   const slot = (look, name, sub, cls = '') => `<div class="lb-slot ${cls}">${avatar(look, 64, name)}<b>${esc(name)}</b><small>${esc(sub)}</small></div>`;
@@ -183,25 +198,13 @@ async function matchTeam(root, o, team, loading, renderLoad) {
         ${slot(o.me.look, o.me.name || '你', '隊長', 'is-in')}
         ${mates.map(() => '<div class="lb-slot is-wait"><div class="lb-radar"></div><b>搜尋中</b><small>&nbsp;</small></div>').join('')}
       </div>
-      <div class="lb-load"><i></i><span></span></div>
-      <button class="lb-go" type="button" disabled>準備中…</button>
     </div>`;
-  renderLoad();
   const slots = stage.querySelectorAll('.lb-slot');
   for (let i = 0; i < mates.length; i++) {
-    await wait(900 + Math.random() * 700);
+    await wait(550 + Math.random() * 400);
     const m = mates[i];
     slots[i + 1].outerHTML = slot(m.look, m.name, m.role, 'is-in is-new');
   }
-  stage.querySelector('.lb-match-title').textContent = '隊伍到齊！';
-  const failed = await loading;
-  const go = stage.querySelector('.lb-go');
-  go.disabled = false;
-  if (failed) {
-    go.textContent = '重新整理';
-    go.addEventListener('click', () => location.reload());
-    await new Promise(() => {}); // 停在這裡等重新整理
-  }
-  go.textContent = '出發！';
-  await new Promise((r) => go.addEventListener('click', r, { once: true }));
+  stage.querySelector('.lb-match-title').textContent = '隊伍到齊，出發！';
+  await wait(800);
 }
