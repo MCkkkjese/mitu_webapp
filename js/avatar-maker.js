@@ -76,7 +76,15 @@ function renderControls() {
 }
 document.addEventListener('click', (e) => {
   const sw = e.target.closest('[data-part] [data-v]');
-  if (sw) { look[sw.parentElement.dataset.part] = sw.dataset.v; refresh(); return; }
+  if (sw) {
+    const part = sw.parentElement.dataset.part;
+    look[part] = sw.dataset.v;
+    // 手動改了就不要再用照片量到的細節，選的樣子才看得出差別
+    if (part === 'brows') { delete look.browThick; }
+    if (part === 'hair') { delete look.browColor; }
+    if (part === 'hairStyle') { delete look.hairVol; delete look.hairTop; delete look.hairLen; }
+    refresh(); return;
+  }
   const tg = e.target.closest('[data-toggle]');
   if (tg) { look[tg.dataset.toggle] = !look[tg.dataset.toggle]; refresh(); }
 });
@@ -262,7 +270,8 @@ async function analyse(file) {
     const hairRGB = trimmedColor(hairAll.rgb);
     if (hairRGB) {
       const [h, sat, l] = rgbToHsl(hairRGB);
-      look.hair = toHex(hslToRgb([h, Math.min(0.6, sat), Math.min(0.8, Math.max(0.08, l))]));
+      // 照片的光線常把頭髮照亮、照灰，壓暗一點比較接近本人看到的髮色
+      look.hair = toHex(hslToRgb([h, Math.min(0.6, sat * 1.1), Math.min(0.7, Math.max(0.07, l * 0.75))]));
     }
     // 頭髮的範圍：最低點、最高點、最寬
     let hy0 = H, hy1 = 0, hx0 = W, hx1 = 0;
@@ -329,6 +338,23 @@ async function analyse(file) {
     const brow = (darkFrac(P(105)[0] - bw / 2, P(105)[1] - bh / 2, P(105)[0] + bw / 2, P(105)[1] + bh / 2)
       + darkFrac(P(334)[0] - bw / 2, P(334)[1] - bh / 2, P(334)[0] + bw / 2, P(334)[1] + bh / 2)) / 2;
     const brows = brow > 0.42 ? 'thick' : brow < 0.16 ? 'thin' : 'normal';
+    // 眉毛細節：粗細（連續）、顏色（眉毛裡暗的像素）、傾斜（眉頭到眉尾）、眉峰（中間比兩端高多少）
+    const browThick = Math.max(0.6, Math.min(1.8, 0.55 + brow * 2.4));
+    const browPix = [];
+    for (const i of [105, 334, 66, 296, 52, 282]) {
+      const [x0, y0] = P(i);
+      for (let y = Math.floor(y0 - bh / 2); y <= y0 + bh / 2; y++) for (let x = Math.floor(x0 - bw / 4); x <= x0 + bw / 4; x++) {
+        if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        const k = (y * W + x) * 4, c = [pix[k], pix[k + 1], pix[k + 2]];
+        if (lum(c) < skinL * 0.75) browPix.push(c);
+      }
+    }
+    const browRGB = browPix.length > 20 ? median(browPix) : null;
+    // 影像左邊那條眉毛：眉尾 70、眉峰 105、眉頭 107；右邊：眉頭 336、眉峰 334、眉尾 300
+    const tiltOf = (outer, inner) => { const a = P(outer), b = P(inner); return Math.atan2(a[1] - b[1], Math.abs(a[0] - b[0])); };
+    const browTilt = Math.max(-0.35, Math.min(0.45, -((tiltOf(70, 107) + tiltOf(300, 336)) / 2) * 1.4));
+    const archOf = (outer, peak, inner) => { const a = P(outer), m = P(peak), b = P(inner); return ((a[1] + b[1]) / 2 - m[1]) / Math.abs(a[0] - b[0]); };
+    const browArch = Math.max(0, Math.min(1, ((archOf(70, 105, 107) + archOf(300, 334, 336)) / 2) * 5));
     // ---- 嘴巴：表情分數 ----
     const smileS = ((blend.mouthSmileLeft || 0) + (blend.mouthSmileRight || 0)) / 2;
     const mouth = smileS > 0.5 && (blend.jawOpen || 0) > 0.12 ? 'grin' : smileS > 0.25 ? 'smile' : dist(P(61), P(291)) / faceW < 0.33 ? 'small' : 'flat';
@@ -378,6 +404,14 @@ async function analyse(file) {
     } catch (e) { console.warn('髮型模型無法使用，改用人像分割的判斷', e); }
     look.face = face; look.eye = eye; look.eyeShape = eyeShape; look.brows = brows; look.mouth = mouth;
     look.beard = finalBeard; look.bangs = finalBangs; look.hairStyle = finalHair; look.glasses = finalGlasses;
+    // 照片量到的細節：讓同一種髮型也有不同的蓬度、長度、分線；眉毛照實際的顏色、粗細、角度
+    look.browThick = +browThick.toFixed(2); look.browTilt = +browTilt.toFixed(3); look.browArch = +browArch.toFixed(2);
+    if (browRGB) { const [h, sat, l] = rgbToHsl(browRGB); look.browColor = toHex(hslToRgb([h, Math.min(0.5, sat), Math.min(0.45, Math.max(0.1, l))])); }
+    else delete look.browColor;
+    look.hairVol = +Math.max(0.9, Math.min(1.45, wide / 1.2)).toFixed(2);
+    look.hairTop = +Math.max(0, Math.min(0.45, above - 0.2)).toFixed(2);
+    look.hairLen = +Math.max(0, Math.min(2, below + (hy1 > H * 0.97 ? 0.4 : 0))).toFixed(2);
+    look.part = Math.abs(fl - fr) < 0.15 ? 'center' : fl > fr ? 'left' : 'right';
     lastAnalysis = { clip, hairBottom: hy1 / H, hairPx, faceArea: Math.round(faceArea), below, above, wide, sideL, sideR, fh: fh.frac, fl, fr, eyeBox: eyeBox.frac, brow, mustA, mustD, chinA, chinD, jawA, open, ratio, jawW, smileS };
     refresh();
 

@@ -9,44 +9,28 @@
 import { runLobby } from './game-lobby.js';
 import { iconUrl } from './game-icons.js';
 
-/* ---------- 螢幕高度（iPhone 主畫面 App） ----------
-  iOS 26 主畫面 App 回報的高度（innerHeight）比實際能畫的區域短，遊戲頁鎖死高度，底部就會空一條。兩種安裝：
-  ① 透明狀態列（black-translucent，舊安裝）：頁面從螢幕最上面開始、頂部安全區 > 0，innerHeight 少一個狀態列
-     → 實際高度 = 螢幕高度
-  ② 不透明狀態列（default，2026-12-09 之後重新加入主畫面）：頁面從狀態列下方開始、頂部安全區 = 0，
-     innerHeight 又再少一個狀態列（螢幕高度 − innerHeight ≈ 2 個狀態列）→ 實際高度 = innerHeight + 差距的一半
-     若差距只有一個狀態列（iOS 修好了），innerHeight 就是對的，不動。
-  實際數字會顯示在遊戲選單最下面（mituScreenInfo），方便在手機上確認。 */
+/* ---------- 螢幕高度 ----------
+  不再用 JS 量高度：iPhone 主畫面 App 回報的 innerHeight 不可信（2026-12-09 實測 955，螢幕才 874），
+  用它鎖高度反而讓底部畫不出來。現在和主頁一樣交給 CSS（position:fixed＋inset:0）。
+  這裡只把數字記下來，顯示在遊戲選單最下面，方便之後在手機上排查。 */
 const safeProbe = document.createElement('div');
-safeProbe.style.cssText = 'position:absolute;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top,0px)';
+safeProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top,0px)';
 document.documentElement.appendChild(safeProbe);
 window.mituScreenInfo = '';
-function fitScreen() {
+function screenInfo() {
   const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  let h = innerHeight, how = '一般';
-  const top = safeProbe.offsetHeight;
-  const full = innerHeight >= innerWidth ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
-  const gap = full - innerHeight;
-  if (standalone && gap > 0) {
-    if (top > 0 && Math.abs(gap - top) <= 8) { h = full; how = '透明狀態列補高'; }
-    else if (top === 0 && gap > 80 && gap < 170) { h = innerHeight + Math.round(gap / 2); how = '不透明狀態列補高'; }
-  }
-  document.documentElement.style.setProperty('--app-h', h + 'px');
-  document.body && (document.body.scrollTop = 0);
-  document.documentElement.scrollTop = 0;
-  window.mituScreenInfo = `畫面 ${how}：內 ${innerHeight}／螢幕 ${full}／頂 ${top}／用 ${h}${standalone ? '（主畫面）' : ''}`;
+  const map = document.getElementById('gmMap');
+  const mapH = map ? Math.round(map.getBoundingClientRect().height) : 0;
+  window.mituScreenInfo = `畫面：內 ${innerHeight}／可視 ${Math.round(visualViewport?.height || 0)}／螢幕 ${screen.height}／頂 ${safeProbe.offsetHeight}／地圖 ${mapH}${standalone ? '（主畫面）' : ''}`;
   const el = document.getElementById('gmScreenInfo');
   if (el) el.textContent = window.mituScreenInfo;
   dispatchEvent(new Event('mitu-fit'));
 }
-fitScreen();
-addEventListener('resize', fitScreen);
-addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
-addEventListener('pageshow', fitScreen);
-// 保險：頁面不應該捲動，被捲了就拉回來
-addEventListener('scroll', () => { if (document.body.scrollTop || document.documentElement.scrollTop) { document.body.scrollTop = 0; document.documentElement.scrollTop = 0; } }, true);
-setTimeout(fitScreen, 1200); // iOS 有時開啟後一秒才把高度調對
-document.addEventListener('click', (e) => { if (e.target.closest('#gmMenuBtn')) { const el = document.getElementById('gmScreenInfo'); if (el) el.textContent = window.mituScreenInfo; } });
+screenInfo();
+addEventListener('resize', screenInfo);
+addEventListener('orientationchange', () => setTimeout(screenInfo, 300));
+addEventListener('pageshow', screenInfo);
+document.addEventListener('click', (e) => { if (e.target.closest('#gmMenuBtn')) screenInfo(); });
 
 const params = new URLSearchParams(location.search);
 const MODE = params.get('mode') === 'free' ? 'free' : 'quest';

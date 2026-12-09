@@ -10,6 +10,9 @@
     eyeShape 眼型（round 圓眼／narrow 細長眼）、brows 眉毛（thin／normal／thick）、mouth 嘴巴（smile／grin／small／flat）
     beard 鬍子（none／mustache 八字鬍／goatee 山羊鬍／full 落腮鬍）、bangs 瀏海(true/false)
     顏色可以是任何 #RRGGBB（照片分析會直接用照片裡的顏色）
+    照片量到的細節（沒有就用預設，手動調整時不會用到）：
+      browColor 眉毛顏色、browTilt 眉毛傾斜（弧度，正＝眉尾往上）、browArch 眉峰（0～1）、browThick 眉毛粗細（0.6～1.8）
+      hairVol 頭髮蓬度（0.9～1.45）、hairTop 頭頂高度（0～0.45）、hairLen 頭髮長度（下巴以下幾個臉高，0～2）、part 分線（left／right／center）
 
   用法：
     const stage = createAvatarStage(canvas, { look, companions: 2, camera: 'map' | 'studio' });
@@ -110,17 +113,28 @@ export function buildAvatar(lookIn) {
   // 眼睛（黑眼珠＋白色反光）
   const es = Math.max(0.8, Math.min(1.25, Number(look.eye) || 1));
   const narrow = look.eyeShape === 'narrow';
-  const browMat = toon(new THREE.Color(look.hair).multiplyScalar(0.8));
-  const browH = { thin: 0.011, normal: 0.019, thick: 0.03 }[look.brows] || 0.019;
+  const browMat = toon(look.browColor ? new THREE.Color(look.browColor) : new THREE.Color(look.hair).multiplyScalar(0.8));
+  const browH = (Number(look.browThick) || ({ thin: 0.6, normal: 1, thick: 1.55 }[look.brows] || 1)) * 0.019;
+  const browTilt = Number.isFinite(look.browTilt) ? look.browTilt : 0.12;
+  const browArch = Number.isFinite(look.browArch) ? look.browArch : 0.3;
   for (const side of [-1, 1]) {
     const eye = mesh(new THREE.SphereGeometry(0.055 * es, 16, 12), flat('#23302A'), side * 0.14, -0.02, fz - 0.02);
     eye.scale.set(narrow ? 1.05 : 0.85, narrow ? 0.62 : 1.15, 0.5);
     head.add(eye);
     if (!narrow) head.add(mesh(new THREE.SphereGeometry(0.018 * es, 8, 6), flat('#FFFFFF'), side * 0.14 + 0.018, 0.02 * es, fz + 0.01));
-    // 眉毛
-    const brow = mesh(new THREE.BoxGeometry(0.1, browH, 0.02), browMat, side * 0.14, 0.085 + (narrow ? -0.01 : 0) + (es - 1) * 0.05, fz - 0.025);
-    brow.rotation.z = side * -0.12;
+    // 眉毛：圓角的一條，傾斜和眉峰照照片量的
+    const brow = new THREE.Group();
+    brow.position.set(side * 0.14, 0.085 + (narrow ? -0.01 : 0) + (es - 1) * 0.05, fz - 0.025);
     brow.rotation.x = -0.25;
+    brow.rotation.z = side * browTilt;
+    const segs = 3, bw = 0.105;
+    for (let k = 0; k < segs; k++) { // 三段接起來，中間（眉峰）高一點
+      const t = (k - (segs - 1) / 2) / ((segs - 1) / 2); // -1..1
+      const seg = mesh(new THREE.CapsuleGeometry(browH / 2, bw / segs, 4, 8), browMat, side * t * bw / 3, (1 - t * t) * browArch * 0.018, 0);
+      seg.rotation.z = Math.PI / 2 - side * t * browArch * 0.35;
+      seg.scale.z = 0.5;
+      brow.add(seg);
+    }
     head.add(brow);
     const blush = mesh(new THREE.CircleGeometry(0.05, 16), new THREE.MeshBasicMaterial({ color: '#F0A8A0', transparent: true, opacity: 0.6 }), side * 0.22, -0.11, fz - 0.07);
     blush.lookAt(side * 0.6, -0.2, 2);
@@ -161,32 +175,52 @@ export function buildAvatar(lookIn) {
     head.add(shell);
   }
 
-  // 頭髮
+  // 頭髮（hairVol 蓬度、hairTop 頭頂高度、hairLen 長度、part 分線：照片量到的就照著做）
+  const close = look.hairStyle === 'buzz'; // 平頭貼著頭皮，不加蓬度和頭頂
+  const vol = close ? 1 : Math.max(0.9, Math.min(1.4, Number(look.hairVol) || 1));
+  const crown = close ? 0 : Math.max(0, Math.min(0.45, Number(look.hairTop) || 0));
+  const partX = look.part === 'left' ? -1 : look.part === 'right' ? 1 : look.hairStyle === 'side' ? 1 : 0;
   const hairCap = mesh(new THREE.SphereGeometry(0.445, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), hair, 0, 0.02, -0.02);
-  hairCap.scale.set(faceScale[0] * 1.02, faceScale[1] * 1.02, faceScale[2] * 1.02);
+  // 蓬度只往左右撐（不往下蓋住眼睛）；頭頂高度另外加一團在頭頂
+  hairCap.scale.set(faceScale[0] * 1.02 * vol, faceScale[1] * 1.02, faceScale[2] * 1.02 * Math.min(1 + (vol - 1) * 0.5, 1.15));
+  if (crown > 0.04) {
+    const puff = mesh(new THREE.SphereGeometry(0.34, 24, 14), hair, 0, 0.2 + crown * 0.25, -0.04);
+    puff.scale.set(faceScale[0] * vol, 0.45 + crown, faceScale[2] * 0.95);
+    head.add(puff);
+  }
   hairCap.rotation.x = -0.28; // 前面瀏海低一點
   head.add(hairCap);
-  if (look.bangs) { // 瀏海：額頭前一排
-    const fringe = mesh(new THREE.SphereGeometry(0.45, 32, 8, Math.PI / 2 - 0.85, 1.7, Math.PI * 0.2, Math.PI * 0.16), hair, 0, 0.02, 0.005);
+  if (look.bangs) { // 瀏海：額頭前一排（有分線就往那邊偏一點）
+    const fringe = mesh(new THREE.SphereGeometry(0.45, 32, 8, Math.PI / 2 - 0.85 - partX * 0.25, 1.7, Math.PI * 0.2, Math.PI * 0.16), hair, 0, 0.02, 0.005);
     fringe.scale.set(faceScale[0] * 1.02, faceScale[1] * 1.02, faceScale[2] * 1.04);
     head.add(fringe);
   }
   if (look.hairStyle === 'buzz') {
     hairCap.scale.multiplyScalar(0.975);
-    hairCap.rotation.x = -0.05;
+    hairCap.rotation.x = 0.12; // 髮際線往後，露出額頭和眉毛
   } else if (look.hairStyle === 'side') {
-    const swoop = mesh(new THREE.SphereGeometry(0.2, 18, 12), hair, 0.16, 0.3, 0.2);
-    swoop.scale.set(1.3, 0.55, 0.9);
-    swoop.rotation.z = -0.3;
+    const sx = partX || 1;
+    const swoop = mesh(new THREE.SphereGeometry(0.2, 18, 12), hair, sx * 0.16, 0.3 + crown * 0.15, 0.2);
+    swoop.scale.set(1.3 * vol, 0.55 + crown * 0.5, 0.9);
+    swoop.rotation.z = -sx * 0.3;
     head.add(swoop);
   } else if (look.hairStyle === 'bob') { // 妹妹頭：兩側和後面到下巴
     const bob = mesh(new THREE.SphereGeometry(0.465, 32, 16, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, Math.PI * 0.68), hair);
-    bob.scale.set(faceScale[0] * 1.03, faceScale[1] * 1.03, faceScale[2] * 1.03);
+    bob.scale.set(faceScale[0] * 1.03 * vol, faceScale[1] * 1.03, faceScale[2] * 1.03 * Math.min(vol, 1.2));
     head.add(bob);
   } else if (look.hairStyle === 'long') {
-    const back = mesh(new THREE.CapsuleGeometry(0.36, 0.32, 6, 16), hair, 0, -0.22, -0.13);
-    back.scale.set(faceScale[0] * 1.05, 1, 0.55);
+    // 長度跟著 hairLen：越長，後面那片越往下
+    const len = Math.max(0.2, Math.min(2, Number(look.hairLen) || 0.6));
+    const backLen = 0.18 + len * 0.3;
+    const back = mesh(new THREE.CapsuleGeometry(0.36, backLen, 6, 16), hair, 0, -0.05 - backLen / 2, -0.13);
+    back.scale.set(faceScale[0] * 1.05 * vol, 1, 0.55);
     head.add(back);
+    // 兩側垂到肩膀的頭髮（框住臉）
+    for (const sd of [-1, 1]) {
+      const strand = mesh(new THREE.CapsuleGeometry(0.09, backLen * 0.85, 4, 10), hair, sd * 0.36 * faceScale[0] * vol, -0.08 - backLen * 0.4, 0.02);
+      strand.scale.z = 0.7;
+      head.add(strand);
+    }
   } else if (look.hairStyle === 'ponytail') {
     head.add(mesh(new THREE.SphereGeometry(0.06, 10, 8), toon('#D9A04A'), 0, 0.12, -0.42));
     const tail = mesh(new THREE.CapsuleGeometry(0.1, 0.26, 6, 12), hair, 0, -0.08, -0.5);

@@ -2,17 +2,15 @@
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   MiTu 謎途 — 遊戲地圖頁（game.html）樣式。顏色沿用 css/style.css 的 :root 變數。
 */
-/* iOS 26 主畫面 Web App（舊的透明狀態列安裝）可視高度會少一個狀態列，底部留一條空白，
-   而且 position:fixed 的東西畫不進那一條。所以：高度用 JS 量好的 --app-h（見 js/game-boot.js 的 fitScreen），
-   html／body／.gm-page 撐到全螢幕，頁面上所有元件改用 position:absolute（body 不會捲動，效果和 fixed 一樣） */
-html:has(.gm-page), html:has(.gm-page) body { height: var(--app-h, 100%); min-height: var(--app-h, 100%); overflow: hidden; overflow: clip; }
-/* overflow: clip（不是 hidden）：hidden 的元素還是會被「點按鈕自動捲到看得到」捲動，整個地圖會被推上去 */
-.gm-page { --dock-h: 66px; margin: 0; height: var(--app-h, 100svh); min-height: 0; overflow: hidden; overflow: clip; background: var(--bg); position: relative; }
-.gm-map { position: absolute; left: 0; right: 0; top: 0; height: var(--app-h, 100%); }
+/* 版面和主頁（css/style.css）一樣：body 用 100dvh、不鎖捲動，地圖和按鈕都用 position:fixed 貼著畫面邊緣。
+   2026-12-09 試過用 JS 量 innerHeight 鎖高度＋overflow:hidden，結果 iPhone 主畫面 App 回報的 innerHeight 不可信
+   （實測 955，比螢幕 874 還高），鎖住後底部畫不出來留一條空白；主頁這種排法在 iPhone 上是正常的，所以照抄。 */
+.gm-page { --dock-h: 66px; margin: 0; background: var(--bg); }
+.gm-map { position: fixed; inset: 0; }
 
 /* ===== 上方 ===== */
 .gm-top {
-  position: absolute; left: 0; right: 0; top: 0; z-index: 10;
+  position: fixed; left: 0; right: 0; top: 0; z-index: 10;
   /* iOS 26 透明狀態列的主畫面 App 會在狀態列下方再畫一段模糊（霧影），模糊到的東西會糊掉。
      這段改成純色（模糊純色看起來不變＝靜止），計分板往下放到模糊範圍外；不透明狀態列時頂部安全區是 0，不受影響 */
   padding: calc(env(safe-area-inset-top) + 12px + min(env(safe-area-inset-top), 20px)) 14px 10px;
@@ -42,7 +40,7 @@ html:has(.gm-page), html:has(.gm-page) body { height: var(--app-h, 100%); min-he
 
 /* ===== 右側按鈕列 ===== */
 .gm-side {
-  position: absolute; right: 14px; bottom: calc(env(safe-area-inset-bottom) + var(--dock-h) + 22px); z-index: 10;
+  position: fixed; right: 14px; bottom: calc(env(safe-area-inset-bottom) + var(--dock-h) + 22px); z-index: 10;
   display: flex; flex-direction: column; gap: 10px; transition: bottom .25s ease;
 }
 body.sheet-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--sheet-h, 300px) + 16px); }
@@ -73,7 +71,7 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 
 /* ===== 導航面板 ===== */
 .gm-nav {
-  position: absolute; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + var(--dock-h) + 18px); z-index: 15;
+  position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + var(--dock-h) + 18px); z-index: 15;
   max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 12px;
   background: var(--green-dark); color: #FBF6EA; border-radius: 22px; padding: 12px 12px 12px 14px;
   box-shadow: 0 10px 30px rgba(20, 30, 20, .3);
@@ -89,7 +87,7 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 
 /* ===== 撿到東西的彈出卡片 ===== */
 .gm-pop {
-  position: absolute; left: 50%; top: 38%; z-index: 40; min-width: 220px; max-width: 80vw;
+  position: fixed; left: 50%; top: 38%; z-index: 40; min-width: 220px; max-width: 80vw;
   transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none;
   background: var(--card); border-radius: 24px; padding: 18px 22px; text-align: center;
   box-shadow: 0 16px 40px rgba(30, 30, 20, .3); border: 3px solid var(--gold);
@@ -113,7 +111,7 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 
 /* ===== 地點卡片 ===== */
 .gm-sheet {
-  position: absolute; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 10px); z-index: 20;
+  position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 10px); z-index: 20;
   max-width: 520px; margin: 0 auto; max-height: 68svh; overflow-y: auto;
   background: var(--card); border-radius: var(--radius); box-shadow: 0 10px 34px rgba(30, 30, 20, .25);
   transform: translateY(calc(100% + 30px)); transition: transform .3s cubic-bezier(.2, .8, .2, 1);
@@ -145,7 +143,7 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 
 /* ===== 提示 ===== */
 .gm-toast {
-  position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 170px); z-index: 30;
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 170px); z-index: 30;
   transform: translate(-50%, -10px); opacity: 0; pointer-events: none;
   background: var(--green-dark); color: #FBF6EA; font-size: 13.5px; padding: 9px 16px; border-radius: 999px;
   transition: opacity .2s, transform .2s; white-space: nowrap;
@@ -217,7 +215,7 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 /* ===== 大廳（開場動畫、選隊員、匹配） ===== */
 body.lobby-open .gm-top, body.lobby-open .gm-side { visibility: hidden; }
 .gm-lobby {
-  position: absolute; left: 0; right: 0; top: 0; height: var(--app-h, 100%); z-index: 100; display: flex; flex-direction: column;
+  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column;
   background-color: #F4ECDA; background-image: radial-gradient(#E3D6BC 1px, transparent 1px); background-size: 18px 18px;
   padding: calc(env(safe-area-inset-top) + 24px) 18px calc(env(safe-area-inset-bottom) + 12px);
   transition: opacity .45s ease, transform .45s ease; color: var(--ink);
@@ -299,7 +297,7 @@ body.lobby-open .gm-top, body.lobby-open .gm-side { visibility: hidden; }
 
 /* ===== 下方遊戲按鍵 ===== */
 .gm-dock {
-  position: absolute; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 8px); z-index: 12;
+  position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 8px); z-index: 12;
   max-width: 520px; margin: 0 auto; height: var(--dock-h); display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;
   background: rgba(251, 248, 240, .97); border-radius: 24px; box-shadow: 0 8px 26px rgba(40, 40, 20, .22); padding: 0 4px 7px;
 }
@@ -357,3 +355,9 @@ body.lobby-open .gm-dock { visibility: hidden; }
 
 /* 遊戲選單最下面的畫面數字（排查 iPhone 底部空白用，見 js/game-boot.js 的 fitScreen） */
 .gm-screen-info { margin: 14px 0 0; font-size: 10.5px; color: #A39C8E; text-align: center; }
+
+/* iPhone 主畫面 App：根元素用 100vh，iOS 會在開啟後把畫面撐到全螢幕（dvh 會停在較短的高度）。
+   參考 github.com/LivingSparks10/ios-pwa-status-bar-gap */
+@media (display-mode: standalone) {
+  html:has(.gm-page), html:has(.gm-page) body { min-height: 100vh; }
+}
