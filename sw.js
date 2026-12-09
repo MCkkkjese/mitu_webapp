@@ -10,7 +10,28 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.09-15';
+const VERSION = '2026.12.10-1';
+
+// 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
+// ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
+const CHANGES = [
+  { version: '2026.12.10-1', items: [
+    '「有新版本」提示改到畫面下方，並列出這次改了什麼',
+  ] },
+  { version: '2026.12.09-15', items: [
+    '每一頁的導覽列都一樣大，現在在哪一頁，那一格就是玻璃',
+    '遊戲下方按鍵列和導覽列同一種樣子',
+    '地圖和迷霧調暗一點，不會整片太亮',
+  ] },
+  { version: '2026.12.09-14', items: ['導覽列改回奶油白，選中的頁面是珊瑚紅'] },
+  { version: '2026.12.09-13', items: ['按鈕和卡片拿掉黑框，改成透光的玻璃'] },
+  { version: '2026.12.09-12', items: [
+    '主頁就是遊戲地圖：有你的小人、附近地點和迷霧，可以直接走',
+    '新遊戲 → 組隊 → 出發 → 載入 → 開始玩',
+    '遊戲中間的「蓋章」改成「拍照驗證」',
+    '地圖改成天空藍',
+  ] },
+];
 
 // 快取名稱帶「網址範圍」：main（網站根目錄）和 /preview/xxx/ 分支預覽各用各的快取，互不刪除
 // 例：mitu:/mitu_webapp/:2026.12.08-5、mitu:/mitu_webapp/preview/chen/:2026.12.08-6
@@ -68,16 +89,16 @@ const ASSETS = [
   './icons/icon-512.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-BZ_wX-tT.js',
-  './assets/Quest-CIWySCAG.css',
-  './assets/Quest-DUMWROvC.js',
-  './assets/TabBar-DU2OzMNO.js',
-  './assets/Toast-Bh-ZbRS4.js',
+  './assets/GameScreen-C95YP6w1.js',
+  './assets/Quest-BwmSSE0_.css',
+  './assets/Quest-DTuu0OkS.js',
+  './assets/TabBar-DdUhoTch.js',
+  './assets/UpdateBanner-Br1LLKfJ.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-C2W3tiyx.js',
-  './assets/index-qDStlJOC.js',
+  './assets/game-BY_FMMqD.js',
+  './assets/index-D3OlOquU.js',
   './assets/mitu-nav.js',
-  './assets/quest-D9W-l6jF.js',
+  './assets/quest-zh1zK0L0.js',
   // @build-assets-end
 ];
 
@@ -104,8 +125,10 @@ self.addEventListener('activate', (event) => {
 });
 
 // 頁面按下「立即更新」時會傳這個訊息過來
+// 問版本（GET_INFO）：回傳這一版的 VERSION 和更新內容，給「有新版本」提示顯示
 self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data === 'GET_INFO' && event.ports[0]) event.ports[0].postMessage({ version: VERSION, changes: CHANGES });
 });
 
 // 讀取：快取優先，沒有才上網抓（抓到的也存一份，例如 Google 字型）

@@ -6,5 +6,6 @@ import { createRoot } from 'react-dom/client';
 import './theme.css';
 import Quest from './pages/Quest';
 import ToastHost from './ui/Toast';
+import UpdateBanner from './ui/UpdateBanner';
 
-createRoot(document.getElementById('root')).render(<><Quest /><ToastHost /></>);
+createRoot(document.getElementById('root')).render(<><Quest /><ToastHost /><UpdateBanner /></>);

@@ -1,1 +1,0 @@
-import"./Quest-DUMWROvC.js";import{d as e,t,u as n}from"./Toast-Bh-ZbRS4.js";import{t as r}from"./GameScreen-BZ_wX-tT.js";var i=e(),a=n();(0,i.createRoot)(document.getElementById(`root`)).render((0,a.jsxs)(a.Fragment,{children:[(0,a.jsx)(r,{mode:`game`}),(0,a.jsx)(t,{})]}));
