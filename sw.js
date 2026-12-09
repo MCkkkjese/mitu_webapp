@@ -10,11 +10,16 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.10-1';
+const VERSION = '2026.12.10-2';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.10-2', items: [
+    '遊戲就在主頁玩：組隊按「出發」後回到主頁，載入完就開始',
+    '探索器、派獅仔、拍照驗證、圖鑑、任務改成主頁右側一排，隨時都能用',
+    '遊戲中主頁上方會顯示隊伍分數，從右上角的選單可以退出遊戲',
+  ] },
   { version: '2026.12.10-1', items: [
     '「有新版本」提示改到畫面下方，並列出這次改了什麼',
   ] },
@@ -89,16 +94,16 @@ const ASSETS = [
   './icons/icon-512.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-C95YP6w1.js',
-  './assets/Quest-BwmSSE0_.css',
-  './assets/Quest-DTuu0OkS.js',
+  './assets/GameScreen-DQNxyGWb.js',
+  './assets/Quest-Brg6xJDn.css',
+  './assets/Quest-CRL9i-zx.js',
   './assets/TabBar-DdUhoTch.js',
   './assets/UpdateBanner-Br1LLKfJ.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-BY_FMMqD.js',
-  './assets/index-D3OlOquU.js',
+  './assets/game-CrhuwnXu.js',
+  './assets/index-OOYgRxef.js',
   './assets/mitu-nav.js',
-  './assets/quest-zh1zK0L0.js',
+  './assets/quest-DLRJntyY.js',
   // @build-assets-end
 ];
 

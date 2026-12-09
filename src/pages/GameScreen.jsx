@@ -5,7 +5,8 @@
   ⚠️ 遊戲引擎是用 id 找元素（gmScore、gmStamp、gmSheet…），這裡的 id／class／data-act 不能隨便改。
     React 畫好之後（useEffect）才載入 js/game-boot.js，引擎才找得到這些元素。
 
-  mode="home"：主頁。沒有大廳、沒有計分板和遊戲按鍵（藏起來，引擎還是找得到），下面是主導覽列。
+  mode="home"：主頁＝遊戲畫面。右側直排遊戲按鍵（探索器、派獅仔、拍照驗證、圖鑑、任務）＋定位鈕，下面是主導覽列。
+    還沒開始遊戲：上方「附近探索」卡片；從組隊頁出發（index.html?start=team）：先跑載入畫面，之後上方是計分板和遊戲選單（遊戲中，sessionStorage mitu-playing）。
   mode="game"：遊戲頁。大廳（載入畫面）→ 計分板＋下方遊戲按鍵，中間是「拍照驗證」（原本的蓋章）。
 */
 import { useEffect, useState } from 'react';
@@ -29,31 +30,64 @@ const CloseBtn = (props) => (
 // 下方遊戲按鍵
 // 下方遊戲按鍵：和主導覽列同一種樣子（奶油白半透明底、深棕圖示），不是每顆各自一塊玻璃；
 // 只有中間「拍照驗證」是浮起來的珊瑚紅玻璃鈕
-function DockBtn({ id, act, label, children, main, extra }) {
+function DockBtn({ id, act, label, children, main, extra, v }) {
   if (main) return (
     <GlassButton id={id} data-act={act} material="tinted"
-      className="gm-dock-btn gm-dock-main !h-auto flex-1 flex-col !gap-0.5 !rounded-2xl !px-1 !py-1.5 -mt-7 text-xs font-bold bg-coral text-cream shadow-[0_8px_22px_rgba(191,71,51,.35),inset_0_1px_0_rgba(255,255,255,.45)]">
+      className={`gm-dock-btn gm-dock-main !h-auto flex-1 flex-col !gap-0.5 !rounded-2xl !px-1 !py-1.5 ${v ? 'w-full my-0.5 !text-[11px]' : '-mt-7 text-xs'} font-bold bg-coral text-cream shadow-[0_8px_22px_rgba(191,71,51,.35),inset_0_1px_0_rgba(255,255,255,.45)]`}>
       <span className="gm-dock-ic">{children}{extra}</span>
       <span className="gm-dock-label">{label}</span>
     </GlassButton>
   );
   return (
     <button type="button" id={id} data-act={act}
-      className="gm-dock-btn flex flex-1 flex-col items-center gap-1 rounded-2xl py-1.5 text-xs font-bold text-line transition-transform active:scale-90">
+      className={`gm-dock-btn flex flex-1 flex-col items-center gap-1 rounded-2xl py-1.5 font-bold text-line transition-transform active:scale-90 ${v ? 'text-[11px]' : 'text-xs'}`}>
       <span className="gm-dock-ic">{children}{extra}</span>
       <span className="gm-dock-label">{label}</span>
     </button>
   );
 }
 
+// 主頁的「遊戲中」狀態：從組隊頁按出發（index.html?start=team）開始，退出遊戲時清掉（js/game.js）
+const START = new URLSearchParams(location.search).get('start') === 'team';
+if (START) sessionStorage.setItem('mitu-playing', '1');
+
 export default function GameScreen({ mode = 'game' }) {
   const [photo, setPhoto] = useState(false);
+  const home = mode === 'home';
+  const playing = home && sessionStorage.getItem('mitu-playing') === '1';
+  // 遊戲按鍵：遊戲頁是下方一排；主頁是右側直排（在定位鈕上面）
+  const dockButtons = (v) => (
+    <>
+        <DockBtn v={v} id="gmScan" act="scan" label="探索器" extra={<i className="gm-cd" />}>
+          <Svg><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><path d="M12 12 18.5 5.5" /></Svg>
+        </DockBtn>
+        <DockBtn v={v} id="gmSend" act="send" label="派獅仔" extra={<><i className="gm-cd" /><b className="gm-badge" id="gmBuddyN">0</b></>}>
+          <Svg><circle cx="12" cy="13" r="6.5" /><path d="M8.5 7.5 7 4M15.5 7.5 17 4" /><path d="M10.5 15.5q1.5 1 3 0" /></Svg>
+        </DockBtn>
+        {/* 中間：拍照驗證（原本的蓋章）。id 留 gmStamp：引擎靠它提示「附近有地點可以驗證」 */}
+        <span className={`relative ${v ? '' : 'flex-1'}`} onClick={() => setPhoto(true)}>
+          <DockBtn v={v} id="gmStamp" act="photo" label="拍照驗證" main>
+            <Svg size={28}><path d="M4 8h3l2-3h6l2 3h3v11H4Z" /><circle cx="12" cy="13" r="3.5" /></Svg>
+          </DockBtn>
+        </span>
+        <DockBtn v={v} id="gmBook" act="book" label="圖鑑">
+          <Svg><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z" /><path d="M12 6v13.5" /></Svg>
+        </DockBtn>
+        <DockBtn v={v} id="gmQuest" act="quest" label="任務" extra={<b className="gm-badge is-dot" id="gmQuestDot" hidden />}>
+          <Svg><rect x="5" y="3.5" width="14" height="17" rx="2.5" /><path d="m8.5 9 1.5 1.5L13 7.5M8.5 15l1.5 1.5L13 13.5" /></Svg>
+        </DockBtn>
+          </>
+  );
 
   useEffect(() => {
     window.MITU_MODE = mode;
     document.body.classList.add('gm-page');
-    if (mode === 'home') document.body.classList.add('gm-home');
-    else document.body.classList.add('lobby-open');
+    if (home) {
+      document.body.classList.add('gm-home');
+      if (playing) document.body.classList.add('gm-playing');
+      // 從組隊頁出發：主頁先跑載入畫面（js/game-boot.js 看 MITU_HOME_START），網址改回 index.html
+      if (START) { window.MITU_HOME_START = true; document.body.classList.add('lobby-open'); history.replaceState(null, '', location.pathname); }
+    } else document.body.classList.add('lobby-open');
     // 遊戲引擎的舊樣式放進 CSS layer（legacy）：比 Tailwind 的基礎重設優先、比玻璃元件和 class 低（舊 CSS 沒有 layer 的話會蓋過所有 Tailwind 樣式）
     if (!document.getElementById('gameCss')) {
       const st = document.createElement('style');
@@ -88,8 +122,8 @@ export default function GameScreen({ mode = 'game' }) {
         <div className="gm-feed" id="gmFeed" aria-live="polite" />
       </header>
 
-      {/* 主頁上方：一句提示 */}
-      {mode === 'home' && (
+      {/* 主頁上方：還沒開始遊戲時是一句提示；遊戲中換成上面的計分板和遊戲選單 */}
+      {home && !playing && (
         <div className="gm-home-top fixed inset-x-4 z-10" style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}>
           <Card className="flex items-center gap-3 px-4 py-3">
             <div className="flex-1">
@@ -101,34 +135,24 @@ export default function GameScreen({ mode = 'game' }) {
         </div>
       )}
 
-      {/* 右下：回到我的位置 */}
+      {/* 右下：主頁＝遊戲按鍵直排＋回到我的位置；遊戲頁只有回到我的位置 */}
       <div className="gm-side">
+        {home && (
+          <div className="gm-dock gm-dock-v !static !h-auto !bg-cream/75 flex w-[64px] flex-col items-stretch gap-0.5 rounded-[24px] border border-white/70 bg-cream/75 p-1 text-line shadow-[0_10px_30px_rgba(40,40,30,.16),inset_0_1px_0_rgba(255,255,255,.8)] backdrop-blur-xl backdrop-saturate-150" aria-label="遊戲動作">
+            {dockButtons(true)}
+          </div>
+        )}
         <RoundBtn id="gmLocate" label="回到我的位置" className="gm-locate">
           <Svg><circle cx="12" cy="12" r="3.2" /><circle cx="12" cy="12" r="7.5" /><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" /></Svg>
         </RoundBtn>
       </div>
 
-      {/* 下方遊戲按鍵（主頁藏起來，換成主導覽列） */}
-      <div className="gm-dock !fixed inset-x-3 z-20 flex items-end gap-1 px-1.5 py-1.5 rounded-[26px] border border-white/70 bg-cream/75 text-line shadow-[0_10px_30px_rgba(40,40,30,.16),inset_0_1px_0_rgba(255,255,255,.8)] backdrop-blur-xl backdrop-saturate-150" aria-label="遊戲動作" style={{ bottom: "calc(env(safe-area-inset-bottom) + 10px)" }}>
-        <DockBtn id="gmScan" act="scan" label="探索器" extra={<i className="gm-cd" />}>
-          <Svg><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><path d="M12 12 18.5 5.5" /></Svg>
-        </DockBtn>
-        <DockBtn id="gmSend" act="send" label="派獅仔" extra={<><i className="gm-cd" /><b className="gm-badge" id="gmBuddyN">0</b></>}>
-          <Svg><circle cx="12" cy="13" r="6.5" /><path d="M8.5 7.5 7 4M15.5 7.5 17 4" /><path d="M10.5 15.5q1.5 1 3 0" /></Svg>
-        </DockBtn>
-        {/* 中間：拍照驗證（原本的蓋章）。id 留 gmStamp：引擎靠它提示「附近有地點可以驗證」 */}
-        <span className="relative flex-1" onClick={() => setPhoto(true)}>
-          <DockBtn id="gmStamp" act="photo" label="拍照驗證" main>
-            <Svg size={28}><path d="M4 8h3l2-3h6l2 3h3v11H4Z" /><circle cx="12" cy="13" r="3.5" /></Svg>
-          </DockBtn>
-        </span>
-        <DockBtn id="gmBook" act="book" label="圖鑑">
-          <Svg><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z" /><path d="M12 6v13.5" /></Svg>
-        </DockBtn>
-        <DockBtn id="gmQuest" act="quest" label="任務" extra={<b className="gm-badge is-dot" id="gmQuestDot" hidden />}>
-          <Svg><rect x="5" y="3.5" width="14" height="17" rx="2.5" /><path d="m8.5 9 1.5 1.5L13 7.5M8.5 15l1.5 1.5L13 13.5" /></Svg>
-        </DockBtn>
-      </div>
+      {/* 遊戲頁：下方一排遊戲按鍵 */}
+      {!home && (
+        <div className="gm-dock !fixed inset-x-3 z-20 flex items-end gap-1 px-1.5 py-1.5 rounded-[26px] border border-white/70 bg-cream/75 text-line shadow-[0_10px_30px_rgba(40,40,30,.16),inset_0_1px_0_rgba(255,255,255,.8)] backdrop-blur-xl backdrop-saturate-150" aria-label="遊戲動作" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 10px)' }}>
+          {dockButtons(false)}
+        </div>
+      )}
 
       {/* 每日任務 */}
       <GlassCard tint={0.85} optics={{ tintColor: '#FBF7EE' }} className="gm-sheet gm-quest !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmQuestSheet" role="dialog" aria-labelledby="gmQuestTitle" hidden>
@@ -197,8 +221,8 @@ export default function GameScreen({ mode = 'game' }) {
         </div>
       </GlassCard>
 
-      {/* 大廳：開場動畫 → 載入（主頁不用） */}
-      <div className="gm-lobby" id="gmLobby" hidden={mode === 'home'}>
+      {/* 大廳：開場動畫 → 載入（主頁只有從組隊頁出發時才有） */}
+      <div className="gm-lobby" id="gmLobby" hidden={home && !START}>
         <div className="lb-stage"><div className="lb-boot"><h1 className="lb-word">謎途 <span>MiTu</span></h1></div></div>
         <p className="lb-tip" />
       </div>

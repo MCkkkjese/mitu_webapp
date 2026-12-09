@@ -475,6 +475,7 @@ $('gmMenu').addEventListener('click', (e) => {
   }
   if (act === 'surrender') { sessionStorage.setItem('mitu-game-surrender', QUEST.id); if (session) session.gaveUp = true; }
   saveNow();
+  sessionStorage.removeItem('mitu-playing'); // 主頁回到「還沒開始遊戲」
   location.href = 'index.html';
 });
 

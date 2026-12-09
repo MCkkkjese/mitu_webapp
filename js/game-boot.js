@@ -52,7 +52,7 @@ function fail(e) {
   if (tip) tip.textContent = '遊戲載入失敗，請確認網路後重新整理';
 }
 
-if (MODE === 'home') {
+if (MODE === 'home' && !window.MITU_HOME_START) {
   // 主頁：沒有大廳，地圖載好就直接開始（小人、附近地點、迷霧）
   document.getElementById('gmLobby').hidden = true;
   document.body.classList.remove('lobby-open');
@@ -63,12 +63,13 @@ if (MODE === 'home') {
   document.body.classList.remove('lobby-open');
   gameP.then((g) => g.beginGame(savedTeam)).catch(fail);
 } else {
+  // 主頁從組隊頁出發（MITU_HOME_START）、遊戲頁：開場動畫 → 載入 → 開始
   runLobby({
-    title: MODE === 'free' ? '自由探索' : '府城暗號',
-    sub: MODE === 'free' ? '新遊戲' : '第 3 關',
+    title: MODE === 'quest' ? '府城暗號' : '自由探索',
+    sub: MODE === 'quest' ? '第 3 關' : '新遊戲',
     me: { name: profile.name || '你', look: profile.look || {} },
     team: savedTeam,
-    skipPick: FROM_TEAM,
+    skipPick: FROM_TEAM || !!window.MITU_HOME_START,
     footIcons: { tw: iconUrl('tw'), logo: iconUrl('logo') },
     load: async (progress) => {
       progress(0.02, '載入遊戲引擎');

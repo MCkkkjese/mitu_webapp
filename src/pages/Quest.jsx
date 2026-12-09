@@ -223,7 +223,7 @@ function Result() {
 }
 
 const STEPS = ['team', 'puzzle', 'photo', 'result'];
-// 從「新遊戲／組隊解謎」進來（quest.html?next=game#team）：組隊按出發後進遊戲
+// 從「新遊戲／組隊解謎」進來（quest.html?next=game#team）：組隊按出發後回主頁玩（主頁就是遊戲畫面：載入畫面 → 遊戲）
 const NEXT_GAME = new URLSearchParams(location.search).get('next') === 'game';
 export default function Quest() {
   const [step, setStep] = useState(() => (STEPS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'team'));
@@ -239,7 +239,7 @@ export default function Quest() {
   return (
     // 整頁 fixed 貼滿螢幕、裡面自己捲動（不靠 dvh／innerHeight，iPhone 底部才不會空白）
     <div ref={page} className="paper-dots fixed inset-0 overflow-y-auto overscroll-contain bg-sage pb-[calc(env(safe-area-inset-bottom)+110px)]">
-      {step === 'team' && <TeamUp next={() => (NEXT_GAME ? (location.href = 'game.html?mode=free&from=team') : go('puzzle'))} />}
+      {step === 'team' && <TeamUp next={() => (NEXT_GAME ? (location.href = 'index.html?start=team') : go('puzzle'))} />}
       {step === 'puzzle' && <Puzzle back={() => history.back()} next={() => go('photo')} />}
       {step === 'photo' && <Photo back={() => history.back()} next={() => go('result')} />}
       {step === 'result' && <Result />}
