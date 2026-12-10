@@ -158,3 +158,4 @@
 | 2026-12-10 | 何彥緻＋Antigravity | 新增大眾運輸辨識與 Web 體感活動偵測（遊戲 分支同步，保留繪本風配色）：新增 js/transit.js 實作 DeviceMotionEvent 步頻／震動判讀、交通部 TDX 公車即時比對與台灣捷運走廊比對及評審 Demo 切換；整合至 js/game.js、css/game.css、src/pages/GameScreen.jsx；sw.js 升至 2026.12.10-7 |
 | 2026-12-10 | 何彥緻＋Antigravity | 新增四大純前端互動功能（遊戲 分支同步，保留繪本風配色）：js/ar-photo.js AR 相機與 3D 獅仔合照、js/share-card.js 減碳戰報圖卡分享、js/game.js YouBike 2.0 站點圖層、js/sfx.js 全站繪本風 Web Audio 音效庫；sw.js 升至 2026.12.10-8 |
 | 2026-12-10 | 何彥緻＋Antigravity | 修復 js/avatar-portrait.js 匯出 portraitOf（遊戲 分支同步）並升版 sw.js 至 2026.12.10-9 |
+| 2026-12-10 | 何彥緻＋Antigravity | 移除新增介面、按鈕與圖卡中的 emoji（遊戲 分支同步），維持簡潔繪本風；sw.js 升至 2026.12.10-10 |

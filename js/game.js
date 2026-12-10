@@ -312,7 +312,7 @@ map.on('load', async () => {
   });
   map.addLayer({
     id: 'youbike-lbl', type: 'symbol', source: 'youbike', minzoom: 15,
-    layout: { 'text-field': ['concat', '🚲', ['to-string', ['get', 'bikes']]], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, 1.35], 'text-optional': true },
+    layout: { 'text-field': ['concat', 'YB ', ['to-string', ['get', 'bikes']]], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, 1.35], 'text-optional': true },
     paint: { 'text-color': '#24342A', 'text-halo-color': '#F8F4EA', 'text-halo-width': 1.5 },
   });
   addFog(map, () => me); // 迷霧（js/fog.js）
@@ -1025,14 +1025,14 @@ function openTransitModal() {
     transitModal.hidden = true;
     transitModal.innerHTML = `
       <div class="gm-transit-card" role="dialog" aria-modal="true" aria-label="大眾運輸與體感辨識">
-        <h3>🚌 大眾運輸與體感辨識</h3>
+        <h3>大眾運輸與體感辨識</h3>
         <div class="gm-transit-status" id="gmTrStatus"></div>
-        <button type="button" class="gm-btn w-full mb-2" id="gmTrSensorBtn">📱 開啟手機動態感測（Activity / Core Motion）</button>
+        <button type="button" class="gm-btn w-full mb-2" id="gmTrSensorBtn">開啟手機動態感測（Activity / Core Motion）</button>
         <div style="font-size:12px;font-weight:700;color:#4A5A50;margin-top:6px;">示範模式（評審 Demo 可直接切換測試）</div>
         <div class="gm-transit-demos" id="gmTrDemos">
           <button type="button" data-demo="off">真實偵測</button>
-          <button type="button" data-demo="bus">模擬公車 🚌</button>
-          <button type="button" data-demo="metro">模擬捷運 🚇</button>
+          <button type="button" data-demo="bus">模擬公車</button>
+          <button type="button" data-demo="metro">模擬捷運</button>
         </div>
         <label class="gm-transit-field">TDX Client ID（選填，即時公車比對）
           <input type="text" id="gmTrId" placeholder="填入交通部 TDX Client ID" autocomplete="off">

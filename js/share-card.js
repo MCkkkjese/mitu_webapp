@@ -82,7 +82,7 @@ export async function generateShareCard({ name = '偵探', look, co2Kg = 0, butt
   roundRect(ctx, 64, 376, W - 128, 196, 28); ctx.fill();
   ctx.fillStyle = '#EFE7D6';
   ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
-  ctx.fillText('🌿 累積減少碳排放量（以汽車 0.21 kg/km 為基準）', W / 2, 418);
+  ctx.fillText('累積減少碳排放量（以汽車 0.21 kg/km 為基準）', W / 2, 418);
   ctx.fillStyle = '#F7DF9C';
   ctx.font = '900 72px "Noto Sans TC", sans-serif';
   ctx.fillText(`${Number(co2Kg || 0).toFixed(2)} kg`, W / 2, 502);
@@ -94,10 +94,10 @@ export async function generateShareCard({ name = '偵探', look, co2Kg = 0, butt
   // 四格戰績
   const distText = meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`;
   const cells = [
-    ['🚬 撿拾煙蒂', `${butts} 根`],
-    ['🗺️ 點亮台灣', `${counties} / 22 縣市`],
-    ['🦁 獅仔夥伴', `${buddies} / ${maxBuddies} 款`],
-    ['👣 低碳探索', `${distText}・${stamps} 章`],
+    ['撿拾煙蒂', `${butts} 根`],
+    ['點亮台灣', `${counties} / 22 縣市`],
+    ['獅仔夥伴', `${buddies} / ${maxBuddies} 款`],
+    ['低碳探索', `${distText}・${stamps} 章`],
   ];
   cells.forEach(([lbl, val], i) => {
     const col = i % 2, row = Math.floor(i / 2);
@@ -118,7 +118,7 @@ export async function generateShareCard({ name = '偵探', look, co2Kg = 0, butt
   ctx.textAlign = 'center';
   ctx.fillStyle = '#7A5437';
   ctx.font = 'bold 19px "Noto Sans TC", sans-serif';
-  ctx.fillText('用雙腳走讀台灣故事，讓城市更乾淨一點 ✨', W / 2, 888);
+  ctx.fillText('用雙腳走讀台灣故事，讓城市更乾淨一點', W / 2, 888);
 
   return new Promise((resolve) => cv.toBlob((blob) => resolve({ blob, dataUrl: cv.toDataURL('image/png') }), 'image/png'));
 }
