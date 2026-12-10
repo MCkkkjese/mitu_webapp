@@ -392,35 +392,35 @@ export function buildAvatar(lookIn) {
 export const COMMUNITY_IDS = ['classic', 'bell', 'convenience', 'temple', 'slippers', 'breakfast'];
 export const BUDDY_STYLES = [
   // 一般社區常見款（6 款）
-  { id: 'classic',     name: '原版小獅仔',           mane: '#D9A04A', body: '#E9E2D2', belly: '#FBF7EE', nose: '#B5643C' },
-  { id: 'bell',        name: '鈴鐺金獅仔',           mane: '#D9A04A', body: '#EFE7D6', belly: '#FBF7EE', nose: '#BF4733', collar: '#3E6B4F', tongue: true },
-  { id: 'convenience', name: '社區・超商小店員獅',   mane: '#3E6B4F', body: '#EFE7D6', belly: '#FBF7EE', nose: '#E07A38', acc: 'convenience' },
-  { id: 'temple',      name: '社區・巷口土地公獅',   mane: '#E6DFD0', body: '#EFE7D6', belly: '#FBF7EE', nose: '#BF4733', acc: 'temple' },
-  { id: 'slippers',    name: '社區・藍白拖環保獅',   mane: '#3568B2', body: '#EFE7D6', belly: '#FBF7EE', nose: '#BF4733', acc: 'slippers', tongue: true },
-  { id: 'breakfast',   name: '社區・早餐店大冰奶獅', mane: '#C87D4B', body: '#F4ECE1', belly: '#FFFDF8', nose: '#7A4E33', acc: 'breakfast', tongue: true },
+  { id: 'classic',     name: '原版小獅仔',           mane: '#D9A04A', body: '#E9E2D2', belly: '#FBF7EE', nose: '#B5643C', bio: '謎途最初的小夥伴，圓滾滾陪你走遍大街小巷！' },
+  { id: 'bell',        name: '鈴鐺金獅仔',           mane: '#D9A04A', body: '#EFE7D6', belly: '#FBF7EE', nose: '#BF4733', collar: '#3E6B4F', tongue: true, bio: '叮叮噹噹！搖著小金鈴幫你把街角好運都叫出來。' },
+  { id: 'convenience', name: '社區・超商小店員獅',   mane: '#3E6B4F', body: '#EFE7D6', belly: '#FBF7EE', nose: '#E07A38', acc: 'convenience', bio: '歡迎光臨！頭頂茶葉蛋跟關東煮，24 小時陪你散步。' },
+  { id: 'temple',      name: '社區・巷口土地公獅',   mane: '#E6DFD0', body: '#EFE7D6', belly: '#FBF7EE', nose: '#BF4733', acc: 'temple', bio: '巷口大樹下守護鄰里的土地公獅，抱著金元寶保平安。' },
+  { id: 'slippers',    name: '社區・藍白拖環保獅',   mane: '#3568B2', body: '#EFE7D6', belly: '#FBF7EE', nose: '#BF4733', acc: 'slippers', tongue: true, bio: '踩著最接地氣的台味藍白拖，邊走邊把社區撿乾淨！' },
+  { id: 'breakfast',   name: '社區・早餐店大冰奶獅', mane: '#C87D4B', body: '#F4ECE1', belly: '#FFFDF8', nose: '#7A4E33', acc: 'breakfast', tongue: true, bio: '帥哥美女早安！喝完這杯大冰奶就準備出發探險。' },
   // 22 縣市限定款（走到該縣市才遇得到）
-  { id: 'taipei',      name: '台北市・101小籠包獅',  mane: '#4E8B6E', body: '#EFE7D6', belly: '#FBF7EE', nose: '#BF4733', acc: 'taipei' },
-  { id: 'newtaipei',  name: '新北市・平溪天燈獅',   mane: '#C84B31', body: '#EFE7D6', belly: '#FBF7EE', nose: '#8C2F1C', acc: 'newtaipei' },
-  { id: 'keelung',    name: '基隆市・港都船長獅',   mane: '#2F557F', body: '#EFE7D6', belly: '#FBF7EE', nose: '#BF4733', acc: 'keelung' },
-  { id: 'taoyuan',    name: '桃園市・航空機師獅',   mane: '#3D6B8E', body: '#EFE7D6', belly: '#FBF7EE', nose: '#4A3B32', acc: 'taoyuan' },
-  { id: 'hsinchuc',   name: '新竹市・貢丸米粉獅',   mane: '#C99B6B', body: '#FAF4E8', belly: '#FFFFFF', nose: '#8C583A', acc: 'hsinchuc', tongue: true },
-  { id: 'hsinchux',   name: '新竹縣・客家桐花獅',   mane: '#2D548A', body: '#EFE7D6', belly: '#FBF7EE', nose: '#BF4733', acc: 'hakka' },
-  { id: 'miaoli',     name: '苗栗縣・草莓石虎獅',   mane: '#C87D4B', body: '#EFE2C8', belly: '#FBF7EE', nose: '#BF4733', acc: 'miaoli', tongue: true },
-  { id: 'taichung',   name: '台中市・消波塊東泉獅', mane: '#7E888B', body: '#DCE0DF', belly: '#F4F6F5', nose: '#C83728', acc: 'taichung' },
-  { id: 'changhua',   name: '彰化縣・大佛珍奶獅',   mane: '#C99B6B', body: '#EAD3B3', belly: '#FBF5EA', nose: '#5B4031', acc: 'boba', tongue: true },
-  { id: 'nantou',     name: '南投縣・玉山黑熊獅',   mane: '#D9A04A', body: '#2D3230', belly: '#FBF7EE', nose: '#5C4A42', acc: 'vchest' },
-  { id: 'yunlin',     name: '雲林縣・布袋戲偶獅',   mane: '#B83A2D', body: '#EFE7D6', belly: '#FBF7EE', nose: '#7A3E2E', acc: 'yunlin' },
-  { id: 'chiayic',    name: '嘉義市・火雞肉飯獅',   mane: '#D9A04A', body: '#FAF6EE', belly: '#FFFFFF', nose: '#8C583A', acc: 'chiayic', tongue: true },
-  { id: 'chiayix',    name: '嘉義縣・阿里山櫻花獅', mane: '#E699A8', body: '#EFE7D6', belly: '#FBF7EE', nose: '#BF4733', acc: 'chiayix', tongue: true },
-  { id: 'tainan',     name: '台南市・安平劍獅',     mane: '#BF4733', body: '#EFE7D6', belly: '#FBF7EE', nose: '#7A3E2E', acc: 'sword' },
-  { id: 'kaohsiung',  name: '高雄市・港都墨鏡獅',   mane: '#D96B43', body: '#EFE7D6', belly: '#FBF7EE', nose: '#4A3B32', acc: 'shades' },
-  { id: 'pingtung',   name: '屏東縣・茄芷環保獅',   mane: '#3E6B4F', body: '#EFE7D6', belly: '#FBF7EE', nose: '#BF4733', acc: 'jiazhi', tongue: true },
-  { id: 'yilan',      name: '宜蘭縣・三星蔥餅獅',   mane: '#4EA65D', body: '#EFE7D6', belly: '#FBF7EE', nose: '#B5643C', acc: 'yilan', tongue: true },
-  { id: 'hualien',    name: '花蓮縣・原住民勇士獅', mane: '#B83A2D', body: '#E8D6BE', belly: '#FBF3E8', nose: '#4A3B32', acc: 'indigenous' },
-  { id: 'taitung',    name: '台東縣・熱氣球獅',     mane: '#E07A5F', body: '#EFE7D6', belly: '#FBF7EE', nose: '#3E6B4F', acc: 'taitung', tongue: true },
-  { id: 'penghu',     name: '澎湖縣・仙人掌天人菊獅', mane: '#3B82A6', body: '#EFE7D6', belly: '#FBF7EE', nose: '#D94E67', acc: 'penghu' },
-  { id: 'kinmen',     name: '金門縣・金門風獅爺',   mane: '#3E6B4F', body: '#D9A04A', belly: '#F5E4BE', nose: '#BF4733', acc: 'crown' },
-  { id: 'matsu',      name: '連江縣・藍眼淚穿山甲獅', mane: '#3B82C4', body: '#B9875B', belly: '#EFE0CA', nose: '#5C402C', acc: 'pangolin' },
+  { id: 'taipei',      name: '台北市・101小籠包獅',  mane: '#4E8B6E', body: '#EFE7D6', belly: '#FBF7EE', nose: '#BF4733', acc: 'taipei', bio: '頭頂 101 高塔，在信義區與老城巷弄之間穿梭！' },
+  { id: 'newtaipei',  name: '新北市・平溪天燈獅',   mane: '#C84B31', body: '#EFE7D6', belly: '#FBF7EE', nose: '#8C2F1C', acc: 'newtaipei', bio: '點亮暖呼呼的祈福天燈，把願望寫在山城夜空裡。' },
+  { id: 'keelung',    name: '基隆市・港都船長獅',   mane: '#2F557F', body: '#EFE7D6', belly: '#FBF7EE', nose: '#BF4733', acc: 'keelung', bio: '戴上港都船長大盤帽，聽著輪船汽笛去廟口覓食！' },
+  { id: 'taoyuan',    name: '桃園市・航空機師獅',   mane: '#3D6B8E', body: '#EFE7D6', belly: '#FBF7EE', nose: '#4A3B32', acc: 'taoyuan', bio: '張開白色小機翼，從國門之都帶你起飛探索埤塘！' },
+  { id: 'hsinchuc',   name: '新竹市・貢丸米粉獅',   mane: '#C99B6B', body: '#FAF4E8', belly: '#FFFFFF', nose: '#8C583A', acc: 'hsinchuc', tongue: true, bio: '九降風吹不走我頭上這兩顆 Q 彈大貢丸！' },
+  { id: 'hsinchux',   name: '新竹縣・客家桐花獅',   mane: '#2D548A', body: '#EFE7D6', belly: '#FBF7EE', nose: '#BF4733', acc: 'hakka', bio: '穿著客家藍衫與大紅花布，迎接五月雪油桐花開。' },
+  { id: 'miaoli',     name: '苗栗縣・草莓石虎獅',   mane: '#C87D4B', body: '#EFE2C8', belly: '#FBF7EE', nose: '#BF4733', acc: 'miaoli', tongue: true, bio: '大湖草莓甜滋滋，一起守護山林裡珍貴的台灣石虎！' },
+  { id: 'taichung',   name: '台中市・消波塊東泉獅', mane: '#7E888B', body: '#DCE0DF', belly: '#F4F6F5', nose: '#C83728', acc: 'taichung', bio: '海風吹不倒！頭頂消波塊，炒麵一定要配東泉辣椒醬！' },
+  { id: 'changhua',   name: '彰化縣・大佛珍奶獅',   mane: '#C99B6B', body: '#EAD3B3', belly: '#FBF5EA', nose: '#5B4031', acc: 'boba', tongue: true, bio: 'Q 彈黑珍珠配香濃奶茶，在八卦山腳下悠哉散步。' },
+  { id: 'nantou',     name: '南投縣・玉山黑熊獅',   mane: '#D9A04A', body: '#2D3230', belly: '#FBF7EE', nose: '#5C4A42', acc: 'vchest', bio: '胸前白色 V 字印記，來自台灣最高山脈的森林守護者。' },
+  { id: 'yunlin',     name: '雲林縣・布袋戲偶獅',   mane: '#B83A2D', body: '#EFE7D6', belly: '#FBF7EE', nose: '#7A3E2E', acc: 'yunlin', bio: '戴上華麗金戲冠，掌中乾坤演盡台灣百年戲台故事！' },
+  { id: 'chiayic',    name: '嘉義市・火雞肉飯獅',   mane: '#D9A04A', body: '#FAF6EE', belly: '#FFFFFF', nose: '#8C583A', acc: 'chiayic', tongue: true, bio: '香噴噴火雞肉絲配油蔥與黃蘿蔔，走到哪都香氣四溢！' },
+  { id: 'chiayix',    name: '嘉義縣・阿里山櫻花獅', mane: '#E699A8', body: '#EFE7D6', belly: '#FBF7EE', nose: '#BF4733', acc: 'chiayix', tongue: true, bio: '搭上森林小火車，在阿里山粉嫩櫻花雨裡深呼吸。' },
+  { id: 'tainan',     name: '台南市・安平劍獅',     mane: '#BF4733', body: '#EFE7D6', belly: '#FBF7EE', nose: '#7A3E2E', acc: 'sword', bio: '嘴咬七星寶劍鎮宅避邪，陪你逛遍府城百年紅磚巷！' },
+  { id: 'kaohsiung',  name: '高雄市・港都墨鏡獅',   mane: '#D96B43', body: '#EFE7D6', belly: '#FBF7EE', nose: '#4A3B32', acc: 'shades', bio: '戴上超酷黑墨鏡，在愛河與駁二海風下帥氣登場！' },
+  { id: 'pingtung',   name: '屏東縣・茄芷環保獅',   mane: '#3E6B4F', body: '#EFE7D6', belly: '#FBF7EE', nose: '#BF4733', acc: 'jiazhi', tongue: true, bio: '背著紅綠藍經典茄芷袋，國境之南的環保小尖兵！' },
+  { id: 'yilan',      name: '宜蘭縣・三星蔥餅獅',   mane: '#4EA65D', body: '#EFE7D6', belly: '#FBF7EE', nose: '#B5643C', acc: 'yilan', tongue: true, bio: '頭頂翠綠鮮甜三星蔥，吹著蘭陽平原的風散步去！' },
+  { id: 'hualien',    name: '花蓮縣・原住民勇士獅', mane: '#B83A2D', body: '#E8D6BE', belly: '#FBF3E8', nose: '#4A3B32', acc: 'indigenous', bio: '配戴圖騰頭帶與雙白羽，帶著山海勇士的熱情與祝福！' },
+  { id: 'taitung',    name: '台東縣・熱氣球獅',     mane: '#E07A5F', body: '#EFE7D6', belly: '#FBF7EE', nose: '#3E6B4F', acc: 'taitung', tongue: true, bio: '乘著鹿野高台的彩色熱氣球，把太平洋的藍收進眼底！' },
+  { id: 'penghu',     name: '澎湖縣・仙人掌天人菊獅', mane: '#3B82A6', body: '#EFE7D6', belly: '#FBF7EE', nose: '#D94E67', acc: 'penghu', bio: '海風再大也綻放的天人菊，加上酸甜桃紅仙人掌果！' },
+  { id: 'kinmen',     name: '金門縣・金門風獅爺',   mane: '#3E6B4F', body: '#D9A04A', belly: '#F5E4BE', nose: '#BF4733', acc: 'crown', bio: '鎮守閩南聚落的金門風獅爺，替旅人擋風招好運！' },
+  { id: 'matsu',      name: '連江縣・藍眼淚穿山甲獅', mane: '#3B82C4', body: '#B9875B', belly: '#EFE0CA', nose: '#5C402C', acc: 'pangolin', bio: '捧著發光藍眼淚的台灣穿山甲，守護離島最珍貴的夜光！' },
 ];
 
 export function buildBuddy(i = 0) {
@@ -1072,4 +1072,84 @@ export function renderBuddyThumbnails() {
     renderer.dispose();
   } catch (e) {}
   return buddyThumbCache;
+}
+
+// 解鎖新獅仔專用的 3D 慶祝舞台：先以黑色剪影旋轉，0.7 秒後切換全彩並跳躍轉一圈，支援手指拖曳 360° 旋轉
+export function createBuddyUnlockStage(canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xfff7e6, 0x8a7d66, 1.35));
+  const dir = new THREE.DirectionalLight(0xffffff, 1.15);
+  dir.position.set(1.8, 3.2, 2.6);
+  scene.add(dir);
+  const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
+  cam.position.set(0, 0.44, 1.68);
+  cam.lookAt(0, 0.34, 0);
+
+  const silMat = new THREE.MeshBasicMaterial({ color: 0x23302a });
+  let model = null, raf = 0, spin = 0.25, drag = null;
+  let phaseStart = 0, revealed = false, onRevealCb = null, active = false;
+
+  const resize = () => {
+    const w = canvas.clientWidth || 220, h = canvas.clientHeight || 220;
+    renderer.setSize(w, h, false);
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+  };
+  canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, s: spin }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', (e) => { if (drag) spin = drag.s + (e.clientX - drag.x) * 0.015; });
+  canvas.addEventListener('pointerup', () => { drag = null; });
+  canvas.addEventListener('pointercancel', () => { drag = null; });
+
+  function setSilhouette(on) {
+    if (!model) return;
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      if (!o.userData.origMat) o.userData.origMat = o.material;
+      o.material = on ? silMat : o.userData.origMat;
+    });
+  }
+
+  function tick(now) {
+    if (!active) { raf = 0; return; }
+    const elapsed = (now - phaseStart) / 1000;
+    if (model) {
+      if (!revealed && elapsed >= 0.7) {
+        revealed = true;
+        setSilhouette(false);
+        onRevealCb?.();
+      }
+      if (!revealed) {
+        model.rotation.y = spin + elapsed * 1.8;
+        model.position.y = Math.sin(elapsed * 6) * 0.015;
+      } else {
+        const t = elapsed - 0.7;
+        const jump = t < 0.75 ? Math.sin((t / 0.75) * Math.PI) * 0.22 : Math.abs(Math.sin(t * 3.2)) * 0.025;
+        const twirl = t < 0.75 ? (t / 0.75) * Math.PI * 2 : 0;
+        model.position.y = jump;
+        model.rotation.y = spin + twirl + (drag ? 0 : (t > 0.75 ? (t - 0.75) * 0.45 : 0));
+      }
+    }
+    renderer.render(scene, cam);
+    raf = requestAnimationFrame(tick);
+  }
+
+  function start(id, onReveal) {
+    if (model) scene.remove(model);
+    model = buildBuddy(id);
+    scene.add(model);
+    setSilhouette(true);
+    spin = 0.28;
+    revealed = false;
+    onRevealCb = onReveal;
+    phaseStart = performance.now();
+    active = true;
+    resize();
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+  function stop() { active = false; }
+
+  return { start, stop };
 }
