@@ -177,3 +177,4 @@
 | 2026-12-10 | 何彥緻＋Antigravity | 修復 `js/avatar-portrait.js` 匯出 `portraitOf` 供 `js/share-card.js` 使用並將 `sw.js` 升至 `2026.12.10-25`（已實機瀏覽器驗證 6 項功能全數通過、0 JS 錯誤） |
 | 2026-12-10 | 何彥緻＋Antigravity | 移除新增介面、按鈕、AR 合照、大眾運輸提示與減碳戰報圖卡中的所有 emoji（`src/pages/GameScreen.jsx`、`profile.html`、`js/game.js`、`js/ar-photo.js`、`js/share-card.js`、`js/transit.js`），統一維持原本謎途模板風格；`sw.js` 升至 `2026.12.10-26` |
 | 2026-12-10 | 何彥緻＋Antigravity | 修復手機版全站實測發現的破圖與排版問題：① `css/game.css` 修正 `.gm-board li > span:not(.avatar)` 解決計分板 3D 頭像被拉成橢圓、`.gm-actions` 換行與按鈕內距解決「聽在地故事」貼邊、`.gm-dock` 與 `.maplibregl-ctrl-bottom-right` 避讓；② `css/profile.css`、`profile.html`、`css/friends.css` 改為 3×3 整齊戰績格、套用 `.pf-share-btn` 圓角主色按鈕並上移 toast；③ `js/game.js` 修正 `navigator.vibrate` 未互動前呼叫警告、AR 選單顯示中文縣市名稱、語音導覽加入提示；`sw.js` 升至 `2026.12.10-27` |
+| 2026-12-10 | 何彥緻＋Antigravity | 修復 js/game.js 在地語音導覽（speakStory）無聲問題：預載並挑選 zh-TW/中文語音、避開 Chrome 同幀 cancel() 吞音 bug、保留 currentUtterance 並補上停止／錯誤提示；sw.js 升至 2026.12.10-28 |
