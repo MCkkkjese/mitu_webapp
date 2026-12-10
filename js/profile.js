@@ -73,6 +73,7 @@ const stats = [
   ['累積分數', total.toLocaleString()],
   ['遊玩場數', history.length],
   ['走了', km(game.meters || 0)],
+  ['累積減碳', `${(((game.meters || 0) / 1000) * 0.21).toFixed(2)} kg CO₂e`],
   ['紀念章', count(stamps)],
   ['記憶碎片', count(game.pieces)],
   ['解開謎題', game.puzzles || 0],
@@ -82,7 +83,7 @@ const stats = [
 $('pfStats').innerHTML = stats.map(([k, v]) => `<div class="card pf-stat"><b>${esc(v)}</b><span>${k}</span></div>`).join('');
 
 /* ---------- 紀念章冊 ---------- */
-const KIND_COLOR = { heritage: '#7A5437', culture: '#3E6B4F', landmark: '#C08A2E', oldshop: '#A4483A' };
+const KIND_COLOR = { heritage: '#7A5437', culture: '#3E6B4F', landmark: '#C08A2E', oldshop: '#2C4F3A' };
 const stampList = Object.values(stamps).sort((a, b) => String(b.d).localeCompare(String(a.d)));
 $('pfStampN').textContent = stampList.length ? `共 ${stampList.length} 個` : '';
 $('pfStamps').innerHTML = stampList.length

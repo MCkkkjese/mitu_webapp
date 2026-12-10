@@ -170,7 +170,9 @@ export default function GameScreen({ mode = 'game' }) {
         <div className="gm-nav-text">
           <strong id="gmNavStep">規劃路線中…</strong>
           <span id="gmNavLeft" />
+          <small className="gm-nav-safe-tip" id="gmNavSafeTip" hidden>步行中請注意路況，少低頭看手機</small>
         </div>
+        <button type="button" id="gmSafeNav" className="gm-nav-safe-btn" aria-pressed="false">大字安全</button>
         <CloseBtn id="gmNavEnd" aria-label="結束導航" />
       </GlassCard>
 
@@ -185,6 +187,7 @@ export default function GameScreen({ mode = 'game' }) {
           <p className="gm-desc" id="gmDesc" />
           <div className="gm-actions">
             <Btn tone="coral" size="md" id="gmGo" className="flex-1">走路過去</Btn>
+            <GlassButton material="clear" tint={0.75} size="md" id="gmAudio" className="!rounded-[18px] font-bold text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">聽在地故事</GlassButton>
             <GlassButton asChild material="clear" tint={0.75} size="md">
               <a id="gmMore" target="_blank" rel="noopener" className="flex-1 !rounded-[18px] font-bold text-line no-underline data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">詳細資料</a>
             </GlassButton>
@@ -201,6 +204,24 @@ export default function GameScreen({ mode = 'game' }) {
           <ol className="gm-board" id="gmBoard" />
           <div className="gm-bag-grid" id="gmBagGrid" />
           <div id="gmBagList" />
+        </div>
+      </GlassCard>
+
+      {/* 獅仔收藏庫（未解鎖縣市／社區款先以影子剪影顯示） */}
+      <GlassCard tint={0.88} optics={{ tintColor: '#FBF7EE' }} className="gm-sheet gm-dex !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmLionDex" role="dialog" aria-labelledby="gmDexTitle" hidden>
+        <CloseBtn data-close-dex="" />
+        <div className="gm-body">
+          <div className="gm-dex-head">
+            <h2 id="gmDexTitle">獅仔收藏庫</h2>
+            <span className="gm-dex-count" id="gmDexCount">0 / 28</span>
+          </div>
+          <p className="gm-meta">走到各縣市街道就有機會遇見當地限定獅仔，還沒去過的地方先以影子顯示</p>
+          <div className="gm-dex-tabs" id="gmDexTabs" role="tablist" aria-label="獅仔分類">
+            <button type="button" className="gm-dex-tab is-active" data-dex-tab="all">全部 (28)</button>
+            <button type="button" className="gm-dex-tab" data-dex-tab="community">一般社區 (6)</button>
+            <button type="button" className="gm-dex-tab" data-dex-tab="county">縣市限定 (22)</button>
+          </div>
+          <div className="gm-dex-grid" id="gmDexGrid" />
         </div>
       </GlassCard>
 

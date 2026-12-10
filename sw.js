@@ -10,11 +10,18 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.10-3';
+const VERSION = '2026.12.10-4';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.10-4', items: [
+    '保留繪本風配色與粉圓字體，同步加入何彥緻版完整內容：',
+    '路邊煙蒂收集＋手繪冬瓜茶／茄芷袋環保兌換所、極簡 15 步小鞋印',
+    '28 款 3D 台灣獅仔（社區 6 款＋22 縣市限定）＋獅仔收藏庫（未解鎖顯示影子）',
+    '25 km/h 行車安全測速鎖定、減碳量（kg CO₂e）換算、20 秒在地語音導覽、安全大字導航',
+    '底部導覽列「任務」分頁上線，小頭像換成 3D 小人',
+  ] },
   { version: '2026.12.10-3', items: [
     '抓到的獅仔會在你的小人旁邊到處跑、翻滾、跳、轉圈、追著小球踢',
     '按「派獅仔」，所有獅仔會先跑回來集合，再衝出去叼東西',
@@ -85,6 +92,8 @@ const ASSETS = [
   './js/game-icons.js',
   './profile.html',
   './quest.html',
+  './missions.html',
+  './js/avatar-portrait.js',
   './data/game/book-style.json',
   './js/profile.js',
   './css/profile.css',
@@ -99,6 +108,9 @@ const ASSETS = [
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/game/butt.png',
+  './icons/game/tea.png',
+  './icons/game/bag.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/GameScreen-DQNxyGWb.js',

@@ -12,7 +12,7 @@ import { IconMe, IconMission, IconFriends, IconMap, IconPlay } from './icons';
 import { toast } from './Toast';
 import { openPlayMenu } from './PlayMenu';
 
-const HREF = { map: 'index.html', mission: null, friends: 'friends.html', me: 'profile.html' };
+const HREF = { map: 'index.html', mission: 'missions.html', friends: 'friends.html', me: 'profile.html' };
 const tab = (value, label, Icon) => ({
   value, 'aria-label': label,
   label: <span className="flex flex-col items-center gap-1 text-[12px] font-bold leading-none"><Icon size={24} />{label}</span>,
@@ -39,7 +39,7 @@ export default function TabBar({ active, onPlay = openPlayMenu }) {
         {group(LEFT, '主導覽（左）')}
         <div className="relative flex flex-col items-center justify-end pb-2.5">
           <GlassButton material="tinted" aria-label="開始遊戲" onClick={onPlay}
-            className="absolute -top-8 left-1/2 !h-[66px] !w-[66px] -translate-x-1/2 !rounded-full !px-0 bg-coral text-cream shadow-[0_8px_22px_rgba(191,71,51,.35),inset_0_1px_0_rgba(255,255,255,.45)] [&_svg]:!size-7">
+            className="absolute -top-8 left-1/2 !h-[66px] !w-[66px] -translate-x-1/2 !rounded-full !px-0 bg-coral text-cream shadow-[0_8px_22px_rgba(62,107,79,.35),inset_0_1px_0_rgba(255,255,255,.45)] [&_svg]:!size-7">
             <IconPlay size={28} />
           </GlassButton>
           <span className="text-[12px] font-bold leading-none">開始</span>

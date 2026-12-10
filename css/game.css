@@ -363,3 +363,58 @@ body.lobby-open .gm-dock { visibility: hidden; }
 @media (display-mode: standalone) {
   html:has(.gm-page), html:has(.gm-page) body { min-height: 100vh; }
 }
+
+/* ===== 煙蒂環保兌換所 ===== */
+.gm-redeem-list { display: flex; flex-direction: column; gap: 8px; }
+.gm-redeem-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg); border-radius: 16px; padding: 10px 12px; }
+.gm-redeem-ic { width: 42px; height: 42px; object-fit: contain; flex-shrink: 0; }
+.gm-redeem-info { min-width: 0; flex: 1; }
+.gm-redeem-info b { display: block; font-size: 14px; color: var(--ink); }
+.gm-redeem-info small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.gm-redeem-btn { flex-shrink: 0; border: none; border-radius: 999px; padding: 7px 12px; font-size: 12.5px; font-weight: 700; background: var(--green); color: var(--cream); cursor: pointer; transition: transform .15s ease, opacity .15s ease; }
+.gm-redeem-btn:active { transform: scale(.94); }
+.gm-redeem-btn[data-low="1"] { background: rgba(60, 50, 30, .14); color: var(--muted); }
+
+/* ===== 獅仔收藏庫（影子剪影＋收藏家卡片） ===== */
+.gm-dex-open { margin-top: 10px !important; background: var(--green); color: var(--cream); font-weight: 700; border-radius: 16px; padding: 11px 14px; }
+.gm-dex { max-height: 76svh; }
+.gm-dex-head { display: flex; align-items: center; gap: 10px; padding-right: 42px; }
+.gm-dex-head h2 { margin: 0; }
+.gm-dex-count { font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--green-soft); color: var(--green); }
+.gm-dex-tabs { display: flex; gap: 6px; margin: 10px 0 12px; overflow-x: auto; }
+.gm-dex-tab { border: none; border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 700; background: var(--bg); color: var(--muted); cursor: pointer; white-space: nowrap; }
+.gm-dex-tab.is-active { background: var(--green); color: var(--cream); }
+.gm-dex-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gm-dex-card { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; border: none; border-radius: 16px; padding: 10px 6px 9px; background: var(--bg); color: var(--ink); cursor: pointer; transition: transform .15s ease; }
+.gm-dex-card:active { transform: scale(.96); }
+.gm-dex-tag { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(62, 107, 79, .14); color: var(--green); margin-bottom: 4px; }
+.gm-dex-tag.is-local { background: rgba(217, 160, 74, .2); color: #8A5D19; }
+.gm-dex-img-wrap { position: relative; width: 68px; height: 68px; display: flex; align-items: center; justify-content: center; }
+.gm-dex-img { width: 68px; height: 68px; object-fit: contain; display: block; }
+.gm-dex-card.is-locked .gm-dex-img { filter: brightness(0) opacity(.26); }
+.gm-dex-q { position: absolute; font-style: normal; font-weight: 900; font-size: 20px; color: rgba(35, 48, 42, .45); pointer-events: none; }
+.gm-dex-card b { font-size: 12px; line-height: 1.25; margin-top: 4px; color: var(--ink); }
+.gm-dex-card.is-locked b { color: var(--muted); }
+.gm-dex-card small { font-size: 10.5px; line-height: 1.25; color: var(--muted); margin-top: 2px; }
+
+/* ===== 25 km/h 測速安全警告條 ===== */
+.gm-speed-warn {
+  position: fixed; left: 14px; right: 14px; top: calc(env(safe-area-inset-top) + 74px); z-index: 45;
+  max-width: 460px; margin: 0 auto; padding: 10px 14px; border-radius: 16px;
+  background: #BF4733; color: #FFFDF8; font-size: 13px; font-weight: 700; text-align: center;
+  box-shadow: 0 8px 24px rgba(191, 71, 51, .35);
+}
+
+/* ===== 步行安全大字導航模式 ===== */
+.gm-nav-safe-btn {
+  flex-shrink: 0; border: none; border-radius: 999px; padding: 5px 10px;
+  font-size: 11.5px; font-weight: 700; background: var(--bg); color: var(--green); cursor: pointer;
+}
+.gm-nav-safe-btn.is-on { background: var(--green); color: var(--cream); }
+.gm-nav-safe-tip { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: #BF4733; }
+body.is-safe-nav .gm-map { opacity: .45; filter: saturate(.6); transition: opacity .25s ease; }
+body.is-safe-nav .gm-nav { padding: 16px 18px; border-radius: 26px; }
+body.is-safe-nav .gm-nav-arrow { width: 54px; height: 54px; }
+body.is-safe-nav .gm-nav-arrow svg { width: 34px; height: 34px; }
+body.is-safe-nav .gm-nav-text strong { font-size: 22px; line-height: 1.25; }
+body.is-safe-nav .gm-nav-text span { font-size: 15px; }
