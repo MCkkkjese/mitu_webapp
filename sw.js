@@ -10,11 +10,16 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.10-28';
+const VERSION = '2026.12.11-1';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.11-1', items: [
+    '大幅擴充本地離線快取與換頁速度：將地圖引擎（MapLibre）、3D 引擎（Three.js）、全台地點資料與 Google 字型移入跨版本永久快取，並在背景靜默預熱，切換頁面與地圖幾乎秒開！',
+    'OpenFreeMap 地圖目錄改為快取秒開＋背景更新，圖磚快取上限提高至 6,000 塊，並自動快取點過的古蹟／景點照片。',
+    '3D 小人頭像改為持久化存進 localStorage，切換好友／個人／設定頁免重開 WebGL 立即顯示，底部導覽亦加入分頁預載。',
+  ] },
   { version: '2026.12.10-28', items: [
     '修復「聽在地故事」20 秒在地語音導覽無聲問題：自動挑選中文語音、避開 Chrome 同幀 cancel 吞音問題，並支援正常暫停與異常提示。',
   ] },
@@ -135,6 +140,31 @@ const SCOPE_PATH = new URL(self.registration.scope).pathname;
 const PREFIX = `mitu:${SCOPE_PATH}:`;
 const CACHE = PREFIX + VERSION;
 
+// 跨版本永久快取（不會隨 VERSION 更新被刪掉，大幅減少換頁與更新後的重新下載）：
+//   1. STATIC_CACHE：大型不常變動引擎（MapLibre、Three.js）、地點 JSON、Google Fonts 字型
+//   2. TILE_CACHE：OpenFreeMap 向量地圖圖磚（最多 6000 塊）
+//   3. IMG_CACHE：古蹟／景點外部照片（最多 120 張）
+const STATIC_CACHE = `mitu-static:${SCOPE_PATH}:v1`;
+const TILE_CACHE = 'map-tiles:v1';
+const IMG_CACHE = `mitu-img:${SCOPE_PATH}:v1`;
+const MAX_TILES = 6000;
+const MAX_IMGS = 120;
+
+// 背景預熱清單：在瀏覽器閒置時預先存進 STATIC_CACHE（不拖慢初次開頁，但讓後續切頁／開地圖秒開）
+const HEAVY_STATIC_ASSETS = [
+  './js/vendor/maplibre/maplibre-gl.mjs',
+  './js/vendor/maplibre/maplibre-gl-worker.mjs',
+  './js/vendor/maplibre/maplibre-gl.css',
+  './js/vendor/three/three.module.js',
+  './js/vendor/three/three.core.js',
+  './data/game/heritage.json',
+  './data/game/places.json',
+  './data/game/oldshops.json',
+  './data/game/book-style.json',
+  './data/game/map-style.json',
+  'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap',
+];
+
 // App 外殼：新增頁面 / 檔案時記得加進來
 const ASSETS = [
   './',
@@ -194,17 +224,17 @@ const ASSETS = [
   './icons/game/bag.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-DVcpSPTP.js',
-  './assets/Quest-DENQ2-NI.js',
-  './assets/TabBar-BXXu4B6j.js',
-  './assets/UpdateBanner-B6Pmj7Og.js',
+  './assets/GameScreen-qSfsxBP8.js',
+  './assets/Quest-DsiZdxbd.js',
+  './assets/TabBar-CWkSozit.js',
+  './assets/UpdateBanner-aGoa87NO.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-Bm4MYc3k.js',
-  './assets/index-DFfVQ3CD.js',
-  './assets/missions-ChDW8h2l.js',
+  './assets/game-BZsTPGPH.js',
+  './assets/index-B_YfzrMY.js',
+  './assets/missions-DDDainTz.js',
   './assets/mitu-nav.js',
   './assets/quest-Bvn73O0T.js',
-  './assets/quest-DAaBhf-b.js',
+  './assets/quest-C6z325cW.js',
   './assets/quest-fo5FaJTR.css',
   // @build-assets-end
 ];
@@ -220,12 +250,13 @@ self.addEventListener('install', (event) => {
   // 不呼叫 skipWaiting()：讓新版停在 waiting，由使用者決定何時更新
 });
 
-// 啟用：刪除「自己範圍內」的舊版本快取（＋舊命名 mitu-xxx），並立刻接管頁面
+// 啟用：刪除「自己範圍內」的舊版本快取（保留跨版本持久的 STATIC_CACHE / TILE_CACHE / IMG_CACHE），並立刻接管頁面
 self.addEventListener('activate', (event) => {
+  const KEEP = new Set([CACHE, STATIC_CACHE, TILE_CACHE, IMG_CACHE]);
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys
-        .filter((k) => (k.startsWith(PREFIX) && k !== CACHE) || k.startsWith('mitu-'))
+        .filter((k) => !KEEP.has(k) && ((k.startsWith(PREFIX) && k !== CACHE) || /^mitu-\d/.test(k)))
         .map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
@@ -233,12 +264,44 @@ self.addEventListener('activate', (event) => {
 
 // 頁面按下「立即更新」時會傳這個訊息過來
 // 問版本（GET_INFO）：回傳這一版的 VERSION 和更新內容，給「有新版本」提示顯示
+// 背景預熱（WARM_CACHE）：把大型地圖／3D 引擎、地點 JSON、字型預先存進跨版本持久快取
+let warming = false;
 self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
   if (event.data === 'GET_INFO' && event.ports[0]) event.ports[0].postMessage({ version: VERSION, changes: CHANGES });
+  if (event.data === 'WARM_CACHE') event.waitUntil(warmStaticCache());
 });
 
-// 讀取：快取優先，沒有才上網抓（抓到的也存一份，例如 Google 字型）
+async function warmStaticCache() {
+  if (warming) return;
+  warming = true;
+  try {
+    const cache = await caches.open(STATIC_CACHE);
+    for (const url of HEAVY_STATIC_ASSETS) {
+      try {
+        const hit = await cache.match(url, { ignoreSearch: true });
+        if (hit) continue;
+        const res = await fetch(url);
+        if (res && (res.ok || res.type === 'opaque')) await cache.put(url, res.clone());
+      } catch (e) { /* 單一檔案失敗不影響其餘預熱 */ }
+    }
+  } finally {
+    warming = false;
+  }
+}
+
+// 判斷是否為跨版本持久靜態資源（大型引擎、字型、地點資料）
+function isStaticAsset(url) {
+  if (/(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return true;
+  if (url.origin !== location.origin) return false;
+  return /\/js\/vendor\/(maplibre|three)\//.test(url.pathname) || /\/data\/game\/.*\.json$/.test(url.pathname);
+}
+function isStaleWhileRevalidate(url) {
+  return (url.origin === location.origin && /\/data\/game\/.*\.json$/.test(url.pathname))
+    || url.hostname === 'fonts.googleapis.com';
+}
+
+// 讀取：多層快取優先，換頁 0ms 秒回
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -248,28 +311,43 @@ self.addEventListener('fetch', (event) => {
   if (url.origin === location.origin &&
       (!url.pathname.startsWith(SCOPE_PATH) || url.pathname.startsWith(SCOPE_PATH + 'preview/'))) return;
 
-  // 遊戲地圖的圖磚（OpenFreeMap）：存在獨立的 map-tiles 快取，換版本也不會刪，沒網路時照樣能看
-  //   /planet（圖磚目錄）先上網抓最新的，沒網路才用快取；其他（圖磚、字型、圖示）有快取就直接用
+  // 1. 遊戲地圖的圖磚（OpenFreeMap）：存在獨立的 map-tiles 快取，換版本也不會刪
+  //    /planet（圖磚目錄）改為 Stale-While-Revalidate：有快取立刻秒開地圖，同時背景更新
   if (url.hostname === 'tiles.openfreemap.org') {
     event.respondWith(tileFetch(req, url.pathname === '/planet'));
     return;
   }
 
-  // 開頁面（導覽）一律回傳快取裡的 index.html，離線也能開
-  // 別的網站只快取 Google 字型；YouBike 這類即時資料一律直接上網抓，不能存快取
-  if (url.origin !== location.origin && !/(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) return;
+  // 2. 跨版本持久資源（MapLibre、Three.js、地點 JSON、Google Fonts）：存在 STATIC_CACHE，不隨版本號清除
+  if (isStaticAsset(url)) {
+    event.respondWith(staticFetch(req, isStaleWhileRevalidate(url)));
+    return;
+  }
 
+  // 3. 外部圖片（古蹟／景點照片）：存在 IMG_CACHE，點過的照片下次秒開（YouBike 等即時 API 不快取）
+  if (url.origin !== location.origin) {
+    if (req.destination === 'image') {
+      event.respondWith(imageFetch(req));
+    }
+    return;
+  }
+
+  // 4. 頁面導覽：快取優先秒切，沒有才上網抓並補存
   if (req.mode === 'navigate') {
     event.respondWith(
-      caches.open(CACHE)
-        // 先找使用者點的那一頁（例如 friends.html）；網址是資料夾結尾（/）才回 index.html
-        .then((cache) => cache.match(req, { ignoreSearch: true })
-          .then((hit) => hit || (url.pathname.endsWith('/') ? cache.match('./index.html') : null)))
-        .then((cached) => cached || fetch(req))
+      caches.open(CACHE).then((cache) =>
+        cache.match(req, { ignoreSearch: true })
+          .then((hit) => hit || (url.pathname.endsWith('/') ? cache.match('./index.html') : null))
+          .then((cached) => cached || fetch(req).then((res) => {
+            if (res && res.ok) cache.put(req, res.clone());
+            return res;
+          }))
+      )
     );
     return;
   }
 
+  // 5. 同站其餘資源：快取優先
   event.respondWith(
     caches.open(CACHE).then((cache) =>
       cache.match(req, { ignoreSearch: true }).then((cached) => {
@@ -283,32 +361,56 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// ===== 離線地圖圖磚 =====
-const TILE_CACHE = 'map-tiles:v1';
-const MAX_TILES = 4000; // 大約 100～200 MB 以內；超過就刪掉最早存的
-let tileCount = -1;
-async function tileFetch(req, networkFirst) {
-  const cache = await caches.open(TILE_CACHE);
-  if (!networkFirst) {
-    const hit = await cache.match(req);
-    if (hit) return hit;
-  }
-  try {
-    const res = await fetch(req);
-    if (res && res.ok) {
-      await cache.put(req, res.clone());
-      trimTiles(cache);
-    }
+async function staticFetch(req, revalidate) {
+  const cache = await caches.open(STATIC_CACHE);
+  const hit = await cache.match(req, { ignoreSearch: true });
+  const net = fetch(req).then((res) => {
+    if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
     return res;
-  } catch (e) {
-    const hit = await cache.match(req);
-    if (hit) return hit;
-    throw e;
+  }).catch(() => null);
+  if (hit) {
+    if (revalidate) net; // 背景靜默更新
+    return hit;
   }
+  const res = await net;
+  if (res) return res;
+  throw new Error('offline');
 }
-async function trimTiles(cache) {
-  if (tileCount >= 0 && ++tileCount % 100) return; // 每存 100 塊才檢查一次
+
+let imgCount = -1;
+async function imageFetch(req) {
+  const cache = await caches.open(IMG_CACHE);
+  const hit = await cache.match(req);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res && (res.ok || res.type === 'opaque')) {
+    cache.put(req, res.clone()).then(() => trimCache(cache, MAX_IMGS, (n) => (imgCount = n), () => imgCount));
+  }
+  return res;
+}
+
+// ===== 離線地圖圖磚 =====
+let tileCount = -1;
+async function tileFetch(req, revalidate) {
+  const cache = await caches.open(TILE_CACHE);
+  const hit = await cache.match(req);
+  if (hit) {
+    if (revalidate) {
+      fetch(req).then((res) => { if (res && res.ok) cache.put(req, res.clone()); }).catch(() => {});
+    }
+    return hit;
+  }
+  const res = await fetch(req);
+  if (res && res.ok) {
+    await cache.put(req, res.clone());
+    trimCache(cache, MAX_TILES, (n) => (tileCount = n), () => tileCount);
+  }
+  return res;
+}
+async function trimCache(cache, max, setCount, getCount) {
+  const cur = getCount();
+  if (cur >= 0 && cur < max) { setCount(cur + 1); if ((cur + 1) % 50) return; }
   const keys = await cache.keys();
-  tileCount = keys.length;
-  if (keys.length > MAX_TILES) for (const k of keys.slice(0, keys.length - MAX_TILES)) await cache.delete(k);
+  setCount(keys.length);
+  if (keys.length > max) for (const k of keys.slice(0, keys.length - max)) await cache.delete(k);
 }

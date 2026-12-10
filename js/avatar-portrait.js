@@ -11,9 +11,42 @@
 import * as THREE from './vendor/three/three.module.js';
 import { buildAvatar } from './avatar3d.js';
 
-const PX = 256; // 拍照解析度（顯示時再縮小，iPhone 3 倍螢幕也清楚）
+const PX = 192; // 拍照解析度（顯示 40–96px 在 iPhone 3 倍螢幕仍清晰，且快取更小更快）
+const STORE_KEY = 'mitu-portrait-cache:v1';
+const MAX_STORED = 24;
 let renderer = null, scene, camera;
 const cache = new Map();
+
+// 啟動時先讀回 localStorage 裡拍過的 3D 頭像，換頁直接 0ms 秒出，不用每頁重開 WebGL
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+  if (saved && typeof saved === 'object') {
+    for (const [k, v] of Object.entries(saved)) if (typeof v === 'string' && v.startsWith('data:image/')) cache.set(k, v);
+  }
+} catch (e) {}
+
+let persistTimer = null;
+function persistCache() {
+  if (persistTimer) return;
+  persistTimer = setTimeout(() => {
+    persistTimer = null;
+    try {
+      const entries = Array.from(cache.entries()).slice(-MAX_STORED);
+      localStorage.setItem(STORE_KEY, JSON.stringify(Object.fromEntries(entries)));
+    } catch (e) {
+      // 空間滿時只保留最新一半
+      try {
+        const entries = Array.from(cache.entries()).slice(-Math.floor(MAX_STORED / 2));
+        localStorage.setItem(STORE_KEY, JSON.stringify(Object.fromEntries(entries)));
+      } catch (e2) {}
+    }
+  }, 400);
+}
+
+function encodeCanvas(cv) {
+  const webp = cv.toDataURL('image/webp', 0.82);
+  return webp.startsWith('data:image/webp') ? webp : cv.toDataURL('image/png');
+}
 
 function setup() {
   const canvas = document.createElement('canvas');
@@ -44,10 +77,11 @@ function shoot(lookIn) {
   avatar.rotation.y = -0.18; // 微微側身比較有立體感
   scene.add(avatar);
   renderer.render(scene, camera);
-  const url = renderer.domElement.toDataURL('image/png');
+  const url = encodeCanvas(renderer.domElement);
   scene.remove(avatar);
   avatar.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
   cache.set(key, url);
+  persistCache();
   return url;
 }
 

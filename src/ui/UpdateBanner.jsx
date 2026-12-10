@@ -61,7 +61,17 @@ export default function UpdateBanner({ bottom = 124 }) {
           if (nw.state === 'installed' && navigator.serviceWorker.controller) show(nw);
         });
       });
+      // 一開就馬上檢查一次
       reg.update().catch(() => {});
+      // 申請瀏覽器持久化儲存，避免手機在空間不足時清除離線快取
+      navigator.storage?.persist?.().catch?.(() => {});
+      // 畫面穩定後在背景預熱大型靜態資源（地圖引擎、3D 引擎、地點資料、字型），讓後續換頁秒開
+      const warm = () => {
+        const w = navigator.serviceWorker.controller || reg.active;
+        if (w) w.postMessage('WARM_CACHE');
+      };
+      if ('requestIdleCallback' in window) requestIdleCallback(() => setTimeout(warm, 800), { timeout: 3000 });
+      else setTimeout(warm, 1500);
       // iOS 主畫面 App 常常是「切回來」而不是重開，回到前景時也檢查
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') reg.update().catch(() => {});
