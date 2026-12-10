@@ -110,6 +110,14 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 .gm-bag-list h3 { font-size: 13px; color: var(--brown); letter-spacing: 1px; margin: 14px 0 6px; }
 .gm-bag-list p { margin: 0; font-size: 14px; line-height: 1.7; color: var(--ink); }
 .gm-bag-list .gm-btn { display: block; margin-top: 14px; border: none; cursor: pointer; width: 100%; }
+.gm-redeem-list { display: flex; flex-direction: column; gap: 8px; }
+.gm-redeem-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg); border-radius: 16px; padding: 10px 12px; }
+.gm-redeem-info { min-width: 0; flex: 1; }
+.gm-redeem-info b { display: block; font-size: 14px; color: var(--ink); }
+.gm-redeem-info small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.gm-redeem-btn { flex-shrink: 0; border: none; border-radius: 999px; padding: 7px 12px; font-size: 12.5px; font-weight: 700; background: var(--green); color: var(--cream); cursor: pointer; transition: transform .15s ease, opacity .15s ease; }
+.gm-redeem-btn:active { transform: scale(.94); }
+.gm-redeem-btn[data-low="1"] { background: rgba(60, 50, 30, .14); color: var(--muted); }
 
 /* ===== 地點卡片 ===== */
 .gm-sheet {

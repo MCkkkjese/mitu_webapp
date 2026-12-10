@@ -57,7 +57,7 @@ const PIECE_M = 30;            // 走到地點多近拿到記憶碎片
 /* ========== 存檔 ========== */
 const SAVE_KEY = 'mitu-game', TRAIL_KEY = 'mitu-trail';
 function load(key, fb) { try { return Object.assign(fb, JSON.parse(localStorage.getItem(key) || 'null') || {}); } catch (e) { return fb; } }
-const save = load(SAVE_KEY, { pieces: {}, pk: {}, items: {}, clues: 0, puzzles: 0, buddies: 0, meters: 0, taken: {}, team: [], mates: {}, stamps: {}, bonus: 0, daily: {} });
+const save = load(SAVE_KEY, { pieces: {}, pk: {}, items: {}, clues: 0, puzzles: 0, buddies: 0, meters: 0, taken: {}, team: [], mates: {}, stamps: {}, bonus: 0, daily: {}, butts: 0, buttsTotal: 0, redeemed: {} });
 let trail = (() => { try { return JSON.parse(localStorage.getItem(TRAIL_KEY) || '[]'); } catch (e) { return []; } })();
 let saveTimer;
 // 走路時每一格畫面都會呼叫，所以用「最多每 0.8 秒存一次」，離開頁面時再補存
@@ -169,12 +169,12 @@ $('gmChips').addEventListener('click', (e) => {
 renderChips();
 /* ========== 計分 ========== */
 // 分數全部由收藏算出來，不另外存，不會對不上
-const POINTS = { piece: 50, item: 10, clue: 20, puzzle: 100, buddy: 30, stamp: 30, mission: 100, per100m: 5 };
+const POINTS = { piece: 50, item: 10, clue: 20, puzzle: 100, buddy: 30, stamp: 30, mission: 100, per100m: 5, butt: 15 };
 function scoreOf() {
   const items = Object.values(save.items).reduce((a, b) => a + b, 0);
   return Object.keys(save.pieces).length * POINTS.piece + items * POINTS.item + save.clues * POINTS.clue +
     save.puzzles * POINTS.puzzle + save.buddies * POINTS.buddy + Object.keys(save.stamps).length * POINTS.stamp +
-    (save.bonus || 0) + Math.floor(save.meters / 100) * POINTS.per100m;
+    (save.buttsTotal || 0) * POINTS.butt + (save.bonus || 0) + Math.floor(save.meters / 100) * POINTS.per100m;
 }
 const mates = () => save.team.map((id) => ROSTER.find((r) => r.id === id)).filter(Boolean);
 const avatarHtml = (look, size, label) => (window.mituAvatar ? window.mituAvatar(Object.assign({}, look, { size, label })) : '');
@@ -315,7 +315,7 @@ map.on('load', async () => {
 
   // 路邊收集物：底下一圈會呼吸的光暈＋圖示
   map.addSource('spawns', { type: 'geojson', data: emptyFC() });
-  map.addLayer({ id: 'spawn-glow', type: 'circle', source: 'spawns', paint: { 'circle-color': ['match', ['get', 't'], 'clue', GREEN, GOLD], 'circle-opacity': 0.22, 'circle-radius': 18, 'circle-pitch-alignment': 'map' } });
+  map.addLayer({ id: 'spawn-glow', type: 'circle', source: 'spawns', paint: { 'circle-color': ['match', ['get', 't'], 'clue', GREEN, 'butt', '#BF5B46', GOLD], 'circle-opacity': 0.22, 'circle-radius': 18, 'circle-pitch-alignment': 'map' } });
   map.addLayer({
     id: 'spawns', type: 'symbol', source: 'spawns',
     layout: { 'icon-image': ['concat', 'sp-', ['get', 't']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.45, 18, 0.9], 'icon-allow-overlap': true, 'icon-anchor': 'bottom' },
@@ -401,6 +401,47 @@ $('gmGo').addEventListener('click', () => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeBag(); closeMenu(); closeQuest(); } });
 
+/* ========== 煙蒂環保兌換所 ========== */
+const REDEEM_ITEMS = [
+  { id: 'cooldown', name: '探索器＆獅仔立刻充能', cost: 2, desc: '清除冷卻時間，馬上再用一次' },
+  { id: 'clue', name: '謎題線索卡 ×1', cost: 3, desc: `集滿 ${CLUES_PER_PUZZLE} 張可解開一道謎題` },
+  { id: 'buddy', name: '召喚小夥伴獅仔', cost: 5, desc: `多 1 隻獅仔跟著你走（上限 ${MAX_BUDDIES} 隻）` },
+  { id: 'drink', name: '古早味冬瓜茶（台灣好禮）', cost: 6, desc: '街角環保獎勵・額外 +50 環保分', gift: '古早味冬瓜茶', bonus: 50 },
+  { id: 'bag', name: '台味環保飲料提袋', cost: 10, desc: '減塑愛台灣・額外 +100 環保分', gift: '台味環保飲料提袋', bonus: 100 },
+];
+function redeemButt(id) {
+  const item = REDEEM_ITEMS.find((x) => x.id === id);
+  if (!item) return;
+  const have = save.butts || 0;
+  if (have < item.cost) { toast(`煙蒂不夠（還差 ${item.cost - have} 根），多走走撿煙蒂吧！`); return; }
+  if (item.id === 'buddy' && save.buddies >= MAX_BUDDIES) { toast(`已經有 ${MAX_BUDDIES} 隻獅仔滿編囉！`); return; }
+  if (item.id === 'cooldown' && !cooling.gmScan && !cooling.gmSend) { toast('探索器和獅仔都已經準備好了，不用充能'); return; }
+  save.butts = have - item.cost;
+  if (item.id === 'cooldown') {
+    clearCool('gmScan');
+    clearCool('gmSend');
+    pop('充能完成', '探索器＆獅仔就緒', `花費 ${item.cost} 根煙蒂`, iconUrl('sp-butt'));
+  } else if (item.id === 'clue') {
+    save.clues++;
+    bumpDaily('clues');
+    const left = CLUES_PER_PUZZLE - (save.clues % CLUES_PER_PUZZLE);
+    if (save.clues % CLUES_PER_PUZZLE === 0) { save.puzzles++; pop('兌換線索卡', `解開第 ${save.puzzles} 道謎題！`, `集滿 ${CLUES_PER_PUZZLE} 張線索卡`, iconUrl('sp-clue')); }
+    else pop('兌換線索卡', `第 ${save.clues} 張`, `再 ${left} 張就能解開一道謎題`, iconUrl('sp-clue'));
+  } else if (item.id === 'buddy') {
+    save.buddies = Math.min(MAX_BUDDIES, save.buddies + 1);
+    stage.setCompanions(save.buddies);
+    pop('召喚成功', '獅仔加入了！', `現在有 ${save.buddies} 隻獅仔跟著你走`, iconUrl('sp-buddy'));
+  } else if (item.gift) {
+    save.redeemed ||= {};
+    save.redeemed[item.gift] = (save.redeemed[item.gift] || 0) + 1;
+    save.bonus = (save.bonus || 0) + item.bonus;
+    pop('兌換台灣好禮', item.gift, `愛台灣環保獎勵 +${item.bonus} 分`, iconUrl('sp-butt'));
+  }
+  renderStats();
+  persist();
+  if ($('gmBag').classList.contains('is-show')) openBag();
+}
+
 /* ========== 計分板（點上方分數打開） ========== */
 function openBag() {
   closeSheet(); closeMenu(); closeQuest();
@@ -413,16 +454,32 @@ function openBag() {
   const heritage = pieces.filter(([id]) => save.pk[id] === 'heritage').map(([, n]) => n);
   const items = Object.entries(save.items);
   const itemN = items.reduce((a, [, n]) => a + n, 0);
+  const redeemed = Object.entries(save.redeemed || {});
+  const redeemedN = redeemed.reduce((a, [, n]) => a + n, 0);
   const cell = (n, label) => `<div class="gm-bag-cell"><b>${n}</b><span>${label}</span></div>`;
   $('gmBagGrid').innerHTML =
+    cell(save.butts || 0, `煙蒂（累積 ${save.buttsTotal || 0}）`) + cell(redeemedN, '已兌換好禮') +
     cell(heritage.length, '互動過的古蹟') + cell(save.puzzles, `解開的謎題（線索卡 ${save.clues} 張）`) +
     cell(pieces.length, '記憶碎片') + cell(itemN, '老物件') +
     cell(Object.keys(save.stamps).length, '紀念章') + cell(save.buddies, '小夥伴獅仔') +
     cell(fmtDist(save.meters).replace(' ', ''), '總共走了') + cell(trail.length, '腳印');
   const list = $('gmBagList');
   list.className = 'gm-bag-list';
-  list.innerHTML = '<h3>紀念章冊</h3><p id="bagStamps"></p><h3>互動過的古蹟</h3><p id="bagHeritage"></p><h3>其他記憶碎片</h3><p id="bagPieces"></p><h3>老物件圖鑑</h3><p id="bagItems"></p>' +
-    `<p class="gm-bag-rule">計分：每日任務 ${POINTS.mission}、記憶碎片 ${POINTS.piece}、紀念章 ${POINTS.stamp}、謎題 ${POINTS.puzzle}、獅仔 ${POINTS.buddy}、線索卡 ${POINTS.clue}、老物件 ${POINTS.item}、每走 100 公尺 ${POINTS.per100m} 分</p>`;
+  const haveButts = save.butts || 0;
+  const redeemHtml = REDEEM_ITEMS.map((it) => {
+    const maxed = it.id === 'buddy' && save.buddies >= MAX_BUDDIES;
+    const ok = haveButts >= it.cost && !maxed;
+    return `<div class="gm-redeem-item">
+      <div class="gm-redeem-info"><b>${it.name}</b><small>${it.desc}</small></div>
+      <button type="button" class="gm-redeem-btn" data-redeem="${it.id}" ${ok ? '' : 'data-low="1"'}>${maxed ? '已滿編' : `${it.cost} 根兌換`}</button>
+    </div>`;
+  }).join('');
+  list.innerHTML =
+    `<h3>煙蒂環保兌換所（目前 ${haveButts} 根）</h3><div class="gm-redeem-list">${redeemHtml}</div>` +
+    '<h3>已兌換的台灣好禮</h3><p id="bagRedeemed"></p>' +
+    '<h3>紀念章冊</h3><p id="bagStamps"></p><h3>互動過的古蹟</h3><p id="bagHeritage"></p><h3>其他記憶碎片</h3><p id="bagPieces"></p><h3>老物件圖鑑</h3><p id="bagItems"></p>' +
+    `<p class="gm-bag-rule">計分：每日任務 ${POINTS.mission}、記憶碎片 ${POINTS.piece}、紀念章 ${POINTS.stamp}、謎題 ${POINTS.puzzle}、獅仔 ${POINTS.buddy}、線索卡 ${POINTS.clue}、煙蒂 ${POINTS.butt}、老物件 ${POINTS.item}、每走 100 公尺 ${POINTS.per100m} 分</p>`;
+  $('bagRedeemed').textContent = redeemed.length ? redeemed.map(([n, c]) => `${n} ×${c}`).join('、') : '走在路上撿起煙蒂，就能在上面兌換台灣好禮！';
   const st = Object.values(save.stamps);
   $('bagStamps').textContent = st.length ? st.slice(-30).reverse().map((x) => x.n).join('、') : '走到古蹟、老店 40 公尺內，按下方金色「蓋章」。';
   $('bagHeritage').textContent = heritage.length ? heritage.slice(-30).reverse().join('、') : '走到古蹟 30 公尺內，就算互動過。';
@@ -440,6 +497,10 @@ function closeBag() {
 }
 $('gmScore').addEventListener('click', () => ($('gmBag').classList.contains('is-show') ? closeBag() : openBag()));
 document.querySelector('[data-close-bag]').addEventListener('click', closeBag);
+$('gmBagList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-redeem]');
+  if (b) redeemButt(b.dataset.redeem);
+});
 
 /* ========== 遊戲選單（齒輪）：退出、投降都在這裡，畫面上不放返回鍵 ========== */
 let confirmAct = null;
@@ -661,6 +722,14 @@ function cellSpawns(cx, cy) {
     const t = roll < 0.62 ? 'item' : roll < 0.88 ? 'clue' : 'buddy';
     list.push({ id: `${today()}|${key}|${i}`, t, pos, pick, hidden: i === 2 });
   }
+  // 路邊煙蒂（像皮克敏沿路吸取的精華一樣，每格路上固定放 2 根，走過即可撿起兌換）
+  for (let i = 0; i < 2; i++) {
+    const raw = [(cx + r()) * CELL, (cy + r()) * CELL];
+    const pos = snapToRoad(raw);
+    if (pos === null) return null;
+    if (!pos) continue;
+    list.push({ id: `${today()}|${key}|b${i}`, t: 'butt', pos, pick: 0, hidden: false });
+  }
   spawnCache.set(key, list);
   return list;
 }
@@ -702,7 +771,12 @@ function checkPickups() {
 function collect(s) {
   if (save.taken[s.id]) return;
   save.taken[s.id] = 1;
-  if (s.t === 'item') {
+  if (s.t === 'butt') {
+    save.butts = (save.butts || 0) + 1;
+    save.buttsTotal = (save.buttsTotal || 0) + 1;
+    bumpDaily('butts');
+    pop('撿到煙蒂', '街道更乾淨了 +1', `目前有 ${save.butts} 根煙蒂（可在圖鑑兌換）`, iconUrl('sp-butt'));
+  } else if (s.t === 'item') {
     const name = OLD_ITEMS[s.pick % OLD_ITEMS.length];
     save.items[name] = (save.items[name] || 0) + 1;
     bumpDaily('items');
@@ -904,7 +978,8 @@ function mateTick() {
   let text, pts;
   const near = r < 0.45 ? allPoints.filter((f) => Math.abs(f.geometry.coordinates[1] - me[1]) < 0.008 && meters(me, f.geometry.coordinates) < 800) : [];
   if (near.length) { const f = near[Math.floor(Math.random() * near.length)]; text = `${m.name} 在「${f.properties.n}」拿到記憶碎片`; pts = POINTS.piece; }
-  else if (r < 0.75) { text = `${m.name} 撿到一張謎題線索卡`; pts = POINTS.clue; }
+  else if (r < 0.65) { text = `${m.name} 撿到 1 根煙蒂，街道更乾淨了`; pts = POINTS.butt; }
+  else if (r < 0.83) { text = `${m.name} 撿到一張謎題線索卡`; pts = POINTS.clue; }
   else { text = `${m.name} 撿到${OLD_ITEMS[Math.floor(Math.random() * OLD_ITEMS.length)]}`; pts = POINTS.item; }
   const got = Math.round(pts * m.rate);
   save.mates[m.id] = (save.mates[m.id] || 0) + got;
@@ -916,22 +991,31 @@ function mateTick() {
 
 /* ========== 下方遊戲按鍵：探索器、派獅仔、蓋章、圖鑑、任務 ========== */
 const SCAN_M = 200, SEND_M = 150, STAMP_M = 40;
-const cooling = {};
+const cooling = {}, coolTimers = {};
+function clearCool(id) {
+  clearInterval(coolTimers[id]);
+  delete coolTimers[id];
+  delete cooling[id];
+  const btn = $(id);
+  btn?.classList.remove('is-cool');
+  btn?.querySelector('.gm-cd')?.style.removeProperty('--p');
+}
 function startCool(id, sec) {
+  clearCool(id);
   const btn = $(id), cd = btn.querySelector('.gm-cd');
   const end = Date.now() + sec * 1000;
   cooling[id] = end;
   btn.classList.add('is-cool');
-  const t = setInterval(() => {
+  coolTimers[id] = setInterval(() => {
     const left = (end - Date.now()) / (sec * 1000);
-    if (left <= 0) { clearInterval(t); delete cooling[id]; btn.classList.remove('is-cool'); cd?.style.removeProperty('--p'); return; }
+    if (left <= 0) { clearCool(id); return; }
     cd?.style.setProperty('--p', left.toFixed(3));
   }, 200);
 }
 const coolLeft = (id) => Math.ceil(((cooling[id] || 0) - Date.now()) / 1000);
 const DIRS = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'];
 const dirOf = (from, to) => DIRS[Math.round((((bearingOf(from, to) % 360) + 360) % 360) / 45) % 8];
-const SP_NAME = { item: '老物件', clue: '線索卡', buddy: '獅仔' };
+const SP_NAME = { item: '老物件', clue: '線索卡', buddy: '獅仔', butt: '煙蒂' };
 
 // 探索器：掃描方圓 200 公尺，找出藏起來的東西
 function scan() {
@@ -965,7 +1049,7 @@ function scan() {
     if (!near.length) { feed('附近 200 公尺內沒有東西，換個方向走走看'); return; }
     near.sort((a, b) => a[0] - b[0]);
     const [d, s] = near[0];
-    const cnt = { item: 0, clue: 0, buddy: 0 };
+    const cnt = { butt: 0, item: 0, clue: 0, buddy: 0 };
     near.forEach(([, x]) => cnt[x.t]++);
     const parts = Object.entries(cnt).filter(([, n]) => n).map(([t, n]) => `${SP_NAME[t]} ${n}`).join('、');
     feed(`${found ? `找到 ${found} 個藏起來的東西！` : ''}附近有 ${parts}；最近的${SP_NAME[s.t]}在${dirOf(me, s.pos)}方 ${fmtDist(d)}`);
@@ -1031,13 +1115,15 @@ const MISSION_POOL = [
   { id: 'walk', name: '走 800 公尺', key: 'meters', goal: 800 },
   { id: 'walk2', name: '走 1.5 公里', key: 'meters', goal: 1500 },
   { id: 'items', name: '撿 3 個老物件', key: 'items', goal: 3 },
+  { id: 'butts', name: '撿 5 根煙蒂', key: 'butts', goal: 5 },
   { id: 'stamp', name: '蓋 1 個紀念章', key: 'stamps', goal: 1 },
   { id: 'stamp2', name: '蓋 2 個紀念章', key: 'stamps', goal: 2 },
   { id: 'pieces', name: '拿到 2 個記憶碎片', key: 'pieces', goal: 2 },
   { id: 'clues', name: '收集 2 張線索卡', key: 'clues', goal: 2 },
 ];
 function daily() {
-  if (save.daily?.d !== today()) save.daily = { d: today(), meters: 0, items: 0, stamps: 0, pieces: 0, clues: 0, done: {} };
+  if (save.daily?.d !== today()) save.daily = { d: today(), meters: 0, items: 0, butts: 0, stamps: 0, pieces: 0, clues: 0, done: {} };
+  save.daily.butts ||= 0;
   return save.daily;
 }
 function todayMissions() { // 每天固定 3 項，不同種類

@@ -69,6 +69,26 @@ export const ICONS = {
     g.fillStyle = '#B5643C'; g.beginPath(); g.ellipse(36, 41, 4, 2.6, 0, 0, 7); g.fill();
     g.fillStyle = GOLD; g.beginPath(); g.arc(36, 28, 2.2, 0, 7); g.fill();
   }),
+  // 路邊：煙蒂（暖陶橘底＋斜放煙蒂＋環保閃光）
+  'sp-butt': () => iconCanvas(72, (g) => {
+    g.fillStyle = CREAM; g.beginPath(); g.arc(36, 36, 31, 0, 7); g.fill();
+    g.fillStyle = '#BF5B46'; g.beginPath(); g.arc(36, 36, 26, 0, 7); g.fill();
+    g.save();
+    g.translate(36, 37); g.rotate(-0.45);
+    // 白色紙捲段
+    g.fillStyle = CREAM;
+    g.beginPath(); g.roundRect(-16, -5.5, 19, 11, 2.5); g.fill();
+    // 焦黃濾嘴段
+    g.fillStyle = '#E5A952';
+    g.beginPath(); g.roundRect(2, -5.5, 13, 11, 2.5); g.fill();
+    // 熄滅的灰燼端
+    g.fillStyle = '#5B564E';
+    g.beginPath(); g.roundRect(-17, -5.5, 4, 11, 2); g.fill();
+    g.restore();
+    // 小亮點（代表可撿拾兌換）
+    g.fillStyle = GOLD;
+    g.beginPath(); g.arc(50, 22, 3.5, 0, 7); g.fill();
+  }),
 };
 export function iconUrl(name) { // 給彈出卡片用
   const d = ICONS[name]();
