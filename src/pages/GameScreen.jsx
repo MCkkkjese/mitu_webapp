@@ -170,7 +170,9 @@ export default function GameScreen({ mode = 'game' }) {
         <div className="gm-nav-text">
           <strong id="gmNavStep">規劃路線中…</strong>
           <span id="gmNavLeft" />
+          <small className="gm-nav-safe-tip" id="gmNavSafeTip" hidden>步行中請注意路況，少低頭看手機</small>
         </div>
+        <button type="button" id="gmSafeNav" className="gm-nav-safe-btn" aria-pressed="false">大字安全</button>
         <CloseBtn id="gmNavEnd" aria-label="結束導航" />
       </GlassCard>
 
@@ -185,6 +187,7 @@ export default function GameScreen({ mode = 'game' }) {
           <p className="gm-desc" id="gmDesc" />
           <div className="gm-actions">
             <Btn tone="coral" size="md" id="gmGo" className="flex-1">走路過去</Btn>
+            <GlassButton material="clear" tint={0.75} size="md" id="gmAudio" className="!rounded-[18px] font-bold text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">聽在地故事</GlassButton>
             <GlassButton asChild material="clear" tint={0.75} size="md">
               <a id="gmMore" target="_blank" rel="noopener" className="flex-1 !rounded-[18px] font-bold text-line no-underline data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">詳細資料</a>
             </GlassButton>

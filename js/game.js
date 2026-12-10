@@ -54,6 +54,8 @@ const PICK_AUTO_M = 22;        // 走到多近自動撿起
 const PICK_TAP_M = 45;         // 點一下可以撿的距離
 const PIECE_M = 30;            // 走到地點多近拿到記憶碎片
 const SPEED_LIMIT_KMH = 25;    // 時速上限 25 km/h（超過視為汽機車或高速騎乘，暫停收集與計步以策安全）
+const CO2_PER_KM = 0.21;       // 減碳換算基準：以同距離改開小型汽車（約 0.21 kg CO2e / km）為參考
+const co2Kg = (m) => (m / 1000) * CO2_PER_KM;
 
 /* ========== 存檔 ========== */
 const SAVE_KEY = 'mitu-game', TRAIL_KEY = 'mitu-trail';
@@ -406,6 +408,7 @@ function openSheet(f) {
   $('gmMeta').textContent = [p.t, me && `距離 ${fmtDist(meters(me, [lng, lat]))}`, p.a].filter(Boolean).join('・');
   $('gmDesc').textContent = p.d;
   $('gmSource').textContent = k.source;
+  stopSpeech();
   const photo = $('gmPhoto');
   photo.removeAttribute('style');
   if (p.img) {
@@ -429,6 +432,7 @@ function showSheet(sheet) {
   });
 }
 function closeSheet() {
+  stopSpeech();
   const sheet = $('gmSheet');
   if (!sheet.classList.contains('is-show')) return;
   sheet.classList.remove('is-show');
@@ -442,6 +446,43 @@ $('gmGo').addEventListener('click', () => {
   const f = sheetFeature;
   closeSheet();
   navigateTo(f.geometry.coordinates, f.properties.n);
+});
+
+/* ========== 20 秒在地語音導覽（Web Speech API） ========== */
+let speaking = false;
+function stopSpeech() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  speaking = false;
+  const btn = $('gmAudio');
+  if (btn) btn.textContent = '聽在地故事';
+}
+function speakStory(title, desc, quiet = false) {
+  if (!('speechSynthesis' in window)) {
+    if (!quiet) toast('這台裝置不支援語音導覽');
+    return;
+  }
+  if (speaking && !quiet) { stopSpeech(); return; }
+  window.speechSynthesis.cancel();
+  const text = `${title}。${(desc || '').slice(0, 110)}`;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-TW';
+  u.rate = 0.98;
+  u.onend = u.onerror = () => {
+    speaking = false;
+    const btn = $('gmAudio');
+    if (btn) btn.textContent = '聽在地故事';
+  };
+  speaking = true;
+  const btn = $('gmAudio');
+  if (btn && !quiet) btn.textContent = '停止語音';
+  window.speechSynthesis.speak(u);
+  bumpDaily('audio');
+  persist();
+}
+$('gmAudio')?.addEventListener('click', () => {
+  if (!sheetFeature) return;
+  const p = sheetFeature.properties;
+  speakStory(p.n, p.d || `${KINDS[p.k]?.label || '在地'}景點介紹`);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex(); } });
 
@@ -500,8 +541,10 @@ function openBag() {
   const redeemed = Object.entries(save.redeemed || {});
   const redeemedN = redeemed.reduce((a, [, n]) => a + n, 0);
   const cell = (n, label) => `<div class="gm-bag-cell"><b>${n}</b><span>${label}</span></div>`;
+  const sessionMeters = session ? Math.max(0, save.meters - session.b.m) : 0;
   $('gmBagGrid').innerHTML =
     cell(save.butts || 0, `煙蒂（累積 ${save.buttsTotal || 0}）`) + cell(redeemedN, '已兌換好禮') +
+    cell(`${co2Kg(save.meters).toFixed(2)} kg`, '累積減碳 CO₂e') + cell(`${co2Kg(sessionMeters).toFixed(2)} kg`, '本趟減碳') +
     cell(heritage.length, '互動過的古蹟') + cell(save.puzzles, `解開的謎題（線索卡 ${save.clues} 張）`) +
     cell(pieces.length, '記憶碎片') + cell(itemN, '老物件') +
     cell(Object.keys(save.stamps).length, '紀念章') + cell(save.buddies, '小夥伴獅仔') +
@@ -523,7 +566,7 @@ function openBag() {
     `<h3>獅仔收藏庫（${save.buddies}／${BUDDY_STYLES.length}）</h3><p id="bagBuddies"></p><button type="button" class="gm-btn gm-dex-open" id="gmOpenDex">打開獅仔收藏庫（查看影子圖鑑）</button>` +
     '<h3>已兌換的台灣好禮</h3><p id="bagRedeemed"></p>' +
     '<h3>紀念章冊</h3><p id="bagStamps"></p><h3>互動過的古蹟</h3><p id="bagHeritage"></p><h3>其他記憶碎片</h3><p id="bagPieces"></p><h3>老物件圖鑑</h3><p id="bagItems"></p>' +
-    `<p class="gm-bag-rule">計分：每日任務 ${POINTS.mission}、記憶碎片 ${POINTS.piece}、紀念章 ${POINTS.stamp}、謎題 ${POINTS.puzzle}、獅仔 ${POINTS.buddy}、線索卡 ${POINTS.clue}、煙蒂 ${POINTS.butt}、老物件 ${POINTS.item}、每走 100 公尺 ${POINTS.per100m} 分</p>`;
+    `<p class="gm-bag-rule">計分：每日任務 ${POINTS.mission}、記憶碎片 ${POINTS.piece}、紀念章 ${POINTS.stamp}、謎題 ${POINTS.puzzle}、獅仔 ${POINTS.buddy}、線索卡 ${POINTS.clue}、煙蒂 ${POINTS.butt}、老物件 ${POINTS.item}、每走 100 公尺 ${POINTS.per100m} 分｜減碳換算：以同距離改開汽車（0.21 kg CO₂e／公里）為參考基準</p>`;
   $('bagBuddies').textContent = save.buddyList.length
     ? save.buddyList.map((id) => BUDDY_STYLES.find((x) => x.id === id)?.name || id).join('、')
     : '還沒撿到獅仔，走在社區或各縣市街道留意金色獅仔圖示！';
@@ -743,6 +786,7 @@ function moveTo(next) {
   const before = Math.floor(save.meters / 100);
   save.meters += d;
   daily().meters += d;
+  bumpDaily('co2', co2Kg(d));
   if (Math.floor(save.meters / 100) !== before) { renderStats(); bumpDaily('meters', 0); } // 每走 100 公尺加分
   addFootprints(prev, next, d);
   checkPickups();
@@ -1045,9 +1089,23 @@ async function updateNav() {
   $('gmNavLeft').textContent = `前往 ${nav.name}・還有 ${fmtDist(left)}，走路約 ${Math.max(1, Math.round(left / 75))} 分鐘`;
   $('gmNavArrow').innerHTML = `<svg viewBox="0 0 24 24">${ARROWS[next.arrow]}</svg>`;
 }
+function setSafeNav(on) {
+  document.body.classList.toggle('is-safe-nav', on);
+  const btn = $('gmSafeNav');
+  if (btn) {
+    btn.classList.toggle('is-on', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
+  const tip = $('gmNavSafeTip');
+  if (tip) tip.hidden = !on;
+  if (on) { bumpDaily('safenav'); persist(); }
+}
+$('gmSafeNav')?.addEventListener('click', () => setSafeNav(!document.body.classList.contains('is-safe-nav')));
+
 function endNav() {
   nav = null;
   stopWalk();
+  setSafeNav(false);
   $('gmNav').hidden = true;
   document.body.classList.remove('nav-open');
   map.getSource('route')?.setData(emptyFC());
@@ -1260,6 +1318,7 @@ function stamp() {
   if (save.stamps[p.id]) { toast(`「${p.n}」已經蓋過章了`); return; }
   save.stamps[p.id] = { n: p.n, k: p.k, d: today() };
   pop(`${KINDS[p.k].label}紀念章`, p.n, `蓋章成功！+${POINTS.stamp} 分（第 ${Object.keys(save.stamps).length} 個章）`, stampIcon(p.n, KINDS[p.k].color));
+  speakStory(p.n, p.d || `${p.n}，完成在地打卡！`, true);
   bumpDaily('stamps');
   renderStats();
   updateStampReady();
@@ -1270,6 +1329,9 @@ function stamp() {
 const MISSION_POOL = [
   { id: 'walk', name: '走 800 公尺', key: 'meters', goal: 800 },
   { id: 'walk2', name: '走 1.5 公里', key: 'meters', goal: 1500 },
+  { id: 'co2', name: '減碳 0.20 kg CO₂e', key: 'co2', goal: 0.2 },
+  { id: 'audio', name: '聽 1 次在地語音故事', key: 'audio', goal: 1 },
+  { id: 'safenav', name: '開啟 1 次安全大字導航', key: 'safenav', goal: 1 },
   { id: 'items', name: '撿 3 個老物件', key: 'items', goal: 3 },
   { id: 'butts', name: '撿 5 根煙蒂', key: 'butts', goal: 5 },
   { id: 'stamp', name: '蓋 1 個紀念章', key: 'stamps', goal: 1 },
@@ -1278,8 +1340,11 @@ const MISSION_POOL = [
   { id: 'clues', name: '收集 2 張線索卡', key: 'clues', goal: 2 },
 ];
 function daily() {
-  if (save.daily?.d !== today()) save.daily = { d: today(), meters: 0, items: 0, butts: 0, stamps: 0, pieces: 0, clues: 0, done: {} };
+  if (save.daily?.d !== today()) save.daily = { d: today(), meters: 0, co2: 0, audio: 0, safenav: 0, items: 0, butts: 0, stamps: 0, pieces: 0, clues: 0, done: {} };
   save.daily.butts ||= 0;
+  save.daily.co2 ||= 0;
+  save.daily.audio ||= 0;
+  save.daily.safenav ||= 0;
   return save.daily;
 }
 function todayMissions() { // 每天固定 3 項，不同種類
@@ -1306,7 +1371,9 @@ function openQuest() {
   const dd = daily();
   $('gmMissions').innerHTML = todayMissions().map((m) => {
     const v = Math.min(m.goal, dd[m.key]), done = !!dd.done[m.id];
-    const txt = m.key === 'meters' ? `${fmtDist(v)} / ${fmtDist(m.goal)}` : `${Math.floor(v)} / ${m.goal}`;
+    const txt = m.key === 'meters' ? `${fmtDist(v)} / ${fmtDist(m.goal)}`
+      : m.key === 'co2' ? `${v.toFixed(2)} / ${m.goal.toFixed(2)} kg`
+      : `${Math.floor(v)} / ${m.goal}`;
     return `<li class="${done ? 'is-done' : ''}"><b>${m.name}<small>${done ? '' : txt}</small></b><div class="gm-prog"><i style="width:${(v / m.goal) * 100}%"></i></div></li>`;
   }).join('');
   showSheet($('gmQuestSheet'));

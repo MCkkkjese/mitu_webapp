@@ -150,6 +150,20 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
   box-shadow: 0 8px 24px rgba(191, 71, 51, .35);
 }
 
+/* ===== 步行安全大字導航模式 ===== */
+.gm-nav-safe-btn {
+  flex-shrink: 0; border: none; border-radius: 999px; padding: 5px 10px;
+  font-size: 11.5px; font-weight: 700; background: var(--bg); color: var(--green); cursor: pointer;
+}
+.gm-nav-safe-btn.is-on { background: var(--green); color: var(--cream); }
+.gm-nav-safe-tip { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: #BF4733; }
+body.is-safe-nav .gm-map { opacity: .45; filter: saturate(.6); transition: opacity .25s ease; }
+body.is-safe-nav .gm-nav { padding: 16px 18px; border-radius: 26px; }
+body.is-safe-nav .gm-nav-arrow { width: 54px; height: 54px; }
+body.is-safe-nav .gm-nav-arrow svg { width: 34px; height: 34px; }
+body.is-safe-nav .gm-nav-text strong { font-size: 22px; line-height: 1.25; }
+body.is-safe-nav .gm-nav-text span { font-size: 15px; }
+
 /* ===== 地點卡片 ===== */
 .gm-sheet {
   position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 10px); z-index: 20;

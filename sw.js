@@ -10,11 +10,16 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.10-17';
+const VERSION = '2026.12.10-18';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.10-18', items: [
+    '計分板與個人頁新增「減少碳排量（kg CO₂e）」即時換算顯示',
+    '古蹟／老店卡片與蓋章過關新增「聽在地故事」中文語音導覽',
+    '導航新增「大字安全」模式＋低頭提醒，每日任務新增減碳、語音導覽、安全大字導航項目',
+  ] },
   { version: '2026.12.10-17', items: [
     '新增 25 km/h 行車安全測速鎖定：偵測到汽車或高速騎乘（超過時速 25 公里）時，自動暫停收集煙蒂／物件／腳印／迷霧並跳出安全提醒，防止事故',
   ] },
@@ -153,9 +158,9 @@ const ASSETS = [
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-DdjN5_Vn.js',
-  './assets/GameScreen-Dao98aON.js',
-  './assets/index-DppYHTaZ.js',
+  './assets/game-D8G6WL5W.js',
+  './assets/GameScreen-CHljJhyV.js',
+  './assets/index-CxgHxnFV.js',
   './assets/mitu-nav.js',
   './assets/Quest-BDbwTDSh.js',
   './assets/Quest-BkKs-KOF.css',

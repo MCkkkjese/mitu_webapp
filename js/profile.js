@@ -73,6 +73,7 @@ const stats = [
   ['累積分數', total.toLocaleString()],
   ['遊玩場數', history.length],
   ['走了', km(game.meters || 0)],
+  ['累積減碳', `${(((game.meters || 0) / 1000) * 0.21).toFixed(2)} kg CO₂e`],
   ['紀念章', count(stamps)],
   ['記憶碎片', count(game.pieces)],
   ['解開謎題', game.puzzles || 0],
