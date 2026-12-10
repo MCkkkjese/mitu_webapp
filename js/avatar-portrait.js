@@ -32,6 +32,8 @@ function setup() {
   camera.lookAt(0, 0.98, 0);
 }
 
+export function portraitOf(lookIn) { return shoot(lookIn); }
+
 function shoot(lookIn) {
   // 2D 小人沒寫 hat 就是沒戴帽子（3D 預設會戴），這裡照 2D 的意思補上
   const look = Object.assign({ hat: false }, lookIn);
