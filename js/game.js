@@ -532,39 +532,78 @@ $('gmGo').addEventListener('click', () => {
 
 /* ========== 20 秒在地語音導覽（Web Speech API） ========== */
 let speaking = false;
+let currentUtterance = null;
+let speakTimer = null;
+function pickZhVoice() {
+  const voices = window.speechSynthesis?.getVoices?.() || [];
+  return voices.find((v) => /zh[-_]?TW/i.test(v.lang))
+    || voices.find((v) => /zh|cmn|taiwan|國語|中文/i.test(`${v.lang} ${v.name}`))
+    || null;
+}
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.getVoices?.();
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices?.();
+}
 function stopSpeech() {
+  clearTimeout(speakTimer);
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  currentUtterance = null;
   speaking = false;
   const btn = $('gmAudio');
   if (btn) btn.textContent = '聽在地故事';
 }
 function speakStory(title, desc, quiet = false) {
-  if (!('speechSynthesis' in window)) {
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
     if (!quiet) toast('這台裝置不支援語音導覽');
     return;
   }
-  if (speaking && !quiet) { stopSpeech(); return; }
-  window.speechSynthesis.cancel();
+  if (speaking && !quiet) {
+    stopSpeech();
+    toast('已停止在地語音導覽');
+    return;
+  }
+  const wasBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+  clearTimeout(speakTimer);
+  if (wasBusy) window.speechSynthesis.cancel();
   const text = `${title}。${(desc || '').slice(0, 110)}`;
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'zh-TW';
+  const voice = pickZhVoice();
+  if (voice) u.voice = voice;
+  u.lang = voice?.lang || 'zh-TW';
+  u.volume = 1;
   u.rate = 0.98;
-  u.onend = u.onerror = () => {
+  u.onend = () => {
+    currentUtterance = null;
     speaking = false;
     const btn = $('gmAudio');
     if (btn) btn.textContent = '聽在地故事';
   };
+  u.onerror = (ev) => {
+    currentUtterance = null;
+    speaking = false;
+    const btn = $('gmAudio');
+    if (btn) btn.textContent = '聽在地故事';
+    if (!quiet && ev?.error && ev.error !== 'interrupted' && ev.error !== 'canceled') {
+      toast('此瀏覽器目前無可用中文語音，請確認系統語音包或改用 Chrome／Safari');
+    }
+  };
+  currentUtterance = u;
   speaking = true;
   const btn = $('gmAudio');
   if (btn && !quiet) btn.textContent = '停止語音';
-  window.speechSynthesis.speak(u);
+  if (!quiet) toast(`正在播放「${title}」在地故事導覽…`);
+  speakTimer = setTimeout(() => {
+    try {
+      window.speechSynthesis.resume();
+      window.speechSynthesis.speak(u);
+    } catch (e) { stopSpeech(); }
+  }, wasBusy ? 70 : 0);
   bumpDaily('audio');
   persist();
 }
 $('gmAudio')?.addEventListener('click', () => {
   if (!sheetFeature) return;
   const p = sheetFeature.properties;
-  toast(`正在播放「${p.n}」在地故事導覽…`);
   speakStory(p.n, p.d || `${KINDS[p.k]?.label || '在地'}景點介紹`);
 });
 $('gmArBtn')?.addEventListener('click', () => {
