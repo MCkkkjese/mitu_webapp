@@ -4,18 +4,20 @@
 */
 
 :root {
-  --bg: #F3EEE2;          /* 米色背景 */
+  /* 配色照繪本風原型（2026-12-09）：舊變數名稱保留，值換成原型色，舊頁面自動跟著換 */
+  --bg: #F3EEE2;          /* 鼠尾草綠（頁面底色） */
   --bg-dot: #E2DAC6;      /* 背景點點 */
-  --card: #FBF8F0;        /* 卡片底色 */
-  --green: #3E6B4F;       /* 主色：墨綠 */
-  --green-dark: #24342A;  /* 底部導覽深綠 */
-  --green-soft: #DCE6DE;  /* 淺綠（島嶼、chip） */
-  --gold: #D9A04A;        /* 強調色：金 */
-  --brown: #7A5437;       /* 未去過的城市外框 */
-  --ink: #1E2420;         /* 主要文字 */
+  --card: #FBF8F0;        /* 奶油白（卡片） */
+  --green: #3E6B4F;       /* 森林綠 */
+  --green-dark: #23302A;  /* 深棕（原本的深綠導覽列） */
+  --green-soft: #DCE6DE;  /* 淺鼠尾草 */
+  --gold: #D9A04A;        /* 芥末黃 */
+  --brown: #23302A;       /* 深棕線條 */
+  --ink: #23302A;         /* 主要文字：深棕，不用純黑 */
   --muted: #5E625C;       /* 次要文字 */
   --track: #E4DFD2;       /* 進度條軌道 */
-  --radius: 26px;
+  --coral: #3E6B4F;       /* 珊瑚紅（主要按鈕） */
+  --radius: 22px;
   --serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
   --sans: "Noto Sans TC", -apple-system, "PingFang TC", "Heiti TC", sans-serif;
   --tabbar-h: 72px;
@@ -24,6 +26,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
+  touch-action: manipulation; /* 不等「點兩下放大」的判斷，點了就立刻反應 */
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
@@ -152,7 +155,9 @@ body {
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   color: #C9CFC9; text-decoration: none;
   font-size: 12px; font-weight: 700;
+  transition: transform .08s;
 }
+.tab:active { transform: scale(.9); color: #fff; } /* 手指一碰就有回饋，不用等新頁面出來 */
 .tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .tab.is-active { color: var(--gold); }
 
@@ -225,10 +230,10 @@ body {
 .statusbar-shade.is-show { opacity: 1; }
 
 .hero {
-  --hero-h: calc(env(safe-area-inset-top) + min(600px, 76svh));
+  --hero-h: calc(env(safe-area-inset-top) + min(540px, 68svh));
   position: relative;
   height: var(--hero-h);
-  color: #FBF6EA;
+  color: #FBF8F0;
   overflow: hidden;
   background: #1B3A2B;
 }
@@ -241,13 +246,13 @@ body {
   pointer-events: none;
 }
 .hero-top > * { pointer-events: auto; }
-.hero-top .brand-logo { color: #FBF6EA; }
-.hero-top .brand-en { color: #FBF6EA; }
+.hero-top .brand-logo { color: #FBF8F0; }
+.hero-top .brand-en { color: #FBF8F0; }
 .hero-top .brand-zh { color: rgba(251, 246, 234, .7); }
 
 .pill-glass {
   background: rgba(255, 255, 255, .16);
-  color: #FBF6EA;
+  color: #FBF8F0;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
@@ -336,7 +341,7 @@ body {
   position: relative; z-index: 1;
   margin-top: 18px; width: min(100%, 300px);
   border: 0; border-radius: 999px; padding: 14px 0;
-  font: 700 16px var(--sans); color: #FBF6EA;
+  font: 700 16px var(--sans); color: #FBF8F0;
   background: rgba(255,255,255,.18);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.22);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
@@ -368,7 +373,7 @@ body {
 .hero-dot.is-active { width: 30px; }
 .hero-dot.is-active::after {
   content: ""; position: absolute; inset: 0;
-  background: #FBF6EA; border-radius: inherit;
+  background: #FBF8F0; border-radius: inherit;
   transform-origin: left; animation: dotfill var(--hero-dur, 5s) linear forwards;
 }
 .hero.is-paused .hero-dot.is-active::after { animation-play-state: paused; }
@@ -482,3 +487,77 @@ body:has(.update-banner.is-show) .play-fab { opacity: 0; pointer-events: none; }
   transition: opacity .2s, transform .2s;
 }
 .play-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+
+/* 開始選單按「新遊戲／繼續冒險」後立刻蓋上的米色畫面（和遊戲大廳一樣），見 js/playmenu.js */
+.play-cover { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+  background: #F3EEE2; animation: play-cover-in .15s ease-out; }
+.play-cover b { font-family: var(--serif); font-weight: 900; font-size: 44px; letter-spacing: 6px; color: var(--green-dark); }
+.play-cover span { font-family: var(--sans); font-size: 26px; letter-spacing: 1px; color: var(--gold); }
+@keyframes play-cover-in { from { opacity: 0; } }
+
+/* =========================================================
+   繪本風＋玻璃（2026-12-09，照繪本風原型）
+   還沒改成 React 的舊頁面（好友、設定、個人、附近、足跡地圖、捏臉、遊戲）共用這一段：
+   卡片＝奶油白半透明玻璃（背景模糊、白色細亮邊、柔和陰影，不畫深色外框——使用者：黑框沒有玻璃感）；
+   主要按鈕＝珊瑚紅玻璃；次要按鈕＝奶油白玻璃；小標籤＝半透明玻璃、選中芥末黃。
+   這些頁面之後會逐頁改成 React＋Liquid Glass 元件（src/components/liquid-glass）。
+   ========================================================= */
+:is(.card, .st-sheet-box, .st-tier, .gm-nav, .gm-pop, .gm-sheet, .gm-score, .fr-team, .fr-panel, .fr-qr-card,
+    .mp-card, .mp-sheet, .nb-hero, .update-banner, .play-menu, .lb-mate) {
+  background: rgba(251, 247, 238, .8) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.8);
+  backdrop-filter: blur(18px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, .7) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 10px 30px rgba(40, 60, 80, .12), inset 0 1px 0 rgba(255, 255, 255, .8) !important;
+  color: #23302A;
+}
+:is(.gm-btn-primary, .fr-cta, .lb-go, .pf-save, .fab-play, .gm-fab, .fr-gold-btn) {
+  background: rgba(62,107,79, .88) !important; color: #FBF8F0 !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, .45) !important; border-radius: 18px !important;
+  box-shadow: 0 8px 22px rgba(62,107,79, .28), inset 0 1px 0 rgba(255, 255, 255, .45) !important;
+  transition: transform .12s;
+}
+:is(.pill-btn, .fr-btn, .gm-btn, .fr-icon-btn, .gm-gear, .gm-bag-btn, .gm-locate, .pf-edit, .fr-pick-btn, .am-photo-btn) {
+  background: rgba(251, 247, 238, .75) !important; color: #23302A !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.7); backdrop-filter: blur(14px) saturate(1.7);
+  border: 1px solid rgba(255, 255, 255, .7) !important;
+  box-shadow: 0 6px 18px rgba(40, 60, 80, .12), inset 0 1px 0 rgba(255, 255, 255, .8) !important;
+  transition: transform .12s;
+}
+:is(.gm-btn-primary, .fr-cta, .lb-go, .pf-save, .fab-play, .gm-fab, .fr-gold-btn, .pill-btn, .fr-btn, .gm-btn, .fr-icon-btn, .gm-gear, .gm-bag-btn, .gm-locate, .pf-edit, .fr-pick-btn, .am-photo-btn):active {
+  transform: scale(.96);
+}
+:is(.gm-chip, .am-chip, .st-chip, .fr-pill) {
+  background: rgba(251, 247, 238, .55) !important; color: #23302A !important; border: 1px solid rgba(255, 255, 255, .7) !important;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+:is(.am-chip[aria-checked="true"], .am-chip[aria-pressed="true"], .fr-pill.is-on, .fr-seg button.is-on, .st-switch[aria-checked="true"]) {
+  background: #D9A04A !important; color: #23302A !important;
+}
+:is(.gm-toast, .fr-toast, .play-toast) {
+  background: rgba(251, 247, 238, .7) !important; color: #23302A !important;
+  border: 1px solid rgba(255, 255, 255, .7) !important; box-shadow: 0 10px 30px rgba(40, 60, 80, .12), inset 0 1px 0 rgba(255, 255, 255, .8) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6);
+}
+/* 舊的底部導覽：奶油白玻璃、選中珊瑚紅 */
+.tabbar {
+  background: rgba(251, 247, 238, .9) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, .7) !important; box-shadow: 0 10px 30px rgba(40, 60, 80, .12), inset 0 1px 0 rgba(255, 255, 255, .8) !important;
+}
+.tabbar, .tabbar a, .tabbar button { color: #23302A !important; }
+.tabbar [aria-current="page"] { color: #3E6B4F !important; }
+h1, h2, h3 { font-family: var(--sans); }
+/* 舊導覽中間的「開始」：珊瑚紅圓鈕（和 React 主頁的 ▶ 一樣） */
+.home-tab { background: none; border: 0; font: inherit; cursor: pointer; color: #23302A !important; }
+.home-circle { background: rgba(62,107,79, .9) !important; border: 1px solid rgba(255, 255, 255, .5) !important; box-shadow: 0 8px 22px rgba(62,107,79, .3), inset 0 1px 0 rgba(255, 255, 255, .45) !important; }
+.home-circle svg { fill: #FBF8F0 !important; }
+.play-fab { display: none !important; } /* 導覽列中間已經有開始鈕，不用右下角浮動鍵 */
+.tab.is-active { color: #3E6B4F !important; }
+.pf-top { display: flex; align-items: center; justify-content: space-between; }
+.pf-settings { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; text-decoration: none; font-size: 14px; }
+.pf-settings svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+/* 原本深色底的卡片改成奶油白後，裡面的白字改深棕 */
+:is(.fr-team, .gm-score, .gm-nav, .nb-hero, .mp-card) :is(h1, h2, h3, p, span, small, strong, b, em, li, div):not(.fr-cta):not(.lb-go) { color: #23302A; }

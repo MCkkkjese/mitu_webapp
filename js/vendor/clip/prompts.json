@@ -1,0 +1,105 @@
+{
+  "hair": {
+    "buzz": [
+      "a photo of a person with a buzz cut",
+      "a photo of a person with a shaved head",
+      "a photo of a bald person",
+      "a photo of a person with a very short crew cut"
+    ],
+    "short": [
+      "a photo of a person with short hair",
+      "a photo of a man with a short haircut",
+      "a photo of a person with short messy hair",
+      "a photo of a person with a short textured haircut"
+    ],
+    "side": [
+      "a photo of a person with side-parted hair",
+      "a photo of a man with a side part comb over hairstyle",
+      "a photo of a person with hair swept to one side"
+    ],
+    "bob": [
+      "a photo of a person with a bob haircut",
+      "a photo of a woman with chin-length bob hair",
+      "a photo of a person with a short bob cut",
+      "a photo of a woman with shoulder-length straight hair"
+    ],
+    "long": [
+      "a photo of a person with long straight hair",
+      "a photo of a woman with long hair past the shoulders",
+      "a photo of a woman with long wavy hair",
+      "a photo of a person with long hair down"
+    ],
+    "ponytail": [
+      "a photo of a person with a ponytail",
+      "a photo of a woman with hair tied back in a ponytail",
+      "a photo of a person with hair pulled back"
+    ],
+    "bun": [
+      "a photo of a person with a hair bun",
+      "a photo of a woman with hair in a top knot bun",
+      "a photo of a woman with an updo"
+    ],
+    "curly": [
+      "a photo of a person with curly hair",
+      "a photo of a person with an afro",
+      "a photo of a person with permed curly hair",
+      "a photo of a person with voluminous curly hair"
+    ]
+  },
+  "bangs": {
+    "yes": [
+      "a photo of a person with bangs covering the forehead",
+      "a photo of a person with blunt fringe bangs",
+      "a photo of a person with straight bangs"
+    ],
+    "no": [
+      "a photo of a person with the forehead visible and no bangs",
+      "a photo of a person with hair swept back from the forehead",
+      "a photo of a person with a center part and no bangs"
+    ]
+  },
+  "glasses": {
+    "yes": [
+      "a photo of a person wearing glasses",
+      "a photo of a person wearing eyeglasses",
+      "a photo of a person wearing spectacles"
+    ],
+    "no": [
+      "a photo of a person not wearing glasses",
+      "a photo of a person with no eyeglasses",
+      "a photo of a person's bare face"
+    ]
+  },
+  "beard": {
+    "none": [
+      "a photo of a clean-shaven face",
+      "a photo of a person with no facial hair",
+      "a photo of a woman"
+    ],
+    "mustache": [
+      "a photo of a man with a mustache",
+      "a photo of a man with a moustache and no beard"
+    ],
+    "goatee": [
+      "a photo of a man with a goatee",
+      "a photo of a man with a chin beard"
+    ],
+    "full": [
+      "a photo of a man with a full beard",
+      "a photo of a man with a thick beard",
+      "a photo of a man with stubble beard"
+    ]
+  },
+  "who": {
+    "woman": [
+      "a photo of a woman",
+      "a photo of a girl",
+      "a photo of a lady"
+    ],
+    "man": [
+      "a photo of a man",
+      "a photo of a boy",
+      "a photo of a guy"
+    ]
+  }
+}

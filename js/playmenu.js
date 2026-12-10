@@ -8,13 +8,15 @@
 (function () {
   // 選單項目：href 有值就換頁，沒有就先提示尚未實作
   const OPTIONS = [
-    { title: '繼續冒險', sub: '府城暗號・第 3 關', primary: true,
+    { title: '繼續冒險', sub: '埤塘暗號・第 3 關', primary: true, href: 'quest.html#puzzle',
       icon: '<circle cx="12" cy="12" r="9" /><path d="M10 8.5v7l5.5-3.5Z" />' },
+    { title: '新遊戲', sub: '自由探索，邊走邊收集', href: 'quest.html?next=game#team',
+      icon: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><path d="M12 7v6M9 10h6" />' },
     { title: '附近的謎題', sub: '找出你身邊的關卡和 YouBike', href: 'nearby.html',
       icon: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" />' },
     { title: '掃描 QR Code', sub: '在活動現場掃碼開局',
       icon: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16" />' },
-    { title: '組隊解謎', sub: '邀請隊友，一起出發', href: 'friends.html',
+    { title: '組隊解謎', sub: '邀請隊友，一起出發', href: 'quest.html?next=game#team',
       icon: '<circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M19 8v6M16 11h6" />' },
   ];
 
@@ -86,9 +88,24 @@
     if (!b) return;
     const o = OPTIONS[b.dataset.opt];
     close(true);
-    if (o.href) { location.href = o.href; return; }
+    if (o.href) {
+      // 進遊戲：先蓋上和遊戲開場一樣的米色畫面，按下去馬上有反應（載入新頁面期間 iPhone 會一直停在這一頁）
+      if (o.href.startsWith('game.html')) {
+        const cover = document.createElement('div');
+        cover.className = 'play-cover';
+        cover.innerHTML = '<b>謎途 <span>MiTu</span></b>';
+        document.body.appendChild(cover);
+        requestAnimationFrame(() => requestAnimationFrame(() => { location.href = o.href; }));
+        return;
+      }
+      location.href = o.href;
+      return;
+    }
     setTimeout(() => toast(`${o.title}（尚未實作）`), 230);
   });
+
+  // 從遊戲按上一頁回來（頁面從快取還原）時，把米色畫面拿掉
+  addEventListener('pageshow', () => document.querySelectorAll('.play-cover').forEach((el) => el.remove()));
 
   window.mituPlayMenu = { open, close };
 })();

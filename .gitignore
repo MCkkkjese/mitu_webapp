@@ -1,0 +1,5 @@
+# OSM 台灣資料檔（約 330 MB，只在整理老店家資料時用，不要推上 GitHub）
+*.osm.pbf
+
+# React 建置工具（npm install 會裝回來）
+node_modules/

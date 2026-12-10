@@ -1,0 +1,111 @@
+/*
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 繪本風配色與共用樣式（React 頁面用，Tailwind CSS v4）
+  配色來自「插畫素材清單」風格規格：
+    鼠尾草綠 #F3EEE2（頁面底色）、奶油白 #FBF8F0（卡片）、深棕 #23302A（文字；元件不畫深色外框，用玻璃亮邊）、
+    珊瑚紅 #3E6B4F（主要按鈕）、森林綠 #3E6B4F、芥末黃 #D9A04A、薰衣草紫 #E4EFE6、天空藍 #DCE9DF
+  規則：深棕細描邊（不用純黑）、平塗不做漸層和強烈陰影，按鈕和卡片底下一條實心深棕「厚度」。
+  疊在地圖上的東西（遊戲頂部、下方按鍵列、定位鈕、底部導覽）用 Liquid Glass 玻璃元件。
+*/
+@import "tailwindcss";
+
+/* 只用淺色：iPhone 開深色模式時玻璃元件也維持淺色 */
+@custom-variant dark (&:where(.mitu-dark, .mitu-dark *));
+
+@import "./tokens.css";
+
+@layer base {
+  html, body {
+    background: var(--color-sage);
+    color: var(--color-line);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+    touch-action: manipulation; /* 不等「點兩下放大」的判斷，點了就立刻反應 */
+  }
+  body { margin: 0; min-height: 100dvh; }
+  /* iPhone 主畫面 App：dvh／innerHeight 在部分裝置不準（會比螢幕短，底部露出空白），
+     和遊戲頁同樣的修法：根元素用 100vh，整頁畫面一律 position:fixed; inset:0 貼滿螢幕，不用 JS 量高度 */
+  @media (display-mode: standalone) {
+    html, body { min-height: 100vh; }
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+}
+
+/* 繪本風共用樣式（Tailwind v4 用 @utility 定義，和其他 class 一起用不會互相蓋掉） */
+/* 玻璃卡片（不是 React 元件的地方用）：奶油白半透明＋模糊、白色亮邊、柔和陰影，不畫深色框 */
+@utility book-card {
+  background-color: rgb(251 247 238 / .55);
+  -webkit-backdrop-filter: blur(18px) saturate(1.8); backdrop-filter: blur(18px) saturate(1.8);
+  border: 1px solid rgba(255,255,255,.7);
+  border-radius: var(--radius-card);
+  box-shadow: 0 8px 22px rgba(40,60,80,.12), inset 0 1px 0 rgba(255,255,255,.8);
+}
+/* 玻璃按鈕（不是 React 元件的地方用）：按下去微縮 */
+@utility book-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid rgba(255,255,255,.7);
+  border-radius: 18px;
+  box-shadow: 0 8px 22px rgba(40,60,80,.12), inset 0 1px 0 rgba(255,255,255,.8);
+  font-weight: 700;
+  transition: transform .12s;
+  &:active { transform: scale(.96); }
+}
+@utility book-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.7);
+  font-size: 13px; font-weight: 700;
+}
+/* 背景的小點點（紙張質感） */
+@utility paper-dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-line) 12%, transparent) 1px, transparent 1.3px);
+  background-size: 18px 18px;
+}
+
+/* 台灣足跡地圖（js/footprint.js 畫的 SVG） */
+.fp-c { stroke: var(--color-line); stroke-width: .9; stroke-linejoin: round; }
+.fp-inset { fill: none; stroke: var(--color-line-soft); stroke-width: 1; stroke-dasharray: 3 3; }
+.fp-label { font-size: 10px; font-weight: 700; fill: var(--color-line); paint-order: stroke; stroke: var(--color-cream); stroke-width: 2.5px; }
+.fp-dim { fill: var(--color-line-soft); }
+.fp-done { fill: var(--color-mustard); }
+.fp-visit { fill: #F8E4AE; }
+.fp-none { fill: var(--color-cream); }
+
+@keyframes mitu-fill { from { width: 0; } to { width: 100%; } }
+@keyframes mitu-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; } }
+
+/* 繪本地圖上的標記（src/ui/BookMap.jsx） */
+.bm-num { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #3E6B4F; color: #FBF8F0; font: 800 12px var(--font-sans); border: 2px solid #FBF8F0; box-shadow: 0 3px 8px rgba(62,107,79,.35); }
+.bm-label span { display: inline-block; padding: 3px 8px; border-radius: 8px; background: rgba(251,247,238,.75); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.8); box-shadow: 0 3px 10px rgba(40,60,80,.12); font: 700 12px var(--font-sans); color: #23302A; white-space: nowrap; }
+.bm-meet { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 2px dashed #5E625C; color: #5E625C; font: 700 11px var(--font-sans); background: rgba(251,247,238,.5); }
+.bm-ask { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid #3E6B4F; color: #3E6B4F; font: 900 16px var(--font-sans); background: #FBF8F0; }
+.bm-me { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #D9A04A; border: 2px solid #FBF8F0; box-shadow: 0 3px 10px rgba(242,198,97,.5); color: #23302A; font: 800 12px var(--font-sans); }
+/* 迷霧 canvas（BookMap 的 makeFog 畫的），疊在地圖上、標記下面 */
+.bm-fog-canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+/* 地圖上其他關卡的旗子：奶油白玻璃小牌（白色亮邊、柔和陰影），左邊一條關卡顏色 */
+.bm-quest { display: flex; flex-direction: column; padding: 5px 10px 5px 12px; border-radius: 14px;
+  background: rgba(251,247,238,.6); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
+  border: 1px solid rgba(255,255,255,.75); border-left: 6px solid var(--q); box-shadow: 0 8px 20px rgba(40,60,80,.15), inset 0 1px 0 rgba(255,255,255,.8); color: #23302A; font-family: var(--font-sans); white-space: nowrap; }
+.bm-quest b { font-size: 13px; } .bm-quest small { font-size: 11px; color: #5E625C; }
+.bm-quest::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 10px; height: 10px; margin-left: -5px; background: rgba(251,247,238,.85); transform: rotate(45deg); z-index: -1; }
+
+/* 遊戲地圖畫面（src/pages/GameScreen.jsx） */
+[hidden] { display: none !important; }
+.gm-home:not(.gm-playing) .gm-top { display: none !important; } /* 主頁還沒開始遊戲：上方是「附近探索」卡片 */
+/* 主頁：遊戲按鍵直排在右側（定位鈕上面），整欄在導覽列和「開始」鈕上方 */
+.gm-home .gm-side { bottom: calc(env(safe-area-inset-bottom) + 104px) !important; align-items: flex-end; }
+.gm-home .gm-dock.gm-dock-v { flex-direction: column !important; max-width: none; margin: 0; }
+.gm-dock.gm-dock-v .gm-dock-main { min-height: 64px; }
+.gm-dock.gm-dock-v .gm-dock-ic { height: 24px; }
+body.lobby-open nav[aria-label="主導覽"], body.lobby-open .gm-side { visibility: hidden; } /* 載入畫面時不露出導覽列 */
+.gm-pop:empty, .gm-toast:empty, .gm-feed:empty { display: none !important; }
+/* 遊戲下方按鍵：用玻璃按鈕，拿掉舊的綠色圖示底 */
+.gm-dock { display: flex !important; height: auto !important; max-width: 520px; margin: 0 auto; }
+.gm-dock .gm-dock-ic { width: 32px; height: 28px; background: none; color: inherit; border-radius: 0; }
+.gm-dock .gm-dock-main .gm-dock-ic { width: 40px; height: 34px; margin: 0; background: none; border: 0; box-shadow: none; color: inherit; }
+.gm-dock .gm-dock-main { min-height: 72px; }
+.gm-dock .gm-dock-main.is-ready { animation: gm-ready2 1.2s ease-in-out infinite; }
+@keyframes gm-ready2 { 50% { transform: translateY(-3px) scale(1.05); } }

@@ -10,7 +10,45 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.08-17';
+const VERSION = '2026.12.10-4';
+
+// 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
+// ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
+const CHANGES = [
+  { version: '2026.12.10-4', items: [
+    '何彥緻版：遊戲版的所有功能，換回原本的謎途配色（米色點點底、墨綠、金色）',
+    '字體換回 Noto Sans TC（內文）＋ Noto Serif TC（標題）',
+    '地圖改用原本的謎途配色，迷霧改成米色系',
+  ] },
+  { version: '2026.12.10-3', items: [
+    '抓到的獅仔會在你的小人旁邊到處跑、翻滾、跳、轉圈、追著小球踢',
+    '按「派獅仔」，所有獅仔會先跑回來集合，再衝出去叼東西',
+    '做小人：髮型 17 種（雙馬尾、麻花辮、爆炸頭、刺蝟頭、飛機頭、龐克頭…）',
+    '做小人：眉毛 9 種、嘴巴 11 種、眼型 6 種，新增眼睛顏色、唇色、腮紅、雀斑',
+    '做小人：膚色 15 種、髮色 15 種（含粉紅、紫、藍、綠），衣服顏色更多',
+  ] },
+  { version: '2026.12.10-2', items: [
+    '遊戲就在主頁玩：組隊按「出發」後回到主頁，載入完就開始',
+    '探索器、派獅仔、拍照驗證、圖鑑、任務改成主頁右側一排，隨時都能用',
+    '遊戲中主頁上方會顯示隊伍分數，從右上角的選單可以退出遊戲',
+  ] },
+  { version: '2026.12.10-1', items: [
+    '「有新版本」提示改到畫面下方，並列出這次改了什麼',
+  ] },
+  { version: '2026.12.09-15', items: [
+    '每一頁的導覽列都一樣大，現在在哪一頁，那一格就是玻璃',
+    '遊戲下方按鍵列和導覽列同一種樣子',
+    '地圖和迷霧調暗一點，不會整片太亮',
+  ] },
+  { version: '2026.12.09-14', items: ['導覽列改回奶油白，選中的頁面是珊瑚紅'] },
+  { version: '2026.12.09-13', items: ['按鈕和卡片拿掉黑框，改成透光的玻璃'] },
+  { version: '2026.12.09-12', items: [
+    '主頁就是遊戲地圖：有你的小人、附近地點和迷霧，可以直接走',
+    '新遊戲 → 組隊 → 出發 → 載入 → 開始玩',
+    '遊戲中間的「蓋章」改成「拍照驗證」',
+    '地圖改成天空藍',
+  ] },
+];
 
 // 快取名稱帶「網址範圍」：main（網站根目錄）和 /preview/xxx/ 分支預覽各用各的快取，互不刪除
 // 例：mitu:/mitu_webapp/:2026.12.08-5、mitu:/mitu_webapp/preview/chen/:2026.12.08-6
@@ -43,11 +81,42 @@ const ASSETS = [
   './js/playmenu.js',
   './js/vendor/qrcode.js',
   './js/vendor/jsQR.js',
+  './game.html',
+  './css/game.css',
+  './js/game.js',
+  './js/fog.js',
+  './js/game-lobby.js',
+  './js/game-boot.js',
+  './js/game-icons.js',
+  './profile.html',
+  './quest.html',
+  './data/game/book-style.json',
+  './js/profile.js',
+  './css/profile.css',
+  './data/game/map-style.json',
+  './js/avatar3d.js',
+  './avatar.html',
+  './css/avatar-maker.css',
+  './js/avatar-maker.js',
+  // 地圖引擎與地點資料比較大，不預先下載：第一次進遊戲頁時才抓，抓到後一樣存進快取
   './manifest.webmanifest',
   './icons/favicon-32.png',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  // React 建置出來的檔案（npm run build 自動填）
+  // @build-assets-start
+  './assets/GameScreen-B2NCrsOm.js',
+  './assets/Quest-BkKs-KOF.css',
+  './assets/Quest-Gz8YTy1d.js',
+  './assets/TabBar-CT3oJoxC.js',
+  './assets/UpdateBanner-DACiaHPo.js',
+  './assets/announce-Bgi2X_K2.js',
+  './assets/game-cyFqxJiN.js',
+  './assets/index-DbsrbW-X.js',
+  './assets/mitu-nav.js',
+  './assets/quest-Z9OcZ45g.js',
+  // @build-assets-end
 ];
 
 // 安裝：把新版檔案全部抓下來放進新的快取
@@ -73,8 +142,10 @@ self.addEventListener('activate', (event) => {
 });
 
 // 頁面按下「立即更新」時會傳這個訊息過來
+// 問版本（GET_INFO）：回傳這一版的 VERSION 和更新內容，給「有新版本」提示顯示
 self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data === 'GET_INFO' && event.ports[0]) event.ports[0].postMessage({ version: VERSION, changes: CHANGES });
 });
 
 // 讀取：快取優先，沒有才上網抓（抓到的也存一份，例如 Google 字型）
@@ -86,6 +157,13 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin === location.origin &&
       (!url.pathname.startsWith(SCOPE_PATH) || url.pathname.startsWith(SCOPE_PATH + 'preview/'))) return;
+
+  // 遊戲地圖的圖磚（OpenFreeMap）：存在獨立的 map-tiles 快取，換版本也不會刪，沒網路時照樣能看
+  //   /planet（圖磚目錄）先上網抓最新的，沒網路才用快取；其他（圖磚、字型、圖示）有快取就直接用
+  if (url.hostname === 'tiles.openfreemap.org') {
+    event.respondWith(tileFetch(req, url.pathname === '/planet'));
+    return;
+  }
 
   // 開頁面（導覽）一律回傳快取裡的 index.html，離線也能開
   // 別的網站只快取 Google 字型；YouBike 這類即時資料一律直接上網抓，不能存快取
@@ -114,3 +192,33 @@ self.addEventListener('fetch', (event) => {
     )
   );
 });
+
+// ===== 離線地圖圖磚 =====
+const TILE_CACHE = 'map-tiles:v1';
+const MAX_TILES = 4000; // 大約 100～200 MB 以內；超過就刪掉最早存的
+let tileCount = -1;
+async function tileFetch(req, networkFirst) {
+  const cache = await caches.open(TILE_CACHE);
+  if (!networkFirst) {
+    const hit = await cache.match(req);
+    if (hit) return hit;
+  }
+  try {
+    const res = await fetch(req);
+    if (res && res.ok) {
+      await cache.put(req, res.clone());
+      trimTiles(cache);
+    }
+    return res;
+  } catch (e) {
+    const hit = await cache.match(req);
+    if (hit) return hit;
+    throw e;
+  }
+}
+async function trimTiles(cache) {
+  if (tileCount >= 0 && ++tileCount % 100) return; // 每存 100 塊才檢查一次
+  const keys = await cache.keys();
+  tileCount = keys.length;
+  if (keys.length > MAX_TILES) for (const k of keys.slice(0, keys.length - MAX_TILES)) await cache.delete(k);
+}

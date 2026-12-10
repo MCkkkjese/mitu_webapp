@@ -125,7 +125,7 @@ $('sheetBtns').addEventListener('click', (e) => {
   if (!b) return;
   const id = $('sheetBtns').dataset.county;
   if (b.dataset.act === 'album') toast('相簿回憶（尚未實作）');
-  if (b.dataset.act === 'play') toast('開始遊戲（尚未實作）');
+  if (b.dataset.act === 'play') location.href = 'game.html';
   if (b.dataset.act === 'wish') {
     let list = loadWish();
     const on = !list.includes(id);
@@ -157,7 +157,7 @@ async function makeShareCard() {
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
-  const serif = '"Noto Serif TC", serif', sans = '"Noto Sans TC", sans-serif';
+  const serif = '"Noto Sans TC", sans-serif', sans = '"Noto Sans TC", sans-serif';
 
   ctx.fillStyle = '#2F6B4F'; ctx.fillRect(0, 0, W, H);
 

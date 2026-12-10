@@ -1,0 +1,31 @@
+/*
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  謎途的顏色、字體、字級（Tailwind @theme）。src/theme.css（React 頁面）和 src/nav.css（舊頁面的導覽列）共用。
+*/
+@theme {
+  --color-sage: #F3EEE2;
+  --color-sage-deep: #E2DAC6;
+  --color-cream: #FBF8F0;
+  --color-line: #23302A;
+  --color-line-soft: #5E625C;
+  --color-coral: #3E6B4F;
+  --color-coral-deep: #2C4F3A;
+  --color-forest: #3E6B4F;
+  --color-mustard: #D9A04A;
+  --color-lavender: #E4EFE6;
+  --color-sky: #DCE9DF;
+  --color-paper: #F3EEE2;
+
+  /* 字體：何彥緻分支用原本的主題字體——內文 Noto Sans TC、標題 Noto Serif TC（Google Fonts） */
+  --font-sans: "Noto Sans TC", -apple-system, "PingFang TC", "Heiti TC", sans-serif;
+  --font-serif: "Noto Serif TC", "Songti TC", serif;
+
+  /* 字級 13／16／20／25／31（1.25 倍） */
+  --text-xs: 13px;
+  --text-base: 16px;
+  --text-lg: 20px;
+  --text-xl: 25px;
+  --text-2xl: 31px;
+
+  --radius-card: 22px;
+}
