@@ -142,6 +142,14 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 .gm-dex-card.is-locked b { color: var(--muted); }
 .gm-dex-card small { font-size: 10.5px; line-height: 1.25; color: var(--muted); margin-top: 2px; }
 
+/* ===== 25 km/h 測速安全警告條 ===== */
+.gm-speed-warn {
+  position: fixed; left: 14px; right: 14px; top: calc(env(safe-area-inset-top) + 74px); z-index: 45;
+  max-width: 460px; margin: 0 auto; padding: 10px 14px; border-radius: 16px;
+  background: #BF4733; color: #FFFDF8; font-size: 13px; font-weight: 700; text-align: center;
+  box-shadow: 0 8px 24px rgba(191, 71, 51, .35);
+}
+
 /* ===== 地點卡片 ===== */
 .gm-sheet {
   position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 10px); z-index: 20;

@@ -53,6 +53,7 @@ const STEP_CELL_M = 4;         // 同一個 4 公尺方格只留一個腳印
 const PICK_AUTO_M = 22;        // 走到多近自動撿起
 const PICK_TAP_M = 45;         // 點一下可以撿的距離
 const PIECE_M = 30;            // 走到地點多近拿到記憶碎片
+const SPEED_LIMIT_KMH = 25;    // 時速上限 25 km/h（超過視為汽機車或高速騎乘，暫停收集與計步以策安全）
 
 /* ========== 存檔 ========== */
 const SAVE_KEY = 'mitu-game', TRAIL_KEY = 'mitu-trail';
@@ -661,6 +662,52 @@ let me = null;            // 小人現在的位置
 let following = true;     // 鏡頭跟著小人
 let sim = params.get('demo') === '1';
 let walkingTimer;
+let speedKmh = 0, overSpeed = false, lastGpsFix = null, slowSince = 0;
+
+// 測速安全警告條（超過 25 km/h 時顯示）
+const speedWarn = document.createElement('div');
+speedWarn.className = 'gm-speed-warn';
+speedWarn.setAttribute('role', 'alert');
+speedWarn.hidden = true;
+document.body.appendChild(speedWarn);
+
+function updateSpeed(p, coords, ts) {
+  if (sim) return;
+  let raw = null;
+  if (typeof coords?.speed === 'number' && coords.speed >= 0) {
+    raw = coords.speed * 3.6;
+  } else if (lastGpsFix) {
+    const dt = (ts - lastGpsFix.ts) / 1000;
+    const dist = meters(lastGpsFix.p, p);
+    if (dt >= 0.8 && dist <= 250) raw = (dist / dt) * 3.6;
+  }
+  lastGpsFix = { p, ts };
+  if (raw === null || !Number.isFinite(raw)) return;
+  speedKmh = speedKmh ? speedKmh * 0.4 + raw * 0.6 : raw;
+  if (speedKmh > SPEED_LIMIT_KMH) {
+    slowSince = 0;
+    if (!overSpeed) {
+      overSpeed = true;
+      document.body.classList.add('is-overspeed');
+      stage.setWalking(false);
+    }
+    speedWarn.textContent = `時速 ${Math.round(speedKmh)} km/h（超過 ${SPEED_LIMIT_KMH} km/h 上限）— 已暫停收集與計分，請注意行車安全！`;
+    speedWarn.hidden = false;
+  } else if (overSpeed) {
+    if (!slowSince) slowSince = ts;
+    if (ts - slowSince >= 2000) {
+      overSpeed = false;
+      document.body.classList.remove('is-overspeed');
+      speedWarn.hidden = true;
+      toast(`車速已降至 ${SPEED_LIMIT_KMH} km/h 以下，恢復探索收集！`);
+    }
+  }
+}
+function checkSpeedLock() {
+  if (!overSpeed) return false;
+  toast(`車速過快（${Math.round(speedKmh)} km/h，限 ${SPEED_LIMIT_KMH} km/h 以下），請停妥後再操作`);
+  return true;
+}
 function setFollow(v) {
   following = v;
   $('gmLocate').classList.toggle('is-follow', v);
@@ -677,10 +724,11 @@ let lastMoveAt = 0;
 let stepFrom = null; // 上一次算進距離的位置（畫面很順時每格只移動幾公分，要累積起來才算）
 function moveTo(next) {
   me = next;
-  markVisited(next); // 迷霧：走過的地方點亮
   meMarker.setLngLat(next);
   if (!meMarker._map) meMarker.addTo(map);
   if (following) map.jumpTo({ center: next });
+  if (overSpeed) { stepFrom = next; stage.setWalking(false); return; } // 超過 25 km/h 時暫停計步、迷霧、腳印與收集
+  markVisited(next); // 迷霧：走過的地方點亮
   const prev = stepFrom;
   if (!prev) { stepFrom = next; return; }
   const d = meters(prev, next);
@@ -727,6 +775,7 @@ function startGps() {
     if (!inTaiwan(p)) { if (firstFix) enterSim('你目前不在台灣'); firstFix = false; return; }
     if (pos.coords.accuracy > 80 && me) return; // 太不準的定位先不理
     $('gmLocate').classList.remove('is-off');
+    updateSpeed(p, pos.coords, pos.timestamp || Date.now());
     if (firstFix) { firstFix = false; me = null; stepFrom = null; moveTo(p); map.jumpTo({ center: p }); refreshSpawns(); return; }
     glideTo(p);
   }, (err) => {
@@ -902,6 +951,7 @@ function collect(s) {
   persist();
 }
 function tapSpawn(f) {
+  if (checkSpeedLock()) return;
   const s = [...spawnCache.values()].flat().find((x) => x.id === f.properties.id);
   if (!s || !me) return;
   const d = meters(me, s.pos);
@@ -1124,7 +1174,7 @@ const SP_NAME = { item: '老物件', clue: '線索卡', buddy: '獅仔', butt: '
 
 // 探索器：掃描方圓 200 公尺，找出藏起來的東西
 function scan() {
-  if (!me) return;
+  if (!me || checkSpeedLock()) return;
   if (cooling.gmScan) { toast(`探索器充電中，${coolLeft('gmScan')} 秒後可以再用`); return; }
   startCool('gmScan', 30);
   // 地圖上一圈往外擴散的波
@@ -1163,7 +1213,7 @@ function scan() {
 
 // 派獅仔：獅仔跑去把 150 公尺內最近的東西叼回來
 function sendBuddy() {
-  if (!me) return;
+  if (!me || checkSpeedLock()) return;
   if (!save.buddies) { toast('還沒有獅仔！路邊撿到獅仔才能派牠出去'); return; }
   if (cooling.gmSend) { toast(`獅仔在休息，${coolLeft('gmSend')} 秒後再派`); return; }
   let best = null, bd = Infinity;
@@ -1199,6 +1249,7 @@ function updateStampReady() {
   $('gmStamp').classList.toggle('is-ready', !!(n && !save.stamps[n.f.properties.id]));
 }
 function stamp() {
+  if (checkSpeedLock()) return;
   const n = nearestPlace(STAMP_M);
   if (!n) {
     const far = nearestPlace(600);
