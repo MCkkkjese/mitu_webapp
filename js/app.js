@@ -193,6 +193,18 @@ document.getElementById('mapBtn').addEventListener('click', () => {
 
   // updateViaCache: 'none' → 檢查更新時不吃瀏覽器 HTTP 快取，直接問 GitHub Pages
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+    navigator.storage?.persist?.().catch?.(() => {});
+    const triggerWarm = () => {
+      const target = navigator.serviceWorker.controller || reg.active;
+      if (target) target.postMessage('WARM_CACHE');
+      else navigator.serviceWorker.ready.then((r) => r.active?.postMessage('WARM_CACHE')).catch(() => {});
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(triggerWarm, { timeout: 2500 });
+    } else {
+      setTimeout(triggerWarm, 1500);
+    }
+
     // 已經有下載好、等待中的新版（例如上次按了「稍後」）
     if (reg.waiting && navigator.serviceWorker.controller) showBanner(reg.waiting);
 

@@ -11,9 +11,55 @@
 import * as THREE from './vendor/three/three.module.js';
 import { buildAvatar } from './avatar3d.js';
 
-const PX = 256; // 拍照解析度（顯示時再縮小，iPhone 3 倍螢幕也清楚）
+const PX = 192; // 拍照解析度（顯示時再縮小，兼顧清晰度與快取體積）
+const STORAGE_KEY = 'mitu-portrait-cache:v1';
+const MAX_CACHE = 24;
 let renderer = null, scene, camera;
 const cache = new Map();
+
+// 啟動時先從 localStorage 還原快取，切換分頁時免重啟 WebGL 即可 0ms 顯示 3D 頭像
+(function hydrateCache() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const entries = JSON.parse(raw);
+    if (!Array.isArray(entries)) return;
+    for (const item of entries.slice(-MAX_CACHE)) {
+      if (Array.isArray(item) && typeof item[0] === 'string' && typeof item[1] === 'string') {
+        cache.set(item[0], item[1]);
+      }
+    }
+  } catch (e) {}
+})();
+
+let persistTimer = 0;
+function schedulePersist() {
+  if (persistTimer) clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => {
+    persistTimer = 0;
+    let entries = Array.from(cache.entries()).slice(-MAX_CACHE);
+    while (entries.length) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+        return;
+      } catch (e) {
+        // QuotaExceededError：自動裁半重存
+        if (entries.length <= 1) return;
+        entries = entries.slice(Math.ceil(entries.length / 2));
+        cache.clear();
+        for (const [k, v] of entries) cache.set(k, v);
+      }
+    }
+  }, 400);
+}
+
+function encodePortrait(canvas) {
+  try {
+    const webp = canvas.toDataURL('image/webp', 0.82);
+    if (webp.startsWith('data:image/webp')) return webp;
+  } catch (e) {}
+  return canvas.toDataURL('image/png');
+}
 
 function setup() {
   const canvas = document.createElement('canvas');
@@ -38,16 +84,23 @@ function shoot(lookIn) {
   // 2D 小人沒寫 hat 就是沒戴帽子（3D 預設會戴），這裡照 2D 的意思補上
   const look = Object.assign({ hat: false }, lookIn);
   const key = JSON.stringify(look);
-  if (cache.has(key)) return cache.get(key);
+  if (cache.has(key)) {
+    const hit = cache.get(key);
+    cache.delete(key);
+    cache.set(key, hit); // LRU：更新近期使用順序
+    return hit;
+  }
   if (!renderer) setup();
   const avatar = buildAvatar(look);
   avatar.rotation.y = -0.18; // 微微側身比較有立體感
   scene.add(avatar);
   renderer.render(scene, camera);
-  const url = renderer.domElement.toDataURL('image/png');
+  const url = encodePortrait(renderer.domElement);
   scene.remove(avatar);
   avatar.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
   cache.set(key, url);
+  while (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value);
+  schedulePersist();
   return url;
 }
 

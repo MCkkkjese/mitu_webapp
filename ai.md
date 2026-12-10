@@ -162,3 +162,4 @@
 | 2026-12-10 | 何彥緻＋Antigravity | 修復手機版破圖與排版問題（遊戲 分支同步）：計分板 3D 頭像恢復正圓、個人頁 3×3 戰績格與圓角分享鈕、導航與地圖浮水印避讓、
 avigator.vibrate 警告移除；sw.js 升至 2026.12.10-11 |
 | 2026-12-10 | 何彥緻＋Antigravity | 修復在地語音導覽無聲問題（遊戲 分支同步）；sw.js 升至 2026.12.10-12 |
+| 2026-12-11 | Antigravity | 本地離線快取擴充與背景預熱（`遊戲` 分支）：① `sw.js` 升級為三層持久化快取（版本化外殼 `CACHE`、跨版本永久靜態 `STATIC_CACHE` 存 MapLibre/Three.js/`data/game/*.json`/Google Fonts 且 `data/game/*.json` 與 `fonts.googleapis.com` 採 SWR、跨站圖片 `IMG_CACHE` 上限 120 張、地圖圖磚 `TILE_CACHE` 升至 6,000 塊且 `/planet` 改 SWR），修正 `activate` 防誤刪永久快取、新增 `WARM_CACHE` 背景預熱與導覽補存；② `src/ui/UpdateBanner.jsx` 與 `js/app.js` 在 SW 註冊後申請持久化儲存並於閒置時發送 `WARM_CACHE`；③ `src/ui/TabBar.jsx` 掛載 900ms 後對非當前主分頁注入 `<link rel="prefetch" as="document">`；④ `js/avatar-portrait.js` 改 192px WebP（fallback PNG）並持久化至 `localStorage`（`mitu-portrait-cache:v1`、上限 24 張、400ms 防抖與超額自動裁半）；`npm run build` 重建並將 `sw.js` `VERSION` 升至 `2026.12.11-1` |

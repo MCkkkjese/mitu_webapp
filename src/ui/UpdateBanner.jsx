@@ -54,6 +54,20 @@ export default function UpdateBanner({ bottom = 124 }) {
     };
     // updateViaCache: 'none' → 檢查更新時不吃瀏覽器 HTTP 快取
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+      // 申請持久化儲存，降低手機空間不足時清除快取的機率
+      navigator.storage?.persist?.().catch?.(() => {});
+      // 畫面穩定後背景預熱大型靜態資源與遊戲地點資料至 STATIC_CACHE
+      const triggerWarm = () => {
+        const target = navigator.serviceWorker.controller || reg.active;
+        if (target) target.postMessage('WARM_CACHE');
+        else navigator.serviceWorker.ready.then((r) => r.active?.postMessage('WARM_CACHE')).catch(() => {});
+      };
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(triggerWarm, { timeout: 2500 });
+      } else {
+        setTimeout(triggerWarm, 1500);
+      }
+
       if (reg.waiting && navigator.serviceWorker.controller) show(reg.waiting);
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;

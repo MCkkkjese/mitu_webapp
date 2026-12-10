@@ -7,12 +7,14 @@
     - 中間「開始」：浮起來的珊瑚紅玻璃圓鈕，下面寫「開始」
   任務頁還沒做，點了只提示。
 */
+import { useEffect } from 'react';
 import { GlassTabs, GlassButton } from '../components/liquid-glass';
 import { IconMe, IconMission, IconFriends, IconMap, IconPlay } from './icons';
 import { toast } from './Toast';
 import { openPlayMenu } from './PlayMenu';
 
 const HREF = { map: 'index.html', mission: 'missions.html', friends: 'friends.html', me: 'profile.html' };
+const prefetched = new Set();
 const tab = (value, label, Icon) => ({
   value, 'aria-label': label,
   label: <span className="flex flex-col items-center gap-1 text-[12px] font-bold leading-none"><Icon size={24} />{label}</span>,
@@ -26,6 +28,22 @@ function go(v) {
 }
 
 export default function TabBar({ active, onPlay = openPlayMenu }) {
+  // 掛載後約 900ms 預載其餘非當前頁的主分頁 HTML，加速切換體驗
+  useEffect(() => {
+    const t = setTimeout(() => {
+      for (const [k, href] of Object.entries(HREF)) {
+        if (!href || k === active || prefetched.has(href)) continue;
+        prefetched.add(href);
+        const link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.as = 'document';
+        link.href = href;
+        document.head.appendChild(link);
+      }
+    }, 900);
+    return () => clearTimeout(t);
+  }, [active]);
+
   const group = (opts, label) => (
     <GlassTabs aria-label={label} options={opts} value={opts.some((o) => o.value === active) ? active : null} onValueChange={go}
       size="lg"
