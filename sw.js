@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.10-7';
+const VERSION = '2026.12.10-8';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.10-8', items: [
+    '新增四大無後端互動體驗：①「AR 相機與 3D 獅仔合照」可開鏡頭把 3D 獅仔／小人放進實景拍照；②「謎途減碳戰報」一鍵生成圖卡分享；③ 遊戲地圖串接 YouBike 2.0 即時站點；④ 全站繪本風 Web Audio 合成音效庫與設定頁總開關！',
+  ] },
   { version: '2026.12.10-7', items: [
     '新增「大眾運輸與體感辨識」：支援手機動態感測（步行節奏／乘車平穩判讀）、交通部 TDX 公車即時位置與台灣捷運走廊比對，以及「模擬公車／捷運」Demo 切換；搭乘大眾運輸時改為綠色減碳護航條並持續累積大眾運輸減碳量！',
   ] },
@@ -100,6 +103,9 @@ const ASSETS = [
   './js/game-boot.js',
   './js/game-icons.js',
   './js/transit.js',
+  './js/sfx.js',
+  './js/share-card.js',
+  './js/ar-photo.js',
   './profile.html',
   './quest.html',
   './missions.html',

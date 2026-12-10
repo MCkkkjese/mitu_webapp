@@ -156,3 +156,4 @@
 | 2026-12-10 | 何彥緻＋Antigravity | 新增「解鎖新獅仔 3D 慶祝動畫頁」（`遊戲` 分支同步，保留繪本風配色）：首次解鎖新獅仔時先以 3D 黑色影子旋轉 0.7 秒，隨後爆出金色光芒與粒子切換全彩並跳躍轉圈（支援 360° 拖曳），搭配音效、震動、縣市／社區標籤、台灣味短介紹與收藏進度條；`sw.js` `VERSION` 升至 `2026.12.10-5` |
 | 2026-12-10 | 何彥緻＋Antigravity | 新增五合一慶祝與角色互動動畫（`遊戲` 分支同步，保留繪本風配色）：① `js/avatar3d.js` `triggerAction()`＋`js/profile.js` 點擊 3D 小人／獅仔會跳躍揮手轉圈；② `src/pages/GameScreen.jsx`、`js/game.js`、`css/game.css` 新增 `#gmCelebrate` 支援蓋章砰蓋下、煙蒂兌換手繪好禮開箱、踏入新縣市點亮通知與「本趟結算慶祝」（3D 隊伍歡呼＋減碳滾動＋一至三星）；`vite build` 重建並將 `sw.js` `VERSION` 升至 `2026.12.10-6` |
 | 2026-12-10 | 何彥緻＋Antigravity | 新增大眾運輸辨識與 Web 體感活動偵測（遊戲 分支同步，保留繪本風配色）：新增 js/transit.js 實作 DeviceMotionEvent 步頻／震動判讀、交通部 TDX 公車即時比對與台灣捷運走廊比對及評審 Demo 切換；整合至 js/game.js、css/game.css、src/pages/GameScreen.jsx；sw.js 升至 2026.12.10-7 |
+| 2026-12-10 | 何彥緻＋Antigravity | 新增四大純前端互動功能（遊戲 分支同步，保留繪本風配色）：js/ar-photo.js AR 相機與 3D 獅仔合照、js/share-card.js 減碳戰報圖卡分享、js/game.js YouBike 2.0 站點圖層、js/sfx.js 全站繪本風 Web Audio 音效庫；sw.js 升至 2026.12.10-8 |

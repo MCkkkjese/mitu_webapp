@@ -141,6 +141,60 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
   padding: 8px 10px; border-radius: 10px; border: 1.5px solid #D9CFC0; background: #FFFDF8; font-size: 13px; color: #23302A;
 }
 
+/* ===== AR 相機與 3D 獅仔合照 ===== */
+.gm-ar-modal { position: fixed; inset: 0; z-index: 80; background: #141B17; display: flex; }
+.gm-ar-stage { position: relative; flex: 1; overflow: hidden; }
+.gm-ar-video, .gm-ar-fallback, .gm-ar-3d {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.gm-ar-fallback {
+  display: flex; align-items: flex-start; justify-content: center; padding-top: 84px;
+  background: linear-gradient(180deg, #CFE3EE 0%, #F3EEE2 65%, #D8CEB8 100%);
+  color: #4A5A50; font-size: 12.5px; font-weight: 700;
+}
+.gm-ar-fallback[hidden] { display: none; }
+.gm-ar-3d { touch-action: none; }
+.gm-ar-top {
+  position: absolute; top: calc(env(safe-area-inset-top) + 14px); left: 14px; right: 14px;
+  display: flex; align-items: center; justify-content: space-between; z-index: 2; pointer-events: none;
+}
+.gm-ar-badge {
+  pointer-events: auto; padding: 7px 14px; border-radius: 999px;
+  background: rgba(35, 48, 42, .75); color: #FBF8F0; font-size: 13px; font-weight: 700;
+}
+.gm-ar-close {
+  pointer-events: auto; width: 38px; height: 38px; border-radius: 999px; border: none;
+  background: rgba(35, 48, 42, .75); color: #FBF8F0; font-size: 16px; font-weight: 800; cursor: pointer;
+}
+.gm-ar-controls {
+  position: absolute; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 16px);
+  z-index: 2; display: flex; flex-direction: column; gap: 10px;
+}
+.gm-ar-picks { display: flex; gap: 6px; overflow-x: auto; padding: 2px; }
+.gm-ar-picks button {
+  flex-shrink: 0; padding: 6px 11px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.45);
+  background: rgba(35, 48, 42, .68); color: #FBF8F0; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.gm-ar-picks button.is-on { background: #D9A04A; color: #23302A; border-color: #FBF8F0; }
+.gm-ar-bar {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 20px;
+  background: rgba(251, 248, 240, .92); color: #23302A;
+}
+.gm-ar-bar label { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; }
+.gm-ar-bar input[type="range"] { flex: 1; accent-color: #3E6B4F; }
+.gm-ar-shutter {
+  padding: 10px 16px; border-radius: 999px; border: none; background: #BF4733; color: #FFFDF8;
+  font-size: 14px; font-weight: 800; cursor: pointer;
+}
+.gm-ar-preview {
+  position: absolute; inset: 0; z-index: 4; background: rgba(20, 27, 23, .92);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px;
+}
+.gm-ar-preview[hidden] { display: none; }
+.gm-ar-preview img { max-width: 100%; max-height: 72svh; border-radius: 20px; border: 3px solid #D9A04A; }
+.gm-ar-preview-acts { display: flex; gap: 10px; width: 100%; max-width: 340px; }
+.gm-ar-preview-acts button { flex: 1; }
+
 /* ===== 地點卡片 ===== */
 .gm-sheet {
   position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 10px); z-index: 20;

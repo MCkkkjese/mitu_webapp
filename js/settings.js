@@ -12,7 +12,7 @@ const PROFILE_KEY = 'mitu-profile';
 
 const DEFAULTS = {
   difficulty: 'auto',
-  bike: true, sound: false,
+  bike: true, sound: true,
   loc: true, kid: true, photo: true,
   nInvite: true, nSos: true, nRank: true, nNew: false, quiet: true,
 };
@@ -28,7 +28,7 @@ const DIFFICULTIES = [
 // 開關：key 對應 DEFAULTS 的欄位
 const SWITCHES = {
   game:   [['bike', '優先推薦 YouBike 路線', '距離超過 1 公里時建議騎車'],
-           ['sound', '音效', '解謎成功時播放音效']],
+           ['sound', '繪本風音效', '按鈕、撿煙蒂、蓋章與解鎖時播放輕快音效']],
   safety: [['loc', '和隊友分享位置', '只有同隊成員看得到'],
            ['kid', '兒童安全模式', '小孩不能單獨分頭，避開大馬路'],
            ['photo', '照片自動模糊路人', '上傳前用 AI 模糊陌生人的臉']],
