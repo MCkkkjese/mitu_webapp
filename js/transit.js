@@ -206,14 +206,14 @@ export function classifyMovement({ speedKmh = 0, lng, lat, motion }) {
   const cfg = getTransitConfig();
   if (cfg.demoMode === 'bus') {
     return {
-      mode: 'transit_bus', icon: '🚌', label: '公車搭乘中（Demo）',
+      mode: 'transit_bus', icon: '', label: '公車搭乘中（Demo）',
       isTransit: true, overSpeed: false, allowStep: false, allowCollect: false,
       co2Factor: 0.14, detail: 'TDX 公車比對：紅幹線（示範模式）— 持續累積大眾運輸減碳',
     };
   }
   if (cfg.demoMode === 'metro') {
     return {
-      mode: 'transit_metro', icon: '🚇', label: '捷運搭乘中（Demo）',
+      mode: 'transit_metro', icon: '', label: '捷運搭乘中（Demo）',
       isTransit: true, overSpeed: false, allowStep: false, allowCollect: false,
       co2Factor: 0.17, detail: '捷運走廊比對（示範模式）— 持續累積大眾運輸減碳',
     };
@@ -227,7 +227,7 @@ export function classifyMovement({ speedKmh = 0, lng, lat, motion }) {
     const isBus = match.type === 'bus';
     return {
       mode: isBus ? 'transit_bus' : 'transit_metro',
-      icon: isBus ? '🚌' : '🚇',
+      icon: '',
       label: isBus ? `公車 ${match.route}` : match.route,
       isTransit: true, overSpeed: false, allowStep: false, allowCollect: false,
       co2Factor: isBus ? 0.14 : 0.17,
@@ -238,7 +238,7 @@ export function classifyMovement({ speedKmh = 0, lng, lat, motion }) {
   // 超過 25 km/h 且未匹配大眾運輸 → 私人汽機車／高速鎖定
   if (speedKmh > 25) {
     return {
-      mode: 'vehicle', icon: '🚗', label: `車速過快 ${Math.round(speedKmh)} km/h`,
+      mode: 'vehicle', icon: '', label: `車速過快 ${Math.round(speedKmh)} km/h`,
       isTransit: false, overSpeed: true, allowStep: false, allowCollect: false,
       co2Factor: 0, detail: '超過 25 km/h 上限 — 已暫停收集與計分，請注意行車安全！',
     };
@@ -246,14 +246,14 @@ export function classifyMovement({ speedKmh = 0, lng, lat, motion }) {
 
   if (speedKmh > 12) {
     return {
-      mode: 'bike', icon: '🚲', label: '單車／電輔車',
+      mode: 'bike', icon: '', label: '單車／電輔車',
       isTransit: false, overSpeed: false, allowStep: true, allowCollect: true,
       co2Factor: 0.21, detail: `${Math.round(speedKmh)} km/h（${m.label}）`,
     };
   }
 
   return {
-    mode: 'walking', icon: '🚶', label: '步行探索',
+    mode: 'walking', icon: '', label: '步行探索',
     isTransit: false, overSpeed: false, allowStep: true, allowCollect: true,
     co2Factor: 0.21, detail: m.active ? `感測：${m.label}` : 'GPS 步行偵測中',
   };

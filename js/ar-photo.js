@@ -30,26 +30,26 @@ export function openArPhotoModal({ spotName = '台灣探險', buddyIds = ['class
   modal.innerHTML = `
     <div class="gm-ar-stage">
       <video class="gm-ar-video" autoplay playsinline muted></video>
-      <div class="gm-ar-fallback" hidden><span>📷 模擬街景背景（未開啟鏡頭時可直接預覽 AR 合成）</span></div>
+      <div class="gm-ar-fallback" hidden><span>模擬街景背景（未開啟鏡頭時可直接預覽 AR 合成）</span></div>
       <canvas class="gm-ar-3d"></canvas>
       <div class="gm-ar-top">
-        <span class="gm-ar-badge">📸 ${spotName}・AR 合照</span>
+        <span class="gm-ar-badge">${spotName}・AR 合照</span>
         <button type="button" class="gm-ar-close" aria-label="關閉">✕</button>
       </div>
       <div class="gm-ar-controls">
         <div class="gm-ar-picks">
-          ${choices.slice(0, 6).map((b, idx) => `<button type="button" data-ar-buddy="${b.id}" class="${idx === 0 ? 'is-on' : ''}">🦁 ${b.name.replace(/^[^・]+・/, '')}</button>`).join('')}
-          <button type="button" data-ar-buddy="__me__">🧑 我的 3D 小人</button>
+          ${choices.slice(0, 6).map((b, idx) => `<button type="button" data-ar-buddy="${b.id}" class="${idx === 0 ? 'is-on' : ''}">${b.name.replace(/^[^・]+・/, '')}</button>`).join('')}
+          <button type="button" data-ar-buddy="__me__">我的 3D 小人</button>
         </div>
         <div class="gm-ar-bar">
           <label>大小 <input type="range" min="0.55" max="1.65" step="0.05" value="1" class="gm-ar-scale"></label>
-          <button type="button" class="gm-ar-shutter">📸 拍下合照</button>
+          <button type="button" class="gm-ar-shutter">拍下合照</button>
         </div>
       </div>
       <div class="gm-ar-preview" hidden>
         <img alt="AR 合照預覽" />
         <div class="gm-ar-preview-acts">
-          <button type="button" class="gm-btn gm-btn-primary" data-ar-act="share">📤 分享／儲存</button>
+          <button type="button" class="gm-btn gm-btn-primary" data-ar-act="share">分享／儲存</button>
           <button type="button" class="gm-btn" data-ar-act="retake">重拍</button>
         </div>
       </div>
