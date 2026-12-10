@@ -22,6 +22,9 @@ import { addFog, markVisited } from './fog.js';
 import { ROSTER } from './game-lobby.js';
 import { ICONS, iconUrl, stampIcon, GOLD, GREEN, CREAM } from './game-icons.js';
 import { getTransitConfig, saveTransitConfig, startMotionSensor, requestMotionPermission, getMotionState, refreshTdxBuses, classifyMovement } from './transit.js';
+import { playSfx } from './sfx.js';
+import { shareOrDownloadCard } from './share-card.js';
+import { openArPhotoModal } from './ar-photo.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -297,6 +300,21 @@ async function loadPoints() {
 }
 
 map.on('load', async () => {
+  // YouBike 2.0 即時站點圖層（方圓 2.5 公里內）
+  map.addSource('youbike', { type: 'geojson', data: emptyFC() });
+  map.addLayer({
+    id: 'youbike-pt', type: 'circle', source: 'youbike', minzoom: 13.5,
+    paint: {
+      'circle-color': ['case', ['==', ['get', 'bikes'], 0], '#8A8A86', ['<=', ['get', 'bikes'], 3], '#D9A04A', '#3E6B4F'],
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.5, 6, 16.5, 11],
+      'circle-stroke-width': 2, 'circle-stroke-color': CREAM,
+    },
+  });
+  map.addLayer({
+    id: 'youbike-lbl', type: 'symbol', source: 'youbike', minzoom: 15,
+    layout: { 'text-field': ['concat', '🚲', ['to-string', ['get', 'bikes']]], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, 1.35], 'text-optional': true },
+    paint: { 'text-color': '#24342A', 'text-halo-color': '#F8F4EA', 'text-halo-width': 1.5 },
+  });
   addFog(map, () => me); // 迷霧（js/fog.js）
   for (const [name, make] of Object.entries(ICONS)) map.addImage(name, make(), { pixelRatio: 2 });
   // 用手繪去背煙蒂圖示替換預設 sp-butt，讓地圖上的煙蒂像直接躺在路面上
@@ -384,20 +402,74 @@ map.on('load', async () => {
     map.easeTo({ center: f.geometry.coordinates, zoom: zoom + 0.3 });
   });
   map.on('click', 'pois-pt', (e) => openSheet(e.features[0]));
+  map.on('click', 'youbike-pt', (e) => {
+    const f = e.features[0];
+    const p = f.properties;
+    playSfx('tap');
+    openSheet({
+      geometry: f.geometry,
+      properties: {
+        id: `yb-${p.id}`, k: 'culture', n: `YouBike ${p.name}`,
+        t: `可借 ${p.bikes} 台${p.ebikes ? `（電輔車 ${p.ebikes}）` : ''}`,
+        a: `可還空位 ${p.empty} 位`,
+        d: `綠色微移動站點：步行前往借車後，可在時速 25 km/h 以下邊騎邊探索街區！`,
+        c: 0,
+      },
+    });
+  });
   map.on('click', 'spawns', (e) => tapSpawn(e.features[0]));
-  for (const id of ['pois-cluster', 'pois-pt', 'spawns']) {
+  for (const id of ['pois-cluster', 'pois-pt', 'youbike-pt', 'spawns']) {
     map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'));
     map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
   }
   map.on('click', (e) => {
-    if (map.queryRenderedFeatures(e.point, { layers: ['pois-pt', 'pois-cluster', 'spawns'] }).length) return;
+    if (map.queryRenderedFeatures(e.point, { layers: ['pois-pt', 'pois-cluster', 'youbike-pt', 'spawns'] }).length) return;
     if (document.querySelector('.gm-sheet.is-show')) { closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex(); return; }
     // 示範模式：點地圖任一處，小人走過去
     if (sim) navigateTo([e.lngLat.lng, e.lngLat.lat], '這裡');
   });
 
-  lobbyDoneP.then(() => { startPlayer(); setTimeout(updateStampReady, 600); }); // 大廳結束才開始定位，提示才不會被大廳蓋住
+  lobbyDoneP.then(() => { startPlayer(); refreshYouBikeLayer(); setInterval(() => refreshYouBikeLayer(), 60000); setTimeout(updateStampReady, 600); }); // 大廳結束才開始定位，提示才不會被大廳蓋住
 });
+
+// YouBike 2.0 站點即時載入與方圓 2.5 km 篩選
+let ybStationsCache = [];
+let ybFetchedAt = 0;
+async function refreshYouBikeLayer() {
+  const src = map.getSource('youbike');
+  if (!src) return;
+  try {
+    const cfg = JSON.parse(localStorage.getItem('mitu-settings') || 'null');
+    if (cfg && cfg.bike === false) { src.setData(emptyFC()); return; }
+  } catch (e) {}
+  if (!ybStationsCache.length || Date.now() - ybFetchedAt > 55000) {
+    const sources = [
+      {
+        url: 'https://apis.youbike.com.tw/json/station-yb2.json',
+        map: (s) => ({ id: s.station_no, name: String(s.name_tw || '').replace(/^YouBike2\.0_/, ''), lat: +s.lat, lng: +s.lng, bikes: s.available_spaces || 0, ebikes: s.available_spaces_detail?.eyb || 0, empty: s.empty_spaces || 0, open: s.status === 1 }),
+      },
+      {
+        url: 'https://tcgbusfs.blob.core.windows.net/dotapp/youbike/v2/youbike_immediate.json',
+        map: (s) => ({ id: s.sno, name: String(s.sna || '').replace(/^YouBike2\.0_/, ''), lat: +s.latitude, lng: +s.longitude, bikes: s.available_rent_bikes || 0, ebikes: 0, empty: s.available_return_bikes || 0, open: s.act === '1' }),
+      },
+    ];
+    for (const s of sources) {
+      try {
+        const res = await fetch(s.url, { cache: 'no-store' });
+        if (!res.ok) continue;
+        const raw = await res.json();
+        const list = raw.map(s.map).filter((x) => x.open && Number.isFinite(x.lat) && Number.isFinite(x.lng));
+        if (list.length) { ybStationsCache = list; ybFetchedAt = Date.now(); break; }
+      } catch (e) {}
+    }
+  }
+  const center = me || map.getCenter().toArray();
+  const near = ybStationsCache.filter((x) => meters(center, [x.lng, x.lat]) <= 2500).slice(0, 80);
+  src.setData({
+    type: 'FeatureCollection',
+    features: near.map((x) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [x.lng, x.lat] }, properties: x })),
+  });
+}
 
 /* ========== 地點卡片 ========== */
 let sheetFeature = null;
@@ -493,6 +565,12 @@ $('gmAudio')?.addEventListener('click', () => {
   if (!sheetFeature) return;
   const p = sheetFeature.properties;
   speakStory(p.n, p.d || `${KINDS[p.k]?.label || '在地'}景點介紹`);
+});
+$('gmArBtn')?.addEventListener('click', () => {
+  playSfx('tap');
+  const spotName = sheetFeature?.properties?.n || '台灣街角';
+  closeSheet();
+  openArPhotoModal({ spotName, buddyIds: save.buddyList, look: myLook(), onToast: toast });
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex(); } });
 
@@ -667,24 +745,7 @@ $('gmDexGrid')?.addEventListener('click', (e) => {
 /* ========== 解鎖新獅仔 3D 動畫頁 ========== */
 let unlockStage = null;
 function playUnlockChime() {
-  try {
-    const cfg = JSON.parse(localStorage.getItem('mitu-settings') || 'null') || {};
-    if (cfg.sound === false) return;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    const ctx = new AC(), t = ctx.currentTime;
-    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'triangle';
-      o.frequency.value = freq;
-      g.gain.setValueAtTime(0.001, t + i * 0.08);
-      g.gain.exponentialRampToValueAtTime(0.14, t + i * 0.08 + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.08 + 0.34);
-      o.connect(g); g.connect(ctx.destination);
-      o.start(t + i * 0.08);
-      o.stop(t + i * 0.08 + 0.36);
-    });
-  } catch (e) {}
+  playSfx('unlock');
 }
 function closeUnlockLion() {
   const el = $('gmUnlock');
@@ -749,6 +810,8 @@ function openCelebrate({ tag, isLocal, title, sub, imgSrc, mode, stars, statsHtm
   if (stars) stEl.innerHTML = Array.from({ length: 3 }, (_, i) => `<i class="${i < stars ? 'is-lit' : ''}">★</i>`).join('');
   statEl.hidden = !statsHtml;
   if (statsHtml) statEl.innerHTML = statsHtml;
+  const shareBtn = $('gmCelShare');
+  if (shareBtn) shareBtn.hidden = mode !== 'summary';
   el.classList.remove('is-revealed', 'is-slam', 'is-box');
   el.hidden = false;
   requestAnimationFrame(() => {
@@ -756,9 +819,24 @@ function openCelebrate({ tag, isLocal, title, sub, imgSrc, mode, stars, statsHtm
     if (mode === 'slam') el.classList.add('is-slam');
     if (mode === 'box') el.classList.add('is-box');
   });
-  playUnlockChime();
+  playSfx(mode === 'box' ? 'redeem' : mode === 'slam' ? 'stamp' : 'unlock');
   navigator.vibrate?.([25, 35, 50]);
 }
+$('gmCelShare')?.addEventListener('click', async () => {
+  playSfx('tap');
+  const name = JSON.parse(localStorage.getItem('mitu-profile') || 'null')?.name || '偵探';
+  const res = await shareOrDownloadCard({
+    name,
+    look: myLook(),
+    co2Kg: co2Kg(save.meters) + (save.transitCo2 || 0),
+    butts: save.buttsTotal || save.butts || 0,
+    counties: Object.keys(save.litCounties || {}).length,
+    buddies: save.buddies || 0,
+    meters: save.meters || 0,
+    stamps: Object.keys(save.stamps || {}).length,
+  });
+  if (res?.method === 'download') toast('已產生並下載減碳戰報圖卡！');
+});
 
 function celebrateStamp(p) {
   openCelebrate({
@@ -849,6 +927,7 @@ $('gmMenu').addEventListener('click', (e) => {
   const act = b.dataset.menu;
   if (act === 'resume') { closeMenu(); return; }
   if (act === 'summary') { closeMenu(); celebrateSummary(); return; }
+  if (act === 'ar') { closeMenu(); openArPhotoModal({ spotName: nearestCounty(me || DEFAULT_CENTER) || '台灣探險', buddyIds: save.buddyList, look: myLook(), onToast: toast }); return; }
   if (act === 'transit') { closeMenu(); openTransitModal(); return; }
   if (act === 'download') { closeMenu(); downloadArea(me || map.getCenter().toArray()); return; }
   // 退出、投降要按兩次確認
@@ -1271,6 +1350,7 @@ function collect(s) {
     save.butts = (save.butts || 0) + 1;
     save.buttsTotal = (save.buttsTotal || 0) + 1;
     bumpDaily('butts');
+    playSfx('butt');
     pop('撿到煙蒂', '街道更乾淨了 +1', `目前有 ${save.butts} 根煙蒂（可在圖鑑兌換）`, 'icons/game/butt.png');
   } else if (s.t === 'item') {
     const name = OLD_ITEMS[s.pick % OLD_ITEMS.length];

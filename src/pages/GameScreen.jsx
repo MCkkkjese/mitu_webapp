@@ -190,6 +190,7 @@ export default function GameScreen({ mode = 'game' }) {
           <div className="gm-actions">
             <button type="button" id="gmGo" className="gm-btn gm-btn-primary">走路過去</button>
             <button type="button" id="gmAudio" className="gm-btn">聽在地故事</button>
+            <button type="button" id="gmArBtn" className="gm-btn">📸 AR 合照</button>
             <a id="gmMore" target="_blank" rel="noopener" className="gm-btn">詳細資料</a>
           </div>
           <p className="gm-source" id="gmSource" />
@@ -234,6 +235,7 @@ export default function GameScreen({ mode = 'game' }) {
           <div className="gm-chips" role="group" aria-label="顯示的地點類別" id="gmChips" />
           <div className="gm-menu-list">
             <button type="button" data-menu="download" className="gm-menu-item">下載這一區的離線地圖<small>方圓 3 公里，沒網路也能看</small></button>
+            <button type="button" data-menu="ar" className="gm-menu-item">📸 AR 相機與 3D 獅仔合照<small>開啟相機把 3D 夥伴放進實景拍紀念照</small></button>
             <button type="button" data-menu="transit" className="gm-menu-item">大眾運輸與體感辨識<small id="gmTransitSub">TDX 公車／捷運比對、手機動態感測與 Demo 切換</small></button>
             <a className="gm-menu-item" href="avatar.html?from=game">做我的 3D 小人<small>用照片或手動調整外觀</small></a>
             <button type="button" data-menu="summary" className="gm-menu-item">本趟結算慶祝<small>看 3D 隊伍歡呼、減碳量與星等印章</small></button>
@@ -294,6 +296,7 @@ export default function GameScreen({ mode = 'game' }) {
           <p className="gm-unlock-bio" id="gmCelSub" />
           <div className="gm-cel-stats" id="gmCelStats" hidden />
           <div className="gm-unlock-actions">
+            <button type="button" id="gmCelShare" className="gm-btn" hidden>📤 分享戰報</button>
             <Btn tone="coral" size="md" id="gmCelOk" className="flex-1">太棒了！</Btn>
           </div>
         </div>

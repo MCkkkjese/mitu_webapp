@@ -7,6 +7,8 @@
   - 歷史戰績：讀 mitu-game-history（js/game.js 每一場結束或離開時寫入，最多 60 筆）
 */
 import { createAvatarStage, DEFAULT_LOOK } from './avatar3d.js';
+import { shareOrDownloadCard } from './share-card.js';
+import { playSfx } from './sfx.js';
 import { stampIcon } from './game-icons.js';
 import { ROSTER } from './game-lobby.js';
 
@@ -85,6 +87,23 @@ const stats = [
   ['獅仔夥伴', game.buddies || 0],
 ];
 $('pfStats').innerHTML = stats.map(([k, v]) => `<div class="card pf-stat"><b>${esc(v)}</b><span>${k}</span></div>`).join('');
+if ($('pfShareBtn')) {
+  $('pfShareBtn').addEventListener('click', async () => {
+    playSfx('tap');
+    const co2 = ((game.meters || 0) / 1000) * 0.21 + (game.transitCo2 || 0);
+    const res = await shareOrDownloadCard({
+      name: profile.name || '偵探',
+      look: Object.assign({}, DEFAULT_LOOK, profile.look || {}),
+      co2Kg: co2,
+      butts: game.buttsTotal || game.butts || 0,
+      counties: Object.keys(game.litCounties || {}).length,
+      buddies: game.buddies || 0,
+      meters: game.meters || 0,
+      stamps: count(stamps),
+    });
+    if (res?.method === 'download') toast('已產生並下載減碳戰報圖卡！');
+  });
+}
 
 /* ---------- 紀念章冊 ---------- */
 const KIND_COLOR = { heritage: '#7A5437', culture: '#3E6B4F', landmark: '#C08A2E', oldshop: '#2C4F3A' };
