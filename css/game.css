@@ -142,12 +142,40 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 .gm-dex-card.is-locked b { color: var(--muted); }
 .gm-dex-card small { font-size: 10.5px; line-height: 1.25; color: var(--muted); margin-top: 2px; }
 
-/* ===== 25 km/h 測速安全警告條 ===== */
+/* ===== 25 km/h 測速安全警告條與大眾運輸辨識條 ===== */
 .gm-speed-warn {
   position: fixed; left: 14px; right: 14px; top: calc(env(safe-area-inset-top) + 74px); z-index: 45;
   max-width: 460px; margin: 0 auto; padding: 10px 14px; border-radius: 16px;
   background: #BF4733; color: #FFFDF8; font-size: 13px; font-weight: 700; text-align: center;
   box-shadow: 0 8px 24px rgba(191, 71, 51, .35);
+}
+.gm-speed-warn.is-transit {
+  background: #3E6B4F;
+  box-shadow: 0 8px 24px rgba(62, 107, 79, .32);
+}
+.gm-transit-modal {
+  position: fixed; inset: 0; z-index: 75; display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(24, 34, 28, .48); backdrop-filter: blur(6px);
+}
+.gm-transit-modal[hidden] { display: none; }
+.gm-transit-card {
+  width: 100%; max-width: 390px; padding: 20px 18px; border-radius: 24px;
+  background: #FBF8F0; border: 2px solid #D9A04A; color: #23302A;
+  box-shadow: 0 20px 50px rgba(24, 34, 28, .35);
+}
+.gm-transit-card h3 { margin: 0 0 6px; font-size: 17px; font-weight: 800; color: #24342A; }
+.gm-transit-status {
+  padding: 10px 12px; border-radius: 14px; background: #EFE7D6; font-size: 13px; line-height: 1.5; margin-bottom: 12px;
+}
+.gm-transit-demos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 12px; }
+.gm-transit-demos button {
+  padding: 8px 6px; border-radius: 12px; border: 1.5px solid #D9CFC0; background: #FFFDF8;
+  font-size: 12px; font-weight: 700; color: #23302A; cursor: pointer;
+}
+.gm-transit-demos button.is-on { background: #3E6B4F; color: #FFFDF8; border-color: #3E6B4F; }
+.gm-transit-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; font-size: 12px; font-weight: 700; color: #4A5A50; }
+.gm-transit-field input {
+  padding: 8px 10px; border-radius: 10px; border: 1.5px solid #D9CFC0; background: #FFFDF8; font-size: 13px; color: #23302A;
 }
 
 /* ===== 步行安全大字導航模式 ===== */

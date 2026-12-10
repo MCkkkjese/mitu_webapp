@@ -234,6 +234,7 @@ export default function GameScreen({ mode = 'game' }) {
           <div className="gm-chips" role="group" aria-label="顯示的地點類別" id="gmChips" />
           <div className="gm-menu-list">
             <button type="button" data-menu="download" className="gm-menu-item">下載這一區的離線地圖<small>方圓 3 公里，沒網路也能看</small></button>
+            <button type="button" data-menu="transit" className="gm-menu-item">大眾運輸與體感辨識<small id="gmTransitSub">TDX 公車／捷運比對、手機動態感測與 Demo 切換</small></button>
             <a className="gm-menu-item" href="avatar.html?from=game">做我的 3D 小人<small>用照片或手動調整外觀</small></a>
             <button type="button" data-menu="summary" className="gm-menu-item">本趟結算慶祝<small>看 3D 隊伍歡呼、減碳量與星等印章</small></button>
             <button type="button" data-menu="exit" className="gm-menu-item">退出遊戲<small>進度會自動保存</small></button>

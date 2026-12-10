@@ -21,6 +21,7 @@ import { createAvatarStage, BUDDY_STYLES, COMMUNITY_IDS, renderBuddyThumbnails, 
 import { addFog, markVisited } from './fog.js';
 import { ROSTER } from './game-lobby.js';
 import { ICONS, iconUrl, stampIcon, GOLD, GREEN, CREAM } from './game-icons.js';
+import { getTransitConfig, saveTransitConfig, startMotionSensor, requestMotionPermission, getMotionState, refreshTdxBuses, classifyMovement } from './transit.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -60,8 +61,10 @@ const co2Kg = (m) => (m / 1000) * CO2_PER_KM;
 /* ========== 存檔 ========== */
 const SAVE_KEY = 'mitu-game', TRAIL_KEY = 'mitu-trail';
 function load(key, fb) { try { return Object.assign(fb, JSON.parse(localStorage.getItem(key) || 'null') || {}); } catch (e) { return fb; } }
-const save = load(SAVE_KEY, { pieces: {}, pk: {}, items: {}, clues: 0, puzzles: 0, buddies: 0, buddyList: [], litCounties: {}, meters: 0, taken: {}, team: [], mates: {}, stamps: {}, bonus: 0, daily: {}, butts: 0, buttsTotal: 0, redeemed: {} });
+const save = load(SAVE_KEY, { pieces: {}, pk: {}, items: {}, clues: 0, puzzles: 0, buddies: 0, buddyList: [], litCounties: {}, meters: 0, transitMeters: 0, transitCo2: 0, taken: {}, team: [], mates: {}, stamps: {}, bonus: 0, daily: {}, butts: 0, buttsTotal: 0, redeemed: {} });
 save.litCounties ||= {};
+save.transitMeters ||= 0;
+save.transitCo2 ||= 0;
 // 相容舊存檔：若只有 buddies 數字沒有 buddyList，補齊社區款清單
 if (!Array.isArray(save.buddyList)) save.buddyList = [];
 while (save.buddyList.length < (save.buddies || 0) && save.buddyList.length < BUDDY_STYLES.length) {
@@ -550,9 +553,11 @@ function openBag() {
   const redeemedN = redeemed.reduce((a, [, n]) => a + n, 0);
   const cell = (n, label) => `<div class="gm-bag-cell"><b>${n}</b><span>${label}</span></div>`;
   const sessionMeters = session ? Math.max(0, save.meters - session.b.m) : 0;
+  const totalCo2 = co2Kg(save.meters) + (save.transitCo2 || 0);
   $('gmBagGrid').innerHTML =
     cell(save.butts || 0, `煙蒂（累積 ${save.buttsTotal || 0}）`) + cell(redeemedN, '已兌換好禮') +
-    cell(`${co2Kg(save.meters).toFixed(2)} kg`, '累積減碳 CO₂e') + cell(`${co2Kg(sessionMeters).toFixed(2)} kg`, '本趟減碳') +
+    cell(`${totalCo2.toFixed(2)} kg`, '累積減碳 CO₂e') + cell(`${co2Kg(sessionMeters).toFixed(2)} kg`, '本趟減碳') +
+    cell(`${moveState.icon} ${moveState.label}`, '移動狀態辨識') + cell(`${(save.transitCo2 || 0).toFixed(2)} kg`, '大眾運輸減碳') +
     cell(heritage.length, '互動過的古蹟') + cell(save.puzzles, `解開的謎題（線索卡 ${save.clues} 張）`) +
     cell(pieces.length, '記憶碎片') + cell(itemN, '老物件') +
     cell(Object.keys(save.stamps).length, '紀念章') + cell(save.buddies, '小夥伴獅仔') +
@@ -844,6 +849,7 @@ $('gmMenu').addEventListener('click', (e) => {
   const act = b.dataset.menu;
   if (act === 'resume') { closeMenu(); return; }
   if (act === 'summary') { closeMenu(); celebrateSummary(); return; }
+  if (act === 'transit') { closeMenu(); openTransitModal(); return; }
   if (act === 'download') { closeMenu(); downloadArea(me || map.getCenter().toArray()); return; }
   // 退出、投降要按兩次確認
   if (confirmAct !== act) {
@@ -876,29 +882,40 @@ let me = null;            // 小人現在的位置
 let following = true;     // 鏡頭跟著小人
 let sim = params.get('demo') === '1';
 let walkingTimer;
-let speedKmh = 0, overSpeed = false, lastGpsFix = null, slowSince = 0;
+let speedKmh = 0, overSpeed = false, inTransit = false, lastGpsFix = null, slowSince = 0;
+let moveState = classifyMovement({ speedKmh: 0 });
+startMotionSensor();
 
-// 測速安全警告條（超過 25 km/h 時顯示）
+// 測速安全警告條與大眾運輸辨識條
 const speedWarn = document.createElement('div');
 speedWarn.className = 'gm-speed-warn';
 speedWarn.setAttribute('role', 'alert');
 speedWarn.hidden = true;
 document.body.appendChild(speedWarn);
 
-function updateSpeed(p, coords, ts) {
-  if (sim) return;
-  let raw = null;
-  if (typeof coords?.speed === 'number' && coords.speed >= 0) {
-    raw = coords.speed * 3.6;
-  } else if (lastGpsFix) {
-    const dt = (ts - lastGpsFix.ts) / 1000;
-    const dist = meters(lastGpsFix.p, p);
-    if (dt >= 0.8 && dist <= 250) raw = (dist / dt) * 3.6;
+function applyMovementState(ts = Date.now()) {
+  const nextState = classifyMovement({ speedKmh, lng: me?.[0], lat: me?.[1] });
+  const prevTransit = inTransit;
+  moveState = nextState;
+  const subEl = $('gmTransitSub');
+  if (subEl) subEl.textContent = `目前：${nextState.icon} ${nextState.label}`;
+
+  if (nextState.isTransit) {
+    slowSince = 0;
+    overSpeed = false;
+    inTransit = true;
+    document.body.classList.remove('is-overspeed');
+    stage.setWalking(false);
+    speedWarn.classList.add('is-transit');
+    speedWarn.textContent = `${nextState.icon} ${nextState.label}｜${nextState.detail}`;
+    speedWarn.hidden = false;
+    if (!prevTransit) toast(`偵測到搭乘大眾運輸：${nextState.label}（持續累積減碳）`, 3200);
+    return;
   }
-  lastGpsFix = { p, ts };
-  if (raw === null || !Number.isFinite(raw)) return;
-  speedKmh = speedKmh ? speedKmh * 0.4 + raw * 0.6 : raw;
-  if (speedKmh > SPEED_LIMIT_KMH) {
+
+  inTransit = false;
+  speedWarn.classList.remove('is-transit');
+  if (nextState.overSpeed) {
     slowSince = 0;
     if (!overSpeed) {
       overSpeed = true;
@@ -915,7 +932,97 @@ function updateSpeed(p, coords, ts) {
       speedWarn.hidden = true;
       toast(`車速已降至 ${SPEED_LIMIT_KMH} km/h 以下，恢復探索收集！`);
     }
+  } else {
+    speedWarn.hidden = true;
   }
+}
+
+// 大眾運輸與體感辨識設定彈窗
+let transitModal = null;
+function openTransitModal() {
+  if (!transitModal) {
+    transitModal = document.createElement('div');
+    transitModal.className = 'gm-transit-modal';
+    transitModal.hidden = true;
+    transitModal.innerHTML = `
+      <div class="gm-transit-card" role="dialog" aria-modal="true" aria-label="大眾運輸與體感辨識">
+        <h3>🚌 大眾運輸與體感辨識</h3>
+        <div class="gm-transit-status" id="gmTrStatus"></div>
+        <button type="button" class="gm-btn w-full mb-2" id="gmTrSensorBtn">📱 開啟手機動態感測（Activity / Core Motion）</button>
+        <div style="font-size:12px;font-weight:700;color:#4A5A50;margin-top:6px;">示範模式（評審 Demo 可直接切換測試）</div>
+        <div class="gm-transit-demos" id="gmTrDemos">
+          <button type="button" data-demo="off">真實偵測</button>
+          <button type="button" data-demo="bus">模擬公車 🚌</button>
+          <button type="button" data-demo="metro">模擬捷運 🚇</button>
+        </div>
+        <label class="gm-transit-field">TDX Client ID（選填，即時公車比對）
+          <input type="text" id="gmTrId" placeholder="填入交通部 TDX Client ID" autocomplete="off">
+        </label>
+        <label class="gm-transit-field">TDX Client Secret（選填）
+          <input type="password" id="gmTrSec" placeholder="填入 TDX Client Secret" autocomplete="off">
+        </label>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button type="button" class="gm-btn gm-btn-primary" style="flex:1" id="gmTrSave">儲存並套用</button>
+          <button type="button" class="gm-btn" id="gmTrClose">關閉</button>
+        </div>
+      </div>`;
+    document.body.appendChild(transitModal);
+    transitModal.addEventListener('click', (e) => { if (e.target === transitModal) transitModal.hidden = true; });
+    transitModal.querySelector('#gmTrClose').addEventListener('click', () => { transitModal.hidden = true; });
+    transitModal.querySelector('#gmTrSensorBtn').addEventListener('click', async () => {
+      const r = await requestMotionPermission();
+      toast(r.ok ? '已開啟手機動態感測！' : r.reason);
+      syncTransitModal();
+    });
+    transitModal.querySelector('#gmTrDemos').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-demo]');
+      if (!b) return;
+      saveTransitConfig({ demoMode: b.dataset.demo });
+      applyMovementState();
+      syncTransitModal();
+    });
+    transitModal.querySelector('#gmTrSave').addEventListener('click', () => {
+      saveTransitConfig({
+        clientId: transitModal.querySelector('#gmTrId').value,
+        clientSecret: transitModal.querySelector('#gmTrSec').value,
+      });
+      if (me) refreshTdxBuses(nearestCounty(me));
+      applyMovementState();
+      toast('已儲存大眾運輸辨識設定！');
+      transitModal.hidden = true;
+    });
+  }
+  syncTransitModal();
+  transitModal.hidden = false;
+}
+function syncTransitModal() {
+  if (!transitModal) return;
+  const cfg = getTransitConfig();
+  const ms = getMotionState();
+  transitModal.querySelector('#gmTrId').value = cfg.clientId || '';
+  transitModal.querySelector('#gmTrSec').value = cfg.clientSecret || '';
+  transitModal.querySelectorAll('#gmTrDemos [data-demo]').forEach((b) => b.classList.toggle('is-on', b.dataset.demo === (cfg.demoMode || 'off')));
+  transitModal.querySelector('#gmTrStatus').innerHTML =
+    `<b>移動判讀：</b>${moveState.icon} ${moveState.label}<br>` +
+    `<b>動態感測：</b>${ms.active ? `運作中（${ms.label}）` : (ms.supported ? '待授權或尚未晃動' : '此瀏覽器不支援')}<br>` +
+    `<b>TDX 即時公車：</b>${cfg.clientId ? '已設定金鑰' : '未設定（使用捷運走廊＋示範備援）'}`;
+}
+
+function updateSpeed(p, coords, ts) {
+  if (sim) return;
+  let raw = null;
+  if (typeof coords?.speed === 'number' && coords.speed >= 0) {
+    raw = coords.speed * 3.6;
+  } else if (lastGpsFix) {
+    const dt = (ts - lastGpsFix.ts) / 1000;
+    const dist = meters(lastGpsFix.p, p);
+    if (dt >= 0.8 && dist <= 250) raw = (dist / dt) * 3.6;
+  }
+  lastGpsFix = { p, ts };
+  if (raw === null || !Number.isFinite(raw)) return;
+  speedKmh = speedKmh ? speedKmh * 0.4 + raw * 0.6 : raw;
+  if (speedKmh > 12) refreshTdxBuses(nearestCounty(p));
+  applyMovementState(ts);
 }
 function checkSpeedLock() {
   if (!overSpeed) return false;
@@ -941,6 +1048,19 @@ function moveTo(next) {
   meMarker.setLngLat(next);
   if (!meMarker._map) meMarker.addTo(map);
   if (following) map.jumpTo({ center: next });
+  if (inTransit) {
+    if (stepFrom) {
+      const td = meters(stepFrom, next);
+      if (td >= 1 && td <= 500) {
+        save.transitMeters = (save.transitMeters || 0) + td;
+        save.transitCo2 = (save.transitCo2 || 0) + (td / 1000) * (moveState.co2Factor || 0.14);
+        persist();
+      }
+    }
+    stepFrom = next;
+    stage.setWalking(false);
+    return;
+  }
   if (overSpeed) { stepFrom = next; stage.setWalking(false); return; } // 超過 25 km/h 時暫停計步、迷霧、腳印與收集
   markVisited(next); // 迷霧：走過的地方點亮
   const curCounty = nearestCounty(next);
