@@ -204,6 +204,24 @@ export default function GameScreen({ mode = 'game' }) {
         </div>
       </GlassCard>
 
+      {/* 獅仔收藏庫（未解鎖縣市／社區款先以影子剪影顯示） */}
+      <GlassCard tint={0.88} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-dex !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmLionDex" role="dialog" aria-labelledby="gmDexTitle" hidden>
+        <CloseBtn data-close-dex="" />
+        <div className="gm-body">
+          <div className="gm-dex-head">
+            <h2 id="gmDexTitle">獅仔收藏庫</h2>
+            <span className="gm-dex-count" id="gmDexCount">0 / 28</span>
+          </div>
+          <p className="gm-meta">走到各縣市街道就有機會遇見當地限定獅仔，還沒去過的地方先以影子顯示</p>
+          <div className="gm-dex-tabs" id="gmDexTabs" role="tablist" aria-label="獅仔分類">
+            <button type="button" className="gm-dex-tab is-active" data-dex-tab="all">全部 (28)</button>
+            <button type="button" className="gm-dex-tab" data-dex-tab="community">一般社區 (6)</button>
+            <button type="button" className="gm-dex-tab" data-dex-tab="county">縣市限定 (22)</button>
+          </div>
+          <div className="gm-dex-grid" id="gmDexGrid" />
+        </div>
+      </GlassCard>
+
       {/* 遊戲選單 */}
       <GlassCard tint={0.85} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-menu !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmMenu" role="dialog" aria-modal="true" aria-labelledby="gmMenuTitle" hidden>
         <div className="gm-body">

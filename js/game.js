@@ -17,7 +17,7 @@
   - 沒有定位（或 demo=1）時是示範模式：點地圖任一處，小人會自己沿著路走過去
 */
 import * as maplibregl from './vendor/maplibre/maplibre-gl.mjs';
-import { createAvatarStage, BUDDY_STYLES, COMMUNITY_IDS } from './avatar3d.js';
+import { createAvatarStage, BUDDY_STYLES, COMMUNITY_IDS, renderBuddyThumbnails } from './avatar3d.js';
 import { addFog, markVisited } from './fog.js';
 import { ROSTER } from './game-lobby.js';
 import { ICONS, iconUrl, stampIcon, GOLD, GREEN, CREAM } from './game-icons.js';
@@ -383,7 +383,7 @@ map.on('load', async () => {
   }
   map.on('click', (e) => {
     if (map.queryRenderedFeatures(e.point, { layers: ['pois-pt', 'pois-cluster', 'spawns'] }).length) return;
-    if (document.querySelector('.gm-sheet.is-show')) { closeSheet(); closeBag(); closeMenu(); closeQuest(); return; }
+    if (document.querySelector('.gm-sheet.is-show')) { closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex(); return; }
     // 示範模式：點地圖任一處，小人走過去
     if (sim) navigateTo([e.lngLat.lng, e.lngLat.lat], '這裡');
   });
@@ -442,7 +442,7 @@ $('gmGo').addEventListener('click', () => {
   closeSheet();
   navigateTo(f.geometry.coordinates, f.properties.n);
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeBag(); closeMenu(); closeQuest(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex(); } });
 
 /* ========== 煙蒂環保兌換所 ========== */
 const REDEEM_ITEMS = [
@@ -486,7 +486,7 @@ function redeemButt(id) {
 
 /* ========== 計分板（點上方分數打開） ========== */
 function openBag() {
-  closeSheet(); closeMenu(); closeQuest();
+  closeSheet(); closeMenu(); closeQuest(); closeDex();
   const mine = scoreOf();
   const rows = [{ look: myLook(), name: '你', role: '隊長', s: mine, me: true }, ...mates().map((m) => ({ look: m.look, name: m.name, role: m.role, s: save.mates[m.id] || 0 }))]
     .sort((a, b) => b.s - a.s);
@@ -519,7 +519,7 @@ function openBag() {
   }).join('');
   list.innerHTML =
     `<h3>煙蒂環保兌換所（目前 ${haveButts} 根）</h3><div class="gm-redeem-list">${redeemHtml}</div>` +
-    `<h3>已收集的獅仔（${save.buddies}／${BUDDY_STYLES.length}）</h3><p id="bagBuddies"></p>` +
+    `<h3>獅仔收藏庫（${save.buddies}／${BUDDY_STYLES.length}）</h3><p id="bagBuddies"></p><button type="button" class="gm-btn gm-dex-open" id="gmOpenDex">打開獅仔收藏庫（查看影子圖鑑）</button>` +
     '<h3>已兌換的台灣好禮</h3><p id="bagRedeemed"></p>' +
     '<h3>紀念章冊</h3><p id="bagStamps"></p><h3>互動過的古蹟</h3><p id="bagHeritage"></p><h3>其他記憶碎片</h3><p id="bagPieces"></p><h3>老物件圖鑑</h3><p id="bagItems"></p>' +
     `<p class="gm-bag-rule">計分：每日任務 ${POINTS.mission}、記憶碎片 ${POINTS.piece}、紀念章 ${POINTS.stamp}、謎題 ${POINTS.puzzle}、獅仔 ${POINTS.buddy}、線索卡 ${POINTS.clue}、煙蒂 ${POINTS.butt}、老物件 ${POINTS.item}、每走 100 公尺 ${POINTS.per100m} 分</p>`;
@@ -545,8 +545,66 @@ function closeBag() {
 $('gmScore').addEventListener('click', () => ($('gmBag').classList.contains('is-show') ? closeBag() : openBag()));
 document.querySelector('[data-close-bag]').addEventListener('click', closeBag);
 $('gmBagList').addEventListener('click', (e) => {
+  if (e.target.closest('#gmOpenDex')) { openDex(); return; }
   const b = e.target.closest('[data-redeem]');
   if (b) redeemButt(b.dataset.redeem);
+});
+
+/* ========== 獅仔收藏庫（未解鎖縣市先用影子剪影代替） ========== */
+let dexTab = 'all';
+function renderDex() {
+  const thumbs = renderBuddyThumbnails();
+  const have = new Set(save.buddyList);
+  const commSet = new Set(COMMUNITY_IDS);
+  $('gmDexCount').textContent = `${save.buddyList.length} / ${BUDDY_STYLES.length}`;
+  document.querySelectorAll('[data-dex-tab]').forEach((b) => b.classList.toggle('is-active', b.dataset.dexTab === dexTab));
+  const list = BUDDY_STYLES.filter((st) => dexTab === 'all' || (dexTab === 'community' ? commSet.has(st.id) : !commSet.has(st.id)));
+  $('gmDexGrid').innerHTML = list.map((st, idx) => {
+    const unlocked = have.has(st.id);
+    const isComm = commSet.has(st.id);
+    const county = isComm ? '一般社區' : st.name.split('・')[0];
+    const title = unlocked ? st.name.replace(/^[^・]+・/, '') : '？？？';
+    const sub = unlocked ? (isComm ? '一般社區' : `${county}限定`) : (isComm ? '社區街道可遇見' : `前往「${county}」解鎖`);
+    const img = thumbs[st.id] || '';
+    return `<button type="button" class="gm-dex-card ${unlocked ? '' : 'is-locked'}" data-dex-id="${st.id}">
+      <span class="gm-dex-tag ${isComm ? '' : 'is-local'}">${isComm ? '社區' : county}</span>
+      <div class="gm-dex-img-wrap">${img ? `<img class="gm-dex-img" src="${img}" alt="">` : ''}${unlocked ? '' : '<i class="gm-dex-q">?</i>'}</div>
+      <b>${title}</b>
+      <small>${sub}</small>
+    </button>`;
+  }).join('');
+}
+function openDex() {
+  closeSheet(); closeBag(); closeMenu(); closeQuest();
+  renderDex();
+  showSheet($('gmLionDex'));
+}
+function closeDex() {
+  const d = $('gmLionDex');
+  if (!d || !d.classList.contains('is-show')) return;
+  d.classList.remove('is-show');
+  document.body.classList.remove('sheet-open');
+  setTimeout(() => { if (!d.classList.contains('is-show')) d.hidden = true; }, 320);
+}
+document.querySelector('[data-close-dex]')?.addEventListener('click', closeDex);
+$('gmDexTabs')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-dex-tab]');
+  if (!b) return;
+  dexTab = b.dataset.dexTab;
+  renderDex();
+});
+$('gmDexGrid')?.addEventListener('click', (e) => {
+  const c = e.target.closest('[data-dex-id]');
+  if (!c) return;
+  const st = BUDDY_STYLES.find((x) => x.id === c.dataset.dexId);
+  if (!st) return;
+  if (save.buddyList.includes(st.id)) {
+    toast(`已收集「${st.name}」！`);
+  } else {
+    const isComm = COMMUNITY_IDS.includes(st.id);
+    const county = st.name.split('・')[0];
+    toast(isComm ? '這隻社區獅仔還沒遇見，在巷口街道走走看吧！' : `還沒去過「${county}」，走到當地街道就有機會遇見牠！`);
+  }
 });
 
 /* ========== 遊戲選單（齒輪）：退出、投降都在這裡，畫面上不放返回鍵 ========== */

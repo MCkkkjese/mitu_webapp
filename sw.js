@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.10-15';
+const VERSION = '2026.12.10-16';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.10-16', items: [
+    '圖鑑新增「獅仔收藏庫（28 款）」：收服的獅仔顯示 3D 彩色圖鑑，還沒去過的縣市或還沒遇見的獅仔先以神秘影子剪影代替！',
+  ] },
   { version: '2026.12.10-15', items: [
     '獅仔變得更呆萌可愛：水汪汪雙高光大眼＋粉嫩腮紅，其中 10 款還會俏皮吐小舌頭！',
   ] },
@@ -146,16 +149,16 @@ const ASSETS = [
   './icons/game/bag.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-BDVZpnG0.js',
+  './assets/announce-Bgi2X_K2.js',
+  './assets/game-DdjN5_Vn.js',
+  './assets/GameScreen-Dao98aON.js',
+  './assets/index-DppYHTaZ.js',
+  './assets/mitu-nav.js',
   './assets/Quest-BDbwTDSh.js',
   './assets/Quest-BkKs-KOF.css',
+  './assets/quest-tu7uR2Pi.js',
   './assets/TabBar-CT3oJoxC.js',
   './assets/UpdateBanner-DACiaHPo.js',
-  './assets/announce-Bgi2X_K2.js',
-  './assets/game-DHlKCPRK.js',
-  './assets/index-fLzhwzSH.js',
-  './assets/mitu-nav.js',
-  './assets/quest-tu7uR2Pi.js',
   // @build-assets-end
 ];
 

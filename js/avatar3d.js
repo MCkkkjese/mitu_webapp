@@ -1041,3 +1041,35 @@ export function createAvatarStage(canvas, opts = {}) {
     destroy: () => { cancelAnimationFrame(raf); renderer.dispose(); },
   };
 }
+
+// 一次用單一離屏 WebGL 畫布拍出 28 款獅仔的 3D 縮圖（快取起來給「獅仔收藏庫」與影子剪影使用）
+const buddyThumbCache = {};
+export function renderBuddyThumbnails() {
+  if (Object.keys(buddyThumbCache).length === BUDDY_STYLES.length) return buddyThumbCache;
+  try {
+    const size = 140;
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(size, size);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xfff7e6, 0x8a7d66, 1.35));
+    const dir = new THREE.DirectionalLight(0xffffff, 1.15);
+    dir.position.set(1.8, 3.2, 2.6);
+    scene.add(dir);
+    const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
+    cam.position.set(0, 0.42, 1.55);
+    cam.lookAt(0, 0.34, 0);
+
+    for (const st of BUDDY_STYLES) {
+      if (buddyThumbCache[st.id]) continue;
+      const m = buildBuddy(st.id);
+      m.rotation.y = 0.36;
+      scene.add(m);
+      renderer.render(scene, cam);
+      buddyThumbCache[st.id] = renderer.domElement.toDataURL('image/png');
+      scene.remove(m);
+    }
+    renderer.dispose();
+  } catch (e) {}
+  return buddyThumbCache;
+}
