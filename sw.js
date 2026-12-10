@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.10-7';
+const VERSION = '2026.12.10-8';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.10-8', items: [
+    '換上手繪淡彩版插畫：直接躺在路面上的煙蒂、古早味冬瓜茶、經典台味茄芷袋',
+  ] },
   { version: '2026.12.10-7', items: [
     '路邊新增「煙蒂」收集：像皮克敏一樣走過就能自動撿起，街道更乾淨（派獅仔、探索器也找得到）',
     '圖鑑新增「煙蒂環保兌換所」：可用煙蒂兌換探索器充能、線索卡、召喚獅仔，或台灣環保好禮（冬瓜茶、環保飲料提袋）',
@@ -117,6 +120,9 @@ const ASSETS = [
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/game/butt.png',
+  './icons/game/tea.png',
+  './icons/game/bag.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/GameScreen-BDVZpnG0.js',

@@ -112,6 +112,7 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 .gm-bag-list .gm-btn { display: block; margin-top: 14px; border: none; cursor: pointer; width: 100%; }
 .gm-redeem-list { display: flex; flex-direction: column; gap: 8px; }
 .gm-redeem-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg); border-radius: 16px; padding: 10px 12px; }
+.gm-redeem-ic { width: 42px; height: 42px; object-fit: contain; flex-shrink: 0; }
 .gm-redeem-info { min-width: 0; flex: 1; }
 .gm-redeem-info b { display: block; font-size: 14px; color: var(--ink); }
 .gm-redeem-info small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }

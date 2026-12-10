@@ -243,6 +243,10 @@ async function loadPoints() {
 map.on('load', async () => {
   addFog(map, () => me); // 迷霧（js/fog.js）
   for (const [name, make] of Object.entries(ICONS)) map.addImage(name, make(), { pixelRatio: 2 });
+  // 用手繪去背煙蒂圖示替換預設 sp-butt，讓地圖上的煙蒂像直接躺在路面上
+  fetch('icons/game/butt.png').then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? createImageBitmap(b) : null))
+    .then((bmp) => { if (bmp) { if (map.hasImage('sp-butt')) map.removeImage('sp-butt'); map.addImage('sp-butt', bmp, { pixelRatio: 3.5 }); } })
+    .catch(() => {});
 
   // 導航路線
   map.addSource('route', { type: 'geojson', data: emptyFC() });
@@ -406,8 +410,8 @@ const REDEEM_ITEMS = [
   { id: 'cooldown', name: '探索器＆獅仔立刻充能', cost: 2, desc: '清除冷卻時間，馬上再用一次' },
   { id: 'clue', name: '謎題線索卡 ×1', cost: 3, desc: `集滿 ${CLUES_PER_PUZZLE} 張可解開一道謎題` },
   { id: 'buddy', name: '召喚小夥伴獅仔', cost: 5, desc: `多 1 隻獅仔跟著你走（上限 ${MAX_BUDDIES} 隻）` },
-  { id: 'drink', name: '古早味冬瓜茶（台灣好禮）', cost: 6, desc: '街角環保獎勵・額外 +50 環保分', gift: '古早味冬瓜茶', bonus: 50 },
-  { id: 'bag', name: '台味環保飲料提袋', cost: 10, desc: '減塑愛台灣・額外 +100 環保分', gift: '台味環保飲料提袋', bonus: 100 },
+  { id: 'drink', name: '古早味冬瓜茶（台灣好禮）', cost: 6, desc: '街角環保獎勵・額外 +50 環保分', gift: '古早味冬瓜茶', bonus: 50, icon: 'icons/game/tea.png' },
+  { id: 'bag', name: '台味茄芷袋（台灣好禮）', cost: 10, desc: '經典紅綠藍編織袋・額外 +100 環保分', gift: '台味茄芷袋', bonus: 100, icon: 'icons/game/bag.png' },
 ];
 function redeemButt(id) {
   const item = REDEEM_ITEMS.find((x) => x.id === id);
@@ -420,7 +424,7 @@ function redeemButt(id) {
   if (item.id === 'cooldown') {
     clearCool('gmScan');
     clearCool('gmSend');
-    pop('充能完成', '探索器＆獅仔就緒', `花費 ${item.cost} 根煙蒂`, iconUrl('sp-butt'));
+    pop('充能完成', '探索器＆獅仔就緒', `花費 ${item.cost} 根煙蒂`, 'icons/game/butt.png');
   } else if (item.id === 'clue') {
     save.clues++;
     bumpDaily('clues');
@@ -435,7 +439,7 @@ function redeemButt(id) {
     save.redeemed ||= {};
     save.redeemed[item.gift] = (save.redeemed[item.gift] || 0) + 1;
     save.bonus = (save.bonus || 0) + item.bonus;
-    pop('兌換台灣好禮', item.gift, `愛台灣環保獎勵 +${item.bonus} 分`, iconUrl('sp-butt'));
+    pop('兌換台灣好禮', item.gift, `愛台灣環保獎勵 +${item.bonus} 分`, item.icon || 'icons/game/butt.png');
   }
   renderStats();
   persist();
@@ -470,6 +474,7 @@ function openBag() {
     const maxed = it.id === 'buddy' && save.buddies >= MAX_BUDDIES;
     const ok = haveButts >= it.cost && !maxed;
     return `<div class="gm-redeem-item">
+      ${it.icon ? `<img class="gm-redeem-ic" src="${it.icon}" alt="">` : ''}
       <div class="gm-redeem-info"><b>${it.name}</b><small>${it.desc}</small></div>
       <button type="button" class="gm-redeem-btn" data-redeem="${it.id}" ${ok ? '' : 'data-low="1"'}>${maxed ? '已滿編' : `${it.cost} 根兌換`}</button>
     </div>`;
@@ -775,7 +780,7 @@ function collect(s) {
     save.butts = (save.butts || 0) + 1;
     save.buttsTotal = (save.buttsTotal || 0) + 1;
     bumpDaily('butts');
-    pop('撿到煙蒂', '街道更乾淨了 +1', `目前有 ${save.butts} 根煙蒂（可在圖鑑兌換）`, iconUrl('sp-butt'));
+    pop('撿到煙蒂', '街道更乾淨了 +1', `目前有 ${save.butts} 根煙蒂（可在圖鑑兌換）`, 'icons/game/butt.png');
   } else if (s.t === 'item') {
     const name = OLD_ITEMS[s.pick % OLD_ITEMS.length];
     save.items[name] = (save.items[name] || 0) + 1;
