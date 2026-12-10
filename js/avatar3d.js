@@ -988,6 +988,14 @@ export function createAvatarStage(canvas, opts = {}) {
     camera.lookAt(0, 0.55, 0);
   }
 
+  let actType = '', actEnd = 0, actDur = 850;
+  function triggerAction(type) {
+    const pool = ['jump', 'wave', 'spin'];
+    actType = type || pool[Math.floor(Math.random() * pool.length)];
+    actEnd = performance.now() + actDur;
+    poke(actDur + 150);
+  }
+
   function frame(now) {
     raf = requestAnimationFrame(frame);
     // 站著不動時只要每秒 15 張（呼吸的小動作看不出差別），把手機的運算留給點擊和地圖
@@ -998,18 +1006,32 @@ export function createAvatarStage(canvas, opts = {}) {
     lastDraw = now;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    const actLeft = actEnd > now ? 1 - (actEnd - now) / actDur : -1;
     if (avatar) {
       const u = avatar.userData;
       walkT += dt * (walking ? 9 : 0);
       const swing = walking ? Math.sin(walkT) * 0.6 : 0;
       u.legs[0].rotation.x = swing; u.legs[1].rotation.x = -swing;
       u.arms[0].rotation.x = -swing * 0.8; u.arms[1].rotation.x = swing * 0.8;
+      u.arms[0].rotation.z = 0; u.arms[1].rotation.z = 0;
+      avatar.position.y = 0; avatar.rotation.y = 0;
+      if (actLeft >= 0) {
+        if (actType === 'jump') avatar.position.y = Math.sin(actLeft * Math.PI) * 0.34;
+        else if (actType === 'spin') { avatar.rotation.y = actLeft * Math.PI * 2; avatar.position.y = Math.sin(actLeft * Math.PI) * 0.14; }
+        else if (actType === 'wave') { u.arms[1].rotation.z = Math.PI * 0.72 + Math.sin(actLeft * Math.PI * 6) * 0.28; }
+      }
       const bob = walking ? Math.abs(Math.sin(walkT)) * 0.05 : Math.sin(now / 600) * 0.012;
       u.body.position.y = 0.42 + bob;
       u.head.position.y = 0.95 + bob;
       u.head.rotation.z = walking ? Math.sin(walkT) * 0.05 : 0;
     }
     updateBuddies(now, dt);
+    if (actLeft >= 0) {
+      buddies.forEach((b, i) => {
+        b.position.y += Math.abs(Math.sin(actLeft * Math.PI * 2 + i * 0.5)) * 0.22;
+        if (actType === 'spin') b.rotation.y += dt * 8;
+      });
+    }
     // 面向：螢幕上的前進方向 = 地理方位 − 地圖旋轉
     if (opts.camera === 'studio') world.rotation.y = spin;
     else {
@@ -1038,6 +1060,7 @@ export function createAvatarStage(canvas, opts = {}) {
     setPitch: (deg) => { if (deg !== pitch) poke(); pitch = deg; },
     setSpin: (rad) => { poke(); spin = rad; },
     getSpin: () => spin,
+    triggerAction,
     destroy: () => { cancelAnimationFrame(raf); renderer.dispose(); },
   };
 }

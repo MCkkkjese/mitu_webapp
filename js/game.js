@@ -60,7 +60,8 @@ const co2Kg = (m) => (m / 1000) * CO2_PER_KM;
 /* ========== 存檔 ========== */
 const SAVE_KEY = 'mitu-game', TRAIL_KEY = 'mitu-trail';
 function load(key, fb) { try { return Object.assign(fb, JSON.parse(localStorage.getItem(key) || 'null') || {}); } catch (e) { return fb; } }
-const save = load(SAVE_KEY, { pieces: {}, pk: {}, items: {}, clues: 0, puzzles: 0, buddies: 0, buddyList: [], meters: 0, taken: {}, team: [], mates: {}, stamps: {}, bonus: 0, daily: {}, butts: 0, buttsTotal: 0, redeemed: {} });
+const save = load(SAVE_KEY, { pieces: {}, pk: {}, items: {}, clues: 0, puzzles: 0, buddies: 0, buddyList: [], litCounties: {}, meters: 0, taken: {}, team: [], mates: {}, stamps: {}, bonus: 0, daily: {}, butts: 0, buttsTotal: 0, redeemed: {} });
+save.litCounties ||= {};
 // 相容舊存檔：若只有 buddies 數字沒有 buddyList，補齊社區款清單
 if (!Array.isArray(save.buddyList)) save.buddyList = [];
 while (save.buddyList.length < (save.buddies || 0) && save.buddyList.length < BUDDY_STYLES.length) {
@@ -526,7 +527,7 @@ function redeemButt(id) {
     save.redeemed ||= {};
     save.redeemed[item.gift] = (save.redeemed[item.gift] || 0) + 1;
     save.bonus = (save.bonus || 0) + item.bonus;
-    pop('兌換台灣好禮', item.gift, `愛台灣環保獎勵 +${item.bonus} 分`, item.icon || 'icons/game/butt.png');
+    celebrateRedeem(item);
   }
   renderStats();
   persist();
@@ -716,6 +717,110 @@ function showUnlockLion(st, isLocal) {
 $('gmUnlockOk')?.addEventListener('click', closeUnlockLion);
 $('gmUnlockDex')?.addEventListener('click', () => { closeUnlockLion(); openDex(); });
 
+/* ========== 四合一慶祝動畫（蓋章／煙蒂開箱／點亮縣市／本趟結算） ========== */
+let sumStage = null;
+function closeCelebrate() {
+  const el = $('gmCelebrate');
+  if (!el || el.hidden) return;
+  el.classList.remove('is-show', 'is-revealed', 'is-slam', 'is-box');
+  setTimeout(() => { if (!el.classList.contains('is-show')) el.hidden = true; }, 260);
+}
+$('gmCelOk')?.addEventListener('click', closeCelebrate);
+
+function openCelebrate({ tag, isLocal, title, sub, imgSrc, mode, stars, statsHtml }) {
+  const el = $('gmCelebrate');
+  if (!el) return;
+  closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex();
+  const tagEl = $('gmCelTag');
+  tagEl.textContent = tag;
+  tagEl.className = `gm-unlock-tag${isLocal ? ' is-local' : ''}`;
+  $('gmCelTitle').textContent = title;
+  $('gmCelSub').textContent = sub;
+  const img = $('gmCelImg'), cv = $('gmCelCv'), stEl = $('gmCelStars'), statEl = $('gmCelStats');
+  img.hidden = !imgSrc;
+  if (imgSrc) img.src = imgSrc;
+  cv.hidden = mode !== 'summary';
+  stEl.hidden = !stars;
+  if (stars) stEl.innerHTML = Array.from({ length: 3 }, (_, i) => `<i class="${i < stars ? 'is-lit' : ''}">★</i>`).join('');
+  statEl.hidden = !statsHtml;
+  if (statsHtml) statEl.innerHTML = statsHtml;
+  el.classList.remove('is-revealed', 'is-slam', 'is-box');
+  el.hidden = false;
+  requestAnimationFrame(() => {
+    el.classList.add('is-show', 'is-revealed');
+    if (mode === 'slam') el.classList.add('is-slam');
+    if (mode === 'box') el.classList.add('is-box');
+  });
+  playUnlockChime();
+  navigator.vibrate?.([25, 35, 50]);
+}
+
+function celebrateStamp(p) {
+  openCelebrate({
+    tag: `${KINDS[p.k].label}紀念章`,
+    isLocal: true,
+    title: p.n,
+    sub: `蓋章成功！+${POINTS.stamp} 分（第 ${Object.keys(save.stamps).length} 個章）`,
+    imgSrc: stampIcon(p.n, KINDS[p.k].color),
+    mode: 'slam',
+  });
+}
+
+function celebrateRedeem(item) {
+  openCelebrate({
+    tag: '煙蒂環保開箱',
+    isLocal: false,
+    title: item.gift,
+    sub: `街角又乾淨了一點！環保獎勵 +${item.bonus} 分`,
+    imgSrc: item.icon || 'icons/game/butt.png',
+    mode: 'box',
+  });
+}
+
+function celebrateCounty(countyId) {
+  const st = BUDDY_STYLES.find((x) => x.id === countyId);
+  const cName = st ? st.name.split('・')[0] : countyId;
+  const bName = st ? st.name : '當地限定獅仔';
+  openCelebrate({
+    tag: '點亮台灣新縣市',
+    isLocal: true,
+    title: `抵達「${cName}」！`,
+    sub: `這區有「${bName}」出沒中，快在街道上找找牠！`,
+    imgSrc: iconUrl('sp-buddy'),
+    mode: 'slam',
+  });
+}
+
+function celebrateSummary() {
+  const sM = session ? Math.max(0, save.meters - session.b.m) : save.meters;
+  const sScore = session ? Math.max(0, scoreOf() - session.b.score) : scoreOf();
+  const stars = sScore >= 400 ? 3 : sScore >= 150 ? 2 : 1;
+  openCelebrate({
+    tag: '本趟探索結算',
+    isLocal: true,
+    title: '太棒了，隊伍完成探險！',
+    sub: `帶著 ${save.buddies} 隻獅仔夥伴一起為台灣減碳！`,
+    mode: 'summary',
+    stars,
+    statsHtml: `<div><b id="gmSumCo2">0.00 kg</b><span>減少碳排</span></div><div><b id="gmSumScore">0</b><span>本趟分數</span></div><div><b>${fmtDist(sM).replace(' ', '')}</b><span>移動距離</span></div>`,
+  });
+  const cv = $('gmCelCv');
+  if (cv) {
+    if (!sumStage) sumStage = createAvatarStage(cv, { look: myLook(), camera: 'studio', companions: save.buddyList });
+    else { sumStage.setLook(myLook()); sumStage.setCompanions(save.buddyList); }
+    sumStage.setSpin(-0.28);
+    sumStage.triggerAction('jump');
+  }
+  const targetCo2 = co2Kg(sM), t0 = performance.now();
+  const animNum = (now) => {
+    const k = Math.min(1, (now - t0) / 900);
+    if ($('gmSumCo2')) $('gmSumCo2').textContent = `${(targetCo2 * k).toFixed(2)} kg`;
+    if ($('gmSumScore')) $('gmSumScore').textContent = Math.round(sScore * k).toLocaleString();
+    if (k < 1) requestAnimationFrame(animNum);
+  };
+  requestAnimationFrame(animNum);
+}
+
 /* ========== 遊戲選單（齒輪）：退出、投降都在這裡，畫面上不放返回鍵 ========== */
 let confirmAct = null;
 function openMenu() {
@@ -738,6 +843,7 @@ $('gmMenu').addEventListener('click', (e) => {
   if (!b) return;
   const act = b.dataset.menu;
   if (act === 'resume') { closeMenu(); return; }
+  if (act === 'summary') { closeMenu(); celebrateSummary(); return; }
   if (act === 'download') { closeMenu(); downloadArea(me || map.getCenter().toArray()); return; }
   // 退出、投降要按兩次確認
   if (confirmAct !== act) {
@@ -837,6 +943,12 @@ function moveTo(next) {
   if (following) map.jumpTo({ center: next });
   if (overSpeed) { stepFrom = next; stage.setWalking(false); return; } // 超過 25 km/h 時暫停計步、迷霧、腳印與收集
   markVisited(next); // 迷霧：走過的地方點亮
+  const curCounty = nearestCounty(next);
+  if (!sim && curCounty && !save.litCounties[curCounty]) {
+    save.litCounties[curCounty] = 1;
+    persist();
+    celebrateCounty(curCounty);
+  }
   const prev = stepFrom;
   if (!prev) { stepFrom = next; return; }
   const d = meters(prev, next);
@@ -1383,7 +1495,7 @@ function stamp() {
   const p = n.f.properties;
   if (save.stamps[p.id]) { toast(`「${p.n}」已經蓋過章了`); return; }
   save.stamps[p.id] = { n: p.n, k: p.k, d: today() };
-  pop(`${KINDS[p.k].label}紀念章`, p.n, `蓋章成功！+${POINTS.stamp} 分（第 ${Object.keys(save.stamps).length} 個章）`, stampIcon(p.n, KINDS[p.k].color));
+  celebrateStamp(p);
   speakStory(p.n, p.d || `${p.n}，完成在地打卡！`, true);
   bumpDaily('stamps');
   renderStats();

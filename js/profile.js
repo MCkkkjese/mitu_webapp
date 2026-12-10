@@ -28,13 +28,17 @@ function toast(msg) {
 }
 
 /* ---------- 小人 ---------- */
-const stage = createAvatarStage($('pfCanvas'), { look: Object.assign({}, DEFAULT_LOOK, profile.look || {}), camera: 'studio', companions: Math.min(6, game.buddies || 0) });
+const stage = createAvatarStage($('pfCanvas'), { look: Object.assign({}, DEFAULT_LOOK, profile.look || {}), camera: 'studio', companions: Array.isArray(game.buddyList) ? game.buddyList : Math.min(12, game.buddies || 0) });
 stage.setSpin(-0.35);
 let drag = null;
 const cv = $('pfCanvas');
-cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, s: stage.getSpin() }; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener('pointermove', (e) => { if (drag) stage.setSpin(drag.s + (e.clientX - drag.x) * 0.012); });
-cv.addEventListener('pointerup', () => (drag = null));
+cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, s: stage.getSpin(), moved: false }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  if (Math.abs(e.clientX - drag.x) > 5) drag.moved = true;
+  stage.setSpin(drag.s + (e.clientX - drag.x) * 0.012);
+});
+cv.addEventListener('pointerup', () => { if (drag && !drag.moved) stage.triggerAction(); drag = null; });
 cv.addEventListener('pointercancel', () => (drag = null));
 
 /* ---------- 名片、暱稱、名字 ---------- */
