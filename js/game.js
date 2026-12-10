@@ -17,7 +17,7 @@
   - 沒有定位（或 demo=1）時是示範模式：點地圖任一處，小人會自己沿著路走過去
 */
 import * as maplibregl from './vendor/maplibre/maplibre-gl.mjs';
-import { createAvatarStage } from './avatar3d.js';
+import { createAvatarStage, BUDDY_STYLES, COMMUNITY_IDS } from './avatar3d.js';
 import { addFog, markVisited } from './fog.js';
 import { ROSTER } from './game-lobby.js';
 import { ICONS, iconUrl, stampIcon, GOLD, GREEN, CREAM } from './game-icons.js';
@@ -46,7 +46,7 @@ const KINDS = {
 // 路邊撿到的老物件（原創清單，可以自己增加）
 const OLD_ITEMS = ['彈珠汽水瓶', '鐵皮糖果罐', '老火車票', '花磚碎片', '竹蜻蜓', '紅龜粿印模', '布袋戲偶', '黑膠唱片', '老郵票', '搪瓷杯', '麥芽糖罐', '古早味汽水蓋'];
 const CLUES_PER_PUZZLE = 5;
-const MAX_BUDDIES = 6;
+const MAX_BUDDIES = BUDDY_STYLES.length;
 const STEP_M = 8;              // 每幾公尺留一個腳印
 const RECENT_STEPS = 15;       // 只顯示最近 15 步極簡鞋印，越舊越淡（不留滿地舊點）
 const STEP_CELL_M = 4;         // 同一個 4 公尺方格只留一個腳印
@@ -57,7 +57,55 @@ const PIECE_M = 30;            // 走到地點多近拿到記憶碎片
 /* ========== 存檔 ========== */
 const SAVE_KEY = 'mitu-game', TRAIL_KEY = 'mitu-trail';
 function load(key, fb) { try { return Object.assign(fb, JSON.parse(localStorage.getItem(key) || 'null') || {}); } catch (e) { return fb; } }
-const save = load(SAVE_KEY, { pieces: {}, pk: {}, items: {}, clues: 0, puzzles: 0, buddies: 0, meters: 0, taken: {}, team: [], mates: {}, stamps: {}, bonus: 0, daily: {}, butts: 0, buttsTotal: 0, redeemed: {} });
+const save = load(SAVE_KEY, { pieces: {}, pk: {}, items: {}, clues: 0, puzzles: 0, buddies: 0, buddyList: [], meters: 0, taken: {}, team: [], mates: {}, stamps: {}, bonus: 0, daily: {}, butts: 0, buttsTotal: 0, redeemed: {} });
+// 相容舊存檔：若只有 buddies 數字沒有 buddyList，補齊社區款清單
+if (!Array.isArray(save.buddyList)) save.buddyList = [];
+while (save.buddyList.length < (save.buddies || 0) && save.buddyList.length < BUDDY_STYLES.length) {
+  save.buddyList.push(BUDDY_STYLES[save.buddyList.length].id);
+}
+save.buddies = save.buddyList.length;
+
+// 22 縣市中心經緯度：判斷玩家目前在哪個縣市，決定可遇見哪一款縣市限定獅仔
+const COUNTY_CENTERS = [
+  ['taipei',    121.565, 25.033], ['newtaipei', 121.465, 25.012], ['keelung',   121.741, 25.128],
+  ['taoyuan',   121.301, 24.993], ['hsinchuc',  120.968, 24.803], ['hsinchux',  121.012, 24.756],
+  ['miaoli',    120.821, 24.560], ['taichung',  120.673, 24.147], ['changhua',  120.516, 24.051],
+  ['nantou',    120.684, 23.960], ['yunlin',    120.531, 23.709], ['chiayic',   120.447, 23.480],
+  ['chiayix',   120.255, 23.458], ['tainan',    120.227, 22.999], ['kaohsiung', 120.301, 22.627],
+  ['pingtung',  120.488, 22.668], ['yilan',     121.753, 24.757], ['hualien',   121.601, 23.987],
+  ['taitung',   121.143, 22.758], ['penghu',    119.579, 23.571], ['kinmen',    118.318, 24.436],
+  ['matsu',     119.951, 26.158],
+];
+function nearestCounty(pos) {
+  if (!pos) return 'tainan';
+  let best = 'tainan', bd = Infinity;
+  for (const [id, lng, lat] of COUNTY_CENTERS) {
+    const d = meters(pos, [lng, lat]);
+    if (d < bd) { bd = d; best = id; }
+  }
+  return best;
+}
+function addBuddyFromPool(allowLocal) {
+  const have = new Set(save.buddyList);
+  const localId = nearestCounty(me || DEFAULT_CENTER);
+  const unownedComm = COMMUNITY_IDS.filter((id) => !have.has(id));
+  let pickId;
+  // 35% 機率（或社區款都集滿時）遇見所在縣市限定獅仔；否則優先給一般社區款
+  if (allowLocal && !have.has(localId) && (Math.random() < 0.35 || !unownedComm.length)) {
+    pickId = localId;
+  } else if (unownedComm.length) {
+    pickId = unownedComm[Math.floor(Math.random() * unownedComm.length)];
+  } else if (!have.has(localId)) {
+    pickId = localId;
+  } else {
+    pickId = COMMUNITY_IDS[Math.floor(Math.random() * COMMUNITY_IDS.length)];
+  }
+  if (!have.has(pickId)) save.buddyList.push(pickId);
+  save.buddies = save.buddyList.length;
+  stage.setCompanions(save.buddyList);
+  const st = BUDDY_STYLES.find((x) => x.id === pickId) || BUDDY_STYLES[0];
+  return { st, isLocal: pickId === localId && !COMMUNITY_IDS.includes(pickId) };
+}
 let trail = (() => { try { return JSON.parse(localStorage.getItem(TRAIL_KEY) || '[]'); } catch (e) { return []; } })();
 let saveTimer;
 // 走路時每一格畫面都會呼叫，所以用「最多每 0.8 秒存一次」，離開頁面時再補存
@@ -423,9 +471,8 @@ function redeemButt(id) {
     if (save.clues % CLUES_PER_PUZZLE === 0) { save.puzzles++; pop('兌換線索卡', `解開第 ${save.puzzles} 道謎題！`, `集滿 ${CLUES_PER_PUZZLE} 張線索卡`, iconUrl('sp-clue')); }
     else pop('兌換線索卡', `第 ${save.clues} 張`, `再 ${left} 張就能解開一道謎題`, iconUrl('sp-clue'));
   } else if (item.id === 'buddy') {
-    save.buddies = Math.min(MAX_BUDDIES, save.buddies + 1);
-    stage.setCompanions(save.buddies);
-    pop('召喚成功', '獅仔加入了！', `現在有 ${save.buddies} 隻獅仔跟著你走`, iconUrl('sp-buddy'));
+    const { st, isLocal } = addBuddyFromPool(false);
+    pop('召喚成功', `${st.name}加入了！`, isLocal ? '當地縣市限定夥伴！' : `一般社區夥伴・共有 ${save.buddies} 隻獅仔`, iconUrl('sp-buddy'));
   } else if (item.gift) {
     save.redeemed ||= {};
     save.redeemed[item.gift] = (save.redeemed[item.gift] || 0) + 1;
@@ -472,9 +519,13 @@ function openBag() {
   }).join('');
   list.innerHTML =
     `<h3>煙蒂環保兌換所（目前 ${haveButts} 根）</h3><div class="gm-redeem-list">${redeemHtml}</div>` +
+    `<h3>已收集的獅仔（${save.buddies}／${BUDDY_STYLES.length}）</h3><p id="bagBuddies"></p>` +
     '<h3>已兌換的台灣好禮</h3><p id="bagRedeemed"></p>' +
     '<h3>紀念章冊</h3><p id="bagStamps"></p><h3>互動過的古蹟</h3><p id="bagHeritage"></p><h3>其他記憶碎片</h3><p id="bagPieces"></p><h3>老物件圖鑑</h3><p id="bagItems"></p>' +
     `<p class="gm-bag-rule">計分：每日任務 ${POINTS.mission}、記憶碎片 ${POINTS.piece}、紀念章 ${POINTS.stamp}、謎題 ${POINTS.puzzle}、獅仔 ${POINTS.buddy}、線索卡 ${POINTS.clue}、煙蒂 ${POINTS.butt}、老物件 ${POINTS.item}、每走 100 公尺 ${POINTS.per100m} 分</p>`;
+  $('bagBuddies').textContent = save.buddyList.length
+    ? save.buddyList.map((id) => BUDDY_STYLES.find((x) => x.id === id)?.name || id).join('、')
+    : '還沒撿到獅仔，走在社區或各縣市街道留意金色獅仔圖示！';
   $('bagRedeemed').textContent = redeemed.length ? redeemed.map(([n, c]) => `${n} ×${c}`).join('、') : '走在路上撿起煙蒂，就能在上面兌換台灣好禮！';
   const st = Object.values(save.stamps);
   $('bagStamps').textContent = st.length ? st.slice(-30).reverse().map((x) => x.n).join('、') : '走到古蹟、老店 40 公尺內，按下方金色「蓋章」。';
@@ -541,7 +592,7 @@ const meEl = document.createElement('div');
 meEl.className = 'gm-me3d is-roam'; // 畫布大一點，獅仔在旁邊跑
 const meCanvas = document.createElement('canvas');
 meEl.appendChild(meCanvas);
-const stage = createAvatarStage(meCanvas, { look: myLook(), companions: save.buddies, roam: true });
+const stage = createAvatarStage(meCanvas, { look: myLook(), companions: save.buddyList, roam: true });
 // 小人腳底大約在畫布高度 62% 的地方，往上移一點讓腳踩在定位點
 const meMarker = new maplibregl.Marker({ element: meEl, offset: [0, -24], pitchAlignment: 'viewport', rotationAlignment: 'viewport' });
 map.on('rotate', () => stage.setMapBearing(map.getBearing()));
@@ -785,9 +836,8 @@ function collect(s) {
     if (save.clues % CLUES_PER_PUZZLE === 0) { save.puzzles++; pop('謎題線索卡', `集滿 ${CLUES_PER_PUZZLE} 張！`, `解開第 ${save.puzzles} 道謎題`, iconUrl('sp-clue')); }
     else pop('謎題線索卡', `第 ${save.clues} 張`, `再 ${left} 張就能解開一道謎題`, iconUrl('sp-clue'));
   } else {
-    save.buddies = Math.min(MAX_BUDDIES, save.buddies + 1);
-    stage.setCompanions(save.buddies);
-    pop('新夥伴', '獅仔加入了！', `現在有 ${save.buddies} 隻獅仔跟著你走`, iconUrl('sp-buddy'));
+    const { st, isLocal } = addBuddyFromPool(true);
+    pop(isLocal ? '縣市限定夥伴' : '社區新夥伴', `${st.name}加入了！`, `現在有 ${save.buddies} 隻獅仔跟著你走`, iconUrl('sp-buddy'));
   }
   renderStats();
   refreshSpawns();

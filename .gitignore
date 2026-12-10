@@ -3,3 +3,6 @@
 
 # React 建置工具（npm install 會裝回來）
 node_modules/
+
+# Blender 匯出用模型檔（可用 node scripts/export-lions-glb.mjs 重新產生）
+exports/
