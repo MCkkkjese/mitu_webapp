@@ -225,7 +225,7 @@
 /* 小提示 */
 .fr-toast {
   position: fixed; left: 50%; z-index: 75;
-  bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 46px);
+  bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 74px);
   transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
   background: var(--green-dark); color: #F6EEDC; font-size: 14px; font-weight: 700;
   padding: 12px 18px; border-radius: 999px; transition: opacity .25s, transform .25s; white-space: nowrap;

@@ -208,14 +208,14 @@ export function classifyMovement({ speedKmh = 0, lng, lat, motion }) {
     return {
       mode: 'transit_bus', icon: '', label: '公車搭乘中（Demo）',
       isTransit: true, overSpeed: false, allowStep: false, allowCollect: false,
-      co2Factor: 0.14, detail: 'TDX 公車比對：紅幹線（示範模式）— 持續累積大眾運輸減碳',
+      co2Factor: 0.14, detail: 'TDX 公車比對：紅幹線（示範）— 持續累積減碳',
     };
   }
   if (cfg.demoMode === 'metro') {
     return {
       mode: 'transit_metro', icon: '', label: '捷運搭乘中（Demo）',
       isTransit: true, overSpeed: false, allowStep: false, allowCollect: false,
-      co2Factor: 0.17, detail: '捷運走廊比對（示範模式）— 持續累積大眾運輸減碳',
+      co2Factor: 0.17, detail: '捷運走廊比對（示範）— 持續累積減碳',
     };
   }
 
