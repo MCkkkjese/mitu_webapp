@@ -16,35 +16,30 @@ function iconCanvas(size, draw) {
   draw(g, size);
   return g.getImageData(0, 0, size, size);
 }
+function drawShoeprint(g, S, mirror) {
+  g.save();
+  g.translate(S / 2, S / 2);
+  if (mirror) g.scale(-1, 1);
+  g.fillStyle = 'rgba(62, 107, 79, 0.78)';
+  // 前腳掌（微彎的圓潤鞋印）
+  g.save();
+  g.translate(-1, -7);
+  g.rotate(-0.12);
+  g.beginPath();
+  g.ellipse(0, 0, 8.5, 12.5, 0, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+  // 鞋跟
+  g.beginPath();
+  g.ellipse(1, 13, 6.5, 6, 0, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+}
 export const ICONS = {
-  // 台灣腳印：金色，白色細邊（白色只是讓它在地圖上看得清楚）
-  tw: () => iconCanvas(64, (g, S) => {
-    const xs = TAIWAN.map((p) => p[0] * 0.916), ys = TAIWAN.map((p) => p[1]);
-    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-    const k = (S - 12) / Math.max(maxX - minX, maxY - minY);
-    const ox = (S - (maxX - minX) * k) / 2, oy = 6;
-    g.beginPath();
-    TAIWAN.forEach((p, i) => { const x = ox + (p[0] * 0.916 - minX) * k, y = oy + (maxY - p[1]) * k; i ? g.lineTo(x, y) : g.moveTo(x, y); });
-    g.closePath();
-    g.lineJoin = 'round';
-    g.lineWidth = 5; g.strokeStyle = CREAM; g.stroke();
-    g.fillStyle = GOLD; g.fill();
-  }),
-  // Logo 腳印：像 App 圖示一樣的墨綠圓角方塊＋米白 M（斜著看也認得出來）
-  logo: () => iconCanvas(64, (g, S) => {
-    g.fillStyle = CREAM;
-    g.beginPath(); g.roundRect(4, 4, S - 8, S - 8, 15); g.fill();
-    g.fillStyle = GREEN;
-    g.beginPath(); g.roundRect(7, 7, S - 14, S - 14, 12); g.fill();
-    g.save();
-    g.translate(S / 2, S / 2); g.scale(0.058, 0.058); g.translate(-512, -540);
-    const m = new Path2D('M212 657 V367 A100 100 0 0 1 412 367 V467 A100 100 0 0 0 612 467 V367 A100 100 0 0 1 812 367 V657');
-    g.lineCap = g.lineJoin = 'round';
-    g.lineWidth = 90; g.strokeStyle = CREAM; g.stroke(m);
-    g.beginPath(); g.arc(212, 790, 30, 0, 7); g.lineWidth = 24; g.stroke();
-    g.beginPath(); g.arc(812, 790, 38, 0, 7); g.fillStyle = CREAM; g.fill();
-    g.restore();
-  }),
+  // 左腳印（極簡淡墨綠鞋印，無白邊）
+  tw: () => iconCanvas(64, (g, S) => drawShoeprint(g, S, false)),
+  // 右腳印（鏡像交替）
+  logo: () => iconCanvas(64, (g, S) => drawShoeprint(g, S, true)),
   // 路邊：老物件（金色寶盒）
   'sp-item': () => iconCanvas(72, (g) => {
     g.fillStyle = CREAM; g.beginPath(); g.arc(36, 36, 31, 0, 7); g.fill();

@@ -48,7 +48,7 @@ const OLD_ITEMS = ['彈珠汽水瓶', '鐵皮糖果罐', '老火車票', '花磚
 const CLUES_PER_PUZZLE = 5;
 const MAX_BUDDIES = 6;
 const STEP_M = 8;              // 每幾公尺留一個腳印
-const RECENT_STEPS = 60;       // 最近幾步畫完整圖示，更早的畫成小圓點
+const RECENT_STEPS = 15;       // 只顯示最近 15 步極簡鞋印，越舊越淡（不留滿地舊點）
 const STEP_CELL_M = 4;         // 同一個 4 公尺方格只留一個腳印
 const PICK_AUTO_M = 22;        // 走到多近自動撿起
 const PICK_TAP_M = 45;         // 點一下可以撿的距離
@@ -253,26 +253,17 @@ map.on('load', async () => {
   map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': CREAM, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 6, 18, 14] } });
   map.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': GREEN, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 8], 'line-dasharray': [1, 1.6] } });
 
-  // 腳印（貼在地面上，蓋在導航路線上面）
+  // 腳印（貼在地面上，只留最近 15 步淡出，走過的路交給迷霧散開記錄）
   map.addSource('trail', { type: 'geojson', data: trailFC() });
-  // 比較早的腳印：金／綠小圓點，看得出走過的路但不搶畫面
   map.addLayer({
-    id: 'trail-old', type: 'circle', source: 'trail', filter: ['>=', ['get', 'age'], RECENT_STEPS],
-    paint: {
-      'circle-color': ['match', ['get', 'k'], 'logo', GREEN, GOLD],
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 1.2, 18, 3, 19.5, 4.5],
-      'circle-opacity': 0.55, 'circle-pitch-alignment': 'map',
-    },
-  });
-  map.addLayer({
-    id: 'trail', type: 'symbol', source: 'trail', filter: ['<', ['get', 'age'], RECENT_STEPS],
+    id: 'trail', type: 'symbol', source: 'trail',
     layout: {
       'icon-image': ['get', 'k'], 'icon-rotate': ['get', 'b'], 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map',
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.3, 18, 0.55, 19.5, 0.95],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.22, 18, 0.36, 19.5, 0.55],
       'icon-allow-overlap': true, 'icon-ignore-placement': true,
     },
-    // 越舊越淡
-    paint: { 'icon-opacity': ['interpolate', ['linear'], ['get', 'age'], 0, 0.95, RECENT_STEPS, 0.3] },
+    // 越舊越淡，15 步後完全消失
+    paint: { 'icon-opacity': ['interpolate', ['linear'], ['get', 'age'], 0, 0.58, RECENT_STEPS - 1, 0.05] },
   });
 
   try { await loadPoints(); }
@@ -648,11 +639,12 @@ function startPlayer() {
   else { moveTo(DEFAULT_CENTER); startGps(); }
 }
 
-/* ========== 腳印：台灣（金）＋Logo（綠）交替 ========== */
+/* ========== 腳印：左右極簡鞋印交替（只顯示最近 15 步） ========== */
 let stepCarry = 0;
 function trailFC() {
-  const n = trail.length;
-  return { type: 'FeatureCollection', features: trail.map(([lng, lat, k, b], i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lng, lat] }, properties: { k: k ? 'logo' : 'tw', b, age: n - 1 - i } })) };
+  const recent = trail.slice(-RECENT_STEPS);
+  const n = recent.length;
+  return { type: 'FeatureCollection', features: recent.map(([lng, lat, k, b], i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lng, lat] }, properties: { k: k ? 'logo' : 'tw', b, age: n - 1 - i } })) };
 }
 // 腳印所在的 4 公尺方格：走回同一個地方時，把舊的拿掉換成新的，不會一層疊一層
 const cellOf = ([lng, lat]) => `${Math.round((lng * 111320 * Math.cos((lat * Math.PI) / 180)) / STEP_CELL_M)}:${Math.round((lat * 111320) / STEP_CELL_M)}`;
@@ -665,7 +657,7 @@ function addFootprints(prev, next, d) {
     const kind = trail.length ? 1 - trail[trail.length - 1][2] : 0; // 0 = 台灣、1 = Logo，一步一步交替
     const side = kind ? 1 : -1;    // 左右腳
     const rad = (b * Math.PI) / 180;
-    const q = offsetM(p, Math.cos(rad) * side * 0.9, -Math.sin(rad) * side * 0.9);
+    const q = offsetM(p, Math.cos(rad) * side * 0.45, -Math.sin(rad) * side * 0.45);
     const c = cellOf(q);
     if (trail.length) trail = trail.filter((t) => cellOf(t) !== c);
     trail.push([+q[0].toFixed(6), +q[1].toFixed(6), kind, Math.round(b)]);
