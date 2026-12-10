@@ -561,3 +561,8 @@ h1, h2, h3 { font-family: var(--sans); }
 .pf-settings svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 /* 原本深色底的卡片改成奶油白後，裡面的白字改深棕 */
 :is(.fr-team, .gm-score, .gm-nav, .nb-hero, .mp-card) :is(h1, h2, h3, p, span, small, strong, b, em, li, div):not(.fr-cta):not(.lb-go) { color: #23302A; }
+
+/* ---------- 小人頭像：2D 備用圖 → 3D 大頭照（js/avatar.js＋js/avatar-portrait.js） ---------- */
+.avatar-wrap { display: inline-block; flex: none; border-radius: 50%; overflow: hidden; background: #E4EFE6; vertical-align: middle; }
+.avatar-wrap > svg { display: block; }
+.avatar-3d-img { display: block; width: 100%; height: 100%; object-fit: cover; }

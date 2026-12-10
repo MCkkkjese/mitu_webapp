@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.10-5';
+const VERSION = '2026.12.10-6';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.10-6', items: [
+    '好友、隊伍、排行榜、設定的小頭像，換成和遊戲裡一樣的 3D 小人',
+  ] },
   { version: '2026.12.10-5', items: [
     '地圖換成繪本風畫法：道路和水邊有描邊、水是淺藍色',
     '地圖顏色配合主題：墨綠描邊、金色大路、米色地面，迷霧維持米色',
@@ -69,6 +72,7 @@ const ASSETS = [
   './js/app.js',
   './css/friends.css',
   './js/avatar.js',
+  './js/avatar-portrait.js',
   './js/friends.js',
   './settings.html',
   './css/settings.css',
