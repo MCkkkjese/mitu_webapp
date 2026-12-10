@@ -17,7 +17,7 @@
   - 沒有定位（或 demo=1）時是示範模式：點地圖任一處，小人會自己沿著路走過去
 */
 import * as maplibregl from './vendor/maplibre/maplibre-gl.mjs';
-import { createAvatarStage, BUDDY_STYLES, COMMUNITY_IDS, renderBuddyThumbnails } from './avatar3d.js';
+import { createAvatarStage, BUDDY_STYLES, COMMUNITY_IDS, renderBuddyThumbnails, createBuddyUnlockStage } from './avatar3d.js';
 import { addFog, markVisited } from './fog.js';
 import { ROSTER } from './game-lobby.js';
 import { ICONS, iconUrl, stampIcon, GOLD, GREEN, CREAM } from './game-icons.js';
@@ -103,11 +103,12 @@ function addBuddyFromPool(allowLocal) {
   } else {
     pickId = COMMUNITY_IDS[Math.floor(Math.random() * COMMUNITY_IDS.length)];
   }
-  if (!have.has(pickId)) save.buddyList.push(pickId);
+  const isNew = !have.has(pickId);
+  if (isNew) save.buddyList.push(pickId);
   save.buddies = save.buddyList.length;
   stage.setCompanions(save.buddyList);
   const st = BUDDY_STYLES.find((x) => x.id === pickId) || BUDDY_STYLES[0];
-  return { st, isLocal: pickId === localId && !COMMUNITY_IDS.includes(pickId) };
+  return { st, isLocal: pickId === localId && !COMMUNITY_IDS.includes(pickId), isNew };
 }
 let trail = (() => { try { return JSON.parse(localStorage.getItem(TRAIL_KEY) || '[]'); } catch (e) { return []; } })();
 let saveTimer;
@@ -513,8 +514,9 @@ function redeemButt(id) {
     if (save.clues % CLUES_PER_PUZZLE === 0) { save.puzzles++; pop('兌換線索卡', `解開第 ${save.puzzles} 道謎題！`, `集滿 ${CLUES_PER_PUZZLE} 張線索卡`, iconUrl('sp-clue')); }
     else pop('兌換線索卡', `第 ${save.clues} 張`, `再 ${left} 張就能解開一道謎題`, iconUrl('sp-clue'));
   } else if (item.id === 'buddy') {
-    const { st, isLocal } = addBuddyFromPool(false);
-    pop('召喚成功', `${st.name}加入了！`, isLocal ? '當地縣市限定夥伴！' : `一般社區夥伴・共有 ${save.buddies} 隻獅仔`, iconUrl('sp-buddy'));
+    const { st, isLocal, isNew } = addBuddyFromPool(false);
+    if (isNew) showUnlockLion(st, isLocal);
+    else pop('召喚成功', `${st.name}加入了！`, isLocal ? '當地縣市限定夥伴！' : `一般社區夥伴・共有 ${save.buddies} 隻獅仔`, iconUrl('sp-buddy'));
   } else if (item.gift) {
     save.redeemed ||= {};
     save.redeemed[item.gift] = (save.redeemed[item.gift] || 0) + 1;
@@ -650,6 +652,64 @@ $('gmDexGrid')?.addEventListener('click', (e) => {
     toast(isComm ? '這隻社區獅仔還沒遇見，在巷口街道走走看吧！' : `還沒去過「${county}」，走到當地街道就有機會遇見牠！`);
   }
 });
+
+/* ========== 解鎖新獅仔 3D 動畫頁 ========== */
+let unlockStage = null;
+function playUnlockChime() {
+  try {
+    const cfg = JSON.parse(localStorage.getItem('mitu-settings') || 'null') || {};
+    if (cfg.sound === false) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC(), t = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.001, t + i * 0.08);
+      g.gain.exponentialRampToValueAtTime(0.14, t + i * 0.08 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.08 + 0.34);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t + i * 0.08);
+      o.stop(t + i * 0.08 + 0.36);
+    });
+  } catch (e) {}
+}
+function closeUnlockLion() {
+  const el = $('gmUnlock');
+  if (!el || el.hidden) return;
+  el.classList.remove('is-show', 'is-revealed');
+  unlockStage?.stop();
+  setTimeout(() => { if (!el.classList.contains('is-show')) el.hidden = true; }, 260);
+}
+function showUnlockLion(st, isLocal) {
+  const el = $('gmUnlock'), cv = $('gmUnlockCv');
+  if (!el || !cv) return;
+  closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex();
+  const county = st.name.split('・')[0];
+  const tag = $('gmUnlockTag');
+  tag.textContent = '發現新夥伴…';
+  tag.className = 'gm-unlock-tag';
+  $('gmUnlockName').textContent = '發現新夥伴…';
+  $('gmUnlockBio').textContent = '神秘的影子正在靠近…';
+  $('gmUnlockCount').textContent = `${save.buddyList.length} / ${BUDDY_STYLES.length}`;
+  $('gmUnlockBar').style.width = `${(save.buddyList.length / BUDDY_STYLES.length) * 100}%`;
+  el.classList.remove('is-revealed');
+  el.hidden = false;
+  requestAnimationFrame(() => el.classList.add('is-show'));
+  if (!unlockStage) unlockStage = createBuddyUnlockStage(cv);
+  unlockStage.start(st.id, () => {
+    el.classList.add('is-revealed');
+    tag.textContent = isLocal ? `【${county}限定】` : '【一般社區夥伴】';
+    tag.classList.toggle('is-local', isLocal);
+    $('gmUnlockName').textContent = st.name;
+    $('gmUnlockBio').textContent = st.bio || '新的台灣小夥伴加入你的探索隊伍！';
+    playUnlockChime();
+    navigator.vibrate?.([30, 40, 60]);
+  });
+}
+$('gmUnlockOk')?.addEventListener('click', closeUnlockLion);
+$('gmUnlockDex')?.addEventListener('click', () => { closeUnlockLion(); openDex(); });
 
 /* ========== 遊戲選單（齒輪）：退出、投降都在這裡，畫面上不放返回鍵 ========== */
 let confirmAct = null;
@@ -987,8 +1047,9 @@ function collect(s) {
     if (save.clues % CLUES_PER_PUZZLE === 0) { save.puzzles++; pop('謎題線索卡', `集滿 ${CLUES_PER_PUZZLE} 張！`, `解開第 ${save.puzzles} 道謎題`, iconUrl('sp-clue')); }
     else pop('謎題線索卡', `第 ${save.clues} 張`, `再 ${left} 張就能解開一道謎題`, iconUrl('sp-clue'));
   } else {
-    const { st, isLocal } = addBuddyFromPool(true);
-    pop(isLocal ? '縣市限定夥伴' : '社區新夥伴', `${st.name}加入了！`, `現在有 ${save.buddies} 隻獅仔跟著你走`, iconUrl('sp-buddy'));
+    const { st, isLocal, isNew } = addBuddyFromPool(true);
+    if (isNew) showUnlockLion(st, isLocal);
+    else pop(isLocal ? '縣市限定夥伴' : '社區新夥伴', `${st.name}加入了！`, `現在有 ${save.buddies} 隻獅仔跟著你走`, iconUrl('sp-buddy'));
   }
   renderStats();
   refreshSpawns();

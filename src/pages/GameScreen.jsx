@@ -251,6 +251,30 @@ export default function GameScreen({ mode = 'game' }) {
       <div className="gm-pop" id="gmPop" role="status" aria-live="polite" />
       <div className="gm-toast" id="gmToast" role="status" aria-live="polite" />
 
+      {/* 解鎖新獅仔 3D 動畫頁（神秘影子 → 光芒閃耀現身） */}
+      <div className="gm-unlock" id="gmUnlock" role="dialog" aria-modal="true" aria-labelledby="gmUnlockName" hidden>
+        <div className="gm-unlock-card">
+          <span className="gm-unlock-tag" id="gmUnlockTag">發現新夥伴…</span>
+          <div className="gm-unlock-stage">
+            <div className="gm-unlock-glow" aria-hidden="true" />
+            <div className="gm-unlock-stars" aria-hidden="true">
+              <i /><i /><i /><i /><i /><i />
+            </div>
+            <canvas className="gm-unlock-cv" id="gmUnlockCv" aria-label="3D 新獅仔" />
+          </div>
+          <h2 className="gm-unlock-name" id="gmUnlockName">發現新夥伴…</h2>
+          <p className="gm-unlock-bio" id="gmUnlockBio">準備好迎接新的旅行小夥伴了嗎？</p>
+          <div className="gm-unlock-prog-wrap">
+            <div className="gm-unlock-prog-head"><span>獅仔收藏庫</span><b id="gmUnlockCount">0 / 28</b></div>
+            <div className="gm-unlock-prog"><i id="gmUnlockBar" /></div>
+          </div>
+          <div className="gm-unlock-actions">
+            <Btn tone="coral" size="md" id="gmUnlockOk" className="flex-1">收進隊伍</Btn>
+            <GlassButton material="clear" tint={0.75} size="md" id="gmUnlockDex" className="!rounded-[18px] font-bold text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">打開收藏庫</GlassButton>
+          </div>
+        </div>
+      </div>
+
       {/* 拍照驗證（照繪本風原型 05）：通過後在附近地點蓋章 */}
       {photo && (
         <div className="paper-dots fixed inset-0 z-[60] overflow-y-auto bg-sage pb-[calc(env(safe-area-inset-bottom)+110px)]">
