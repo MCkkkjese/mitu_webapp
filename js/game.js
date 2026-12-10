@@ -564,6 +564,7 @@ function speakStory(title, desc, quiet = false) {
 $('gmAudio')?.addEventListener('click', () => {
   if (!sheetFeature) return;
   const p = sheetFeature.properties;
+  toast(`正在播放「${p.n}」在地故事導覽…`);
   speakStory(p.n, p.d || `${KINDS[p.k]?.label || '在地'}景點介紹`);
 });
 $('gmArBtn')?.addEventListener('click', () => {
@@ -820,7 +821,7 @@ function openCelebrate({ tag, isLocal, title, sub, imgSrc, mode, stars, statsHtm
     if (mode === 'box') el.classList.add('is-box');
   });
   playSfx(mode === 'box' ? 'redeem' : mode === 'slam' ? 'stamp' : 'unlock');
-  navigator.vibrate?.([25, 35, 50]);
+  if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([25, 35, 50]);
 }
 $('gmCelShare')?.addEventListener('click', async () => {
   playSfx('tap');
@@ -927,7 +928,13 @@ $('gmMenu').addEventListener('click', (e) => {
   const act = b.dataset.menu;
   if (act === 'resume') { closeMenu(); return; }
   if (act === 'summary') { closeMenu(); celebrateSummary(); return; }
-  if (act === 'ar') { closeMenu(); openArPhotoModal({ spotName: nearestCounty(me || DEFAULT_CENTER) || '台灣探險', buddyIds: save.buddyList, look: myLook(), onToast: toast }); return; }
+  if (act === 'ar') {
+    closeMenu();
+    const cid = nearestCounty(me || DEFAULT_CENTER);
+    const cName = BUDDY_STYLES.find((x) => x.id === cid)?.name.split('・')[0] || '台灣探險';
+    openArPhotoModal({ spotName: cName, buddyIds: save.buddyList, look: myLook(), onToast: toast });
+    return;
+  }
   if (act === 'transit') { closeMenu(); openTransitModal(); return; }
   if (act === 'download') { closeMenu(); downloadArea(me || map.getCenter().toArray()); return; }
   // 退出、投降要按兩次確認

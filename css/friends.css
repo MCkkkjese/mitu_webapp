@@ -11,7 +11,7 @@
 
 .fr-main {
   max-width: 480px; margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 40px);
+  padding: calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 56px);
 }
 
 .fr-top { display: flex; justify-content: space-between; align-items: center; }
@@ -111,9 +111,9 @@
 .fr-friend .fr-grow { flex: 1; }
 .fr-chev { width: 18px; height: 18px; fill: none; stroke: #A79F8C; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* ===== 子頁面面板：從右邊滑進來 ===== */
+/* ===== 子頁面面板：從右邊滑進來（z-index 高於底部導覽列 z-30 與狀態列，且用實心點點底避免透出上一頁玻璃破圖） ===== */
 .fr-panel {
-  position: fixed; inset: 0; z-index: 20;
+  position: fixed; inset: 0; z-index: 45;
   background-color: var(--bg);
   background-image: radial-gradient(var(--bg-dot) 1px, transparent 1.2px);
   background-size: 18px 18px;
@@ -224,8 +224,8 @@
 
 /* 小提示 */
 .fr-toast {
-  position: fixed; left: 50%; z-index: 40;
-  bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 28px);
+  position: fixed; left: 50%; z-index: 75;
+  bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 74px);
   transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
   background: var(--green-dark); color: #F6EEDC; font-size: 14px; font-weight: 700;
   padding: 12px 18px; border-radius: 999px; transition: opacity .25s, transform .25s; white-space: nowrap;

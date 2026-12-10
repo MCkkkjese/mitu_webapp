@@ -159,3 +159,5 @@
 | 2026-12-10 | 何彥緻＋Antigravity | 新增四大純前端互動功能（遊戲 分支同步，保留繪本風配色）：js/ar-photo.js AR 相機與 3D 獅仔合照、js/share-card.js 減碳戰報圖卡分享、js/game.js YouBike 2.0 站點圖層、js/sfx.js 全站繪本風 Web Audio 音效庫；sw.js 升至 2026.12.10-8 |
 | 2026-12-10 | 何彥緻＋Antigravity | 修復 js/avatar-portrait.js 匯出 portraitOf（遊戲 分支同步）並升版 sw.js 至 2026.12.10-9 |
 | 2026-12-10 | 何彥緻＋Antigravity | 移除新增介面、按鈕與圖卡中的 emoji（遊戲 分支同步），維持簡潔繪本風；sw.js 升至 2026.12.10-10 |
+| 2026-12-10 | 何彥緻＋Antigravity | 修復手機版破圖與排版問題（遊戲 分支同步）：計分板 3D 頭像恢復正圓、個人頁 3×3 戰績格與圓角分享鈕、導航與地圖浮水印避讓、
+avigator.vibrate 警告移除；sw.js 升至 2026.12.10-11 |
