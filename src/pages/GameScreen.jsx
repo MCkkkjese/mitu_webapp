@@ -235,6 +235,7 @@ export default function GameScreen({ mode = 'game' }) {
           <div className="gm-menu-list">
             <GlassButton material="clear" data-menu="download" className="gm-menu-item">下載這一區的離線地圖<small>方圓 3 公里，沒網路也能看</small></GlassButton>
             <GlassButton asChild material="clear"><a className="gm-menu-item" href="avatar.html?from=game">做我的 3D 小人<small>用照片或手動調整外觀</small></a></GlassButton>
+            <GlassButton material="clear" data-menu="summary" className="gm-menu-item">本趟結算慶祝<small>看 3D 隊伍歡呼、減碳量與星等印章</small></GlassButton>
             <GlassButton material="clear" data-menu="exit" className="gm-menu-item">退出遊戲<small>進度會自動保存</small></GlassButton>
             <GlassButton material="clear" data-menu="surrender" id="gmSurrender" className="gm-menu-item is-danger">投降，放棄這一關<small>這一關的分數不會計入</small></GlassButton>
           </div>
@@ -271,6 +272,28 @@ export default function GameScreen({ mode = 'game' }) {
           <div className="gm-unlock-actions">
             <Btn tone="coral" size="md" id="gmUnlockOk" className="flex-1">收進隊伍</Btn>
             <GlassButton material="clear" tint={0.75} size="md" id="gmUnlockDex" className="!rounded-[18px] font-bold text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">打開收藏庫</GlassButton>
+          </div>
+        </div>
+      </div>
+
+      {/* 通用慶祝動畫彈層（蓋章／煙蒂開箱／點亮縣市／本趟結算） */}
+      <div className="gm-unlock gm-cel" id="gmCelebrate" role="dialog" aria-modal="true" aria-labelledby="gmCelTitle" hidden>
+        <div className="gm-unlock-card gm-cel-card">
+          <span className="gm-unlock-tag" id="gmCelTag">成就達成</span>
+          <div className="gm-unlock-stage gm-cel-stage">
+            <div className="gm-unlock-glow" aria-hidden="true" />
+            <div className="gm-unlock-stars" aria-hidden="true">
+              <i /><i /><i /><i /><i /><i />
+            </div>
+            <img className="gm-cel-img" id="gmCelImg" alt="" hidden />
+            <canvas className="gm-cel-cv" id="gmCelCv" aria-label="3D 隊伍慶祝" hidden />
+          </div>
+          <div className="gm-cel-stars" id="gmCelStars" hidden />
+          <h2 className="gm-unlock-name" id="gmCelTitle" />
+          <p className="gm-unlock-bio" id="gmCelSub" />
+          <div className="gm-cel-stats" id="gmCelStats" hidden />
+          <div className="gm-unlock-actions">
+            <Btn tone="coral" size="md" id="gmCelOk" className="flex-1">太棒了！</Btn>
           </div>
         </div>
       </div>
