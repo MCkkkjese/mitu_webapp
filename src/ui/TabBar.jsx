@@ -12,7 +12,7 @@ import { IconMe, IconMission, IconFriends, IconMap, IconPlay } from './icons';
 import { toast } from './Toast';
 import { openPlayMenu } from './PlayMenu';
 
-const HREF = { map: 'index.html', mission: null, friends: 'friends.html', me: 'profile.html' };
+const HREF = { map: 'index.html', mission: 'missions.html', friends: 'friends.html', me: 'profile.html' };
 const tab = (value, label, Icon) => ({
   value, 'aria-label': label,
   label: <span className="flex flex-col items-center gap-1 text-[12px] font-bold leading-none"><Icon size={24} />{label}</span>,

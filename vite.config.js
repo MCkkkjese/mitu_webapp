@@ -40,7 +40,7 @@ export default defineConfig({
     emptyOutDir: false,
     copyPublicDir: false,
     assetsDir: 'assets',
-    rollupOptions: { input: { index: path.join(ROOT, 'src/index.html'), quest: path.join(ROOT, 'src/quest.html'), game: path.join(ROOT, 'src/game.html'), nav: path.join(ROOT, 'src/nav.jsx') },
+    rollupOptions: { input: { index: path.join(ROOT, 'src/index.html'), quest: path.join(ROOT, 'src/quest.html'), game: path.join(ROOT, 'src/game.html'), missions: path.join(ROOT, 'src/missions.html'), nav: path.join(ROOT, 'src/nav.jsx') },
       // 舊頁面的導覽列（src/nav.jsx）要固定檔名，舊 HTML 才能直接引用
       output: { entryFileNames: (c) => (c.name === 'nav' ? 'assets/mitu-nav.js' : 'assets/[name]-[hash].js') } },
   },

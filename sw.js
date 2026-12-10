@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.10-18';
+const VERSION = '2026.12.10-19';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.10-19', items: [
+    '底部導覽列「任務」分頁正式上線：可查看累積減碳（kg CO₂e）、煙蒂收集數、獅仔收藏進度、今日每日任務與村里解謎關卡',
+  ] },
   { version: '2026.12.10-18', items: [
     '計分板與個人頁新增「減少碳排量（kg CO₂e）」即時換算顯示',
     '古蹟／老店卡片與蓋章過關新增「聽在地故事」中文語音導覽',
@@ -138,6 +141,7 @@ const ASSETS = [
   './js/game-icons.js',
   './profile.html',
   './quest.html',
+  './missions.html',
   './data/game/book-style.json',
   './js/profile.js',
   './css/profile.css',
@@ -158,14 +162,16 @@ const ASSETS = [
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-D8G6WL5W.js',
-  './assets/GameScreen-CHljJhyV.js',
-  './assets/index-CxgHxnFV.js',
+  './assets/game-CvOTmAyo.js',
+  './assets/GameScreen-CjXDvm7H.js',
+  './assets/index-B1RytQgS.js',
+  './assets/missions-DESyMP2f.js',
   './assets/mitu-nav.js',
-  './assets/Quest-BDbwTDSh.js',
-  './assets/Quest-BkKs-KOF.css',
-  './assets/quest-tu7uR2Pi.js',
-  './assets/TabBar-CT3oJoxC.js',
+  './assets/quest-2i5QfD6C.js',
+  './assets/quest-BDYVdp9E.css',
+  './assets/Quest-Bh26_lXx.js',
+  './assets/quest-CL3nnWSx.js',
+  './assets/TabBar-CjPmgBvv.js',
   './assets/UpdateBanner-DACiaHPo.js',
   // @build-assets-end
 ];
