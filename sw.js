@@ -10,11 +10,15 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.10-4';
+const VERSION = '2026.12.10-5';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.10-5', items: [
+    '地圖換成繪本風畫法：道路和水邊有描邊、水是淺藍色',
+    '地圖顏色配合主題：墨綠描邊、金色大路、米色地面，迷霧維持米色',
+  ] },
   { version: '2026.12.10-4', items: [
     '何彥緻版：遊戲版的所有功能，換回原本的謎途配色（米色點點底、墨綠、金色）',
     '字體換回 Noto Sans TC（內文）＋ Noto Serif TC（標題）',
@@ -106,16 +110,16 @@ const ASSETS = [
   './icons/icon-512.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-B2NCrsOm.js',
+  './assets/GameScreen-BDVZpnG0.js',
+  './assets/Quest-BDbwTDSh.js',
   './assets/Quest-BkKs-KOF.css',
-  './assets/Quest-Gz8YTy1d.js',
   './assets/TabBar-CT3oJoxC.js',
   './assets/UpdateBanner-DACiaHPo.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-cyFqxJiN.js',
-  './assets/index-DbsrbW-X.js',
+  './assets/game-DHlKCPRK.js',
+  './assets/index-fLzhwzSH.js',
   './assets/mitu-nav.js',
-  './assets/quest-Z9OcZ45g.js',
+  './assets/quest-tu7uR2Pi.js',
   // @build-assets-end
 ];
 

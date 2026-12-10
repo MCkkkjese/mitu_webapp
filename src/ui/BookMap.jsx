@@ -89,7 +89,7 @@ export default function BookMap({ quest, quests, active, fog = false, labels = f
       const bounds = coords.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
       map = new maplibregl.Map({
         container: box.current,
-        style: base + 'data/game/map-style.json', // 何彥緻分支：原本的謎途配色
+        style: base + 'data/game/book-style.json', // 何彥緻分支：繪本風畫法＋主題色
         bounds, fitBoundsOptions: { padding },
         interactive, attributionControl: false, dragRotate: false, pitchWithRotate: false,
         pixelRatio: Math.min(devicePixelRatio || 1, 2),
