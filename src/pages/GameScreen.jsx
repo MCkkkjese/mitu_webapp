@@ -20,11 +20,13 @@ const Svg = ({ children, size = 24, sw = 1.9 }) => (
 );
 const IconClose = () => <Svg size={20} sw={2.4}><path d="M6 6l12 12M18 6 6 18" /></Svg>;
 
-// 卡片右上角的關閉鈕（引擎用 id 或 data-close-* 綁定）
+// 卡片右上角的關閉鈕（放在 GlassCard 裡面，用純 CSS 玻璃亮邊避免玻璃疊玻璃破圖）
 const CloseBtn = (props) => (
-  <GlassButton material="clear" tint={0.75} size="sm" aria-label="關閉" className="gm-sheet-close aspect-square !h-9 !rounded-full !px-0 text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" {...props}>
+  <button type="button" aria-label="關閉"
+    className="gm-sheet-close grid size-9 place-items-center rounded-full border border-white/75 bg-cream/85 text-line shadow-[0_4px_12px_rgba(35,48,42,.12)] transition-transform active:scale-90"
+    {...props}>
     <IconClose />
-  </GlassButton>
+  </button>
 );
 
 // 下方遊戲按鍵
@@ -155,7 +157,7 @@ export default function GameScreen({ mode = 'game' }) {
       )}
 
       {/* 每日任務 */}
-      <GlassCard tint={0.85} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-quest !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmQuestSheet" role="dialog" aria-labelledby="gmQuestTitle" hidden>
+      <GlassCard data-glass-skip="" tint={0.88} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-quest !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmQuestSheet" role="dialog" aria-labelledby="gmQuestTitle" hidden>
         <CloseBtn data-close-quest="" />
         <div className="gm-body">
           <h2 id="gmQuestTitle">今日任務</h2>
@@ -165,7 +167,7 @@ export default function GameScreen({ mode = 'game' }) {
       </GlassCard>
 
       {/* 導航面板 */}
-      <GlassCard tint={0.85} optics={{ tintColor: '#FBF8F0' }} className="gm-nav !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmNav" hidden>
+      <GlassCard data-glass-skip="" tint={0.88} optics={{ tintColor: '#FBF8F0' }} className="gm-nav !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmNav" hidden>
         <div className="gm-nav-arrow" id="gmNavArrow" aria-hidden="true" />
         <div className="gm-nav-text">
           <strong id="gmNavStep">規劃路線中…</strong>
@@ -177,7 +179,7 @@ export default function GameScreen({ mode = 'game' }) {
       </GlassCard>
 
       {/* 地點卡片 */}
-      <GlassCard tint={0.85} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmSheet" role="dialog" aria-labelledby="gmName" hidden>
+      <GlassCard data-glass-skip="" tint={0.88} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmSheet" role="dialog" aria-labelledby="gmName" hidden>
         <CloseBtn id="gmClose" />
         <div className="gm-photo" id="gmPhoto" />
         <div className="gm-body">
@@ -186,18 +188,16 @@ export default function GameScreen({ mode = 'game' }) {
           <p className="gm-meta" id="gmMeta" />
           <p className="gm-desc" id="gmDesc" />
           <div className="gm-actions">
-            <Btn tone="coral" size="md" id="gmGo" className="flex-1">走路過去</Btn>
-            <GlassButton material="clear" tint={0.75} size="md" id="gmAudio" className="!rounded-[18px] font-bold text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">聽在地故事</GlassButton>
-            <GlassButton asChild material="clear" tint={0.75} size="md">
-              <a id="gmMore" target="_blank" rel="noopener" className="flex-1 !rounded-[18px] font-bold text-line no-underline data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">詳細資料</a>
-            </GlassButton>
+            <button type="button" id="gmGo" className="gm-btn gm-btn-primary">走路過去</button>
+            <button type="button" id="gmAudio" className="gm-btn">聽在地故事</button>
+            <a id="gmMore" target="_blank" rel="noopener" className="gm-btn">詳細資料</a>
           </div>
           <p className="gm-source" id="gmSource" />
         </div>
       </GlassCard>
 
       {/* 計分板詳細 */}
-      <GlassCard tint={0.85} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-bag !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmBag" role="dialog" aria-labelledby="gmBagTitle" hidden>
+      <GlassCard data-glass-skip="" tint={0.88} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-bag !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmBag" role="dialog" aria-labelledby="gmBagTitle" hidden>
         <CloseBtn data-close-bag="" />
         <div className="gm-body">
           <h2 id="gmBagTitle">計分板</h2>
@@ -208,7 +208,7 @@ export default function GameScreen({ mode = 'game' }) {
       </GlassCard>
 
       {/* 獅仔收藏庫（未解鎖縣市／社區款先以影子剪影顯示） */}
-      <GlassCard tint={0.88} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-dex !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmLionDex" role="dialog" aria-labelledby="gmDexTitle" hidden>
+      <GlassCard data-glass-skip="" tint={0.88} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-dex !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmLionDex" role="dialog" aria-labelledby="gmDexTitle" hidden>
         <CloseBtn data-close-dex="" />
         <div className="gm-body">
           <div className="gm-dex-head">
@@ -226,17 +226,17 @@ export default function GameScreen({ mode = 'game' }) {
       </GlassCard>
 
       {/* 遊戲選單 */}
-      <GlassCard tint={0.85} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-menu !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmMenu" role="dialog" aria-modal="true" aria-labelledby="gmMenuTitle" hidden>
+      <GlassCard data-glass-skip="" tint={0.88} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-menu !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmMenu" role="dialog" aria-modal="true" aria-labelledby="gmMenuTitle" hidden>
         <div className="gm-body">
           <h2 id="gmMenuTitle">遊戲選單</h2>
-          <Btn tone="coral" size="md" data-menu="resume" className="w-full">繼續遊戲</Btn>
+          <button type="button" data-menu="resume" className="gm-btn gm-btn-primary w-full">繼續遊戲</button>
           <h3>地圖上顯示</h3>
           <div className="gm-chips" role="group" aria-label="顯示的地點類別" id="gmChips" />
           <div className="gm-menu-list">
-            <GlassButton material="clear" data-menu="download" className="gm-menu-item">下載這一區的離線地圖<small>方圓 3 公里，沒網路也能看</small></GlassButton>
-            <GlassButton asChild material="clear"><a className="gm-menu-item" href="avatar.html?from=game">做我的 3D 小人<small>用照片或手動調整外觀</small></a></GlassButton>
-            <GlassButton material="clear" data-menu="exit" className="gm-menu-item">退出遊戲<small>進度會自動保存</small></GlassButton>
-            <GlassButton material="clear" data-menu="surrender" id="gmSurrender" className="gm-menu-item is-danger">投降，放棄這一關<small>這一關的分數不會計入</small></GlassButton>
+            <button type="button" data-menu="download" className="gm-menu-item">下載這一區的離線地圖<small>方圓 3 公里，沒網路也能看</small></button>
+            <a className="gm-menu-item" href="avatar.html?from=game">做我的 3D 小人<small>用照片或手動調整外觀</small></a>
+            <button type="button" data-menu="exit" className="gm-menu-item">退出遊戲<small>進度會自動保存</small></button>
+            <button type="button" data-menu="surrender" id="gmSurrender" className="gm-menu-item is-danger">投降，放棄這一關<small>這一關的分數不會計入</small></button>
           </div>
           <p className="gm-screen-info" id="gmScreenInfo" />
         </div>
@@ -252,7 +252,7 @@ export default function GameScreen({ mode = 'game' }) {
       <div className="gm-toast" id="gmToast" role="status" aria-live="polite" />
 
       {/* 解鎖新獅仔 3D 動畫頁（神秘影子 → 光芒閃耀現身） */}
-      <div className="gm-unlock" id="gmUnlock" role="dialog" aria-modal="true" aria-labelledby="gmUnlockName" hidden>
+      <div className="gm-unlock" id="gmUnlock" data-glass-skip="" role="dialog" aria-modal="true" aria-labelledby="gmUnlockName" hidden>
         <div className="gm-unlock-card">
           <span className="gm-unlock-tag" id="gmUnlockTag">發現新夥伴…</span>
           <div className="gm-unlock-stage">
@@ -277,7 +277,7 @@ export default function GameScreen({ mode = 'game' }) {
 
       {/* 拍照驗證（照繪本風原型 05）：通過後在附近地點蓋章 */}
       {photo && (
-        <div className="paper-dots fixed inset-0 z-[60] overflow-y-auto bg-sage pb-[calc(env(safe-area-inset-bottom)+110px)]">
+        <div data-glass-backdrop="" data-glass-skip="" className="paper-dots fixed inset-0 z-[60] overflow-y-auto bg-sage pb-[calc(env(safe-area-inset-bottom)+110px)]">
           <Photo back={() => setPhoto(false)} nextLabel="完成，回到地圖"
             next={() => { setPhoto(false); dispatchEvent(new Event('mitu-photo-ok')); }} />
         </div>

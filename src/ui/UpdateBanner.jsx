@@ -72,7 +72,7 @@ export default function UpdateBanner({ bottom = 124 }) {
   if (!worker) return null;
   const now = () => { setBusy(true); asked.current = true; worker.postMessage('SKIP_WAITING'); };
   return (
-    <div role="alertdialog" aria-labelledby="updateTitle" className="fixed inset-x-4 z-50 mx-auto max-w-[452px]"
+    <div role="alertdialog" aria-labelledby="updateTitle" data-glass-skip="" className="fixed inset-x-4 z-[75] mx-auto max-w-[452px]"
       style={{ bottom: `calc(env(safe-area-inset-bottom) + ${bottom}px)` }}>
       <Card tint={0.94} className="p-3.5">
         <div className="flex items-center gap-3">

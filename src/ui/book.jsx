@@ -66,11 +66,11 @@ export function Card({ tone = 'cream', flat = false, tint, className = '', child
   );
 }
 
-// 小標籤（長輩、家長、已找到…）：小塊的玻璃卡片
+// 小標籤（長輩、家長、已找到…）：不套 WebGL2 玻璃避免在 Card 內玻璃疊玻璃破圖，保留柔和亮邊質感
 export function Tag({ tone = 'mustard', className = '', children }) {
   return (
-    <GlassCard material="tinted" className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold ${TONES[tone]} ${className}`}>
+    <span className={`inline-flex items-center rounded-full border border-white/60 px-2.5 py-0.5 text-xs font-bold shadow-[inset_0_1px_0_rgba(255,255,255,.55)] ${TONES[tone]} ${className}`}>
       {children}
-    </GlassCard>
+    </span>
   );
 }

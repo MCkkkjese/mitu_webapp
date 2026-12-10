@@ -432,7 +432,7 @@ body {
 body:has(.update-banner.is-show) .play-fab { opacity: 0; pointer-events: none; }
 
 .play-scrim {
-  position: fixed; inset: 0; z-index: 29;
+  position: fixed; inset: 0; z-index: 48;
   background: rgba(20, 28, 24, .38);
   -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
   opacity: 0; transition: opacity .2s ease;
@@ -451,7 +451,7 @@ body:has(.update-banner.is-show) .play-fab { opacity: 0; pointer-events: none; }
   transform-origin: bottom right;
   transform: scale(.85) translateY(10px); opacity: 0;
   transition: transform .22s cubic-bezier(.2, .9, .3, 1.2), opacity .18s ease;
-  z-index: 30;
+  z-index: 50;
 }
 .play-menu.is-show { transform: none; opacity: 1; }
 .play-menu-title { padding: 0 8px 8px; font-family: var(--serif); font-weight: 900; font-size: 17px; color: var(--green); }
@@ -479,7 +479,7 @@ body:has(.update-banner.is-show) .play-fab { opacity: 0; pointer-events: none; }
 .play-opt.is-primary { background: #F5E6CC; }
 .play-opt.is-primary .play-opt-icon { background: var(--gold); color: var(--green-dark); }
 .play-toast {
-  position: fixed; left: 50%; z-index: 40;
+  position: fixed; left: 50%; z-index: 75;
   bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 96px);
   transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
   background: var(--green-dark); color: #fff; font: 700 14px var(--sans);
@@ -502,8 +502,9 @@ body:has(.update-banner.is-show) .play-fab { opacity: 0; pointer-events: none; }
    主要按鈕＝珊瑚紅玻璃；次要按鈕＝奶油白玻璃；小標籤＝半透明玻璃、選中芥末黃。
    這些頁面之後會逐頁改成 React＋Liquid Glass 元件（src/components/liquid-glass）。
    ========================================================= */
-:is(.card, .st-sheet-box, .st-tier, .gm-nav, .gm-pop, .gm-sheet, .gm-score, .fr-team, .fr-panel, .fr-qr-card,
-    .mp-card, .mp-sheet, .nb-hero, .update-banner, .play-menu, .lb-mate) {
+/* ⚠️ .fr-panel 與 .mp-sheet 是全螢幕容器／遮罩，不可套半透明毛玻璃與圓角，否則會透出上一頁的毛玻璃造成破圖 */
+:is(.card, .st-sheet-box, .st-tier, .gm-nav, .gm-pop, .gm-sheet, .gm-score, .fr-team, .fr-qr-card,
+    .mp-card, .mp-sheet-box, .nb-hero, .update-banner, .play-menu, .lb-mate) {
   background: rgba(251, 247, 238, .8) !important;
   -webkit-backdrop-filter: blur(18px) saturate(1.8);
   backdrop-filter: blur(18px) saturate(1.8);

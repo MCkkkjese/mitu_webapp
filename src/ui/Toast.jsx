@@ -17,9 +17,9 @@ export default function ToastHost() {
     return () => { push = null; clearTimeout(t); };
   }, []);
   return (
-    <div role="status" aria-live="polite"
-      className={`fixed left-1/2 z-50 -translate-x-1/2 transition-all duration-200 ${show ? 'opacity-100' : 'pointer-events-none translate-y-2 opacity-0'}`}
-      style={{ bottom: 'calc(env(safe-area-inset-bottom) + 104px)' }}>
+    <div role="status" aria-live="polite" data-glass-skip=""
+      className={`fixed left-1/2 z-[80] -translate-x-1/2 transition-all duration-200 ${show ? 'opacity-100' : 'pointer-events-none translate-y-2 opacity-0'}`}
+      style={{ bottom: 'calc(env(safe-area-inset-bottom) + 112px)' }}>
       {msg && <Card className="whitespace-nowrap px-4 py-2.5 text-base font-bold">{msg}</Card>}
     </div>
   );

@@ -5,7 +5,6 @@
   別的元件要打開選單：import { openPlayMenu } from './PlayMenu'
 */
 import { useEffect, useState } from 'react';
-import { GlassButton } from '../components/liquid-glass';
 import { Card, RoundBtn } from './book';
 import { IconClose, Logo } from './icons';
 import { toast } from './Toast';
@@ -40,6 +39,11 @@ export default function PlayMenu() {
     return () => { openFn = null; removeEventListener('keydown', onKey); removeEventListener('pageshow', onShow); };
   }, []);
 
+  useEffect(() => {
+    document.body.classList.toggle('playmenu-open', open);
+    return () => document.body.classList.remove('playmenu-open');
+  }, [open]);
+
   const pick = (o) => {
     if (!o.href) { toast(`${o.title}（尚未實作）`); return; }
     // 先蓋上轉場畫面，按下去馬上有反應（iPhone 載入新頁面期間會停在這一頁）
@@ -50,8 +54,9 @@ export default function PlayMenu() {
   return (
     <>
       {open && (
-        <div role="dialog" aria-modal="true" aria-label="開始遊戲" className="paper-dots fixed inset-0 z-50 flex flex-col overflow-y-auto bg-sage px-5"
-          style={{ paddingTop: 'calc(env(safe-area-inset-top) + 28px)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 20px)' }}>
+        <div role="dialog" aria-modal="true" aria-label="開始遊戲" data-glass-backdrop="" data-glass-skip=""
+          className="paper-dots fixed inset-0 z-50 flex flex-col overflow-y-auto bg-sage px-5"
+          style={{ paddingTop: 'calc(env(safe-area-inset-top) + 28px)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 24px)' }}>
           <p className="m-0 text-center text-xs font-bold tracking-[4px] text-forest">LET'S GO SOMEWHERE</p>
           <h2 className="m-0 mt-1 text-center text-2xl font-bold">誰先找到出口？</h2>
           {/* 插畫位置（素材 A04 小鹿揮手，做好後放這裡） */}
@@ -61,8 +66,8 @@ export default function PlayMenu() {
             <p className="m-0 mb-3 text-lg font-bold text-forest">開始遊戲</p>
             <div className="flex flex-col gap-2.5">
               {OPTIONS.map((o) => (
-                <GlassButton key={o.title} material="tinted" onClick={() => pick(o)}
-                  className={`!h-auto !justify-start !gap-3 !rounded-2xl !px-3 !py-2.5 text-left text-line ${o.primary ? 'bg-mustard/90 shadow-[0_6px_18px_rgba(242,198,97,.35),inset_0_1px_0_rgba(255,255,255,.5)]' : 'bg-white/45'}`}>
+                <button key={o.title} type="button" onClick={() => pick(o)}
+                  className={`flex w-full items-center justify-start gap-3 rounded-2xl border border-white/70 px-3 py-2.5 text-left font-bold text-line transition-transform active:scale-[0.98] ${o.primary ? 'bg-mustard/90 shadow-[0_6px_18px_rgba(242,198,97,.35),inset_0_1px_0_rgba(255,255,255,.5)]' : 'bg-white/60 shadow-[inset_0_1px_0_rgba(255,255,255,.75)]'}`}>
                   <span className={`grid size-10 shrink-0 place-items-center rounded-full ${o.primary ? 'bg-cream/80' : o.dot}`}>
                     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{o.icon}</svg>
                   </span>
@@ -70,7 +75,7 @@ export default function PlayMenu() {
                     <strong className="text-base">{o.title}</strong>
                     <small className="text-xs font-normal text-line-soft">{o.sub}</small>
                   </span>
-                </GlassButton>
+                </button>
               ))}
             </div>
           </Card>

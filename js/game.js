@@ -398,7 +398,7 @@ map.on('load', async () => {
 /* ========== 地點卡片 ========== */
 let sheetFeature = null;
 function openSheet(f) {
-  closeBag();
+  closeBag(); closeMenu(); closeQuest(); closeDex();
   sheetFeature = f;
   const p = f.properties, k = KINDS[p.k];
   const [lng, lat] = f.geometry.coordinates;
@@ -424,20 +424,25 @@ function openSheet(f) {
   map.getSource('sel').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: f.geometry, properties: {} }] });
   showSheet(sheet);
 }
+function syncSheetOpen() {
+  if (!document.querySelector('.gm-sheet.is-show')) document.body.classList.remove('sheet-open');
+}
 function showSheet(sheet) {
   sheet.hidden = false;
   requestAnimationFrame(() => {
     sheet.classList.add('is-show');
     document.body.classList.add('sheet-open');
     document.body.style.setProperty('--sheet-h', sheet.offsetHeight + 'px');
+    sheet.dispatchEvent(new Event('glass-measure'));
   });
+  setTimeout(() => { if (sheet.classList.contains('is-show')) sheet.dispatchEvent(new Event('glass-measure')); }, 340);
 }
 function closeSheet() {
   stopSpeech();
   const sheet = $('gmSheet');
   if (!sheet.classList.contains('is-show')) return;
   sheet.classList.remove('is-show');
-  document.body.classList.remove('sheet-open');
+  syncSheetOpen();
   map.getSource('sel')?.setData(emptyFC());
   setTimeout(() => { if (!sheet.classList.contains('is-show')) sheet.hidden = true; }, 320);
 }
@@ -585,7 +590,7 @@ function closeBag() {
   const bag = $('gmBag');
   if (!bag.classList.contains('is-show')) return;
   bag.classList.remove('is-show');
-  document.body.classList.remove('sheet-open');
+  syncSheetOpen();
   setTimeout(() => { if (!bag.classList.contains('is-show')) bag.hidden = true; }, 320);
 }
 $('gmScore').addEventListener('click', () => ($('gmBag').classList.contains('is-show') ? closeBag() : openBag()));
@@ -629,7 +634,7 @@ function closeDex() {
   const d = $('gmLionDex');
   if (!d || !d.classList.contains('is-show')) return;
   d.classList.remove('is-show');
-  document.body.classList.remove('sheet-open');
+  syncSheetOpen();
   setTimeout(() => { if (!d.classList.contains('is-show')) d.hidden = true; }, 320);
 }
 document.querySelector('[data-close-dex]')?.addEventListener('click', closeDex);
@@ -714,7 +719,7 @@ $('gmUnlockDex')?.addEventListener('click', () => { closeUnlockLion(); openDex()
 /* ========== 遊戲選單（齒輪）：退出、投降都在這裡，畫面上不放返回鍵 ========== */
 let confirmAct = null;
 function openMenu() {
-  closeSheet(); closeBag(); closeQuest();
+  closeSheet(); closeBag(); closeQuest(); closeDex();
   confirmAct = null;
   document.querySelectorAll('[data-menu][data-label]').forEach((b) => { b.firstChild.textContent = b.dataset.label; b.classList.remove('is-confirm'); });
   showSheet($('gmMenu'));
@@ -723,7 +728,7 @@ function closeMenu() {
   const m = $('gmMenu');
   if (!m.classList.contains('is-show')) return;
   m.classList.remove('is-show');
-  document.body.classList.remove('sheet-open');
+  syncSheetOpen();
   setTimeout(() => { if (!m.classList.contains('is-show')) m.hidden = true; }, 320);
 }
 $('gmMenuBtn').addEventListener('click', () => ($('gmMenu').classList.contains('is-show') ? closeMenu() : openMenu()));
@@ -1428,7 +1433,7 @@ function bumpDaily(key, n = 1) {
   $('gmQuestDot').hidden = todayMissions().every((m) => daily().done[m.id]);
 }
 function openQuest() {
-  closeSheet(); closeBag(); closeMenu();
+  closeSheet(); closeBag(); closeMenu(); closeDex();
   const dd = daily();
   $('gmMissions').innerHTML = todayMissions().map((m) => {
     const v = Math.min(m.goal, dd[m.key]), done = !!dd.done[m.id];
@@ -1443,7 +1448,7 @@ function closeQuest() {
   const q = $('gmQuestSheet');
   if (!q.classList.contains('is-show')) return;
   q.classList.remove('is-show');
-  document.body.classList.remove('sheet-open');
+  syncSheetOpen();
   setTimeout(() => { if (!q.classList.contains('is-show')) q.hidden = true; }, 320);
 }
 document.querySelector('[data-close-quest]').addEventListener('click', closeQuest);

@@ -58,7 +58,7 @@ export default function Missions() {
   const buddiesN = Array.isArray(save.buddyList) ? save.buddyList.length : (save.buddies || 0);
 
   return (
-    <div className="paper-dots fixed inset-0 overflow-y-auto bg-sage text-line pb-[calc(env(safe-area-inset-bottom)+112px)]">
+    <div data-glass-backdrop="" className="paper-dots fixed inset-0 overflow-y-auto bg-sage text-line pb-[calc(env(safe-area-inset-bottom)+124px)]">
       <header className="mx-auto max-w-[520px] px-4 pt-[calc(env(safe-area-inset-top)+16px)] pb-2">
         <p className="m-0 text-xs font-bold tracking-widest text-line-soft">綠色微旅・永續共遊</p>
         <h1 className="m-0 mt-0.5 text-2xl font-black text-line">任務與關卡</h1>

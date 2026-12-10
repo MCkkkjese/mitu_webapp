@@ -10,11 +10,16 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.10-20';
+const VERSION = '2026.12.10-21';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.10-21', items: [
+    '修復多頁面液態玻璃重疊破圖：隔離全螢幕彈層與導覽列的玻璃快照、移除全螢幕面板與內嵌小標籤／按鈕的雙層玻璃疊加、修正捲動面板的玻璃對齊',
+    '修復各頁籤彈出畫面與底部導覽列重疊：統一全站 z-index 層級（好友／設定子頁面、遊戲卡片／圖鑑／任務／選單蓋過導覽列並自動淡出底列，導航面板避開凸出的「開始」圓鈕）',
+    '任務頁補上「開始遊戲」選單，好友／個人／設定頁統一改用全螢幕繪本風開始選單',
+  ] },
   { version: '2026.12.10-20', items: [
     '首次解鎖新獅仔加入 3D 慶祝動畫：先以神秘黑色影子旋轉，0.7 秒後爆出光芒切換全彩 3D 獅仔（支援 360° 拖曳轉動）、播放提示音與震動，顯示縣市／社區標籤、台灣味短介紹與收藏進度條！',
   ] },
@@ -164,18 +169,18 @@ const ASSETS = [
   './icons/game/bag.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
+  './assets/GameScreen-DVcpSPTP.js',
+  './assets/Quest-DENQ2-NI.js',
+  './assets/TabBar-BXXu4B6j.js',
+  './assets/UpdateBanner-B6Pmj7Og.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-CvOTmAyo.js',
-  './assets/GameScreen-CjXDvm7H.js',
-  './assets/index-B1RytQgS.js',
-  './assets/missions-DESyMP2f.js',
+  './assets/game-Bm4MYc3k.js',
+  './assets/index-DFfVQ3CD.js',
+  './assets/missions-ChDW8h2l.js',
   './assets/mitu-nav.js',
-  './assets/quest-2i5QfD6C.js',
-  './assets/quest-BDYVdp9E.css',
-  './assets/Quest-Bh26_lXx.js',
-  './assets/quest-CL3nnWSx.js',
-  './assets/TabBar-CjPmgBvv.js',
-  './assets/UpdateBanner-DACiaHPo.js',
+  './assets/quest-Bvn73O0T.js',
+  './assets/quest-DAaBhf-b.js',
+  './assets/quest-fo5FaJTR.css',
   // @build-assets-end
 ];
 

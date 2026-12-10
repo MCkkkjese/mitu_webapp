@@ -8,6 +8,8 @@
 import { createRoot } from 'react-dom/client';
 import css from './nav.css?inline';
 import TabBar from './ui/TabBar';
+import PlayMenu, { openPlayMenu } from './ui/PlayMenu';
+import ToastHost from './ui/Toast';
 import UpdateBanner from './ui/UpdateBanner';
 
 const old = document.querySelector('nav.tabbar');
@@ -19,13 +21,6 @@ if (old) {
   const root = document.createElement('div');
   root.className = 'mitu-nav';
   old.replaceWith(root);
-  // 中間「開始」：舊頁面用 js/playmenu.js 的開始遊戲選單（沒載入的頁面就先載入）
-  const openPlay = () => {
-    if (window.mituPlayMenu) return window.mituPlayMenu.open();
-    const sc = document.createElement('script');
-    sc.src = 'js/playmenu.js';
-    sc.onload = () => window.mituPlayMenu?.open();
-    document.body.appendChild(sc);
-  };
-  createRoot(root).render(<><TabBar active={active} onPlay={openPlay} /><UpdateBanner /></>); // 有新版本的提示也一起放
+  // 舊頁面統一改用 React 版全螢幕 PlayMenu，避免舊版浮動小選單與新導覽列重疊
+  createRoot(root).render(<><TabBar active={active} onPlay={openPlayMenu} /><PlayMenu /><ToastHost /><UpdateBanner /></>);
 }

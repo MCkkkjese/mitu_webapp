@@ -96,11 +96,16 @@
 [hidden] { display: none !important; }
 .gm-home:not(.gm-playing) .gm-top { display: none !important; } /* 主頁還沒開始遊戲：上方是「附近探索」卡片 */
 /* 主頁：遊戲按鍵直排在右側（定位鈕上面），整欄在導覽列和「開始」鈕上方 */
-.gm-home .gm-side { bottom: calc(env(safe-area-inset-bottom) + 104px) !important; align-items: flex-end; }
+.gm-home .gm-side { bottom: calc(env(safe-area-inset-bottom) + 114px) !important; align-items: flex-end; transition: bottom .25s ease, opacity .2s ease; }
+.gm-home.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + 216px) !important; }
+.gm-home .gm-nav { bottom: calc(env(safe-area-inset-bottom) + 118px) !important; z-index: 25 !important; }
 .gm-home .gm-dock.gm-dock-v { flex-direction: column !important; max-width: none; margin: 0; }
 .gm-dock.gm-dock-v .gm-dock-main { min-height: 64px; }
 .gm-dock.gm-dock-v .gm-dock-ic { height: 24px; }
-body.lobby-open nav[aria-label="主導覽"], body.lobby-open .gm-side { visibility: hidden; } /* 載入畫面時不露出導覽列 */
+/* 彈出面板、大廳、或開始遊戲選單開啟時，暫時淡出導覽列與右側按鈕，避免重疊與液態玻璃破圖 */
+body.lobby-open nav[aria-label="主導覽"], body.lobby-open .gm-side { visibility: hidden; }
+body.sheet-open nav[aria-label="主導覽"], body.playmenu-open nav[aria-label="主導覽"] { opacity: 0 !important; pointer-events: none !important; }
+body.gm-home.sheet-open .gm-side { opacity: 0 !important; pointer-events: none !important; }
 .gm-pop:empty, .gm-toast:empty, .gm-feed:empty { display: none !important; }
 /* 遊戲下方按鍵：用玻璃按鈕，拿掉舊的綠色圖示底 */
 .gm-dock { display: flex !important; height: auto !important; max-width: 520px; margin: 0 auto; }

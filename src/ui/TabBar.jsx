@@ -33,7 +33,7 @@ export default function TabBar({ active, onPlay = openPlayMenu }) {
       highlightClassName="bg-coral/15 shadow-[inset_0_1px_0_rgba(255,255,255,.7)]" />
   );
   return (
-    <nav aria-label="主導覽" className="fixed left-1/2 z-30 w-[calc(100%-28px)] max-w-[452px] -translate-x-1/2"
+    <nav aria-label="主導覽" data-glass-skip="" className="mitu-tabbar fixed left-1/2 z-30 w-[calc(100%-28px)] max-w-[452px] -translate-x-1/2 transition-opacity duration-200"
       style={{ bottom: 'calc(env(safe-area-inset-bottom) + 10px)' }}>
       <div className="grid h-[68px] grid-cols-5 items-stretch rounded-full border border-white/70 bg-cream/75 text-line shadow-[0_10px_30px_rgba(40,40,30,.16),inset_0_1px_0_rgba(255,255,255,.8)] backdrop-blur-xl backdrop-saturate-150">
         {group(LEFT, '主導覽（左）')}

@@ -15,3 +15,10 @@
 :where(.mitu-nav) :where(*, ::before, ::after) { box-sizing: border-box; border: 0 solid; }
 :where(.mitu-nav) :where(button) { background: none; font: inherit; color: inherit; padding: 0; margin: 0; -webkit-appearance: none; appearance: none; }
 :where(.mitu-nav) :where(svg) { display: block; }
+
+/* PlayMenu 在舊頁面（friends / settings / profile）開啟時的紙點背景與導覽列隱藏 */
+@utility paper-dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-line) 12%, transparent) 1px, transparent 1.3px);
+  background-size: 18px 18px;
+}
+body.playmenu-open .mitu-tabbar { opacity: 0 !important; pointer-events: none !important; }

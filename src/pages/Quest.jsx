@@ -54,7 +54,7 @@ function TeamUp({ next }) {
           <h2 className="m-0 mt-3 text-lg font-bold">{QUEST.name}・{QUEST.area}</h2>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {[[`${QUEST.stops.length} 關`, '關卡'], [`${QUEST.km} km`, '步行'], [`約 ${QUEST.minutes} 分`, '預估']].map(([a, b]) => (
-              <Card key={b} tone="sage" flat className="py-2 text-center"><div className="text-base font-bold">{a}</div><div className="text-xs text-line-soft">{b}</div></Card>
+              <div key={b} className="rounded-2xl bg-sage/75 py-2 text-center"><div className="text-base font-bold">{a}</div><div className="text-xs text-line-soft">{b}</div></div>
             ))}
           </div>
         </Card>
@@ -238,7 +238,7 @@ export default function Quest() {
   const go = (s) => { location.hash = s; };
   return (
     // 整頁 fixed 貼滿螢幕、裡面自己捲動（不靠 dvh／innerHeight，iPhone 底部才不會空白）
-    <div ref={page} className="paper-dots fixed inset-0 overflow-y-auto overscroll-contain bg-sage pb-[calc(env(safe-area-inset-bottom)+110px)]">
+    <div ref={page} data-glass-backdrop="" className="paper-dots fixed inset-0 overflow-y-auto overscroll-contain bg-sage pb-[calc(env(safe-area-inset-bottom)+110px)]">
       {step === 'team' && <TeamUp next={() => (NEXT_GAME ? (location.href = 'index.html?start=team') : go('puzzle'))} />}
       {step === 'puzzle' && <Puzzle back={() => history.back()} next={() => go('photo')} />}
       {step === 'photo' && <Photo back={() => history.back()} next={() => go('result')} />}
