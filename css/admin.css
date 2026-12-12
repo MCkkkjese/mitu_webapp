@@ -3,6 +3,7 @@
   MiTu 謎途 — 管理員後台樣式（admin.html）
 */
 .ad-page { min-height: 100dvh; }
+.ad-page [hidden] { display: none !important; }
 .ad-main {
   max-width: 560px; margin: 0 auto;
   padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 96px);
