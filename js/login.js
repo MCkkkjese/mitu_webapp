@@ -5,6 +5,7 @@
 import {
   auth,
   loginWithGoogle,
+  consumeBridgeGoogleLogin,
   consumeRedirectLogin,
   loginWithEmail,
   registerWithEmail,
@@ -81,15 +82,7 @@ if ('serviceWorker' in navigator) {
   }).catch(() => {});
 }
 
-// iOS 主畫面獨立 App（Standalone PWA）會隔離 Google 彈窗，提示改用 Email 登入
-const IS_IOS_PWA = navigator.standalone === true ||
-  (/iPhone|iPad|iPod/i.test(navigator.userAgent) && matchMedia('(display-mode: standalone)').matches);
-if (IS_IOS_PWA) {
-  const tip = document.createElement('p');
-  tip.className = 'lg-pwa-tip';
-  tip.textContent = '提示：iPhone 主畫面 App 受限於蘋果系統，Google 彈窗登入可能無法跳回；建議直接使用下方「Email 註冊／登入」（可填寫你的 Gmail）。';
-  $('btnGoogle')?.insertAdjacentElement('afterend', tip);
-}
+// Google 登入在手機與 iOS/Android 主畫面 PWA 會自動經由 Firebase Hosting 同源橋接頁完成驗證並帶回憑證
 
 /* ---------- 畫面 1：身份選擇 ---------- */
 function enterAuth(role, mode = 'register') {
@@ -189,11 +182,10 @@ $('btnGoogle').addEventListener('click', async () => {
   showErr('authErr', '');
   try {
     if (pickedRole) sessionStorage.setItem('mitu-login-role', pickedRole);
-    const user = await loginWithGoogle();
+    const user = await loginWithGoogle(pickedRole || 'player');
     if (user) await routeAfterAuth(user);
   } catch (err) {
-    const extra = IS_IOS_PWA ? '（iPhone 主畫面 App 建議直接使用下方 Email 登入）' : '';
-    showErr('authErr', authErrorText(err) + extra);
+    showErr('authErr', authErrorText(err));
   } finally {
     btn.disabled = false;
   }
@@ -428,6 +420,20 @@ $('btnStatusLogout').addEventListener('click', async () => {
   const hadRedirect = sessionStorage.getItem('mitu-redirect-pending') === '1';
   if (hadRedirect) sessionStorage.removeItem('mitu-redirect-pending');
 
+  // 1. 優先處理從 Firebase Hosting 同源橋接頁帶回的 Google 登入憑證
+  try {
+    const bridgeUser = await consumeBridgeGoogleLogin();
+    if (bridgeUser) {
+      toast('Google 登入成功，正在進入謎途…');
+      await routeAfterAuth(bridgeUser);
+      return;
+    }
+  } catch (err) {
+    enterAuth(pickedRole || 'player', 'login');
+    showErr('authErr', authErrorText(err));
+  }
+
+  // 2. 相容一般 Firebase Redirect 登入
   const redirectUser = await consumeRedirectLogin();
   if (redirectUser) {
     await routeAfterAuth(redirectUser);

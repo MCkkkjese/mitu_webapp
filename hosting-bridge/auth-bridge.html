@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>MiTu 謎途 — Google 登入驗證中</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100dvh; display: grid; place-items: center; padding: 24px;
+      font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif;
+      color: #252A18;
+      background: linear-gradient(128deg, #F5F3E8 0%, #C9CFAF 36%, #68734A 70%, #252A18 100%);
+    }
+    .box {
+      width: 100%; max-width: 360px; padding: 28px 24px; border-radius: 24px; text-align: center;
+      background: rgba(245, 243, 232, .88); border: 1px solid rgba(255, 254, 246, .85);
+      box-shadow: 0 14px 36px rgba(37, 42, 24, .22);
+    }
+    .spin {
+      width: 36px; height: 36px; margin: 0 auto 14px; border-radius: 50%;
+      border: 3px solid rgba(37, 42, 24, .18); border-top-color: #252A18;
+      animation: sp .8s linear infinite;
+    }
+    @keyframes sp { to { transform: rotate(360deg); } }
+    h1 { font-size: 19px; font-weight: 800; margin-bottom: 8px; }
+    p { font-size: 13.5px; color: #525940; line-height: 1.6; }
+    .btn {
+      display: inline-block; margin-top: 16px; padding: 10px 20px; border-radius: 999px;
+      background: #252A18; color: #F5F3E8; font-size: 14px; font-weight: 700;
+      text-decoration: none; border: 0; cursor: pointer;
+    }
+    .err { color: #9E3422; margin-top: 10px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="spin" id="spin"></div>
+    <h1 id="title">正在連接 Google 登入…</h1>
+    <p id="desc">完成帳號驗證後將自動返回 MiTu 謎途</p>
+    <p class="err" id="err" hidden></p>
+    <a class="btn" id="backBtn" href="https://mckkkjese.github.io/mitu_webapp/preview/explore/login.html" hidden>返回謎途登入頁</a>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithRedirect,
+      getRedirectResult,
+      signOut,
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+
+    const DEFAULT_RETURN = 'https://mckkkjese.github.io/mitu_webapp/preview/explore/login.html';
+    const ALLOWED_ORIGINS = new Set([
+      'https://mckkkjese.github.io',
+      'http://localhost:5173',
+      'http://localhost:8000',
+      'http://localhost:4173',
+      'http://127.0.0.1:5173',
+      'http://127.0.0.1:8000',
+    ]);
+    const RETURN_KEY = 'mitu_bridge_return_to';
+    const STARTED_KEY = 'mitu_bridge_started';
+
+    const $ = (id) => document.getElementById(id);
+    function safeReturnUrl(raw) {
+      if (!raw) return DEFAULT_RETURN;
+      try {
+        const u = new URL(raw);
+        if (ALLOWED_ORIGINS.has(u.origin)) {
+          u.hash = '';
+          return u.toString();
+        }
+      } catch (e) {}
+      return DEFAULT_RETURN;
+    }
+
+    const params = new URLSearchParams(location.search);
+    const paramReturn = params.get('returnTo');
+    if (paramReturn) {
+      try { sessionStorage.setItem(RETURN_KEY, safeReturnUrl(paramReturn)); } catch (e) {}
+    }
+    const returnTo = safeReturnUrl(paramReturn || (function () {
+      try { return sessionStorage.getItem(RETURN_KEY); } catch (e) { return ''; }
+    })());
+    $('backBtn').href = returnTo;
+
+    function finishWithHash(hashParams) {
+      try {
+        sessionStorage.removeItem(RETURN_KEY);
+        sessionStorage.removeItem(STARTED_KEY);
+      } catch (e) {}
+      const hash = new URLSearchParams(hashParams).toString();
+      location.replace(`${returnTo}#${hash}`);
+    }
+
+    function showFail(msg) {
+      $('spin').hidden = true;
+      $('title').textContent = 'Google 登入未完成';
+      $('desc').textContent = '請點下方按鈕返回謎途重新嘗試。';
+      $('err').textContent = msg;
+      $('err').hidden = false;
+      $('backBtn').hidden = false;
+    }
+
+    const app = initializeApp({
+      projectId: 'mitu-webapp-tw',
+      appId: '1:366268178234:web:d9b8dd070052423bc9ba03',
+      storageBucket: 'mitu-webapp-tw.firebasestorage.app',
+      apiKey: 'AIzaSyAiCy9Wa6ZpO0g5-to2oS9jpW0ZbrYpjgk',
+      authDomain: 'mitu-webapp-tw.firebaseapp.com',
+      messagingSenderId: '366268178234',
+    });
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+
+    (async function run() {
+      try {
+        const res = await getRedirectResult(auth);
+        if (res) {
+          const cred = GoogleAuthProvider.credentialFromResult(res);
+          const idToken = cred?.idToken || '';
+          const accessToken = cred?.accessToken || '';
+          try { await signOut(auth); } catch (e) {}
+          if (idToken || accessToken) {
+            $('title').textContent = '驗證成功，正在返回謎途…';
+            finishWithHash({
+              google_id_token: idToken,
+              google_access_token: accessToken,
+            });
+            return;
+          }
+          finishWithHash({ google_auth_error: 'no_credential' });
+          return;
+        }
+
+        // 若是剛從 Google 返回卻沒有結果（例如使用者取消），避免無限迴圈
+        const alreadyStarted = sessionStorage.getItem(STARTED_KEY) === '1';
+        if (alreadyStarted && !paramReturn) {
+          sessionStorage.removeItem(STARTED_KEY);
+          finishWithHash({ google_auth_error: 'cancelled' });
+          return;
+        }
+
+        sessionStorage.setItem(STARTED_KEY, '1');
+        $('title').textContent = '正在前往 Google 帳號選擇…';
+        await signInWithRedirect(auth, provider);
+      } catch (err) {
+        console.error('Auth bridge error:', err);
+        const code = err?.code || err?.message || 'unknown';
+        try { sessionStorage.removeItem(STARTED_KEY); } catch (e) {}
+        if (returnTo) {
+          finishWithHash({ google_auth_error: code });
+        } else {
+          showFail(code);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

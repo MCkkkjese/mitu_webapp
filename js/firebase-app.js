@@ -16,6 +16,7 @@ import {
   browserLocalPersistence,
   signInWithPopup,
   signInWithRedirect,
+  signInWithCredential,
   getRedirectResult,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -132,17 +133,64 @@ export function authErrorText(err) {
 }
 
 /* ---------- 認證操作 ---------- */
-export async function loginWithGoogle() {
-  // 必須在按鈕點擊事件中直接同步呼叫 signInWithPopup，手機 Safari / Chrome 才不會封鎖彈窗；
-  // 跨網域（github.io → firebaseapp.com）在 iOS Safari 下 signInWithRedirect 會被 ITP 擋掉導致重複要求登入，
-  // 因此僅在瀏覽器完全不支援彈窗時才退回 redirect。
+const GOOGLE_AUTH_BRIDGE = 'https://mitu-webapp-tw.firebaseapp.com/auth-bridge.html';
+
+export function startGoogleBridgeLogin(role) {
+  const ret = new URL(location.href);
+  ret.hash = '';
+  if (role) ret.searchParams.set('role', role);
+  const url = `${GOOGLE_AUTH_BRIDGE}?returnTo=${encodeURIComponent(ret.toString())}`;
+  location.href = url;
+}
+
+export async function consumeBridgeGoogleLogin() {
+  const rawHash = (location.hash || '').replace(/^#/, '');
+  if (!rawHash || (!rawHash.includes('google_id_token=') && !rawHash.includes('google_access_token=') && !rawHash.includes('google_auth_error='))) {
+    return null;
+  }
+  const hp = new URLSearchParams(rawHash);
+  const idToken = hp.get('google_id_token') || '';
+  const accessToken = hp.get('google_access_token') || '';
+  const authErr = hp.get('google_auth_error') || '';
+  // 立即從網址列移除憑證，避免殘留在瀏覽紀錄中
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+
+  if (authErr) {
+    const err = new Error(authErr);
+    err.code = authErr === 'cancelled' ? 'auth/popup-closed-by-user' : authErr;
+    throw err;
+  }
+  if (!idToken && !accessToken) return null;
+  const cred = GoogleAuthProvider.credential(idToken || null, accessToken || null);
+  const res = await signInWithCredential(auth, cred);
+  return res.user;
+}
+
+export async function loginWithGoogle(role) {
+  const isMobileOrPwa = navigator.standalone === true
+    || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches)
+    || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+  // 手機瀏覽器與 iOS/Android 主畫面 PWA 一律走 Firebase Hosting 同源橋接頁：
+  // 徹底避開 Safari ITP 封鎖跨網域 iframe 與主畫面 PWA 彈窗無法回傳的問題
+  if (isMobileOrPwa) {
+    startGoogleBridgeLogin(role);
+    return null;
+  }
+
+  // 桌機優先使用彈窗（最快），若被阻擋或環境不支援則自動改走同源橋接頁
   try {
     const cred = await signInWithPopup(auth, googleProvider);
     return cred.user;
   } catch (err) {
-    if (err?.code === 'auth/operation-not-supported-in-this-environment') {
-      sessionStorage.setItem('mitu-redirect-pending', '1');
-      await signInWithRedirect(auth, googleProvider);
+    const fallbackCodes = new Set([
+      'auth/popup-blocked',
+      'auth/operation-not-supported-in-this-environment',
+      'auth/cancelled-popup-request',
+      'auth/internal-error',
+    ]);
+    if (fallbackCodes.has(err?.code)) {
+      startGoogleBridgeLogin(role);
       return null;
     }
     throw err;
