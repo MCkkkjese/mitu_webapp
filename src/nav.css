@@ -22,3 +22,21 @@
   background-size: 18px 18px;
 }
 body.playmenu-open .mitu-tabbar { opacity: 0 !important; pointer-events: none !important; }
+
+html[data-theme="champagne"] {
+  --color-sage: #E8DFCE;
+  --color-cream: #F9F5EB;
+  --color-line: #242321;
+  --color-line-soft: #5E5B55;
+  --color-coral: #242321;
+  --color-forest: #242321;
+  --color-mustard: #C8A972;
+}
+html[data-theme="champagne"] .mitu-nav .paper-dots {
+  background-color: #242321 !important;
+  background-image:
+    radial-gradient(ellipse 88% 72% at 14% 16%, rgba(249, 245, 235, .94) 0%, rgba(249, 245, 235, 0) 62%),
+    radial-gradient(ellipse 90% 85% at 88% 84%, rgba(36, 35, 33, .92) 0%, rgba(36, 35, 33, 0) 68%),
+    linear-gradient(132deg, #F9F5EB 0%, #E2D4B7 36%, #8B8780 72%, #242321 100%) !important;
+  background-size: cover !important;
+}

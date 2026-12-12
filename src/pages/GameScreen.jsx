@@ -145,6 +145,9 @@ export default function GameScreen({ mode = 'game' }) {
             <Svg size={28}><path d="M4 8h3l2-3h6l2 3h3v11H4Z" /><circle cx="12" cy="13" r="3.5" /></Svg>
           </DockBtn>
         </span>
+        <DockBtn v={v} id="gmBackpackBtn" act="backpack" label="背包" extra={<b className="gm-badge" id="gmBagCount" hidden />}>
+          <Svg><path d="M6 10a6 6 0 0 1 12 0v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" /><path d="M9 10V7a3 3 0 0 1 6 0v3" /><path d="M6 14h12" /><path d="M10 14v2.5h4V14" /></Svg>
+        </DockBtn>
         <DockBtn v={v} id="gmBook" act="book" label="圖鑑">
           <Svg><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z" /><path d="M12 6v13.5" /></Svg>
         </DockBtn>
@@ -168,7 +171,7 @@ export default function GameScreen({ mode = 'game' }) {
       const st = document.createElement('style');
       st.id = 'gameCss';
       // 層的順序：Tailwind 的 theme、base（基礎重設）→ legacy（舊樣式）→ components、utilities（玻璃元件、class）
-      st.textContent = '@layer theme, base, legacy, components, utilities;\n' + ['js/vendor/maplibre/maplibre-gl.css', 'css/style.css', 'css/game.css']
+      st.textContent = '@layer theme, base, legacy, components, utilities;\n' + ['js/vendor/maplibre/maplibre-gl.css', 'css/style.css', 'css/game.css', 'css/theme-champagne.css']
         .map((h) => `@import url("${base + h}") layer(legacy);`).join('\n');
       document.head.prepend(st);
     }
@@ -264,6 +267,29 @@ export default function GameScreen({ mode = 'game' }) {
             <a id="gmMore" target="_blank" rel="noopener" className="gm-btn">詳細資料</a>
           </div>
           <p className="gm-source" id="gmSource" />
+        </div>
+      </GlassCard>
+
+      {/* 探險背包（道具使用、老物件鑑定、裝備好禮、收藏章冊） */}
+      <GlassCard data-glass-skip="" tint={0.9} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-backpack !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmBackpackSheet" role="dialog" aria-labelledby="gmBackpackTitle" hidden>
+        <CloseBtn data-close-backpack="" />
+        <div className="gm-body">
+          <div className="gm-bp-head">
+            <h2 id="gmBackpackTitle">探險背包</h2>
+            <span className="gm-dex-count" id="gmBpTotal">0 件</span>
+          </div>
+          <div className="gm-bp-buff" id="gmBpBuff" hidden />
+          <div className="gm-bp-tabs" id="gmBpTabs" role="tablist" aria-label="背包分類">
+            <button type="button" className="gm-bp-tab is-active" data-bp-tab="items">道具</button>
+            <button type="button" className="gm-bp-tab" data-bp-tab="relics">老物件</button>
+            <button type="button" className="gm-bp-tab" data-bp-tab="gifts">裝備好禮</button>
+            <button type="button" className="gm-bp-tab" data-bp-tab="keepsakes">章冊碎片</button>
+          </div>
+          <div className="gm-bp-content" id="gmBpContent" />
+          <div className="gm-bp-foot">
+            <button type="button" className="gm-btn" data-bp-nav="dex">獅仔收藏庫</button>
+            <button type="button" className="gm-btn gm-btn-primary" data-bp-nav="score">計分板／煙蒂兌換</button>
+          </div>
         </div>
       </GlassCard>
 

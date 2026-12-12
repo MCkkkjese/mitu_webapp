@@ -114,3 +114,42 @@ body.gm-home.sheet-open .gm-side { opacity: 0 !important; pointer-events: none !
 .gm-dock .gm-dock-main { min-height: 72px; }
 .gm-dock .gm-dock-main.is-ready { animation: gm-ready2 1.2s ease-in-out infinite; }
 @keyframes gm-ready2 { 50% { transform: translateY(-3px) scale(1.05); } }
+
+/* ========== Champagne Slate（香檳金屬漸變）主題覆寫層（保留經典配色，切換為 classic 立即還原） ========== */
+html[data-theme="champagne"] {
+  --color-sage: #E8DFCE;
+  --color-sage-deep: #D8CBB2;
+  --color-cream: #F9F5EB;
+  --color-line: #242321;
+  --color-line-soft: #5E5B55;
+  --color-coral: #242321;
+  --color-coral-deep: #161514;
+  --color-forest: #242321;
+  --color-mustard: #C8A972;
+  --color-lavender: #ECE5D6;
+  --color-sky: #E2D4B7;
+  --color-paper: #F9F5EB;
+}
+html[data-theme="champagne"] body:not(.gm-page),
+html[data-theme="champagne"] .paper-dots {
+  background-color: #242321 !important;
+  background-image:
+    radial-gradient(ellipse 88% 72% at 14% 16%, rgba(249, 245, 235, .94) 0%, rgba(249, 245, 235, 0) 62%),
+    radial-gradient(ellipse 80% 70% at 32% 62%, rgba(226, 212, 183, .76) 0%, rgba(226, 212, 183, 0) 64%),
+    radial-gradient(ellipse 90% 85% at 88% 84%, rgba(36, 35, 33, .92) 0%, rgba(36, 35, 33, 0) 68%),
+    linear-gradient(132deg, #F9F5EB 0%, #E2D4B7 36%, #8B8780 72%, #242321 100%) !important;
+  background-size: cover !important;
+  background-attachment: fixed !important;
+}
+html[data-theme="champagne"] .gm-dock {
+  background: linear-gradient(155deg, rgba(249, 245, 235, .84) 0%, rgba(226, 212, 183, .72) 100%) !important;
+  border-color: rgba(255, 252, 244, .85) !important;
+  box-shadow: 0 10px 30px rgba(36, 35, 33, .22), inset 0 1px 0 rgba(255, 255, 255, .85) !important;
+}
+html[data-theme="champagne"] .gm-dock .gm-dock-main {
+  background: linear-gradient(135deg, #3C3A36 0%, #242321 100%) !important;
+  color: #F9F5EB !important;
+  box-shadow: 0 8px 22px rgba(36, 35, 33, .35), inset 0 1px 0 rgba(249, 245, 235, .3) !important;
+}
+html[data-theme="champagne"] .bm-num { background: #242321; color: #F9F5EB; border-color: #F9F5EB; }
+html[data-theme="champagne"] .bm-me { background: #E2D4B7; color: #242321; border-color: #F9F5EB; }

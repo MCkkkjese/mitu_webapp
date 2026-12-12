@@ -109,6 +109,9 @@ function renderMain() {
   $('meLevel').textContent = mituRank(MITU_ME.lv);
   $('avatarValue').textContent = profile.look.hat ? '偵探帽' : '不戴帽子';
   $('difficultyValue').textContent = DIFFICULTIES.find((d) => d.id === settings.difficulty).name;
+  const curTheme = window.mituTheme ? window.mituTheme.get() : 'champagne';
+  const themeEl = $('themeValue');
+  if (themeEl) themeEl.textContent = curTheme === 'classic' ? '經典繪本風' : '香檳金屬漸變';
   const onCount = SWITCHES.notify.filter(([k]) => settings[k]).length;
   $('notifyValue').textContent = onCount ? `開啟 ${onCount} 項` : '全部關閉';
 
@@ -416,10 +419,40 @@ $('resetBtn').addEventListener('click', () => openSheet(
     toast('已恢復成預設值');
   }));
 
+function renderThemePanel() {
+  const host = $('themeList');
+  if (!host || !window.mituTheme) return;
+  const cur = window.mituTheme.get();
+  host.innerHTML = window.mituTheme.list.map((t) => {
+    const active = t.id === cur;
+    return `<button type="button" class="st-theme-card ${active ? 'is-active' : ''}" role="radio" aria-checked="${active}" data-pick-theme="${t.id}">
+      <div class="st-theme-head">
+        <strong>${esc(t.name)}</strong>
+        ${active ? '<span class="st-theme-badge">目前使用</span>' : ''}
+      </div>
+      <div class="st-theme-preview" data-preview="${t.id}">
+        ${t.swatches.map((c) => `<span class="st-theme-dot" style="background:${c}"></span>`).join('')}
+      </div>
+      <div class="st-theme-desc">${esc(t.desc)}</div>
+    </button>`;
+  }).join('');
+}
+$('themeList')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-pick-theme]');
+  if (!btn || !window.mituTheme) return;
+  const picked = window.mituTheme.set(btn.dataset.pickTheme);
+  settings.theme = picked;
+  save(SETTINGS_KEY, settings);
+  renderThemePanel();
+  renderMain();
+  toast(picked === 'classic' ? '已切回經典繪本探險風配色' : '已切換為香檳金屬漸變配色');
+});
+
 /* ========== 子頁面開關（和好友頁同一套寫法） ========== */
 let openStack = [];
 function openPanel(name, opener) {
   if (name === 'account') renderAccountPanel();
+  if (name === 'theme') renderThemePanel();
   if (name === 'profile') renderProfile();
   if (name === 'avatar') { draftLook = Object.assign({}, profile.look); renderAvatarEditor(); }
   if (name === 'difficulty') renderDifficulty();

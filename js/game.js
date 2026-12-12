@@ -68,6 +68,12 @@ const save = load(SAVE_KEY, { pieces: {}, pk: {}, items: {}, clues: 0, puzzles: 
 save.litCounties ||= {};
 save.transitMeters ||= 0;
 save.transitCo2 ||= 0;
+// 背包道具、狀態加成與裝備欄（初次開啟自動配發新手探險補給）
+if (!save.backpack || typeof save.backpack !== 'object') {
+  save.backpack = { radar_charge: 2, xp_boost: 1, lucky_compass: 1, clue_lens: 1 };
+}
+save.buffs ||= { xpBoostUntil: 0 };
+save.equipped ||= { charm: '' };
 // 相容舊存檔：若只有 buddies 數字沒有 buddyList，補齊社區款清單
 if (!Array.isArray(save.buddyList)) save.buddyList = [];
 while (save.buddyList.length < (save.buddies || 0) && save.buddyList.length < BUDDY_STYLES.length) {
@@ -254,6 +260,7 @@ function renderStats() {
     .map((x) => `<span class="gm-mate">${avatarHtml(x.look, 26, x.name)}<b>${x.s.toLocaleString()}</b></span>`).join('');
   $('gmScore').setAttribute('aria-label', `計分板：隊伍 ${team} 分，你 ${mine} 分`);
   if ($('gmBuddyN')) $('gmBuddyN').textContent = save.buddies;
+  renderBackpackBadge();
 }
 $('gmTitle').textContent = FREE ? '自由探索・隊伍分數' : `${QUEST.name}・${QUEST.sub}`;
 renderStats();
@@ -621,7 +628,7 @@ $('gmArBtn')?.addEventListener('click', () => {
   closeSheet();
   openArPhotoModal({ spotName, buddyIds: save.buddyList, look: myLook(), onToast: toast });
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex(); closeBackpack(); } });
 
 /* ========== 煙蒂環保兌換所 ========== */
 const REDEEM_ITEMS = [
@@ -666,7 +673,7 @@ function redeemButt(id) {
 
 /* ========== 計分板（點上方分數打開） ========== */
 function openBag() {
-  closeSheet(); closeMenu(); closeQuest(); closeDex();
+  closeSheet(); closeMenu(); closeQuest(); closeDex(); closeBackpack();
   const mine = scoreOf();
   const rows = [{ look: myLook(), name: '你', role: '隊長', s: mine, me: true }, ...mates().map((m) => ({ look: m.look, name: m.name, role: m.role, s: save.mates[m.id] || 0 }))]
     .sort((a, b) => b.s - a.s);
@@ -732,6 +739,270 @@ $('gmBagList').addEventListener('click', (e) => {
   if (e.target.closest('#gmOpenDex')) { openDex(); return; }
   const b = e.target.closest('[data-redeem]');
   if (b) redeemButt(b.dataset.redeem);
+});
+
+/* ========== 探險背包系統（道具使用、裝備、老物件鑑定、收藏章冊） ========== */
+const BACKPACK_ITEMS = [
+  { id: 'radar_charge', name: '探索雷達充能器', icon: '⚡', desc: '立即清除「探索器」與「派獅仔」冷卻時間' },
+  { id: 'xp_boost',     name: '雙倍經驗香氛',   icon: '✨', desc: '15 分鐘內探索、撿拾與使用道具獲得 2 倍經驗與額外積分' },
+  { id: 'lucky_compass',name: '幸運探險羅盤',   icon: '🧭', desc: '立刻在附近地圖召喚 2 個黃金寶盒與線索點' },
+  { id: 'clue_lens',    name: '線索放大鏡',     icon: '🔍', desc: `直接獲得 1 張謎題線索卡（滿 ${CLUES_PER_PUZZLE} 張自動解謎）` },
+  { id: 'tea',          name: '古早味冬瓜茶',   icon: '🧋', desc: '恢復探險體力，立即 +80 經驗值與 +50 環保積分', fromRedeemed: '古早味冬瓜茶', img: 'icons/game/tea.png' },
+];
+const EQUIP_CHARMS = [
+  { id: 'bag', gift: '台味茄芷袋', name: '台味茄芷袋', img: 'icons/game/bag.png', desc: '裝備後每次探索收集額外 +10% 環保積分加成' },
+];
+let bpTab = 'items';
+
+function getBackpackCount(item) {
+  if (item.fromRedeemed) return Math.max(0, Number(save.redeemed?.[item.fromRedeemed]) || 0);
+  return Math.max(0, Number(save.backpack?.[item.id]) || 0);
+}
+function totalUsableBackpack() {
+  const bp = save.backpack || {};
+  const base = ['radar_charge', 'xp_boost', 'lucky_compass', 'clue_lens']
+    .reduce((sum, k) => sum + Math.max(0, Number(bp[k]) || 0), 0);
+  const tea = Math.max(0, Number(save.redeemed?.['古早味冬瓜茶']) || 0);
+  return base + tea;
+}
+function renderBackpackBadge() {
+  const el = $('gmBagCount');
+  if (!el) return;
+  const n = totalUsableBackpack();
+  el.textContent = n > 99 ? '99+' : String(n);
+  el.hidden = n <= 0;
+}
+function isXpBoostActive() {
+  return Number(save.buffs?.xpBoostUntil || 0) > Date.now();
+}
+function grantLevelXp(amount) {
+  const mult = isXpBoostActive() ? 2 : 1;
+  const gained = Math.max(0, Math.round(amount * mult));
+  if (!gained) return 0;
+  try {
+    const raw = JSON.parse(localStorage.getItem('mitu-level') || 'null') || { lv: 8, xp: 266 };
+    let lv = Math.max(1, Math.min(50, Number(raw.lv) || 8));
+    let xp = Math.max(0, Number(raw.xp) || 0) + gained;
+    while (lv < 50) {
+      const need = 250 + (lv - 1) * 80;
+      if (xp < need) break;
+      xp -= need;
+      lv++;
+    }
+    localStorage.setItem('mitu-level', JSON.stringify({ lv, xp }));
+  } catch (e) {}
+  return gained;
+}
+function awardExploreBonus(basePts, baseXp = 0) {
+  let mult = isXpBoostActive() ? 2 : 1;
+  if (save.equipped?.charm === 'bag') mult += 0.1;
+  const pts = Math.round(basePts * mult);
+  if (pts > 0) save.bonus = (save.bonus || 0) + pts;
+  const xp = baseXp > 0 ? grantLevelXp(baseXp) : 0;
+  return { pts, xp };
+}
+function spawnCompassTreasures() {
+  const center = me || DEFAULT_CENTER;
+  const key = 'compass_bonus';
+  const existing = spawnCache.get(key) || [];
+  const now = Date.now();
+  const added = [0, 1].map((idx) => {
+    const ang = Math.random() * Math.PI * 2;
+    const distM = 18 + Math.random() * 24;
+    const dLat = (distM * Math.cos(ang)) / 111320;
+    const dLng = (distM * Math.sin(ang)) / (111320 * Math.cos((center[1] * Math.PI) / 180));
+    return {
+      id: `compass:${now}:${idx}`,
+      t: idx === 0 ? 'item' : 'clue',
+      pos: [center[0] + dLng, center[1] + dLat],
+      pick: Math.floor(Math.random() * OLD_ITEMS.length),
+    };
+  });
+  spawnCache.set(key, existing.slice(-6).concat(added));
+  refreshSpawns();
+}
+function useBackpackItem(id) {
+  const item = BACKPACK_ITEMS.find((x) => x.id === id);
+  if (!item) return;
+  const have = getBackpackCount(item);
+  if (have <= 0) { toast(`背包裡沒有「${item.name}」囉`); return; }
+
+  if (id === 'radar_charge') {
+    if (!cooling.gmScan && !cooling.gmSend) { toast('探索器和獅仔都已經就緒，先留著備用吧！'); return; }
+    save.backpack.radar_charge = have - 1;
+    clearCool('gmScan');
+    clearCool('gmSend');
+    pop('使用道具成功', '探索器＆獅仔已立刻充能！', `剩餘 ${save.backpack.radar_charge} 個`, iconUrl('sp-item'));
+  } else if (id === 'xp_boost') {
+    save.backpack.xp_boost = have - 1;
+    const base = Math.max(Date.now(), Number(save.buffs?.xpBoostUntil || 0));
+    save.buffs.xpBoostUntil = base + 15 * 60 * 1000;
+    const mins = Math.ceil((save.buffs.xpBoostUntil - Date.now()) / 60000);
+    pop('雙倍經驗香氛生效', `持續時間 ${mins} 分鐘`, '探索撿拾與道具獎勵全面 2 倍！', iconUrl('sp-item'));
+  } else if (id === 'lucky_compass') {
+    save.backpack.lucky_compass = have - 1;
+    spawnCompassTreasures();
+    pop('幸運羅盤發動', '附近出現 2 個新發現！', '已在地圖周圍標出黃金寶盒與線索卡', iconUrl('sp-item'));
+  } else if (id === 'clue_lens') {
+    save.backpack.clue_lens = have - 1;
+    save.clues++;
+    bumpDaily('clues');
+    const left = CLUES_PER_PUZZLE - (save.clues % CLUES_PER_PUZZLE);
+    if (save.clues % CLUES_PER_PUZZLE === 0) {
+      save.puzzles++;
+      grantLevelXp(60);
+      pop('線索放大鏡', `解開第 ${save.puzzles} 道謎題！`, `集滿 ${CLUES_PER_PUZZLE} 張線索卡`, iconUrl('sp-clue'));
+    } else {
+      grantLevelXp(20);
+      pop('線索放大鏡', `獲得第 ${save.clues} 張線索卡`, `再 ${left} 張就能解開一道謎題`, iconUrl('sp-clue'));
+    }
+  } else if (id === 'tea') {
+    save.redeemed['古早味冬瓜茶'] = Math.max(0, have - 1);
+    if (save.redeemed['古早味冬瓜茶'] === 0) delete save.redeemed['古早味冬瓜茶'];
+    const { pts, xp } = awardExploreBonus(50, 80);
+    pop('暢飲古早味冬瓜茶', `+${xp} 經驗・+${pts} 積分`, '清涼回甘，繼續探索吧！', 'icons/game/tea.png');
+  }
+  playSfx('unlock');
+  renderStats();
+  persist();
+  renderBackpack();
+}
+function toggleEquipCharm(charmId) {
+  const charm = EQUIP_CHARMS.find((c) => c.id === charmId);
+  if (!charm) return;
+  const owned = Number(save.redeemed?.[charm.gift]) || 0;
+  if (owned <= 0) { toast(`請先到煙蒂兌換所兌換「${charm.name}」`); return; }
+  const isOn = save.equipped?.charm === charmId;
+  save.equipped.charm = isOn ? '' : charmId;
+  persist();
+  renderBackpack();
+  toast(isOn ? `已卸下「${charm.name}」` : `已裝備「${charm.name}」（探索積分 +10%）`);
+}
+function appraiseRelic(name) {
+  const count = Number(save.items?.[name]) || 0;
+  if (count <= 1) { toast('最後 1 件會留在圖鑑收藏，收集到重複時就能鑑定換經驗！'); return; }
+  save.items[name] = count - 1;
+  const { pts, xp } = awardExploreBonus(50, 30);
+  renderStats();
+  persist();
+  renderBackpack();
+  toast(`鑑定重複的「${name}」：+${xp} 經驗、+${pts} 積分`);
+}
+function renderBackpack() {
+  const content = $('gmBpContent');
+  if (!content) return;
+  const totalItems = totalUsableBackpack()
+    + Object.values(save.items || {}).reduce((a, b) => a + b, 0)
+    + Object.values(save.redeemed || {}).reduce((a, b) => a + b, 0);
+  if ($('gmBpTotal')) $('gmBpTotal').textContent = `共 ${totalItems} 件`;
+
+  // 狀態加成條
+  const buffEl = $('gmBpBuff');
+  if (buffEl) {
+    const parts = [];
+    if (isXpBoostActive()) {
+      const mins = Math.max(1, Math.ceil((save.buffs.xpBoostUntil - Date.now()) / 60000));
+      parts.push(`✨ 雙倍經驗香氛作用中（剩約 ${mins} 分鐘）`);
+    }
+    if (save.equipped?.charm === 'bag') parts.push('👜 已裝備台味茄芷袋（探索積分 +10%）');
+    buffEl.hidden = parts.length === 0;
+    buffEl.textContent = parts.join(' ｜ ');
+  }
+
+  document.querySelectorAll('[data-bp-tab]').forEach((b) => b.classList.toggle('is-active', b.dataset.bpTab === bpTab));
+
+  if (bpTab === 'items') {
+    content.innerHTML = BACKPACK_ITEMS.map((it) => {
+      const cnt = getBackpackCount(it);
+      const ic = it.img ? `<img src="${it.img}" alt="">` : it.icon;
+      return `<div class="gm-bp-card">
+        <div class="gm-bp-ic">${ic}</div>
+        <div class="gm-bp-info">
+          <b>${it.name}<span class="gm-bp-qty">×${cnt}</span></b>
+          <small>${it.desc}</small>
+        </div>
+        <button type="button" class="gm-bp-act" data-bp-use="${it.id}" ${cnt > 0 ? '' : 'disabled'}>${cnt > 0 ? '使用' : '用完'}</button>
+      </div>`;
+    }).join('');
+  } else if (bpTab === 'relics') {
+    const list = Object.entries(save.items || {}).filter(([, c]) => c > 0);
+    if (!list.length) {
+      content.innerHTML = '<div class="gm-bp-empty">背包裡還沒有老物件。<br>走在街道上撿取黃金寶盒，或使用「幸運探險羅盤」就能發現老物件！</div>';
+    } else {
+      content.innerHTML = list.map(([name, cnt]) => `<div class="gm-bp-card">
+        <div class="gm-bp-ic">🏺</div>
+        <div class="gm-bp-info">
+          <b>${name}<span class="gm-bp-qty">×${cnt}</span></b>
+          <small>${cnt > 1 ? '有重複收藏，可鑑定兌換 +30 經驗與 +50 積分（會保留 1 件）' : '已收錄於老物件圖鑑（保留珍藏）'}</small>
+        </div>
+        <button type="button" class="gm-bp-act" data-bp-appraise="${name.replace(/"/g, '&quot;')}" ${cnt > 1 ? '' : 'disabled'}>${cnt > 1 ? '鑑定' : '珍藏'}</button>
+      </div>`).join('');
+    }
+  } else if (bpTab === 'gifts') {
+    const charmCards = EQUIP_CHARMS.map((c) => {
+      const owned = Number(save.redeemed?.[c.gift]) || 0;
+      const on = save.equipped?.charm === c.id;
+      return `<div class="gm-bp-card">
+        <div class="gm-bp-ic"><img src="${c.img}" alt=""></div>
+        <div class="gm-bp-info">
+          <b>${c.name}<span class="gm-bp-qty">×${owned}</span></b>
+          <small>${c.desc}</small>
+        </div>
+        <button type="button" class="gm-bp-act ${on ? 'is-equipped' : ''}" data-bp-equip="${c.id}" ${owned > 0 ? '' : 'disabled'}>${on ? '卸下' : (owned > 0 ? '裝備' : '未擁有')}</button>
+      </div>`;
+    }).join('');
+    const otherRedeemed = Object.entries(save.redeemed || {}).filter(([n, c]) => c > 0 && n !== '台味茄芷袋');
+    const giftRows = otherRedeemed.map(([n, c]) => `<div class="gm-bp-card">
+      <div class="gm-bp-ic">🎁</div>
+      <div class="gm-bp-info"><b>${n}<span class="gm-bp-qty">×${c}</span></b><small>環保兌換台灣好禮</small></div>
+    </div>`).join('');
+    content.innerHTML = `<div class="gm-bp-sec">可裝備探索飾品</div>${charmCards}`
+      + `<div class="gm-bp-sec">已兌換好禮（目前煙蒂：${save.butts || 0} 根）</div>`
+      + (giftRows || '<div class="gm-bp-empty">撿起路上的煙蒂後，可點下方「計分板／煙蒂兌換」換取台灣好禮！</div>');
+  } else {
+    const stamps = Object.values(save.stamps || {});
+    const pieces = Object.values(save.pieces || {});
+    content.innerHTML =
+      `<div class="gm-bp-sec">紀念章冊（${stamps.length}）</div>` +
+      (stamps.length ? `<div class="gm-bp-chips">${stamps.slice(-24).reverse().map((x) => `<span class="gm-bp-chip">🏅 ${x.n}</span>`).join('')}</div>` : '<div class="gm-bp-empty">尚未收集紀念章，走到古蹟或老店 40 公尺內按「拍照驗證」。</div>') +
+      `<div class="gm-bp-sec">記憶碎片（${pieces.length}）</div>` +
+      (pieces.length ? `<div class="gm-bp-chips">${pieces.slice(-24).reverse().map((n) => `<span class="gm-bp-chip">🧩 ${n}</span>`).join('')}</div>` : '<div class="gm-bp-empty">尚未收集記憶碎片，多在街道探索即可點亮！</div>');
+  }
+}
+function openBackpack() {
+  closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex();
+  renderBackpack();
+  showSheet($('gmBackpackSheet'));
+}
+function closeBackpack() {
+  const el = $('gmBackpackSheet');
+  if (!el || !el.classList.contains('is-show')) return;
+  el.classList.remove('is-show');
+  syncSheetOpen();
+  setTimeout(() => { if (!el.classList.contains('is-show')) el.hidden = true; }, 320);
+}
+document.querySelector('[data-close-backpack]')?.addEventListener('click', closeBackpack);
+$('gmBpTabs')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-bp-tab]');
+  if (!b) return;
+  bpTab = b.dataset.bpTab;
+  renderBackpack();
+});
+$('gmBpContent')?.addEventListener('click', (e) => {
+  const useBtn = e.target.closest('[data-bp-use]');
+  if (useBtn) { useBackpackItem(useBtn.dataset.bpUse); return; }
+  const eqBtn = e.target.closest('[data-bp-equip]');
+  if (eqBtn) { toggleEquipCharm(eqBtn.dataset.bpEquip); return; }
+  const apBtn = e.target.closest('[data-bp-appraise]');
+  if (apBtn) { appraiseRelic(apBtn.dataset.bpAppraise); return; }
+});
+document.querySelectorAll('[data-bp-nav]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const to = btn.dataset.bpNav;
+    closeBackpack();
+    if (to === 'dex') openDex();
+    else if (to === 'score') openBag();
+  });
 });
 
 /* ========== 獅仔收藏庫（未解鎖縣市先用影子剪影代替） ========== */
@@ -1411,7 +1682,16 @@ function collect(s) {
     const name = OLD_ITEMS[s.pick % OLD_ITEMS.length];
     save.items[name] = (save.items[name] || 0) + 1;
     bumpDaily('items');
-    pop('撿到老物件', name, save.items[name] > 1 ? `已經有 ${save.items[name]} 個了` : '新的收藏！', iconUrl('sp-item'));
+    let extraNote = save.items[name] > 1 ? `已經有 ${save.items[name]} 個了（可在背包鑑定）` : '新的收藏！';
+    if (Math.random() < 0.45) {
+      const dropPool = ['radar_charge', 'xp_boost', 'lucky_compass', 'clue_lens'];
+      const dropId = dropPool[Math.floor(Math.random() * dropPool.length)];
+      save.backpack[dropId] = (save.backpack[dropId] || 0) + 1;
+      const dropMeta = BACKPACK_ITEMS.find((x) => x.id === dropId);
+      extraNote += `・額外掉落背包道具「${dropMeta?.name || dropId}」`;
+    }
+    if (isXpBoostActive() || save.equipped?.charm === 'bag') awardExploreBonus(POINTS.item, 15);
+    pop('撿到老物件', name, extraNote, iconUrl('sp-item'));
   } else if (s.t === 'clue') {
     save.clues++;
     bumpDaily('clues');
@@ -1827,9 +2107,11 @@ document.querySelector('.gm-dock')?.addEventListener('click', (e) => {
   if (!b) return;
   const act = b.dataset.act;
   if (act !== 'quest') closeQuest();
+  if (act !== 'backpack') closeBackpack();
   if (act === 'scan') scan();
   else if (act === 'send') sendBuddy();
   else if (act === 'stamp') stamp();
+  else if (act === 'backpack') ($('gmBackpackSheet')?.classList.contains('is-show') ? closeBackpack() : openBackpack());
   else if (act === 'book') ($('gmBag').classList.contains('is-show') ? closeBag() : openBag());
   else if (act === 'quest') ($('gmQuestSheet').classList.contains('is-show') ? closeQuest() : openQuest());
 });

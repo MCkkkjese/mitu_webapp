@@ -10,11 +10,15 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.12-7';
+const VERSION = '2026.12.12-8';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.12-8', items: [
+    '新增「探險背包」完整系統：主頁與遊戲列新增背包入口，支援消耗道具（雷達充能器、雙倍經驗香氛、幸運探險羅盤、線索放大鏡、古早味冬瓜茶）、老物件重複鑑定換經驗、台味茄芷袋裝備加成與寶盒掉落，並自動同步至雲端存檔',
+    '全站外觀升級為「香檳金屬漸變（Champagne Slate）」漸層配色，並完整保留原始「經典繪本探險風」配色，隨時可在「個人 → 設定 → 外觀配色」一鍵切回',
+  ] },
   { version: '2026.12.12-7', items: [
     '玩家完整存檔（等級、遊戲進度、歷史戰績、偏好設定、自建隊伍、QR 好友、想去清單）與管理員修改內容全面上傳雲端 Firestore',
     '管理員後台新增「恢復修改前數據」按鈕：每次調整存檔前自動備份原數據至雲端與本機，一鍵即可完整還原',
@@ -196,6 +200,8 @@ const ASSETS = [
   './index.html',
   './friends.html',
   './css/style.css',
+  './css/theme-champagne.css',
+  './js/theme.js',
   './js/app.js',
   './css/friends.css',
   './js/avatar.js',
@@ -256,18 +262,18 @@ const ASSETS = [
   './icons/game/bag.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-DsXd6fFI.js',
-  './assets/Quest-D_OBOUFF.js',
+  './assets/GameScreen-CAdi0AhW.js',
+  './assets/Quest-DQ58_5z6.js',
   './assets/TabBar-ClvcCdWY.js',
   './assets/UpdateBanner-aGoa87NO.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-DkkZNLie.js',
-  './assets/index-bsDUlukZ.js',
-  './assets/missions-CJNcL9Et.js',
+  './assets/game-DskbBv_s.js',
+  './assets/index-3Lsaz1HJ.js',
+  './assets/missions-DmD8rhOt.js',
   './assets/mitu-nav.js',
-  './assets/quest-BiqfGmOL.js',
-  './assets/quest-BuyJRjsr.css',
-  './assets/quest-DaWrOzaX.js',
+  './assets/quest-BYFij3lc.js',
+  './assets/quest-CGa9vIgP.css',
+  './assets/quest-Q5K4Ffqq.js',
   // @build-assets-end
 ];
 

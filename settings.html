@@ -27,6 +27,8 @@
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/friends.css" />
   <link rel="stylesheet" href="css/settings.css" />
+  <link rel="stylesheet" href="css/theme-champagne.css" />
+  <script src="js/theme.js"></script>
 </head>
 <body class="fr-page">
   <!-- 狀態列底色（black-translucent 模式下狀態列文字是白色，需要深色底） -->
@@ -73,6 +75,10 @@
     <!-- 其他 -->
     <p class="st-label">其他</p>
     <section class="card st-group">
+      <button class="st-row" type="button" data-open="theme">
+        <span class="st-grow"><strong>外觀配色</strong><span>切換香檳金屬漸變或經典繪本配色</span></span>
+        <span class="st-value" id="themeValue"></span><svg class="fr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
       <button class="st-row" type="button" data-open="notify">
         <span class="st-grow"><strong>通知</strong></span>
         <span class="st-value" id="notifyValue"></span><svg class="fr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
@@ -152,6 +158,15 @@
     <div class="fr-panel-body">
       <p class="fr-hint st-top">AI 出謎題時會依這裡的設定調整線索的難度。</p>
       <div class="fr-routes" id="difficultyList" role="radiogroup" aria-label="謎題難度"></div>
+    </div>
+  </section>
+
+  <!-- ===== 子頁面：外觀配色 ===== -->
+  <section class="fr-panel" id="panel-theme" aria-label="外觀配色" hidden>
+    <header class="fr-panel-top"><button class="fr-icon-btn" type="button" data-close aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h2>外觀配色</h2></header>
+    <div class="fr-panel-body">
+      <p class="fr-hint st-top">可隨時切換全站主題配色，原本的經典配色已完整保留，不喜歡可一鍵變回去。</p>
+      <div class="st-theme-list" id="themeList" role="radiogroup" aria-label="外觀配色"></div>
     </div>
   </section>
 
