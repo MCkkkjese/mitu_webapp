@@ -33,7 +33,7 @@ const GLOW = 'shadow-[0_8px_22px_rgba(35,48,42,.16),inset_0_1px_0_rgba(255,255,2
 
 export function Btn({ tone = 'coral', size = 'lg', className = '', children, ...rest }) {
   if (CLEAR[tone]) return (
-    <GlassButton material="clear" tint={0.5} size={size} className={`!rounded-[18px] font-bold ${clearText} ${className}`} {...rest}>{children}</GlassButton>
+    <GlassButton material="clear" tint={0.58} size={size} className={`!rounded-[18px] font-bold ${clearText} ${className}`} {...rest}>{children}</GlassButton>
   );
   return (
     <GlassButton material="tinted" size={size} className={`!rounded-[18px] font-bold ${TONES[tone]} ${GLOW} ${className}`} {...rest}>
@@ -44,7 +44,7 @@ export function Btn({ tone = 'coral', size = 'lg', className = '', children, ...
 
 export function RoundBtn({ tone = 'cream', label, className = '', children, ...rest }) {
   return (
-    <GlassButton material={CLEAR[tone] ? 'clear' : 'tinted'} tint={CLEAR[tone] ? 0.48 : undefined} size="lg" aria-label={label}
+    <GlassButton material={CLEAR[tone] ? 'clear' : 'tinted'} tint={CLEAR[tone] ? 0.58 : undefined} size="lg" aria-label={label}
       className={`aspect-square !h-12 !rounded-full !px-0 ${CLEAR[tone] ? clearText : `${TONES[tone]} ${GLOW}`} ${className}`} {...rest}>
       {children}
     </GlassButton>
@@ -55,7 +55,7 @@ export function RoundBtn({ tone = 'cream', label, className = '', children, ...r
 // flat：卡片裡的小格子（淡一點的玻璃、沒有陰影）
 export function Card({ tone = 'cream', flat = false, tint, className = '', children, ...rest }) {
   if (CLEAR[tone]) return (
-    <GlassCard tint={tint ?? (flat ? 0.38 : 0.52)} optics={{ tintColor: CLEAR[tone] }} className={`rounded-[22px] ${clearText} ${flat ? '!shadow-none' : ''} ${className}`} {...rest}>
+    <GlassCard tint={tint ?? (flat ? 0.45 : 0.65)} optics={{ tintColor: CLEAR[tone] }} className={`rounded-[22px] ${clearText} ${flat ? '!shadow-none' : ''} ${className}`} {...rest}>
       {children}
     </GlassCard>
   );

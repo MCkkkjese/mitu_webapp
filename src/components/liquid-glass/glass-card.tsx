@@ -43,30 +43,30 @@ export type GlassCardProps = {
 // so it reads the same at every card size.
 const CARD_OPTICS: GlassOptics = {
   bendMode: 'radial',
-  // 常駐 Liquid Glass 折射、高光與微色散：不需長按即可在靜止狀態清楚看見液態玻璃質感
-  borderColor: '#ffffff',
-  borderAlpha: 0.72,
-  borderWidth: 1.25,
-  outlineColor: '#ffffff',
-  outlineAlpha: 0.25,
-  outlineWidth: 0.4,
-  frostMix: 0.85,
+  // 不畫外框描邊，改以加厚玻璃折射（refraction / bendDepth / magnify）與加強鏡面反射（light）呈現真實厚玻璃質感
+  borderColor: '#000000',
+  borderAlpha: 0,
+  borderWidth: 0,
+  outlineColor: '#000000',
+  outlineAlpha: 0,
+  outlineWidth: 0,
+  frostMix: 0.9,
   frostEdge: 1,
-  saturation: 1.7,
-  refraction: 1.4,
-  bendDepth: 0.75,
-  bendCurve: 7,
-  dispersion: 0.32,
-  magnify: 0.08,
-  light: 0.8,
+  saturation: 1.75,
+  refraction: 1.85,
+  bendDepth: 0.9,
+  bendCurve: 6,
+  dispersion: 0.25,
+  magnify: 0.12,
+  light: 0.95,
   cursorLight: false,
   shadow: 0,
 }
-const SHADOW = '0 16.5px 36px rgba(37, 42, 24, 0.10), 0 26.4px 55.9px rgba(37, 42, 24, 0.08)'
-const TINT = 0.52
+const SHADOW = '0 14px 32px rgba(35, 48, 42, 0.10), 0 24px 52px rgba(35, 48, 42, 0.08)'
+const TINT = 0.62
 /** Dark glass: its own tint colour and cover, a white line just inside the rim and a faint black outline on the very edge. */
 const DARK = { tintColor: '#282828', tint: 0.62, borderColor: '#ffffff', borderAlpha: 0.45, outlineColor: '#000000', outlineAlpha: 0.17 }
-const BLUR = 6
+const BLUR = 5
 
 // The look before the glass draws (first paint, and the permanent look without WebGL2):
 // the same tint, frost and line in CSS, through --glass-card-tint (-dark) and --glass-card-blur.

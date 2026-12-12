@@ -10,11 +10,15 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.12-12';
+const VERSION = '2026.12.12-13';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.12-13', items: [
+    '預設外觀恢復為原版「經典繪本探險風」（非漸變）',
+    '移除 Liquid Glass 描邊框線，改為加厚光學玻璃折射（refraction / bendDepth / magnify）並加強鏡面反射（light），靜止時如厚實玻璃、互動時呈現流動感',
+  ] },
   { version: '2026.12.12-12', items: [
     '背景改為俐落純白，所有卡片、按鈕、導覽列與彈出面板改採「京都抹茶漸層」配色',
     '大幅強化 Liquid Glass 靜止狀態光學效果（降低遮罩不透明度、開啟常駐邊緣高光、曲面折射與微色散），不用長按也能清楚看出液態玻璃質感',
@@ -275,18 +279,18 @@ const ASSETS = [
   './icons/game/bag.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-jpy6zPB2.js',
-  './assets/Quest-DOMuEWaI.js',
-  './assets/TabBar-BBdkGEVs.js',
-  './assets/UpdateBanner-BlFXqmjB.js',
+  './assets/GameScreen-BghGBR08.js',
+  './assets/Quest-Woys5fwg.js',
+  './assets/TabBar-C90ivO_F.js',
+  './assets/UpdateBanner-DRIzvMD9.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-C5HCSdNU.js',
-  './assets/index-DN54f-p9.js',
-  './assets/missions-Co99YluD.js',
+  './assets/game-CWQEUKAm.js',
+  './assets/index-CqXasuZm.js',
+  './assets/missions-CU6wGQCV.js',
   './assets/mitu-nav.js',
-  './assets/quest-BD0Kp_Xk.js',
-  './assets/quest-D5xvL3GY.js',
-  './assets/quest-G2zHWX7f.css',
+  './assets/quest-BqOlXaMm.css',
+  './assets/quest-CHhAT8Yq.js',
+  './assets/quest-Djaf8MeF.js',
   // @build-assets-end
 ];
 
