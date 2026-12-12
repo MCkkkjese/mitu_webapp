@@ -9,6 +9,8 @@ import {
   adminUpdateUser,
   adminListMerchants,
   adminReviewMerchant,
+  collectLocalSaveBundle,
+  applyCloudToLocal,
   readJSON,
   writeJSON,
   authErrorText,
@@ -189,6 +191,29 @@ function loadTargetIntoEditor(targetId) {
   });
   updateRankPreview();
   updateExtraCounts();
+  updateBackupUI();
+}
+
+function getBackupFor(targetId) {
+  if (targetId !== '__local__') {
+    const u = cloudUsers.find((x) => x.id === targetId);
+    if (u?.backupBeforeAdmin) return u.backupBeforeAdmin;
+  }
+  return readJSON(`mitu-admin-backup:${targetId}`, null);
+}
+
+function updateBackupUI() {
+  if (!editingState) return;
+  const bk = getBackupFor(editingState.targetId);
+  const btn = $('btnRestoreBackup');
+  const hint = $('adBackupHint');
+  if (bk && bk.savedAt) {
+    btn.disabled = false;
+    hint.textContent = `已有修改前備份（${new Date(bk.savedAt).toLocaleString('zh-TW')}・Lv.${bk.level || 8}），可隨時一鍵恢復`;
+  } else {
+    btn.disabled = true;
+    hint.textContent = '修改並儲存時會自動備份修改前的數據，方便隨時還原';
+  }
 }
 
 function updateExtraCounts() {
@@ -254,6 +279,19 @@ $('btnAllItemsPlus5').addEventListener('click', () => {
 
 $('btnSaveValues').addEventListener('click', async () => {
   if (!editingState) return;
+  const targetId = editingState.targetId;
+  // 先抓取修改前的原始數據做備份（若尚未備份過，或每次修改前都更新成這一次修改前的狀態）
+  let prevSnapshot = null;
+  if (targetId === '__local__') {
+    const curBundle = collectLocalSaveBundle();
+    prevSnapshot = { savedAt: Date.now(), level: curBundle.level, xp: curBundle.xp, game: curBundle.game };
+  } else {
+    const u = cloudUsers.find((x) => x.id === targetId);
+    if (u) {
+      prevSnapshot = { savedAt: Date.now(), level: Number(u.level) || 8, xp: Number(u.xp) || 0, game: JSON.parse(JSON.stringify(u.game || {})) };
+    }
+  }
+
   const lv = Math.max(1, Math.min(50, Math.round(Number($('vLevel').value) || 1)));
   const xp = Math.max(0, Math.round(Number($('vXp').value) || 0));
   const g = editingState.game;
@@ -275,28 +313,78 @@ $('btnSaveValues').addEventListener('click', async () => {
 
   const btn = $('btnSaveValues');
   btn.disabled = true;
-  btn.textContent = '儲存中…';
+  btn.textContent = '上傳雲端中…';
   try {
-    if (editingState.targetId === '__local__') {
+    if (prevSnapshot) writeJSON(`mitu-admin-backup:${targetId}`, prevSnapshot);
+
+    if (targetId === '__local__') {
       writeJSON('mitu-level', { lv, xp });
       writeJSON('mitu-game', g);
-      toast('已套用到本機遊戲存檔！回到遊戲或個人頁即可看到變化');
-    } else {
-      await adminUpdateUser(editingState.targetId, { level: lv, xp, game: g });
-      // 若剛好也是本機快取的使用者，一併更新本機
+      // 若這支手機有登入玩家，連同本機所有存檔一併上傳到雲端 Firestore
       const cached = readJSON('mitu-auth-user', null);
-      if (cached && cached.uid === editingState.targetId) {
+      if (isCloudAdmin && cached?.uid) {
+        const full = collectLocalSaveBundle();
+        await adminUpdateUser(cached.uid, { ...full, backupBeforeAdmin: prevSnapshot });
+        await loadUsers();
+        toast('已套用並同步完整存檔至雲端（已備份修改前數據）！');
+      } else {
+        toast('已套用到本機存檔（已備份修改前數據）');
+      }
+    } else {
+      await adminUpdateUser(targetId, { level: lv, xp, game: g, backupBeforeAdmin: prevSnapshot });
+      const cached = readJSON('mitu-auth-user', null);
+      if (cached && cached.uid === targetId) {
         writeJSON('mitu-level', { lv, xp });
         writeJSON('mitu-game', g);
       }
       await loadUsers();
-      toast('已更新該玩家的雲端等級與遊戲數值！');
+      toast('已更新該玩家的雲端存檔（已備份修改前數據）！');
     }
+    updateBackupUI();
   } catch (err) {
     toast('儲存失敗：' + authErrorText(err));
   } finally {
     btn.disabled = false;
-    btn.textContent = '套用並儲存所有數值';
+    btn.textContent = '套用並上傳雲端';
+  }
+});
+
+$('btnRestoreBackup').addEventListener('click', async () => {
+  if (!editingState) return;
+  const targetId = editingState.targetId;
+  const bk = getBackupFor(targetId);
+  if (!bk) { toast('目前沒有可恢復的備份數據'); return; }
+  const btn = $('btnRestoreBackup');
+  btn.disabled = true;
+  btn.textContent = '恢復中…';
+  try {
+    const lv = Number(bk.level) || 8;
+    const xp = Number(bk.xp) || 0;
+    const g = JSON.parse(JSON.stringify(bk.game || {}));
+    if (targetId === '__local__') {
+      writeJSON('mitu-level', { lv, xp });
+      writeJSON('mitu-game', g);
+      const cached = readJSON('mitu-auth-user', null);
+      if (isCloudAdmin && cached?.uid) {
+        await adminUpdateUser(cached.uid, { level: lv, xp, game: g, backupBeforeAdmin: null });
+        await loadUsers();
+      }
+    } else {
+      await adminUpdateUser(targetId, { level: lv, xp, game: g, backupBeforeAdmin: null });
+      const cached = readJSON('mitu-auth-user', null);
+      if (cached && cached.uid === targetId) {
+        applyCloudToLocal({ level: lv, xp, game: g });
+      }
+      await loadUsers();
+    }
+    try { localStorage.removeItem(`mitu-admin-backup:${targetId}`); } catch (e) {}
+    loadTargetIntoEditor(targetId);
+    toast('已恢復修改前的數據並同步回雲端！');
+  } catch (err) {
+    toast('恢復失敗：' + authErrorText(err));
+  } finally {
+    btn.textContent = '恢復修改前數據';
+    updateBackupUI();
   }
 });
 

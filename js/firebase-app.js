@@ -63,6 +63,11 @@ const ACCOUNT_COOKIE = 'mitu_account';
 const LEVEL_KEY = 'mitu-level';
 const GAME_KEY = 'mitu-game';
 const PROFILE_KEY = 'mitu-profile';
+const HISTORY_KEY = 'mitu-game-history';
+const SETTINGS_KEY = 'mitu-settings';
+const TEAMS_KEY = 'mitu-custom-teams';
+const FRIENDS_KEY = 'mitu-added-friends';
+const WISHLIST_KEY = 'mitu-wishlist';
 
 export function readJSON(k, fb = null) {
   try { return JSON.parse(localStorage.getItem(k) || 'null') ?? fb; } catch (e) { return fb; }
@@ -173,22 +178,39 @@ export async function logoutAccount() {
 }
 
 /* ---------- 使用者與遊戲資料雲端同步 ---------- */
+export function collectLocalSaveBundle() {
+  const localGame = readJSON(GAME_KEY, {}) || {};
+  const localProf = readJSON(PROFILE_KEY, { name: '偵探', look: {} }) || { name: '偵探', look: {} };
+  const localLv = readJSON(LEVEL_KEY, { lv: 8, xp: 266 }) || { lv: 8, xp: 266 };
+  const history = (readJSON(HISTORY_KEY, []) || []).slice(0, 60);
+  const settings = readJSON(SETTINGS_KEY, {}) || {};
+  const customTeams = (readJSON(TEAMS_KEY, []) || []).slice(0, 30);
+  const addedFriends = (readJSON(FRIENDS_KEY, []) || []).slice(0, 100);
+  const wishlist = (readJSON(WISHLIST_KEY, []) || []).slice(0, 30);
+  return {
+    level: Math.max(1, Math.min(50, Number(localLv.lv) || 8)),
+    xp: Math.max(0, Number(localLv.xp) || 0),
+    profile: localProf,
+    game: localGame,
+    history,
+    settings,
+    customTeams,
+    addedFriends,
+    wishlist,
+  };
+}
+
 export function buildDefaultUserDoc(user, role = 'player') {
-  const localGame = readJSON(GAME_KEY, {});
-  const localProf = readJSON(PROFILE_KEY, { name: user.displayName || '偵探', look: {} });
-  const localLv = readJSON(LEVEL_KEY, { lv: 8, xp: 266 });
+  const bundle = collectLocalSaveBundle();
   return {
     uid: user.uid,
     email: user.email || '',
-    displayName: localProf.name || user.displayName || '偵探',
+    displayName: bundle.profile.name || user.displayName || '偵探',
     photoURL: user.photoURL || '',
     role,
     merchantStatus: role === 'merchant' ? 'pending' : 'none',
     merchantNote: '',
-    level: Number(localLv.lv) || 8,
-    xp: Number(localLv.xp) || 266,
-    profile: localProf,
-    game: localGame,
+    ...bundle,
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
@@ -263,20 +285,20 @@ export function applyCloudToLocal(data) {
     const cur = readJSON(GAME_KEY, {});
     writeJSON(GAME_KEY, Object.assign({}, cur, data.game));
   }
+  if (Array.isArray(data.history) && data.history.length > 0) writeJSON(HISTORY_KEY, data.history);
+  if (data.settings && typeof data.settings === 'object' && Object.keys(data.settings).length > 0) writeJSON(SETTINGS_KEY, data.settings);
+  if (Array.isArray(data.customTeams) && data.customTeams.length > 0) writeJSON(TEAMS_KEY, data.customTeams);
+  if (Array.isArray(data.addedFriends) && data.addedFriends.length > 0) writeJSON(FRIENDS_KEY, data.addedFriends);
+  if (Array.isArray(data.wishlist) && data.wishlist.length > 0) writeJSON(WISHLIST_KEY, data.wishlist);
 }
 
 export async function syncLocalToCloud() {
   const user = auth.currentUser;
   if (!user || user.email === ADMIN_EMAIL) return false;
-  const localGame = readJSON(GAME_KEY, {});
-  const localProf = readJSON(PROFILE_KEY, { name: user.displayName || '偵探', look: {} });
-  const localLv = readJSON(LEVEL_KEY, { lv: 8, xp: 266 });
+  const bundle = collectLocalSaveBundle();
   await setDoc(doc(db, 'users', user.uid), {
-    displayName: localProf.name || user.displayName || '偵探',
-    level: Math.max(1, Math.min(50, Number(localLv.lv) || 8)),
-    xp: Math.max(0, Number(localLv.xp) || 0),
-    profile: localProf,
-    game: localGame,
+    displayName: bundle.profile.name || user.displayName || '偵探',
+    ...bundle,
     updatedAt: Date.now(),
   }, { merge: true });
   return true;

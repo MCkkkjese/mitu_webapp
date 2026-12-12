@@ -151,7 +151,13 @@
           <div class="ad-items-grid" id="adItemsGrid"></div>
         </div>
 
-        <button class="fr-cta ad-save-btn" type="button" id="btnSaveValues">套用並儲存所有數值</button>
+        <div class="ad-bottom-bar">
+          <p class="ad-backup-hint" id="adBackupHint">尚未建立修改前備份</p>
+          <div class="ad-bottom-btns">
+            <button class="fr-btn fr-btn-line" type="button" id="btnRestoreBackup" disabled>恢復修改前數據</button>
+            <button class="fr-cta ad-save-inline" type="button" id="btnSaveValues">套用並上傳雲端</button>
+          </div>
+        </div>
       </div>
 
       <!-- 頁籤 2：商家註冊審查 -->

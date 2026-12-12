@@ -26,6 +26,12 @@ service cloud.firestore {
     //   - xp: number (optional, 0..10000000)
     //   - game: map (optional, <= 100 keys) - game progress & item/butt/clue/puzzle/stamp/piece/buddy counts
     //   - profile: map (optional, <= 50 keys) - avatar & player profile settings
+    //   - history: list (optional, <= 60 items) - game match history (mitu-game-history)
+    //   - settings: map (optional, <= 40 keys) - user settings (mitu-settings)
+    //   - customTeams: list (optional, <= 30 items) - custom teams (mitu-custom-teams)
+    //   - addedFriends: list (optional, <= 100 items) - QR-added friends (mitu-added-friends)
+    //   - wishlist: list (optional, <= 30 items) - county wishlist (mitu-wishlist)
+    //   - backupBeforeAdmin: map | null (optional, <= 20 keys, admin-only write) - admin pre-edit snapshot for one-click restore
     //   - createdAt: timestamp | number (optional, immutable)
     //   - updatedAt: timestamp | number (optional)
     //   - lastLoginAt: timestamp | number (optional)
@@ -181,6 +187,8 @@ service cloud.firestore {
           'uid', 'email', 'displayName', 'photoURL', 'provider',
           'role', 'merchantStatus', 'merchantNote',
           'level', 'xp', 'game', 'profile',
+          'history', 'settings', 'customTeams', 'addedFriends', 'wishlist',
+          'backupBeforeAdmin',
           'createdAt', 'updatedAt', 'lastLoginAt'
         ]) &&
         hasRequiredFields(data, ['role', 'merchantStatus']) &&
@@ -199,6 +207,13 @@ service cloud.firestore {
         (!('xp' in data) || (data.xp is number && data.xp >= 0 && data.xp <= 10000000)) &&
         (!('game' in data) || (data.game is map && data.game.size() <= 100)) &&
         (!('profile' in data) || (data.profile is map && data.profile.size() <= 50)) &&
+        (!('history' in data) || (data.history is list && data.history.size() <= 60)) &&
+        (!('settings' in data) || (data.settings is map && data.settings.size() <= 40)) &&
+        (!('customTeams' in data) || (data.customTeams is list && data.customTeams.size() <= 30)) &&
+        (!('addedFriends' in data) || (data.addedFriends is list && data.addedFriends.size() <= 100)) &&
+        (!('wishlist' in data) || (data.wishlist is list && data.wishlist.size() <= 30)) &&
+        (!('backupBeforeAdmin' in data) || data.backupBeforeAdmin == null ||
+          (data.backupBeforeAdmin is map && data.backupBeforeAdmin.size() <= 20)) &&
         isOptionalTimestamp(data, 'createdAt') &&
         isOptionalTimestamp(data, 'updatedAt') &&
         isOptionalTimestamp(data, 'lastLoginAt');
@@ -210,7 +225,8 @@ service cloud.firestore {
         uidUnchanged(uid) &&
         ((data.role == 'player' && data.merchantStatus == 'none') ||
          (data.role == 'merchant' && data.merchantStatus == 'pending')) &&
-        (!('merchantNote' in data) || data.merchantNote == null || data.merchantNote == '');
+        (!('merchantNote' in data) || data.merchantNote == null || data.merchantNote == '') &&
+        !('backupBeforeAdmin' in data);
     }
 
     function isValidOwnerUserUpdate(uid) {
@@ -218,9 +234,10 @@ service cloud.firestore {
       let prev = resource.data;
       let changed = data.diff(prev).affectedKeys();
       return isOwner(uid) &&
-        areImmutableFieldsUnchanged(['uid', 'createdAt', 'merchantNote']) &&
+        areImmutableFieldsUnchanged(['uid', 'createdAt', 'merchantNote', 'backupBeforeAdmin']) &&
         changed.hasOnly([
           'displayName', 'photoURL', 'profile', 'game',
+          'history', 'settings', 'customTeams', 'addedFriends', 'wishlist',
           'level', 'xp', 'role', 'merchantStatus',
           'updatedAt', 'lastLoginAt'
         ]) &&
