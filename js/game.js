@@ -2017,7 +2017,7 @@ function nearestPlace(maxM) {
 }
 function updateStampReady() {
   const n = nearestPlace(STAMP_M);
-  $('gmStamp').classList.toggle('is-ready', !!(n && !save.stamps[n.f.properties.id]));
+  $('gmStamp')?.classList.toggle('is-ready', !!(n && !save.stamps[n.f.properties.id]));
 }
 function stamp() {
   if (checkSpeedLock()) return;

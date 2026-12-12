@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.12-9';
+const VERSION = '2026.12.12-10';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.12-10', items: [
+    '移除主頁右側直排的「拍照驗證」按鈕；開始遊戲後，底部導覽列中間的「開始」按鈕會自動變成「拍照驗證」並支援附近可驗證脈動提示',
+  ] },
   { version: '2026.12.12-9', items: [
     '全站預設配色切換為「京都抹茶漸變（Kyoto Matcha）」（#F5F3E8 → #C9CFAF → #68734A → #252A18），並於「設定 → 外觀配色」同時保留「香檳金屬漸變」與「經典繪本探險風」供隨時一鍵切換比較',
   ] },
@@ -265,18 +268,18 @@ const ASSETS = [
   './icons/game/bag.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-wl5wOHgL.js',
-  './assets/Quest-Ccj1iyWq.js',
-  './assets/TabBar-ClvcCdWY.js',
+  './assets/GameScreen-DZdoVFZl.js',
+  './assets/Quest-CALTgee_.js',
+  './assets/TabBar-DK5CBMpt.js',
   './assets/UpdateBanner-aGoa87NO.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-BG2hkw8_.js',
-  './assets/index-C3zcfVZt.js',
-  './assets/missions-C4VXYd9b.js',
+  './assets/game-Bvj46hqJ.js',
+  './assets/index-DvoS693I.js',
+  './assets/missions-Cz33QxZB.js',
   './assets/mitu-nav.js',
-  './assets/quest-Ba6LHaMJ.css',
-  './assets/quest-COzMc4dK.js',
-  './assets/quest-Ca2tsZDX.js',
+  './assets/quest-CQ010gIm.js',
+  './assets/quest-CfiXhwTs.css',
+  './assets/quest-lDhvS8X_.js',
   // @build-assets-end
 ];
 

@@ -112,7 +112,7 @@ body.gm-home.sheet-open .gm-side { opacity: 0 !important; pointer-events: none !
 .gm-dock .gm-dock-ic { width: 32px; height: 28px; background: none; color: inherit; border-radius: 0; }
 .gm-dock .gm-dock-main .gm-dock-ic { width: 40px; height: 34px; margin: 0; background: none; border: 0; box-shadow: none; color: inherit; }
 .gm-dock .gm-dock-main { min-height: 72px; }
-.gm-dock .gm-dock-main.is-ready { animation: gm-ready2 1.2s ease-in-out infinite; }
+.gm-dock .gm-dock-main.is-ready, .mitu-tabbar #gmStamp.is-ready { animation: gm-ready2 1.2s ease-in-out infinite; }
 @keyframes gm-ready2 { 50% { transform: translateY(-3px) scale(1.05); } }
 
 /* ========== 京都抹茶漸變（Kyoto Matcha）＆ 香檳金屬漸變（Champagne Slate）主題覆寫層 ========== */

@@ -139,12 +139,14 @@ export default function GameScreen({ mode = 'game' }) {
         <DockBtn v={v} id="gmSend" act="send" label="派獅仔" extra={<><i className="gm-cd" /><b className="gm-badge" id="gmBuddyN">0</b></>}>
           <Svg><circle cx="12" cy="13" r="6.5" /><path d="M8.5 7.5 7 4M15.5 7.5 17 4" /><path d="M10.5 15.5q1.5 1 3 0" /></Svg>
         </DockBtn>
-        {/* 中間：拍照驗證（原本的蓋章）。id 留 gmStamp：引擎靠它提示「附近有地點可以驗證」 */}
-        <span className={`relative ${v ? '' : 'flex-1'}`} onClick={() => setPhoto(true)}>
-          <DockBtn v={v} id="gmStamp" act="photo" label="拍照驗證" main>
-            <Svg size={28}><path d="M4 8h3l2-3h6l2 3h3v11H4Z" /><circle cx="12" cy="13" r="3.5" /></Svg>
-          </DockBtn>
-        </span>
+        {/* 遊戲頁（下方橫排）才把「拍照驗證」放在中間；主頁（右側直排）不放，開始遊戲後改由底部導覽列中間的「開始」鈕變身成「拍照驗證」 */}
+        {!v && (
+          <span className="relative flex-1" onClick={() => setPhoto(true)}>
+            <DockBtn v={v} id="gmStamp" act="photo" label="拍照驗證" main>
+              <Svg size={28}><path d="M4 8h3l2-3h6l2 3h3v11H4Z" /><circle cx="12" cy="13" r="3.5" /></Svg>
+            </DockBtn>
+          </span>
+        )}
         <DockBtn v={v} id="gmBackpackBtn" act="backpack" label="背包" extra={<b className="gm-badge" id="gmBagCount" hidden />}>
           <Svg><path d="M6 10a6 6 0 0 1 12 0v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" /><path d="M9 10V7a3 3 0 0 1 6 0v3" /><path d="M6 14h12" /><path d="M10 14v2.5h4V14" /></Svg>
         </DockBtn>
@@ -156,6 +158,12 @@ export default function GameScreen({ mode = 'game' }) {
         </DockBtn>
           </>
   );
+
+  useEffect(() => {
+    const onOpenPhoto = () => setPhoto(true);
+    addEventListener('mitu-open-photo', onOpenPhoto);
+    return () => removeEventListener('mitu-open-photo', onOpenPhoto);
+  }, []);
 
   useEffect(() => {
     window.MITU_MODE = mode;

@@ -7,11 +7,17 @@
     - 中間「開始」：浮起來的珊瑚紅玻璃圓鈕，下面寫「開始」
   任務頁還沒做，點了只提示。
 */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { GlassTabs, GlassButton } from '../components/liquid-glass';
 import { IconMe, IconMission, IconFriends, IconMap, IconPlay } from './icons';
 import { toast } from './Toast';
 import { openPlayMenu } from './PlayMenu';
+
+const IconCamera = ({ size = 28 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 8h3l2-3h6l2 3h3v11H4Z" /><circle cx="12" cy="13" r="3.5" />
+  </svg>
+);
 
 const HREF = { map: 'index.html', mission: 'missions.html', friends: 'friends.html', me: 'profile.html' };
 const prefetched = new Set();
@@ -37,6 +43,20 @@ function go(v) {
 }
 
 export default function TabBar({ active, onPlay = openPlayMenu }) {
+  const [playing, setPlaying] = useState(() => active === 'map' && (
+    sessionStorage.getItem('mitu-playing') === '1' || document.body.classList.contains('gm-playing')
+  ));
+
+  useEffect(() => {
+    if (active !== 'map') { setPlaying(false); return; }
+    const sync = () => setPlaying(sessionStorage.getItem('mitu-playing') === '1' || document.body.classList.contains('gm-playing'));
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    addEventListener('mitu-playing-change', sync);
+    return () => { obs.disconnect(); removeEventListener('mitu-playing-change', sync); };
+  }, [active]);
+
   // 畫面穩定後背景預載其他主分頁 HTML，切換分頁體感更接近原生 App
   useEffect(() => {
     const t = setTimeout(() => {
@@ -57,11 +77,23 @@ export default function TabBar({ active, onPlay = openPlayMenu }) {
       <div className="grid h-[68px] grid-cols-5 items-stretch rounded-full border border-white/70 bg-cream/75 text-line shadow-[0_10px_30px_rgba(40,40,30,.16),inset_0_1px_0_rgba(255,255,255,.8)] backdrop-blur-xl backdrop-saturate-150">
         {group(LEFT, '主導覽（左）')}
         <div className="relative flex flex-col items-center justify-end pb-2.5">
-          <GlassButton material="tinted" aria-label="開始遊戲" onClick={onPlay}
-            className="absolute -top-8 left-1/2 !h-[66px] !w-[66px] -translate-x-1/2 !rounded-full !px-0 bg-coral text-cream shadow-[0_8px_22px_rgba(62,107,79,.35),inset_0_1px_0_rgba(255,255,255,.45)] [&_svg]:!size-7">
-            <IconPlay size={28} />
-          </GlassButton>
-          <span className="text-[12px] font-bold leading-none">開始</span>
+          {playing ? (
+            <>
+              <GlassButton id="gmStamp" material="tinted" aria-label="拍照驗證" onClick={() => window.dispatchEvent(new Event('mitu-open-photo'))}
+                className="absolute -top-8 left-1/2 !h-[66px] !w-[66px] -translate-x-1/2 !rounded-full !px-0 bg-coral text-cream shadow-[0_8px_22px_rgba(62,107,79,.35),inset_0_1px_0_rgba(255,255,255,.45)] [&_svg]:!size-7">
+                <IconCamera size={28} />
+              </GlassButton>
+              <span className="text-[12px] font-bold leading-none">拍照驗證</span>
+            </>
+          ) : (
+            <>
+              <GlassButton material="tinted" aria-label="開始遊戲" onClick={onPlay}
+                className="absolute -top-8 left-1/2 !h-[66px] !w-[66px] -translate-x-1/2 !rounded-full !px-0 bg-coral text-cream shadow-[0_8px_22px_rgba(62,107,79,.35),inset_0_1px_0_rgba(255,255,255,.45)] [&_svg]:!size-7">
+                <IconPlay size={28} />
+              </GlassButton>
+              <span className="text-[12px] font-bold leading-none">開始</span>
+            </>
+          )}
         </div>
         {group(RIGHT, '主導覽（右）')}
       </div>
