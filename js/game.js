@@ -120,6 +120,14 @@ function addBuddyFromPool(allowLocal) {
 let trail = (() => { try { return JSON.parse(localStorage.getItem(TRAIL_KEY) || '[]'); } catch (e) { return []; } })();
 let saveTimer;
 // 走路時每一格畫面都會呼叫，所以用「最多每 0.8 秒存一次」，離開頁面時再補存
+let lastCloudSync = 0;
+function syncCloudSoon() {
+  if (!localStorage.getItem('mitu-auth-user')) return;
+  const now = Date.now();
+  if (now - lastCloudSync < 15000) return;
+  lastCloudSync = now;
+  import('./firebase-app.js').then((fb) => fb.syncLocalToCloud()).catch(() => {});
+}
 function saveNow() {
   clearTimeout(saveTimer); saveTimer = null;
   try {
@@ -127,6 +135,7 @@ function saveNow() {
     localStorage.setItem(TRAIL_KEY, JSON.stringify(trail.slice(-1500)));
   } catch (e) {}
   recordSession();
+  syncCloudSoon();
 }
 function persist() {
   if (!saveTimer) saveTimer = setTimeout(saveNow, 800);

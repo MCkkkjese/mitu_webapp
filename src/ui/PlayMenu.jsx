@@ -12,6 +12,8 @@ import { toast } from './Toast';
 const OPTIONS = [
   { title: '繼續冒險', sub: '埤塘暗號・第 3 關', primary: true, href: 'quest.html#puzzle', dot: 'bg-mustard',
     icon: <><circle cx="12" cy="12" r="9" /><path d="M10 8.5v7l5.5-3.5Z" /></> },
+  { title: '玩家登入 / 商家註冊', sub: '切換身份、雲端同步等級或申請合作商家', href: 'login.html', dot: 'bg-[#F5E6CC]',
+    icon: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></> },
   { title: '新遊戲', sub: '自由探索，邊走邊收集', href: 'quest.html?next=game#team', dot: 'bg-sage',
     icon: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></> },
   { title: '附近的謎題', sub: '找出你身邊的關卡和 YouBike', href: 'nearby.html', dot: 'bg-sage',

@@ -1,9 +1,8 @@
 # ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
 #
-# GitHub Pages 自動部署：把 main 和兩個人的分支一起放上同一個網站
+# GitHub Pages 自動部署：把 main 和各開發分支一起放上同一個網站
 #   main       → https://mckkkjese.github.io/mitu_webapp/
-#   陳威中分支 → https://mckkkjese.github.io/mitu_webapp/preview/chen/
-#   何彥緻分支 → https://mckkkjese.github.io/mitu_webapp/preview/ho/
+#   探險風分支 → https://mckkkjese.github.io/mitu_webapp/preview/explore/
 #   遊戲分支   → https://mckkkjese.github.io/mitu_webapp/preview/game/
 # 任何一個分支 push 都會重新部署全部（每次都抓所有分支最新的版本）。
 # 要新增分支預覽：在下面 PREVIEWS 加一行「分支名稱:資料夾名稱」，並在 on.push.branches 加上分支名稱。
@@ -12,7 +11,7 @@ name: Deploy GitHub Pages
 
 on:
   push:
-    branches: [main, 陳威中, 何彥緻, 遊戲]
+    branches: [main, 探險風, 遊戲]
   workflow_dispatch:
 
 permissions:
@@ -42,8 +41,7 @@ jobs:
       - name: 組合網站（main ＋ 分支預覽）
         env:
           PREVIEWS: |
-            陳威中:chen
-            何彥緻:ho
+            探險風:explore
             遊戲:game
         run: |
           set -euo pipefail

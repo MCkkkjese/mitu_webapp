@@ -1,0 +1,116 @@
+/*
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 管理員後台樣式（admin.html）
+*/
+.ad-page { min-height: 100dvh; }
+.ad-main {
+  max-width: 560px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 96px);
+}
+.ad-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.ad-head a { text-decoration: none; }
+.ad-title { flex: 1; min-width: 0; }
+.ad-title h1 { font-family: var(--serif); font-size: 24px; font-weight: 900; line-height: 1.15; }
+.ad-title p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.ad-login { padding: 24px 18px; }
+.ad-login h2 { font-family: var(--serif); font-size: 22px; font-weight: 900; }
+.ad-sub { margin-top: 6px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.ad-form { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+
+.ad-tabs { margin-bottom: 14px; }
+.ad-dot {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; background: #B5643C; color: #fff; font-style: normal; font-size: 11px; margin-left: 4px;
+}
+
+.ad-panel { display: flex; flex-direction: column; gap: 12px; }
+.ad-card { padding: 16px; }
+.ad-card h3 { font-family: var(--serif); font-size: 17px; font-weight: 900; margin-bottom: 8px; }
+.ad-muted { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.ad-row-between { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+
+.ad-select, .ad-search, .ad-field input, .ad-note-input {
+  width: 100%; padding: 10px 12px; border-radius: 13px; border: 1.5px solid #D9CFBA;
+  background: #FFFDF8; color: var(--ink); font: 600 14.5px var(--sans); outline: none;
+}
+.ad-select:focus, .ad-search:focus, .ad-field input:focus, .ad-note-input:focus { border-color: var(--green); }
+
+.ad-rank-preview {
+  display: inline-block; margin-bottom: 10px; padding: 4px 12px; border-radius: 999px;
+  background: var(--green-soft); color: var(--green); font-size: 13px; font-weight: 800;
+}
+.ad-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ad-field { display: flex; flex-direction: column; gap: 4px; }
+.ad-field > span { font-size: 12px; font-weight: 700; color: var(--muted); }
+
+.ad-quick-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.ad-quick-btns .fr-pill { height: 32px; padding: 0 11px; font-size: 12px; }
+.ad-stat-line { margin-top: 10px; font-size: 12.5px; font-weight: 700; color: var(--brown); }
+
+.ad-items-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.ad-item-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 8px 10px; border-radius: 14px; background: rgba(243, 238, 226, .75);
+}
+.ad-item-row span { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.ad-item-row input {
+  width: 62px; padding: 5px 6px; border-radius: 10px; border: 1.5px solid #D9CFBA;
+  background: #FFFDF8; text-align: center; font: 700 14px var(--sans);
+}
+
+.ad-save-btn {
+  position: sticky; bottom: calc(env(safe-area-inset-bottom) + 12px);
+  width: 100%; margin: 6px 0 0; z-index: 20;
+  box-shadow: 0 10px 26px rgba(35, 48, 42, .25);
+}
+.ad-submit { width: 100%; margin: 4px 0 0; }
+.ad-err {
+  padding: 10px 12px; border-radius: 12px; background: rgba(181, 100, 60, .14);
+  color: #9E3E22; font-size: 13px; font-weight: 700;
+}
+
+.ad-filter-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.ad-filter-row .ad-search { flex: 1; min-width: 180px; }
+.ad-list { display: flex; flex-direction: column; gap: 12px; }
+.ad-empty { text-align: center; padding: 28px 12px; font-size: 14px; color: var(--muted); }
+
+/* 商家審查卡片 */
+.ad-mcard { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.ad-mhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.ad-mhead strong { font-family: var(--serif); font-size: 18px; display: block; }
+.ad-mhead small { font-size: 12px; color: var(--muted); }
+.ad-badge {
+  flex: none; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  background: #F5E6CC; color: #7A4E2D;
+}
+.ad-badge.is-approved { background: var(--green-soft); color: var(--green); }
+.ad-badge.is-rejected { background: rgba(181, 100, 60, .16); color: #9E3E22; }
+.ad-meta { font-size: 13px; line-height: 1.65; color: var(--ink); }
+.ad-meta a { color: var(--green); font-weight: 700; word-break: break-all; }
+.ad-proofs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.ad-proof-thumb {
+  width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px;
+  border: 1.5px solid #D9CFBA; cursor: zoom-in; background: #FFFDF8;
+}
+.ad-actions { display: flex; gap: 8px; }
+.ad-actions .fr-btn { min-height: 40px; font-size: 13.5px; }
+.ad-reject-btn { background: #B5643C !important; color: #fff !important; }
+
+/* 會員卡片 */
+.ad-ucard { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ad-ucard strong { display: block; font-size: 15px; }
+.ad-ucard small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* 燈箱 */
+.ad-lightbox {
+  position: fixed; inset: 0; z-index: 90; background: rgba(15, 22, 18, .88);
+  display: grid; place-items: center; padding: 20px;
+}
+.ad-lightbox[hidden] { display: none; }
+.ad-lightbox img { max-width: 100%; max-height: 86vh; border-radius: 14px; object-fit: contain; }
+.ad-lb-close {
+  position: fixed; top: calc(env(safe-area-inset-top) + 14px); right: 16px;
+  width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(255, 255, 255, .2);
+  color: #fff; font-size: 24px; cursor: pointer;
+}

@@ -43,12 +43,41 @@ cv.addEventListener('pointermove', (e) => {
 cv.addEventListener('pointerup', () => { if (drag && !drag.moved) stage.triggerAction(); drag = null; });
 cv.addEventListener('pointercancel', () => (drag = null));
 
-/* ---------- 名片、暱稱、名字 ---------- */
+/* ---------- 名片、暱稱、名字＋Firebase 雲端同步 ---------- */
 function renderId() {
   $('pfName').textContent = profile.name || '偵探';
   $('pfRank').textContent = window.mituRank && window.MITU_ME ? mituRank(MITU_ME.lv) : '';
+  const badge = $('pfAuthBadge');
+  if (badge) {
+    const authU = read('mitu-auth-user', null);
+    if (!authU) {
+      badge.textContent = '登入 / 註冊（玩家・商家）';
+      badge.href = 'login.html';
+    } else if (authU.role === 'merchant') {
+      const st = authU.merchantStatus === 'approved' ? '合作商家' : authU.merchantStatus === 'rejected' ? '商家需補件' : '商家審查中';
+      badge.textContent = `${st}・${authU.email || ''}`;
+      badge.href = 'login.html?status=1';
+    } else {
+      badge.textContent = `已登入玩家・${authU.email || authU.displayName || ''}`;
+      badge.href = 'settings.html';
+    }
+  }
 }
 renderId();
+// 若已登入雲端帳號，背景自動拉取最新等級與數值（含管理員後台調整結果）
+import('./firebase-app.js').then((fb) => {
+  fb.watchAuth(async (u) => {
+    if (!u || u.email === fb.ADMIN_EMAIL) return;
+    try {
+      const doc = await fb.ensureUserDoc(u);
+      if (doc && window.MITU_ME) {
+        window.MITU_ME.lv = doc.level || window.MITU_ME.lv;
+        window.MITU_ME.xp = doc.xp ?? window.MITU_ME.xp;
+        renderId();
+      }
+    } catch (e) {}
+  });
+}).catch(() => {});
 $('pfNick').value = profile.name || '';
 $('pfReal').value = profile.realName || '';
 const dirty = () => {

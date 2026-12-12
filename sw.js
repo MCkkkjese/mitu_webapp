@@ -10,11 +10,16 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.11-1';
+const VERSION = '2026.12.12-1';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.12-1', items: [
+    '串接 Firebase 會員系統：支援 Google 一鍵登入與 Email 註冊登入，區分「探險玩家」（直接進遊戲）與「合作商家」（填寫商店資料並上傳所有權佐證證明，待管理員審查）',
+    '新增隱藏管理員後台（個人 → 設定 → 關於謎途 → 版本連按 5 下）：可即時調整本機與雲端玩家的等級、經驗、煙蒂、老物件、線索、謎題、獅仔、紀念章、記憶碎片與里程，並審查商家申請與放大檢視佐證照片',
+    '整併為全新「探險風」分支（/preview/explore/）',
+  ] },
   { version: '2026.12.11-1', items: [
     '大幅擴充本地離線快取與換頁速度：將地圖引擎（MapLibre）、3D 引擎（Three.js）、全台地點資料與 Google 字型移入跨版本永久快取，並在背景靜默預熱，切換頁面與地圖幾乎秒開！',
     'OpenFreeMap 地圖目錄改為快取秒開＋背景更新，圖磚快取上限提高至 6,000 塊，並自動快取點過的古蹟／景點照片。',
@@ -213,6 +218,13 @@ const ASSETS = [
   './avatar.html',
   './css/avatar-maker.css',
   './js/avatar-maker.js',
+  './login.html',
+  './css/login.css',
+  './js/login.js',
+  './admin.html',
+  './css/admin.css',
+  './js/admin.js',
+  './js/firebase-app.js',
   // 地圖引擎與地點資料比較大，不預先下載：第一次進遊戲頁時才抓，抓到後一樣存進快取
   './manifest.webmanifest',
   './icons/favicon-32.png',
@@ -224,18 +236,18 @@ const ASSETS = [
   './icons/game/bag.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-qSfsxBP8.js',
-  './assets/Quest-DsiZdxbd.js',
-  './assets/TabBar-CWkSozit.js',
+  './assets/GameScreen-CcMVufci.js',
+  './assets/Quest-CT2zAzj6.js',
+  './assets/TabBar-ClvcCdWY.js',
   './assets/UpdateBanner-aGoa87NO.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-BZsTPGPH.js',
-  './assets/index-B_YfzrMY.js',
-  './assets/missions-DDDainTz.js',
+  './assets/game-zKnksKX4.js',
+  './assets/index-D1-aiBY5.js',
+  './assets/missions-ihb1jUFP.js',
   './assets/mitu-nav.js',
-  './assets/quest-Bvn73O0T.js',
-  './assets/quest-C6z325cW.js',
-  './assets/quest-fo5FaJTR.css',
+  './assets/quest-CES9hvy8.css',
+  './assets/quest-Czuw2YJ3.js',
+  './assets/quest-DSQabTOZ.js',
   // @build-assets-end
 ];
 

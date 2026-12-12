@@ -8,8 +8,7 @@
 
 | 分支 | 負責人 | 網址 |
 |---|---|---|
-| `陳威中` | 陳威中 | https://mckkkjese.github.io/mitu_webapp/preview/chen/ |
-| `何彥緻` | 何彥緻 | https://mckkkjese.github.io/mitu_webapp/preview/ho/ |
+| `探險風` | 陳威中＋何彥緻（整併） | https://mckkkjese.github.io/mitu_webapp/preview/explore/ |
 | `遊戲` | 遊戲開發 | https://mckkkjese.github.io/mitu_webapp/preview/game/ |
 | `main` | 合併後的正式版 | https://mckkkjese.github.io/mitu_webapp/ |
 

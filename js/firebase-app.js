@@ -1,0 +1,368 @@
+/*
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — Firebase 共用模組（Authentication + Cloud Firestore）
+  專案：mitu-webapp-tw
+  功能：
+    1. Google 登入 / Email 註冊與登入 / 登出
+    2. 玩家與商家角色管理（商家申請寫入 merchant_applications/{uid}，需管理員審查）
+    3. 本機遊戲資料（mitu-game / mitu-profile / mitu-level）與 Firestore users/{uid} 雙向同步
+    4. 管理員後台帳號（admin / password → Firebase admin@mitu.app）與所有玩家／商家資料讀寫
+*/
+import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  updateProfile,
+  signOut,
+  onAuthStateChanged,
+} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  collection,
+  getDocs,
+  query,
+  orderBy,
+  limit,
+} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+export const FIREBASE_CONFIG = {
+  projectId: 'mitu-webapp-tw',
+  appId: '1:366268178234:web:d9b8dd070052423bc9ba03',
+  storageBucket: 'mitu-webapp-tw.firebasestorage.app',
+  apiKey: 'AIzaSyAiCy9Wa6ZpO0g5-to2oS9jpW0ZbrYpjgk',
+  authDomain: 'mitu-webapp-tw.firebaseapp.com',
+  messagingSenderId: '366268178234',
+};
+
+// 後台預設管理員帳號對照（admin / password → Firebase Email Auth）
+export const ADMIN_ALIAS = 'admin';
+export const ADMIN_EMAIL = 'admin@mitu.app';
+export const ADMIN_DEFAULT_PASS = 'password';
+
+const app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
+export const auth = getAuth(app);
+export const db = getFirestore(app);
+
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+const USER_CACHE_KEY = 'mitu-auth-user';
+const LEVEL_KEY = 'mitu-level';
+const GAME_KEY = 'mitu-game';
+const PROFILE_KEY = 'mitu-profile';
+
+export function readJSON(k, fb = null) {
+  try { return JSON.parse(localStorage.getItem(k) || 'null') ?? fb; } catch (e) { return fb; }
+}
+export function writeJSON(k, v) {
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+}
+
+export function getCachedAuthUser() {
+  return readJSON(USER_CACHE_KEY, null);
+}
+export function setCachedAuthUser(u) {
+  if (!u) { try { localStorage.removeItem(USER_CACHE_KEY); } catch (e) {} return; }
+  writeJSON(USER_CACHE_KEY, u);
+}
+
+/* ---------- 錯誤訊息中文化 ---------- */
+export function authErrorText(err) {
+  const code = err?.code || '';
+  const map = {
+    'auth/email-already-in-use': '這個 Email 已經註冊過了，請直接登入',
+    'auth/invalid-email': 'Email 格式不正確',
+    'auth/weak-password': '密碼太短，請至少輸入 6 個字元',
+    'auth/user-not-found': '找不到這個帳號，請先註冊',
+    'auth/wrong-password': '密碼不正確',
+    'auth/invalid-credential': '帳號或密碼不正確',
+    'auth/popup-closed-by-user': '已取消 Google 登入視窗',
+    'auth/popup-blocked': '瀏覽器封鎖了彈出視窗，請允許彈窗或改用 Email 登入',
+    'auth/unauthorized-domain': '此網域尚未加入 Firebase 授權網域（請在 Firebase Console 加入網域）',
+    'auth/network-request-failed': '網路連線異常，請確認網路後再試',
+    'auth/too-many-requests': '嘗試次數過多，請稍後再試',
+    'permission-denied': '權限不足或 Firestore 尚未完成設定',
+  };
+  return map[code] || err?.message || '操作失敗，請稍後再試';
+}
+
+/* ---------- 認證操作 ---------- */
+export async function loginWithGoogle() {
+  try {
+    const cred = await signInWithPopup(auth, googleProvider);
+    return cred.user;
+  } catch (err) {
+    // iOS standalone PWA 彈窗受限時退回 redirect
+    if (err?.code === 'auth/popup-blocked' || err?.code === 'auth/operation-not-supported-in-this-environment') {
+      await signInWithRedirect(auth, googleProvider);
+      return null;
+    }
+    throw err;
+  }
+}
+
+export async function consumeRedirectLogin() {
+  try {
+    const res = await getRedirectResult(auth);
+    return res?.user || null;
+  } catch (e) {
+    console.warn('Redirect login check:', e);
+    return null;
+  }
+}
+
+export async function loginWithEmail(email, password) {
+  const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  return cred.user;
+}
+
+export async function registerWithEmail(email, password, displayName) {
+  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  if (displayName) {
+    try { await updateProfile(cred.user, { displayName: displayName.trim() }); } catch (e) {}
+  }
+  return cred.user;
+}
+
+export async function logoutAccount() {
+  await signOut(auth);
+  setCachedAuthUser(null);
+}
+
+/* ---------- 使用者與遊戲資料雲端同步 ---------- */
+export function buildDefaultUserDoc(user, role = 'player') {
+  const localGame = readJSON(GAME_KEY, {});
+  const localProf = readJSON(PROFILE_KEY, { name: user.displayName || '偵探', look: {} });
+  const localLv = readJSON(LEVEL_KEY, { lv: 8, xp: 266 });
+  return {
+    uid: user.uid,
+    email: user.email || '',
+    displayName: localProf.name || user.displayName || '偵探',
+    photoURL: user.photoURL || '',
+    role,
+    merchantStatus: role === 'merchant' ? 'pending' : 'none',
+    merchantNote: '',
+    level: Number(localLv.lv) || 8,
+    xp: Number(localLv.xp) || 266,
+    profile: localProf,
+    game: localGame,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+}
+
+export async function getUserDoc(uid) {
+  const snap = await getDoc(doc(db, 'users', uid));
+  return snap.exists() ? snap.data() : null;
+}
+
+export async function ensureUserDoc(user, role = 'player') {
+  const ref = doc(db, 'users', user.uid);
+  const snap = await getDoc(ref);
+  if (snap.exists()) {
+    const data = snap.data();
+    applyCloudToLocal(data);
+    setCachedAuthUser({
+      uid: user.uid,
+      email: data.email || user.email || '',
+      displayName: data.displayName || user.displayName || '偵探',
+      role: data.role || 'player',
+      merchantStatus: data.merchantStatus || 'none',
+      merchantNote: data.merchantNote || '',
+    });
+    return data;
+  }
+  const fresh = buildDefaultUserDoc(user, role);
+  await setDoc(ref, fresh);
+  applyCloudToLocal(fresh);
+  setCachedAuthUser({
+    uid: user.uid,
+    email: fresh.email,
+    displayName: fresh.displayName,
+    role: fresh.role,
+    merchantStatus: fresh.merchantStatus,
+    merchantNote: '',
+  });
+  return fresh;
+}
+
+export function applyCloudToLocal(data) {
+  if (!data) return;
+  if (typeof data.level === 'number' || typeof data.xp === 'number') {
+    const cur = readJSON(LEVEL_KEY, { lv: 8, xp: 266 });
+    writeJSON(LEVEL_KEY, {
+      lv: Math.max(1, Math.min(50, Number(data.level ?? cur.lv) || 8)),
+      xp: Math.max(0, Number(data.xp ?? cur.xp) || 0),
+    });
+  }
+  if (data.profile && typeof data.profile === 'object') {
+    const cur = readJSON(PROFILE_KEY, { name: '偵探', look: {} });
+    writeJSON(PROFILE_KEY, Object.assign({}, cur, data.profile));
+  } else if (data.displayName) {
+    const cur = readJSON(PROFILE_KEY, { name: '偵探', look: {} });
+    if (!cur.name || cur.name === '偵探') {
+      cur.name = data.displayName;
+      writeJSON(PROFILE_KEY, cur);
+    }
+  }
+  if (data.game && typeof data.game === 'object' && Object.keys(data.game).length > 0) {
+    const cur = readJSON(GAME_KEY, {});
+    writeJSON(GAME_KEY, Object.assign({}, cur, data.game));
+  }
+}
+
+export async function syncLocalToCloud() {
+  const user = auth.currentUser;
+  if (!user || user.email === ADMIN_EMAIL) return false;
+  const localGame = readJSON(GAME_KEY, {});
+  const localProf = readJSON(PROFILE_KEY, { name: user.displayName || '偵探', look: {} });
+  const localLv = readJSON(LEVEL_KEY, { lv: 8, xp: 266 });
+  await setDoc(doc(db, 'users', user.uid), {
+    displayName: localProf.name || user.displayName || '偵探',
+    level: Math.max(1, Math.min(50, Number(localLv.lv) || 8)),
+    xp: Math.max(0, Number(localLv.xp) || 0),
+    profile: localProf,
+    game: localGame,
+    updatedAt: Date.now(),
+  }, { merge: true });
+  return true;
+}
+
+/* ---------- 商家註冊申請 ---------- */
+export async function submitMerchantApplication(user, payload) {
+  const now = Date.now();
+  const appDoc = {
+    uid: user.uid,
+    email: user.email || '',
+    ownerName: String(payload.ownerName || '').trim(),
+    phone: String(payload.phone || '').trim(),
+    shopName: String(payload.shopName || '').trim(),
+    shopCategory: String(payload.shopCategory || '其他').trim(),
+    city: String(payload.city || '').trim(),
+    address: String(payload.address || '').trim(),
+    hours: String(payload.hours || '').trim(),
+    closedDay: String(payload.closedDay || '').trim(),
+    story: String(payload.story || '').trim(),
+    proofType: String(payload.proofType || 'biz_reg'),
+    taxId: String(payload.taxId || '').trim(),
+    proofImages: Array.isArray(payload.proofImages) ? payload.proofImages.slice(0, 2) : [],
+    offerCoupon: !!payload.offerCoupon,
+    couponDesc: String(payload.couponDesc || '').trim(),
+    greenFriendly: Array.isArray(payload.greenFriendly) ? payload.greenFriendly : [],
+    mapOrSocialUrl: String(payload.mapOrSocialUrl || '').trim(),
+    status: 'pending',
+    reviewNote: '',
+    submittedAt: now,
+    updatedAt: now,
+  };
+  await setDoc(doc(db, 'merchant_applications', user.uid), appDoc);
+
+  // 同步使用者角色為商家（審核中）
+  const userRef = doc(db, 'users', user.uid);
+  const snap = await getDoc(userRef);
+  if (snap.exists()) {
+    await updateDoc(userRef, {
+      role: 'merchant',
+      merchantStatus: 'pending',
+      displayName: appDoc.shopName || appDoc.ownerName || user.displayName || '商家',
+      updatedAt: now,
+    });
+  } else {
+    const base = buildDefaultUserDoc(user, 'merchant');
+    base.displayName = appDoc.shopName || appDoc.ownerName || base.displayName;
+    await setDoc(userRef, base);
+  }
+  setCachedAuthUser({
+    uid: user.uid,
+    email: user.email || '',
+    displayName: appDoc.shopName || appDoc.ownerName || '商家',
+    role: 'merchant',
+    merchantStatus: 'pending',
+    merchantNote: '',
+  });
+  return appDoc;
+}
+
+export async function getMerchantApplication(uid) {
+  const snap = await getDoc(doc(db, 'merchant_applications', uid));
+  return snap.exists() ? snap.data() : null;
+}
+
+/* ---------- 管理員後台操作 ---------- */
+export async function loginAdmin(username, password) {
+  const u = String(username || '').trim().toLowerCase();
+  const p = String(password || '');
+  // 支援輸入 admin 或完整 admin@mitu.app
+  const email = u === ADMIN_ALIAS ? ADMIN_EMAIL : u;
+  if (email !== ADMIN_EMAIL) throw new Error('管理員帳號錯誤');
+  try {
+    const cred = await signInWithEmailAndPassword(auth, email, p);
+    return { user: cred.user, cloud: true };
+  } catch (err) {
+    // 第一次使用 admin / password 時，若雲端尚未建好 admin@mitu.app，自動建立該管理員帳號
+    if (email === ADMIN_EMAIL && p === ADMIN_DEFAULT_PASS &&
+        (err?.code === 'auth/user-not-found' || err?.code === 'auth/invalid-credential')) {
+      try {
+        const created = await createUserWithEmailAndPassword(auth, ADMIN_EMAIL, ADMIN_DEFAULT_PASS);
+        try { await updateProfile(created.user, { displayName: '謎途管理員' }); } catch (e) {}
+        return { user: created.user, cloud: true };
+      } catch (createErr) {
+        // 若帳號已存在但密碼不對，代表密碼確實打錯
+        if (createErr?.code === 'auth/email-already-in-use') {
+          throw new Error('管理員密碼錯誤');
+        }
+        // 離線或雲端 Auth 尚未啟用時，允許本機模式驗證預設帳密
+        if (p === ADMIN_DEFAULT_PASS) {
+          return { user: { uid: 'local-admin', email: ADMIN_EMAIL, displayName: '本機管理員' }, cloud: false };
+        }
+        throw createErr;
+      }
+    }
+    throw err;
+  }
+}
+
+export async function adminListUsers() {
+  const snap = await getDocs(query(collection(db, 'users'), orderBy('updatedAt', 'desc'), limit(100)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+export async function adminUpdateUser(uid, patch) {
+  await setDoc(doc(db, 'users', uid), { ...patch, updatedAt: Date.now() }, { merge: true });
+}
+
+export async function adminListMerchants() {
+  const snap = await getDocs(query(collection(db, 'merchant_applications'), orderBy('updatedAt', 'desc'), limit(100)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+export async function adminReviewMerchant(uid, status, reviewNote = '') {
+  const now = Date.now();
+  const by = auth.currentUser?.email || ADMIN_EMAIL;
+  await updateDoc(doc(db, 'merchant_applications', uid), {
+    status,
+    reviewNote,
+    reviewedAt: now,
+    reviewedBy: by,
+    updatedAt: now,
+  });
+  await setDoc(doc(db, 'users', uid), {
+    role: 'merchant',
+    merchantStatus: status,
+    merchantNote: reviewNote,
+    updatedAt: now,
+  }, { merge: true });
+}
+
+export function watchAuth(cb) {
+  return onAuthStateChanged(auth, cb);
+}

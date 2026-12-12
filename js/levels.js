@@ -25,7 +25,17 @@
   function xpToNext(lv) { return 100 + 40 * (lv - 1); }
   function mituRank(lv) { return 'Lv.' + lv + ' ' + tierOf(lv).name; }
 
+  // 優先讀本機儲存的等級與經驗（管理員後台調整或雲端同步後全站即時生效）
+  var savedLv = { lv: 8, xp: 266 };
+  try {
+    var raw = JSON.parse(localStorage.getItem('mitu-level') || 'null');
+    if (raw && typeof raw === 'object') {
+      savedLv.lv = Math.max(1, Math.min(MAX_LV, Math.round(Number(raw.lv) || 8)));
+      savedLv.xp = Math.max(0, Math.round(Number(raw.xp) || 0));
+    }
+  } catch (e) {}
+
   window.MITU_LEVELS = { TIERS: TIERS, MAX_LV: MAX_LV, XP_PER_PUZZLE: XP_PER_PUZZLE, tierOf: tierOf, xpToNext: xpToNext };
   window.mituRank = mituRank;
-  window.MITU_ME = { lv: 8, xp: 266 }; // 示範：Lv.8，這一等已拿 266 經驗（升 Lv.9 要 380）
+  window.MITU_ME = savedLv;
 })();

@@ -293,9 +293,55 @@ function closeSheet() {
 document.querySelectorAll('[data-sheet-cancel]').forEach((b) => b.addEventListener('click', closeSheet));
 $('sheetOk').addEventListener('click', () => { const run = sheetAction; closeSheet(); if (run) run(); });
 
-$('logoutBtn').addEventListener('click', () => openSheet(
-  '要登出嗎？', '登出後要重新登入才能和隊友一起解謎。（示範版不會真的登出）', '登出',
-  () => toast('已登出（示範）')));
+$('logoutBtn').addEventListener('click', () => {
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem('mitu-auth-user') || 'null'); } catch (e) {}
+  if (!cached) {
+    location.href = 'login.html';
+    return;
+  }
+  openSheet(
+    '要登出嗎？', `目前登入：${cached.email || cached.displayName || '會員'}。登出後可切換其他玩家或商家帳號。`, '登出',
+    async () => {
+      try {
+        const mod = await import('./firebase-app.js');
+        await mod.logoutAccount();
+      } catch (e) {
+        try { localStorage.removeItem('mitu-auth-user'); } catch (e2) {}
+      }
+      toast('已登出帳號');
+      setTimeout(() => { location.href = 'login.html'; }, 500);
+    }
+  );
+});
+
+// 依登入狀態更新設定頁最下方按鈕文字
+(function syncAuthBtn() {
+  try {
+    const cached = JSON.parse(localStorage.getItem('mitu-auth-user') || 'null');
+    const el = $('logoutBtn')?.querySelector('strong');
+    if (el) el.textContent = cached ? '登出帳號' : '登入 / 註冊（玩家・商家）';
+  } catch (e) {}
+})();
+
+// ===== 隱藏管理員後台入口：關於謎途 → 「版本」連續按 5 下 =====
+(function setupAdminEasterEgg() {
+  const row = $('aboutVersionRow');
+  if (!row) return;
+  let taps = 0, resetTimer = null;
+  row.addEventListener('click', () => {
+    taps++;
+    clearTimeout(resetTimer);
+    if (taps >= 5) {
+      taps = 0;
+      toast('正在前往管理員後台…');
+      setTimeout(() => { location.href = 'admin.html'; }, 250);
+      return;
+    }
+    if (taps >= 3) toast(`再按 ${5 - taps} 下進入管理員後台`);
+    resetTimer = setTimeout(() => { taps = 0; }, 2500);
+  });
+})();
 
 $('resetBtn').addEventListener('click', () => openSheet(
   '清除示範資料？', `會把設定、暱稱、卡通小人和自己建立的隊伍都恢復成預設值。`, '清除',

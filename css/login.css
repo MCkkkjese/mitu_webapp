@@ -1,0 +1,126 @@
+/*
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 登入與商家註冊頁樣式（login.html）
+*/
+.lg-page { min-height: 100dvh; }
+.lg-main {
+  max-width: 500px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 40px);
+}
+.lg-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.lg-back { text-decoration: none; }
+.lg-brand { display: flex; align-items: center; gap: 10px; }
+.lg-brand img { border-radius: 12px; box-shadow: 0 4px 12px rgba(35, 48, 42, .14); }
+.lg-brand h1 { font-family: var(--sans); font-size: 21px; font-weight: 900; color: var(--green); line-height: 1.1; }
+.lg-brand h1 span { font-family: var(--serif); color: var(--ink); margin-left: 4px; letter-spacing: 2px; }
+.lg-brand p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.lg-intro { text-align: center; margin: 6px 0 18px; }
+.lg-intro h2 { font-family: var(--serif); font-size: 26px; font-weight: 900; color: var(--ink); }
+.lg-intro p { margin-top: 6px; font-size: 14px; color: var(--muted); }
+
+.lg-roles { display: flex; flex-direction: column; gap: 14px; }
+.lg-role-card {
+  width: 100%; text-align: left; padding: 20px 18px; cursor: pointer;
+  display: flex; flex-direction: column; gap: 8px; font-family: var(--sans);
+  transition: transform .15s ease;
+}
+.lg-role-card:active { transform: scale(.98); }
+.lg-role-card strong { font-family: var(--serif); font-size: 20px; font-weight: 900; color: var(--ink); }
+.lg-role-card p { font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+.lg-role-cta { font-size: 14px; font-weight: 700; color: var(--green); margin-top: 4px; }
+
+.lg-role-badge {
+  display: inline-block; width: fit-content; padding: 3px 11px; border-radius: 999px;
+  font-size: 12px; font-weight: 700; background: var(--green-soft); color: var(--green);
+}
+.lg-role-badge.is-merchant { background: #F5E6CC; color: #7A4E2D; }
+
+.lg-foot-links { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 22px; }
+.lg-link-btn {
+  border: none; background: none; color: var(--green); font: 700 14.5px var(--sans);
+  cursor: pointer; padding: 6px 12px; text-decoration: underline; text-underline-offset: 4px;
+}
+.lg-guest-link { font-size: 13px; color: var(--muted); text-decoration: none; }
+
+.lg-card { padding: 22px 18px; }
+.lg-auth-head { margin-bottom: 16px; }
+.lg-auth-head h2 { margin-top: 8px; font-family: var(--serif); font-size: 22px; font-weight: 900; }
+.lg-auth-head p { margin-top: 4px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+.lg-google-btn {
+  width: 100%; height: 50px; border-radius: 16px; border: 1.5px solid #D9CFBA;
+  background: #FFFFFF; color: #23302A; font: 700 15px var(--sans); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  box-shadow: 0 4px 12px rgba(40, 50, 40, .08); transition: transform .12s;
+}
+.lg-google-btn:active { transform: scale(.97); }
+.lg-google-btn:disabled { opacity: .55; cursor: default; }
+
+.lg-divider { display: flex; align-items: center; gap: 10px; margin: 16px 0 12px; color: var(--muted); font-size: 12px; }
+.lg-divider::before, .lg-divider::after { content: ""; flex: 1; height: 1px; background: #DFD6C3; }
+.lg-seg { margin: 0 0 14px; }
+
+.lg-form { display: flex; flex-direction: column; gap: 12px; }
+.lg-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lg-field { display: flex; flex-direction: column; gap: 5px; }
+.lg-field > span { font-size: 13px; font-weight: 700; color: var(--ink); }
+.lg-field input, .lg-field select, .lg-field textarea {
+  width: 100%; padding: 11px 13px; border-radius: 14px; border: 1.5px solid #D9CFBA;
+  background: #FFFDF8; color: var(--ink); font: 500 15px var(--sans); outline: none;
+}
+.lg-field input:focus, .lg-field select:focus, .lg-field textarea:focus { border-color: var(--green); }
+.lg-field textarea { resize: vertical; line-height: 1.5; }
+
+.lg-upload-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 13px; border-radius: 14px; border: 2px dashed var(--green);
+  background: rgba(62, 107, 79, .06); color: var(--green); font-weight: 700; font-size: 14px; cursor: pointer;
+}
+.lg-upload-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.lg-upload-btn svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.lg-previews { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 6px; }
+.lg-previews:empty { display: none; }
+.lg-prev-item { position: relative; border-radius: 14px; overflow: hidden; border: 1.5px solid #D9CFBA; background: #FFFDF8; aspect-ratio: 4 / 3; }
+.lg-prev-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lg-prev-del {
+  position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%;
+  border: none; background: rgba(35, 48, 42, .8); color: #fff; font-weight: 700; cursor: pointer;
+}
+
+.lg-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lg-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink); cursor: pointer; }
+.lg-check input { width: 18px; height: 18px; accent-color: var(--green); flex: none; }
+
+.lg-err {
+  margin: 2px 0; padding: 10px 12px; border-radius: 12px;
+  background: rgba(181, 100, 60, .14); color: #9E3E22; font-size: 13px; font-weight: 700;
+}
+.lg-submit { width: 100%; margin: 6px 0 0; }
+.lg-switch-role {
+  display: block; width: 100%; margin-top: 14px; padding: 8px; border: none; background: none;
+  color: var(--muted); font: 700 13px var(--sans); cursor: pointer; text-align: center;
+}
+
+/* 審核狀態頁 */
+.lg-status-card { text-align: center; }
+.lg-status-pill {
+  display: inline-block; padding: 5px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  background: #F5E6CC; color: #7A4E2D;
+}
+.lg-status-pill.is-approved { background: var(--green-soft); color: var(--green); }
+.lg-status-pill.is-rejected { background: rgba(181, 100, 60, .16); color: #9E3E22; }
+.lg-status-card h2 { margin-top: 12px; font-family: var(--serif); font-size: 24px; font-weight: 900; }
+.lg-status-desc { margin-top: 6px; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+.lg-summary {
+  margin-top: 16px; padding: 14px; border-radius: 16px; background: rgba(243, 238, 226, .8);
+  text-align: left; font-size: 13px; line-height: 1.75; color: var(--ink);
+}
+.lg-note-box {
+  margin-top: 12px; padding: 12px 14px; border-radius: 14px; text-align: left;
+  background: rgba(181, 100, 60, .12); color: #7E3018; font-size: 13px;
+}
+.lg-note-box strong { display: block; margin-bottom: 4px; }
+.lg-status-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.lg-status-btns .fr-btn { display: grid; place-items: center; text-decoration: none; }

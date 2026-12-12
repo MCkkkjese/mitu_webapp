@@ -1,0 +1,391 @@
+/*
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 登入與商家註冊邏輯（login.html）
+*/
+import {
+  auth,
+  loginWithGoogle,
+  consumeRedirectLogin,
+  loginWithEmail,
+  registerWithEmail,
+  logoutAccount,
+  ensureUserDoc,
+  getUserDoc,
+  getMerchantApplication,
+  submitMerchantApplication,
+  watchAuth,
+  authErrorText,
+  ADMIN_EMAIL,
+} from './firebase-app.js';
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const NEXT_URL = params.get('next') || 'index.html';
+
+let pickedRole = params.get('role') === 'merchant' ? 'merchant' : params.get('role') === 'player' ? 'player' : null;
+let authMode = params.get('mode') === 'login' ? 'login' : 'register';
+let proofImages = []; // 壓縮後的 base64 JPEG（1~2 張）
+let currentUser = null;
+
+const PROOF_LABEL = {
+  biz_reg: '商業登記／營業登記證',
+  tax_id: '統一編號／稅籍登記證明',
+  signboard_selfie: '負責人與店面招牌合照',
+  lease_bill: '店面租約或水電帳單',
+};
+
+let toastTimer;
+function toast(msg) {
+  const t = $('lgToast');
+  t.textContent = msg;
+  t.classList.add('is-show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('is-show'), 2600);
+}
+
+function showView(id) {
+  ['viewRole', 'viewAuth', 'viewMerchantForm', 'viewMerchantStatus'].forEach((v) => {
+    $(v).hidden = v !== id;
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showErr(elId, msg) {
+  const el = $(elId);
+  el.textContent = msg || '';
+  el.hidden = !msg;
+}
+
+/* ---------- 畫面 1：身份選擇 ---------- */
+function enterAuth(role, mode = 'register') {
+  pickedRole = role;
+  authMode = mode;
+  renderAuthView();
+  showView('viewAuth');
+}
+
+function renderAuthView() {
+  const isMerchant = pickedRole === 'merchant';
+  const badge = $('authRoleBadge');
+  badge.textContent = isMerchant ? '合作商家' : pickedRole === 'player' ? '探險玩家' : '帳號登入';
+  badge.classList.toggle('is-merchant', isMerchant);
+
+  if (authMode === 'login') {
+    $('authTitle').textContent = '登入謎途帳號';
+    $('authSub').textContent = '玩家登入直接進遊戲，商家登入可查看審查進度';
+    $('fieldName').hidden = true;
+    $('btnAuthSubmit').textContent = '登入';
+  } else {
+    $('authTitle').textContent = isMerchant ? '建立商家帳號' : '註冊成為探險玩家';
+    $('authSub').textContent = isMerchant
+      ? '先建立帳號（Google 或 Email），下一步填寫商店資料與證明'
+      : '註冊完成後即可直接開始探索與集章';
+    $('fieldName').hidden = false;
+    $('btnAuthSubmit').textContent = isMerchant ? '下一步：填寫商店資料' : '註冊並直接進入遊戲';
+  }
+  document.querySelectorAll('[data-auth-mode]').forEach((b) => {
+    const on = b.dataset.authMode === authMode;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-selected', on);
+  });
+  showErr('authErr', '');
+}
+
+document.querySelectorAll('[data-pick-role]').forEach((b) => {
+  b.addEventListener('click', () => enterAuth(b.dataset.pickRole, 'register'));
+});
+$('btnDirectLogin').addEventListener('click', () => enterAuth('player', 'login'));
+$('btnBackRole').addEventListener('click', () => showView('viewRole'));
+document.querySelectorAll('[data-auth-mode]').forEach((b) => {
+  b.addEventListener('click', () => { authMode = b.dataset.authMode; renderAuthView(); });
+});
+
+/* ---------- 登入成功後的分流 ---------- */
+async function routeAfterAuth(user) {
+  currentUser = user;
+  if (user.email === ADMIN_EMAIL) {
+    location.href = 'admin.html';
+    return;
+  }
+  const existing = await getUserDoc(user.uid);
+  // 若選擇「商家註冊」或既有帳號已是商家
+  if (pickedRole === 'merchant' || existing?.role === 'merchant') {
+    const app = await getMerchantApplication(user.uid);
+    if (app) {
+      renderMerchantStatus(app);
+      showView('viewMerchantStatus');
+      return;
+    }
+    // 還沒填過商家申請表 → 帶入基本資料顯示商家表單
+    if (user.displayName && !$('mOwner').value) $('mOwner').value = user.displayName;
+    showView('viewMerchantForm');
+    return;
+  }
+  // 玩家：建立或同步雲端文件後直接進遊戲
+  await ensureUserDoc(user, 'player');
+  toast('歡迎回來！正在進入謎途…');
+  setTimeout(() => { location.href = NEXT_URL; }, 450);
+}
+
+/* ---------- Google 登入 ---------- */
+$('btnGoogle').addEventListener('click', async () => {
+  const btn = $('btnGoogle');
+  btn.disabled = true;
+  showErr('authErr', '');
+  try {
+    // 記下所選角色，給 redirect 登入回來時使用
+    if (pickedRole) sessionStorage.setItem('mitu-login-role', pickedRole);
+    const user = await loginWithGoogle();
+    if (user) await routeAfterAuth(user);
+  } catch (err) {
+    showErr('authErr', authErrorText(err));
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ---------- Email 註冊 / 登入 ---------- */
+$('authForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  showErr('authErr', '');
+  const email = $('inEmail').value.trim();
+  const pass = $('inPass').value;
+  const name = $('inName').value.trim();
+  if (!email || !pass) { showErr('authErr', '請填寫 Email 與密碼'); return; }
+  if (pass.length < 6) { showErr('authErr', '密碼至少需要 6 個字元'); return; }
+
+  const btn = $('btnAuthSubmit');
+  btn.disabled = true;
+  try {
+    let user;
+    if (authMode === 'register') {
+      user = await registerWithEmail(email, pass, name || (pickedRole === 'merchant' ? '合作商家' : '偵探'));
+    } else {
+      user = await loginWithEmail(email, pass);
+    }
+    await routeAfterAuth(user);
+  } catch (err) {
+    showErr('authErr', authErrorText(err));
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ---------- 圖片壓縮上傳（商家佐證證明） ---------- */
+function compressImage(file, maxSide = 720, quality = 0.65) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(img.naturalWidth * k));
+      cv.height = Math.max(1, Math.round(img.naturalHeight * k));
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      resolve(cv.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('圖片讀取失敗')); };
+    img.src = url;
+  });
+}
+
+function renderPreviews() {
+  $('mPreviews').innerHTML = proofImages.map((src, i) => `
+    <div class="lg-prev-item">
+      <img src="${src}" alt="證明照片 ${i + 1}" />
+      <button type="button" class="lg-prev-del" data-del-img="${i}" aria-label="移除照片">×</button>
+    </div>`).join('');
+}
+
+$('mProofFile').addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  if (!files.length) return;
+  for (const f of files) {
+    if (proofImages.length >= 2) { toast('最多上傳 2 張佐證照片'); break; }
+    try {
+      const dataUrl = await compressImage(f);
+      proofImages.push(dataUrl);
+    } catch (err) {
+      toast('有一張照片無法讀取，請換一張試試');
+    }
+  }
+  renderPreviews();
+});
+
+$('mPreviews').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-del-img]');
+  if (!b) return;
+  proofImages.splice(Number(b.dataset.delImg), 1);
+  renderPreviews();
+});
+
+$('mOfferCoupon').addEventListener('change', (e) => {
+  $('mCouponWrap').hidden = !e.target.checked;
+});
+
+/* ---------- 送出商家審查表單 ---------- */
+$('merchantForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  showErr('merchantErr', '');
+  const user = auth.currentUser || currentUser;
+  if (!user) { showErr('merchantErr', '請先登入帳號'); showView('viewAuth'); return; }
+
+  const ownerName = $('mOwner').value.trim();
+  const phone = $('mPhone').value.trim();
+  const shopName = $('mShopName').value.trim();
+  const address = $('mAddress').value.trim();
+  if (!ownerName || !phone || !shopName || !address) {
+    showErr('merchantErr', '請填寫所有標註 * 的必填欄位');
+    return;
+  }
+  if (!proofImages.length) {
+    showErr('merchantErr', '請至少上傳 1 張商店所有權佐證照片（營業登記、招牌合照或租約等）');
+    return;
+  }
+
+  const greenFriendly = Array.from(document.querySelectorAll('input[name="mGreen"]:checked')).map((el) => el.value);
+  const btn = $('btnMerchantSubmit');
+  btn.disabled = true;
+  btn.textContent = '送出申請中…';
+  try {
+    const app = await submitMerchantApplication(user, {
+      ownerName,
+      phone,
+      shopName,
+      shopCategory: $('mCategory').value,
+      city: $('mCity').value,
+      address,
+      hours: $('mHours').value.trim(),
+      closedDay: $('mClosed').value.trim(),
+      story: $('mStory').value.trim(),
+      proofType: $('mProofType').value,
+      taxId: $('mTaxId').value.trim(),
+      proofImages,
+      offerCoupon: $('mOfferCoupon').checked,
+      couponDesc: $('mCouponDesc').value.trim(),
+      greenFriendly,
+      mapOrSocialUrl: $('mUrl').value.trim(),
+    });
+    toast('已送出商家申請，請等待管理員審查');
+    renderMerchantStatus(app);
+    showView('viewMerchantStatus');
+  } catch (err) {
+    showErr('merchantErr', authErrorText(err));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '送出商家審查申請';
+  }
+});
+
+/* ---------- 商家審核狀態頁 ---------- */
+let latestApp = null;
+function renderMerchantStatus(app) {
+  latestApp = app;
+  const st = app.status || 'pending';
+  const badge = $('stBadge');
+  badge.className = 'lg-status-pill' + (st === 'approved' ? ' is-approved' : st === 'rejected' ? ' is-rejected' : '');
+  badge.textContent = st === 'approved' ? '審查通過' : st === 'rejected' ? '需要補件／退回' : '審查中';
+
+  $('stTitle').textContent = st === 'approved'
+    ? `歡迎加入，${app.shopName}！`
+    : st === 'rejected'
+      ? '商家申請尚未通過'
+      : '商家資格審查中';
+  $('stDesc').textContent = st === 'approved'
+    ? '管理員已核准你的合作商家資格，現在可以進入謎途使用。'
+    : st === 'rejected'
+      ? '請依下方管理員備註補充證明或修改資料後重新送審。'
+      : '我們已收到你的商店資料與佐證照片，管理員將於後台檢視後核准。';
+
+  const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const dt = app.submittedAt ? new Date(app.submittedAt).toLocaleString('zh-TW') : '';
+  $('stSummary').innerHTML = `
+    <div><b>商店名稱：</b>${esc(app.shopName)}（${esc(app.shopCategory)}）</div>
+    <div><b>負責人：</b>${esc(app.ownerName)}・${esc(app.phone)}</div>
+    <div><b>地址：</b>${esc(app.city)}${esc(app.address)}</div>
+    <div><b>佐證類型：</b>${esc(PROOF_LABEL[app.proofType] || app.proofType)}（已附 ${app.proofImages?.length || 0} 張照片）</div>
+    ${app.offerCoupon && app.couponDesc ? `<div><b>合作優惠：</b>${esc(app.couponDesc)}</div>` : ''}
+    ${dt ? `<div><b>送審時間：</b>${esc(dt)}</div>` : ''}`;
+
+  if (app.reviewNote) {
+    $('stNoteBox').hidden = false;
+    $('stNote').textContent = app.reviewNote;
+  } else {
+    $('stNoteBox').hidden = true;
+  }
+
+  $('btnResubmit').hidden = st !== 'rejected';
+  $('btnEnterAsMerchant').hidden = st !== 'approved';
+}
+
+$('btnRefreshStatus').addEventListener('click', async () => {
+  const user = auth.currentUser || currentUser;
+  if (!user) return;
+  toast('正在檢查最新審查狀態…');
+  try {
+    const app = await getMerchantApplication(user.uid);
+    if (app) {
+      renderMerchantStatus(app);
+      toast(app.status === 'approved' ? '恭喜！審查已通過' : app.status === 'rejected' ? '申請已退回，請查看備註' : '目前仍在審查中');
+    }
+  } catch (e) {
+    toast('無法連線檢查狀態');
+  }
+});
+
+$('btnResubmit').addEventListener('click', () => {
+  if (!latestApp) return;
+  $('mOwner').value = latestApp.ownerName || '';
+  $('mPhone').value = latestApp.phone || '';
+  $('mShopName').value = latestApp.shopName || '';
+  $('mCategory').value = latestApp.shopCategory || '其他';
+  $('mCity').value = latestApp.city || '台南市';
+  $('mAddress').value = latestApp.address || '';
+  $('mHours').value = latestApp.hours || '';
+  $('mClosed').value = latestApp.closedDay || '';
+  $('mStory').value = latestApp.story || '';
+  $('mProofType').value = latestApp.proofType || 'biz_reg';
+  $('mTaxId').value = latestApp.taxId || '';
+  $('mOfferCoupon').checked = !!latestApp.offerCoupon;
+  $('mCouponWrap').hidden = !latestApp.offerCoupon;
+  $('mCouponDesc').value = latestApp.couponDesc || '';
+  $('mUrl').value = latestApp.mapOrSocialUrl || '';
+  proofImages = Array.isArray(latestApp.proofImages) ? latestApp.proofImages.slice(0, 2) : [];
+  renderPreviews();
+  showView('viewMerchantForm');
+});
+
+$('btnStatusLogout').addEventListener('click', async () => {
+  await logoutAccount();
+  toast('已登出帳號');
+  showView('viewRole');
+});
+
+/* ---------- 初始化：處理 Redirect 登入與既有登入狀態 ---------- */
+(async function init() {
+  const savedRole = sessionStorage.getItem('mitu-login-role');
+  if (savedRole) {
+    pickedRole = savedRole;
+    sessionStorage.removeItem('mitu-login-role');
+  }
+  const redirectUser = await consumeRedirectLogin();
+  if (redirectUser) {
+    await routeAfterAuth(redirectUser);
+    return;
+  }
+  if (pickedRole) {
+    renderAuthView();
+    showView('viewAuth');
+  }
+  watchAuth(async (user) => {
+    currentUser = user;
+    if (!user || user.email === ADMIN_EMAIL) return;
+    // 若使用者已經登入且是商家，進入 login.html 直接顯示審核狀態
+    if (params.get('status') === '1') {
+      const app = await getMerchantApplication(user.uid);
+      if (app) { renderMerchantStatus(app); showView('viewMerchantStatus'); }
+    }
+  });
+})();

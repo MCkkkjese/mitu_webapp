@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<!--
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 登入與註冊（玩家 / 商家）
+  - 詢問使用者是「玩家」還是「商家」
+  - 玩家：支援 Google 登入或 Email 註冊／登入，完成後直接進入遊戲
+  - 商家：支援 Google 登入或 Email 註冊，需填寫商店資料並上傳所有權佐證證明，送交管理員後台審查
+-->
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>MiTu 謎途 — 登入與註冊</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#F3EEE2" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/friends.css" />
+  <link rel="stylesheet" href="css/login.css" />
+</head>
+<body class="lg-page">
+  <main class="lg-main">
+    <header class="lg-head">
+      <a class="fr-icon-btn lg-back" id="lgBackBtn" href="index.html" aria-label="返回首頁">
+        <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+      </a>
+      <div class="lg-brand">
+        <img src="icons/icon-192.png" alt="MiTu 謎途" width="44" height="44" />
+        <div>
+          <h1>MiTu <span>謎途</span></h1>
+          <p>綠色微旅・永續共遊</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===== 畫面 1：選擇身份（玩家 vs 商家） ===== -->
+    <section class="lg-view" id="viewRole">
+      <div class="lg-intro">
+        <h2>歡迎來到謎途</h2>
+        <p>請先選擇你的身份，以進入對應的註冊或登入流程</p>
+      </div>
+
+      <div class="lg-roles">
+        <button class="card lg-role-card" type="button" data-pick-role="player">
+          <span class="lg-role-badge is-player">玩家</span>
+          <strong>我是探險玩家</strong>
+          <p>步行、騎 YouBike 探索在地古蹟與老店、收集 3D 獅仔夥伴。註冊完成後<strong>立即進入遊戲</strong>。</p>
+          <span class="lg-role-cta">以玩家身份開始 →</span>
+        </button>
+
+        <button class="card lg-role-card" type="button" data-pick-role="merchant">
+          <span class="lg-role-badge is-merchant">商家</span>
+          <strong>我是在地合作商家</strong>
+          <p>登錄你的實體店家、提供在地故事與環保優惠。需上傳<strong>商店所有權證明</strong>，由管理員後台審查通過後啟用。</p>
+          <span class="lg-role-cta">申請成為合作商家 →</span>
+        </button>
+      </div>
+
+      <div class="lg-foot-links">
+        <button class="lg-link-btn" type="button" id="btnDirectLogin">已經有帳號了？直接登入</button>
+        <a class="lg-guest-link" href="index.html">先以訪客身份體驗地圖</a>
+      </div>
+    </section>
+
+    <!-- ===== 畫面 2：登入 / 註冊表單（Google + Email） ===== -->
+    <section class="lg-view" id="viewAuth" hidden>
+      <div class="card lg-card">
+        <div class="lg-auth-head">
+          <span class="lg-role-badge" id="authRoleBadge">玩家</span>
+          <h2 id="authTitle">玩家登入與註冊</h2>
+          <p id="authSub">支援 Google 一鍵登入或使用 Email 建立帳號</p>
+        </div>
+
+        <button class="lg-google-btn" type="button" id="btnGoogle">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/>
+            <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24z"/>
+            <path fill="#FBBC05" d="M5.2 14.2a7.2 7.2 0 0 1 0-4.4V6.7H1.2a12 12 0 0 0 0 10.6l4-3.1z"/>
+            <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5A12 12 0 0 0 1.2 6.7l4 3.1c.9-2.9 3.6-5 6.8-5z"/>
+          </svg>
+          <span id="btnGoogleLabel">使用 Google 帳號繼續</span>
+        </button>
+
+        <div class="lg-divider"><span>或使用 Email</span></div>
+
+        <div class="fr-seg lg-seg" role="tablist">
+          <button type="button" class="is-on" data-auth-mode="register" role="tab" aria-selected="true">註冊新帳號</button>
+          <button type="button" data-auth-mode="login" role="tab" aria-selected="false">已有帳號登入</button>
+        </div>
+
+        <form id="authForm" class="lg-form" novalidate>
+          <label class="lg-field" id="fieldName">
+            <span>暱稱 / 姓名</span>
+            <input type="text" id="inName" maxlength="20" placeholder="例如：府城小偵探" autocomplete="name" />
+          </label>
+          <label class="lg-field">
+            <span>電子信箱 Email</span>
+            <input type="email" id="inEmail" required placeholder="name@example.com" autocomplete="email" />
+          </label>
+          <label class="lg-field">
+            <span>密碼（至少 6 碼）</span>
+            <input type="password" id="inPass" required minlength="6" placeholder="請輸入密碼" autocomplete="current-password" />
+          </label>
+          <p class="lg-err" id="authErr" role="alert" hidden></p>
+          <button class="fr-cta lg-submit" type="submit" id="btnAuthSubmit">註冊並開始遊戲</button>
+        </form>
+
+        <button class="lg-switch-role" type="button" id="btnBackRole">← 重新選擇身份（玩家／商家）</button>
+      </div>
+    </section>
+
+    <!-- ===== 畫面 3：商家註冊資料與佐證證明表單 ===== -->
+    <section class="lg-view" id="viewMerchantForm" hidden>
+      <div class="card lg-card">
+        <div class="lg-auth-head">
+          <span class="lg-role-badge is-merchant">商家審查申請</span>
+          <h2>填寫商店資料與證明</h2>
+          <p>送出後將由管理員於後台審查，核准後即可啟用合作商家資格。</p>
+        </div>
+
+        <form id="merchantForm" class="lg-form" novalidate>
+          <p class="fr-step">一、負責人與聯繫方式</p>
+          <label class="lg-field">
+            <span>負責人姓名 *</span>
+            <input type="text" id="mOwner" required maxlength="20" placeholder="請填寫真實姓名" />
+          </label>
+          <label class="lg-field">
+            <span>聯絡手機 *</span>
+            <input type="tel" id="mPhone" required maxlength="15" placeholder="例如：0912-345-678" />
+          </label>
+
+          <p class="fr-step">二、商店基本資料</p>
+          <label class="lg-field">
+            <span>商店名稱 *</span>
+            <input type="text" id="mShopName" required maxlength="40" placeholder="例如：府城古早味冬瓜茶" />
+          </label>
+          <div class="lg-row2">
+            <label class="lg-field">
+              <span>商店類型 *</span>
+              <select id="mCategory" required>
+                <option value="老店小吃">老店小吃</option>
+                <option value="茶行咖啡">茶行咖啡</option>
+                <option value="文創手作">文創手作</option>
+                <option value="傳統工藝">傳統工藝</option>
+                <option value="古蹟周邊">古蹟周邊</option>
+                <option value="在地旅宿">在地旅宿</option>
+                <option value="其他">其他</option>
+              </select>
+            </label>
+            <label class="lg-field">
+              <span>所在縣市 *</span>
+              <select id="mCity" required>
+                <option value="台北市">台北市</option><option value="新北市">新北市</option><option value="基隆市">基隆市</option>
+                <option value="桃園市">桃園市</option><option value="新竹市">新竹市</option><option value="新竹縣">新竹縣</option>
+                <option value="苗栗縣">苗栗縣</option><option value="台中市">台中市</option><option value="彰化縣">彰化縣</option>
+                <option value="南投縣">南投縣</option><option value="雲林縣">雲林縣</option><option value="嘉義市">嘉義市</option>
+                <option value="嘉義縣">嘉義縣</option><option value="台南市" selected>台南市</option><option value="高雄市">高雄市</option>
+                <option value="屏東縣">屏東縣</option><option value="宜蘭縣">宜蘭縣</option><option value="花蓮縣">花蓮縣</option>
+                <option value="台東縣">台東縣</option><option value="澎湖縣">澎湖縣</option><option value="金門縣">金門縣</option>
+                <option value="連江縣">連江縣</option>
+              </select>
+            </label>
+          </div>
+          <label class="lg-field">
+            <span>商店詳細地址 *</span>
+            <input type="text" id="mAddress" required maxlength="80" placeholder="例如：中西區民族路二段 212 號" />
+          </label>
+          <div class="lg-row2">
+            <label class="lg-field">
+              <span>營業時間</span>
+              <input type="text" id="mHours" maxlength="30" placeholder="09:00 - 20:00" />
+            </label>
+            <label class="lg-field">
+              <span>公休日</span>
+              <input type="text" id="mClosed" maxlength="20" placeholder="每週一公休" />
+            </label>
+          </div>
+          <label class="lg-field">
+            <span>商店簡介／在地故事（100 字內，可作語音導覽素材）</span>
+            <textarea id="mStory" rows="3" maxlength="100" placeholder="介紹店家的歷史、招牌特色或在地記憶…"></textarea>
+          </label>
+
+          <p class="fr-step">三、商店所有權佐證證明（必填）</p>
+          <label class="lg-field">
+            <span>佐證證明類型 *</span>
+            <select id="mProofType" required>
+              <option value="biz_reg">商業登記／營業登記證</option>
+              <option value="tax_id">統一編號／稅籍登記證明</option>
+              <option value="signboard_selfie">負責人與店面招牌合照</option>
+              <option value="lease_bill">店面租約或近三個月水電帳單</option>
+            </select>
+          </label>
+          <label class="lg-field">
+            <span>統一編號（8 碼，無統編可免填）</span>
+            <input type="text" id="mTaxId" maxlength="12" inputmode="numeric" placeholder="無統編小攤商可留空或填「免用」" />
+          </label>
+          <div class="lg-field">
+            <span>上傳佐證照片 *（請上傳 1～2 張清楚照片，系統自動壓縮）</span>
+            <label class="lg-upload-btn">
+              <input type="file" id="mProofFile" accept="image/*" multiple />
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3M12 4v11M7 9l5-5 5 5"/></svg>
+              <span>拍照或從相簿選取證明照片</span>
+            </label>
+            <div class="lg-previews" id="mPreviews"></div>
+          </div>
+
+          <p class="fr-step">四、遊戲合作與綠色友善（選填）</p>
+          <label class="lg-check">
+            <input type="checkbox" id="mOfferCoupon" />
+            <span>願意提供「煙蒂兌換／解謎過關」玩家專屬小優惠</span>
+          </label>
+          <label class="lg-field" id="mCouponWrap" hidden>
+            <span>優惠內容說明</span>
+            <input type="text" id="mCouponDesc" maxlength="60" placeholder="例如：自備環保杯折 10 元／兌換古早味冬瓜茶一杯" />
+          </label>
+          <div class="lg-field">
+            <span>綠色友善設施（可複選）</span>
+            <div class="lg-checks">
+              <label class="lg-check"><input type="checkbox" name="mGreen" value="提供飲水裝水" /><span>提供飲水裝水</span></label>
+              <label class="lg-check"><input type="checkbox" name="mGreen" value="自備環保杯優惠" /><span>自備環保杯優惠</span></label>
+              <label class="lg-check"><input type="checkbox" name="mGreen" value="YouBike 友善停放" /><span>YouBike 友善停放</span></label>
+              <label class="lg-check"><input type="checkbox" name="mGreen" value="親子銀髮友善空間" /><span>親子／銀髮友善空間</span></label>
+            </div>
+          </div>
+          <label class="lg-field">
+            <span>Google 地圖或社群粉專連結（協助加速核實）</span>
+            <input type="url" id="mUrl" maxlength="200" placeholder="https://maps.app.goo.gl/..." />
+          </label>
+
+          <p class="lg-err" id="merchantErr" role="alert" hidden></p>
+          <button class="fr-cta lg-submit" type="submit" id="btnMerchantSubmit">送出商家審查申請</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===== 畫面 4：商家審核狀態頁 ===== -->
+    <section class="lg-view" id="viewMerchantStatus" hidden>
+      <div class="card lg-card lg-status-card">
+        <span class="lg-status-pill" id="stBadge">審核中</span>
+        <h2 id="stTitle">商家資格審查中</h2>
+        <p class="lg-status-desc" id="stDesc">管理員正在檢視你的商店資料與佐證證明，通過後即可啟用合作商家資格。</p>
+
+        <div class="lg-summary" id="stSummary"></div>
+        <div class="lg-note-box" id="stNoteBox" hidden>
+          <strong>管理員備註</strong>
+          <p id="stNote"></p>
+        </div>
+
+        <div class="lg-status-btns">
+          <button class="fr-btn" type="button" id="btnRefreshStatus">重新整理審核狀態</button>
+          <button class="fr-btn fr-btn-gold" type="button" id="btnResubmit" hidden>修改資料並重新送審</button>
+          <a class="fr-btn" id="btnEnterAsMerchant" href="index.html" hidden>進入謎途探索</a>
+          <button class="fr-btn fr-btn-line" type="button" id="btnStatusLogout">登出帳號</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="fr-toast" id="lgToast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/login.js"></script>
+</body>
+</html>

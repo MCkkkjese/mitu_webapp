@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<!--
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 隱藏管理員後台（個人 → 設定 → 關於謎途 → 「版本」連按 5 下進入）
+  預設帳號密碼：admin / password
+  功能：
+    1. 調整遊戲內所有物品數量、等級、經驗、煙蒂、老物件、線索、謎題、獅仔、紀念章、記憶碎片、里程（支援本機與雲端玩家）
+    2. 商家註冊申請審查（檢視商店佐證照片、核准通過或退回補件）
+    3. 會員帳號清單管理
+-->
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>MiTu 謎途 — 管理員後台</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#F3EEE2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/friends.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body class="ad-page">
+  <main class="ad-main">
+    <header class="ad-head">
+      <a class="fr-icon-btn" href="settings.html" aria-label="返回設定">
+        <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+      </a>
+      <div class="ad-title">
+        <h1>管理員後台</h1>
+        <p id="adModeHint">未登入</p>
+      </div>
+      <button class="fr-pill" type="button" id="btnAdminLogout" hidden>登出</button>
+    </header>
+
+    <!-- ===== 1. 管理員登入 ===== -->
+    <section class="card ad-login" id="viewAdminLogin">
+      <h2>後台驗證登入</h2>
+      <p class="ad-sub">請輸入管理員帳號與密碼以管理遊戲數值與商家審查。</p>
+      <form id="adminLoginForm" class="ad-form" novalidate>
+        <label class="ad-field">
+          <span>管理員帳號</span>
+          <input type="text" id="adUser" value="admin" autocomplete="username" required />
+        </label>
+        <label class="ad-field">
+          <span>管理員密碼</span>
+          <input type="password" id="adPass" placeholder="請輸入密碼" autocomplete="current-password" required />
+        </label>
+        <p class="ad-err" id="adLoginErr" role="alert" hidden></p>
+        <button class="fr-cta ad-submit" type="submit" id="btnAdminLogin">登入後台</button>
+      </form>
+    </section>
+
+    <!-- ===== 2. 後台主介面 ===== -->
+    <section id="viewAdminApp" hidden>
+      <div class="fr-seg ad-tabs" role="tablist">
+        <button type="button" class="is-on" data-ad-tab="values" role="tab" aria-selected="true">遊戲數值</button>
+        <button type="button" data-ad-tab="merchants" role="tab" aria-selected="false">商家審查 <em class="ad-dot" id="adPendingCount" hidden>0</em></button>
+        <button type="button" data-ad-tab="users" role="tab" aria-selected="false">會員清單</button>
+      </div>
+
+      <!-- 頁籤 1：遊戲數值與等級調整 -->
+      <div class="ad-panel" id="tab-values">
+        <div class="card ad-card">
+          <div class="ad-row-between">
+            <div>
+              <h3>調整對象</h3>
+              <p class="ad-muted">可調整這支手機的本機存檔，或直接修改雲端任意玩家資料</p>
+            </div>
+            <button class="fr-pill" type="button" id="btnReloadValues">重新讀取</button>
+          </div>
+          <select class="ad-select" id="targetSelect" aria-label="選擇要調整的玩家對象">
+            <option value="__local__">目前這支手機（本機存檔）</option>
+          </select>
+        </div>
+
+        <div class="card ad-card">
+          <h3>等級與經驗值</h3>
+          <div class="ad-rank-preview" id="adRankPreview">Lv.8 巷弄偵探</div>
+          <div class="ad-grid2">
+            <label class="ad-field">
+              <span>偵探等級（1～50）</span>
+              <input type="number" id="vLevel" min="1" max="50" step="1" />
+            </label>
+            <label class="ad-field">
+              <span>目前經驗值 XP</span>
+              <input type="number" id="vXp" min="0" max="999999" step="10" />
+            </label>
+          </div>
+          <div class="ad-quick-btns">
+            <button type="button" class="fr-pill" data-quick-lv="1">Lv.1 見習</button>
+            <button type="button" class="fr-pill" data-quick-lv="15">Lv.15 社區</button>
+            <button type="button" class="fr-pill" data-quick-lv="30">Lv.30 城市</button>
+            <button type="button" class="fr-pill" data-quick-lv="50">Lv.50 謎途大師</button>
+          </div>
+        </div>
+
+        <div class="card ad-card">
+          <h3>核心資源與進度數量</h3>
+          <div class="ad-grid2">
+            <label class="ad-field">
+              <span>目前持有煙蒂（根）</span>
+              <input type="number" id="vButts" min="0" max="99999" />
+            </label>
+            <label class="ad-field">
+              <span>累積撿起煙蒂（根）</span>
+              <input type="number" id="vButtsTotal" min="0" max="99999" />
+            </label>
+            <label class="ad-field">
+              <span>謎題線索卡（張）</span>
+              <input type="number" id="vClues" min="0" max="99999" />
+            </label>
+            <label class="ad-field">
+              <span>已解開謎題（題）</span>
+              <input type="number" id="vPuzzles" min="0" max="99999" />
+            </label>
+            <label class="ad-field">
+              <span>隨行獅仔數（0～6）</span>
+              <input type="number" id="vBuddies" min="0" max="6" />
+            </label>
+            <label class="ad-field">
+              <span>額外加分（Bonus）</span>
+              <input type="number" id="vBonus" min="0" max="999999" step="50" />
+            </label>
+            <label class="ad-field">
+              <span>步行里程（公尺）</span>
+              <input type="number" id="vMeters" min="0" max="9999999" step="100" />
+            </label>
+            <label class="ad-field">
+              <span>大眾運輸減碳（kg）</span>
+              <input type="number" id="vTransitCo2" min="0" max="99999" step="0.1" />
+            </label>
+          </div>
+          <div class="ad-quick-btns">
+            <button type="button" class="fr-pill" id="btnUnlockAllLions">全解鎖 28 款獅仔圖鑑</button>
+            <button type="button" class="fr-pill" id="btnAddStamps">紀念章 +5</button>
+            <button type="button" class="fr-pill" id="btnAddPieces">記憶碎片 +5</button>
+          </div>
+          <p class="ad-stat-line" id="adExtraCounts">目前紀念章 0 個・記憶碎片 0 個・已解鎖獅仔 0 / 28 款</p>
+        </div>
+
+        <div class="card ad-card">
+          <div class="ad-row-between">
+            <h3>路邊老物件數量（12 種）</h3>
+            <button type="button" class="fr-pill" id="btnAllItemsPlus5">全部 +5</button>
+          </div>
+          <div class="ad-items-grid" id="adItemsGrid"></div>
+        </div>
+
+        <button class="fr-cta ad-save-btn" type="button" id="btnSaveValues">套用並儲存所有數值</button>
+      </div>
+
+      <!-- 頁籤 2：商家註冊審查 -->
+      <div class="ad-panel" id="tab-merchants" hidden>
+        <div class="ad-filter-row">
+          <button type="button" class="fr-pill is-on" data-mfilter="pending">待審核</button>
+          <button type="button" class="fr-pill" data-mfilter="approved">已核准</button>
+          <button type="button" class="fr-pill" data-mfilter="rejected">已退回</button>
+          <button type="button" class="fr-pill" data-mfilter="all">全部</button>
+          <button type="button" class="fr-pill" id="btnRefreshMerchants">重整</button>
+        </div>
+        <div class="ad-list" id="adMerchantList">
+          <p class="ad-empty">載入中…</p>
+        </div>
+      </div>
+
+      <!-- 頁籤 3：會員帳號清單 -->
+      <div class="ad-panel" id="tab-users" hidden>
+        <div class="ad-filter-row">
+          <input type="search" class="ad-search" id="adUserSearch" placeholder="搜尋暱稱、Email 或角色…" />
+          <button type="button" class="fr-pill" id="btnRefreshUsers">重整</button>
+        </div>
+        <div class="ad-list" id="adUserList">
+          <p class="ad-empty">載入中…</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 圖片放大檢視燈箱 -->
+  <div class="ad-lightbox" id="adLightbox" hidden>
+    <button type="button" class="ad-lb-close" id="adLbClose" aria-label="關閉預覽">×</button>
+    <img id="adLbImg" alt="商店佐證證明原圖" />
+  </div>
+
+  <div class="fr-toast" id="adToast" role="status" aria-live="polite"></div>
+
+  <script src="js/levels.js"></script>
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>
