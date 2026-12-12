@@ -63,7 +63,7 @@ function PlayerTopCard({ avatarReady }) {
 
   return (
     <a href="profile.html" className="block no-underline" aria-label={`查看 ${info.name} 的個人資料`}>
-      <Card className="flex items-center gap-3 px-3.5 py-2.5">
+      <Card live tint={0.22} className="flex items-center gap-3 px-3.5 py-2.5">
         <div className="size-12 shrink-0 overflow-hidden rounded-full border-2 border-white/80 bg-[#E4EFE6] shadow-sm"
           dangerouslySetInnerHTML={{ __html: avatarHtml }} />
         <div className="min-w-0 flex-1">
@@ -199,7 +199,7 @@ export default function GameScreen({ mode = 'game' }) {
       {/* 上方：計分板＋遊戲選單（主頁藏起來） */}
       <header className="gm-top">
         <div className="gm-bar">
-          <GlassButton id="gmScore" material="clear" tint={0.85} aria-label="計分板"
+          <GlassButton id="gmScore" material="clear" tint={0.22} aria-label="計分板"
             className="gm-score !h-auto flex-1 !justify-between !rounded-[20px] !px-4 !py-2 text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">
             <span className="gm-score-team"><small id="gmTitle">謎途探索</small><b id="gmTeamScore">0</b></span>
             <span className="gm-score-mates" id="gmMates" />
@@ -218,23 +218,25 @@ export default function GameScreen({ mode = 'game' }) {
         </div>
       )}
 
-      {/* 右下：主頁＝遊戲按鍵直排＋回到我的位置；遊戲頁只有回到我的位置 */}
+      {/* 右下：主頁＝遊戲按鍵直排（厚實液態玻璃）＋回到我的位置；遊戲頁只有回到我的位置 */}
       <div className="gm-side">
         {home && (
-          <div className="gm-dock gm-dock-v !static !h-auto !bg-cream/75 flex w-[64px] flex-col items-stretch gap-0.5 rounded-[24px] border border-white/70 bg-cream/75 p-1 text-line shadow-[0_10px_30px_rgba(40,40,30,.16),inset_0_1px_0_rgba(255,255,255,.8)] backdrop-blur-xl backdrop-saturate-150" aria-label="遊戲動作">
+          <GlassCard live blur={1.5} tint={0.2} optics={{ tintColor: '#FFFFFF', refraction: 3.6, bendDepth: 0.82, dispersion: 1.1, zoom: 1.09, rimShine: 1.0, light: 1.9, reflection: 2.1, fresnel: 1.9, caustic: 1.9, mirror: 1.9 }}
+            className="gm-dock gm-dock-v !static !h-auto flex w-[64px] flex-col items-stretch gap-0.5 !rounded-[26px] p-1 text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" aria-label="遊戲動作">
             {dockButtons(true)}
-          </div>
+          </GlassCard>
         )}
         <RoundBtn id="gmLocate" label="回到我的位置" className="gm-locate">
           <Svg><circle cx="12" cy="12" r="3.2" /><circle cx="12" cy="12" r="7.5" /><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" /></Svg>
         </RoundBtn>
       </div>
 
-      {/* 遊戲頁：下方一排遊戲按鍵 */}
+      {/* 遊戲頁：下方一排遊戲按鍵（厚實液態玻璃） */}
       {!home && (
-        <div className="gm-dock !fixed inset-x-3 z-20 flex items-end gap-1 px-1.5 py-1.5 rounded-[26px] border border-white/70 bg-cream/75 text-line shadow-[0_10px_30px_rgba(40,40,30,.16),inset_0_1px_0_rgba(255,255,255,.8)] backdrop-blur-xl backdrop-saturate-150" aria-label="遊戲動作" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 10px)' }}>
+        <GlassCard live blur={1.5} tint={0.2} optics={{ tintColor: '#FFFFFF', refraction: 3.6, bendDepth: 0.82, dispersion: 1.1, zoom: 1.09, rimShine: 1.0, light: 1.9, reflection: 2.1, fresnel: 1.9, caustic: 1.9, mirror: 1.9 }}
+          className="gm-dock !fixed inset-x-3 z-20 flex items-end gap-1 px-1.5 py-1.5 !rounded-[28px] text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" aria-label="遊戲動作" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 10px)' }}>
           {dockButtons(false)}
-        </div>
+        </GlassCard>
       )}
 
       {/* 每日任務 */}

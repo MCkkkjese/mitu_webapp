@@ -27,6 +27,8 @@ export type GlassCardProps = {
   blur?: number
   /** Repaint the backdrop every frame, for content that moves behind the card. It then draws while on screen. */
   live?: boolean
+  /** Liquid swell & fluid wave when touched/hovered. Default `true`. */
+  swell?: boolean
   /** Fine-tuning of the glass: tint colour, a rim line, frost mix, bend, light and shadow. Merged over the card's own. */
   optics?: GlassOptics
   className?: string
@@ -42,31 +44,42 @@ export type GlassCardProps = {
 // colour split, no light. The drop shadow is CSS (SHADOW, below), two soft layers under the card,
 // so it reads the same at every card size.
 const CARD_OPTICS: GlassOptics = {
-  bendMode: 'radial',
-  // 不畫外框描邊，改以加厚玻璃折射（refraction / bendDepth / magnify）與加強鏡面反射（light）呈現真實厚玻璃質感
+  bendMode: 'bezel',
+  // 不畫外框描邊，全靠厚實曲面折射（bezel + refraction + zoom）、強鏡面反射（reflection + fresnel + caustic + mirror）與色散呈現頂級 Liquid Glass
   borderColor: '#000000',
   borderAlpha: 0,
   borderWidth: 0,
   outlineColor: '#000000',
   outlineAlpha: 0,
   outlineWidth: 0,
-  frostMix: 0.9,
-  frostEdge: 1,
-  saturation: 1.75,
-  refraction: 1.85,
-  bendDepth: 0.9,
-  bendCurve: 6,
-  dispersion: 0.25,
-  magnify: 0.12,
-  light: 0.95,
-  cursorLight: false,
-  shadow: 0,
+  frostMix: 0.35,
+  frostEdge: 0.85,
+  saturation: 1.9,
+  refraction: 3.2,
+  bendDepth: 0.72,
+  dispersion: 0.95,
+  zoom: 1.07,
+  rimShine: 0.92,
+  light: 1.75,
+  rim: 1.8,
+  rimWidth: 1.6,
+  bevel: 1.8,
+  fresnel: 1.8,
+  inner: 1.45,
+  reflection: 2.0,
+  caustic: 1.75,
+  mirror: 1.8,
+  cursorLight: true,
+  shadow: 1.35,
+  shadowSoftness: 1.2,
+  shadowOffset: 1.1,
+  shadowFlush: true,
 }
-const SHADOW = '0 14px 32px rgba(35, 48, 42, 0.10), 0 24px 52px rgba(35, 48, 42, 0.08)'
-const TINT = 0.62
+const SHADOW = '0 16px 38px rgba(25, 36, 30, 0.14), 0 4px 12px rgba(25, 36, 30, 0.08)'
+const TINT = 0.24
 /** Dark glass: its own tint colour and cover, a white line just inside the rim and a faint black outline on the very edge. */
-const DARK = { tintColor: '#282828', tint: 0.62, borderColor: '#ffffff', borderAlpha: 0.45, outlineColor: '#000000', outlineAlpha: 0.17 }
-const BLUR = 5
+const DARK = { tintColor: '#282828', tint: 0.42, borderColor: '#ffffff', borderAlpha: 0.35, outlineColor: '#000000', outlineAlpha: 0.15 }
+const BLUR = 1.6
 
 // The look before the glass draws (first paint, and the permanent look without WebGL2):
 // the same tint, frost and line in CSS, through --glass-card-tint (-dark) and --glass-card-blur.
@@ -77,7 +90,7 @@ const fallback: Record<GlassMaterial, string> = {
   tinted: '',
 }
 
-export function GlassCard({ children, material = 'clear', tint, blur = BLUR, live = false, optics, className = '', style, ...rest }: GlassCardProps) {
+export function GlassCard({ children, material = 'clear', tint, blur = BLUR, live = false, swell = true, optics, className = '', style, ...rest }: GlassCardProps) {
   // Rounded unless you bring your own corners: any `rounded-*` class replaces the default
   // (the stylesheet's order, not the class order, would otherwise decide which one wins).
   const corners = /(^|\s)!?rounded-/.test(className) ? '' : 'rounded-[28px]'
@@ -107,7 +120,7 @@ export function GlassCard({ children, material = 'clear', tint, blur = BLUR, liv
   return (
     <div data-glass-host="" className={`${corners} ${fallback[material]} ${className}`} style={{ ...look, ...style }} {...rest}>
       {/* The glass layer must be the host's first child. */}
-      <GlassLayer material={material} tint={tint ?? TINT} blur={blur} live={live} swell={false} optics={glass} />
+      <GlassLayer material={material} tint={tint ?? TINT} blur={blur} live={live} swell={swell} optics={glass} />
       {/* The drop shadow, under the glass: an outer box-shadow never paints inside its own box. */}
       <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{ zIndex: -2, boxShadow: SHADOW }} />
       {children}

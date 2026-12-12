@@ -25,21 +25,34 @@ import { Children, cloneElement, type ComponentProps, type ReactElement, type Re
 import type { GlassTempo } from './engine'
 import { GlassLayer, GlassSwap, type GlassMaterial, type GlassOptics } from './glass-layer'
 
-// 不畫外框描邊，改以加厚玻璃曲面折射與加強反射光澤呈現真實 Liquid Glass 質感；互動時維持流體形變
+// 頂級厚玻璃按鈕光學設定：強折射、高透明、強反射、微色散與鏡面環境反射，無外框描邊
 const BUTTON_OPTICS: GlassOptics = {
+  bendMode: 'bezel',
   borderColor: '#000000',
   borderAlpha: 0,
   borderWidth: 0,
   outlineColor: '#000000',
   outlineAlpha: 0,
   outlineWidth: 0,
-  saturation: 1.75,
-  refraction: 1.85,
-  bendDepth: 0.9,
-  bendCurve: 6,
-  dispersion: 0.25,
-  magnify: 0.12,
-  light: 1.0,
+  frostMix: 0.28,
+  frostEdge: 0.8,
+  saturation: 1.95,
+  refraction: 3.4,
+  bendDepth: 0.78,
+  dispersion: 1.0,
+  zoom: 1.09,
+  rimShine: 0.95,
+  light: 1.85,
+  rim: 1.9,
+  rimWidth: 1.65,
+  bevel: 1.9,
+  fresnel: 1.9,
+  inner: 1.5,
+  reflection: 2.1,
+  caustic: 1.85,
+  mirror: 1.9,
+  cursorLight: true,
+  shadow: 1.35,
 }
 
 export type GlassButtonSize = 'sm' | 'md' | 'lg' | 'xl'
@@ -96,7 +109,7 @@ export function GlassButton({
   ...rest
 }: GlassButtonProps) {
   const mergedOptics = optics ? { ...BUTTON_OPTICS, ...optics } : BUTTON_OPTICS
-  const effectiveTint = tint ?? (material === 'clear' ? 0.58 : undefined)
+  const effectiveTint = tint ?? (material === 'clear' ? 0.22 : undefined)
   // A pill unless you bring your own corners: any `rounded-*` class replaces `rounded-full`
   // (the stylesheet's order, not the class order, would otherwise decide which one wins).
   const own = asChild ? `${(Children.only(children) as ReactElement<{ className?: string }>).props.className ?? ''} ${className}` : className

@@ -33,7 +33,7 @@ const GLOW = 'shadow-[0_8px_22px_rgba(35,48,42,.16),inset_0_1px_0_rgba(255,255,2
 
 export function Btn({ tone = 'coral', size = 'lg', className = '', children, ...rest }) {
   if (CLEAR[tone]) return (
-    <GlassButton material="clear" tint={0.58} size={size} className={`!rounded-[18px] font-bold ${clearText} ${className}`} {...rest}>{children}</GlassButton>
+    <GlassButton material="clear" tint={0.22} size={size} className={`!rounded-[18px] font-bold ${clearText} ${className}`} {...rest}>{children}</GlassButton>
   );
   return (
     <GlassButton material="tinted" size={size} className={`!rounded-[18px] font-bold ${TONES[tone]} ${GLOW} ${className}`} {...rest}>
@@ -44,18 +44,18 @@ export function Btn({ tone = 'coral', size = 'lg', className = '', children, ...
 
 export function RoundBtn({ tone = 'cream', label, className = '', children, ...rest }) {
   return (
-    <GlassButton material={CLEAR[tone] ? 'clear' : 'tinted'} tint={CLEAR[tone] ? 0.58 : undefined} size="lg" aria-label={label}
+    <GlassButton material={CLEAR[tone] ? 'clear' : 'tinted'} tint={CLEAR[tone] ? 0.2 : undefined} size="lg" aria-label={label}
       className={`aspect-square !h-12 !rounded-full !px-0 ${CLEAR[tone] ? clearText : `${TONES[tone]} ${GLOW}`} ${className}`} {...rest}>
       {children}
     </GlassButton>
   );
 }
 
-// 奶油白／鼠尾草／天空藍＝透光玻璃（看得到後面）；芥末黃、薰衣草等＝彩色玻璃
+// 奶油白／鼠尾草／天空藍＝透光玻璃（高透明厚折射，清楚看得到後面）；芥末黃、薰衣草等＝彩色玻璃
 // flat：卡片裡的小格子（淡一點的玻璃、沒有陰影）
-export function Card({ tone = 'cream', flat = false, tint, className = '', children, ...rest }) {
+export function Card({ tone = 'cream', flat = false, tint, live = false, className = '', children, ...rest }) {
   if (CLEAR[tone]) return (
-    <GlassCard tint={tint ?? (flat ? 0.45 : 0.65)} optics={{ tintColor: CLEAR[tone] }} className={`rounded-[22px] ${clearText} ${flat ? '!shadow-none' : ''} ${className}`} {...rest}>
+    <GlassCard live={live} blur={1.6} tint={tint ?? (flat ? 0.18 : 0.26)} optics={{ tintColor: CLEAR[tone] }} className={`rounded-[22px] ${clearText} ${flat ? '!shadow-none' : ''} ${className}`} {...rest}>
       {children}
     </GlassCard>
   );

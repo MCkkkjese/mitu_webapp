@@ -8,10 +8,37 @@
   任務頁還沒做，點了只提示。
 */
 import { useEffect, useState } from 'react';
-import { GlassTabs, GlassButton } from '../components/liquid-glass';
+import { GlassTabs, GlassButton, GlassCard } from '../components/liquid-glass';
 import { IconMe, IconMission, IconFriends, IconMap, IconPlay } from './icons';
 import { toast } from './Toast';
 import { openPlayMenu } from './PlayMenu';
+
+// 導航列專屬極致厚玻璃光學參數：高透明、強厚邊折射、強反射與即時環境鏡射
+const NAV_GLASS_OPTICS = {
+  bendMode: 'bezel',
+  tintColor: '#FFFFFF',
+  borderAlpha: 0,
+  outlineAlpha: 0,
+  frostMix: 0.22,
+  frostEdge: 0.75,
+  saturation: 2.0,
+  refraction: 3.8,
+  bendDepth: 0.85,
+  dispersion: 1.15,
+  zoom: 1.1,
+  rimShine: 1.0,
+  light: 2.0,
+  rim: 2.0,
+  rimWidth: 1.8,
+  bevel: 2.0,
+  fresnel: 2.0,
+  inner: 1.6,
+  reflection: 2.2,
+  caustic: 2.0,
+  mirror: 2.0,
+  cursorLight: true,
+  shadow: 1.4,
+};
 
 const IconCamera = ({ size = 28 }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -74,7 +101,8 @@ export default function TabBar({ active, onPlay = openPlayMenu }) {
   return (
     <nav aria-label="主導覽" data-glass-skip="" className="mitu-tabbar fixed left-1/2 z-30 w-[calc(100%-28px)] max-w-[452px] -translate-x-1/2 transition-opacity duration-200"
       style={{ bottom: 'calc(env(safe-area-inset-bottom) + 10px)' }}>
-      <div className="grid h-[68px] grid-cols-5 items-stretch rounded-full border border-white/70 bg-cream/75 text-line shadow-[0_10px_30px_rgba(40,40,30,.16),inset_0_1px_0_rgba(255,255,255,.8)] backdrop-blur-xl backdrop-saturate-150">
+      <GlassCard live blur={1.4} tint={0.16} optics={NAV_GLASS_OPTICS}
+        className="grid h-[68px] grid-cols-5 items-stretch !rounded-full text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">
         {group(LEFT, '主導覽（左）')}
         <div className="relative flex flex-col items-center justify-end pb-2.5">
           {playing ? (
@@ -96,7 +124,7 @@ export default function TabBar({ active, onPlay = openPlayMenu }) {
           )}
         </div>
         {group(RIGHT, '主導覽（右）')}
-      </div>
+      </GlassCard>
     </nav>
   );
 }
