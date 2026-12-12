@@ -7,11 +7,12 @@
 (function () {
   const THEME_KEY = 'mitu-theme';
   const DEFAULT_THEME = 'classic';
-  const VALID = new Set(['classic', 'kyoto', 'champagne']);
+  const VALID = new Set(['classic', 'game', 'kyoto', 'champagne']);
   const META_COLORS = {
     kyoto: '#FFFFFF',
     champagne: '#E2D4B7',
     classic: '#F3EEE2',
+    game: '#CFE0D3',
   };
 
   function getTheme() {
@@ -57,6 +58,7 @@
     toggle: function () { return setTheme(getTheme() === 'classic' ? 'kyoto' : 'classic'); },
     list: [
       { id: 'classic',   name: '經典繪本探險風', desc: '原版鼠尾草米白與森林綠探險配色（目前預設）', swatches: ['#F3EEE2', '#FBF8F0', '#3E6B4F', '#D9A04A'] },
+      { id: 'game',      name: '遊戲繪本風',   desc: '來自遊戲分支・鼠尾草綠底、奶油白卡片、珊瑚紅按鈕與深棕線條', swatches: ['#CFE0D3', '#FBF7EE', '#BF4733', '#F2C661'] },
       { id: 'kyoto',     name: '京都抹茶漸變', desc: 'Kyoto Matcha・白底搭配抹茶漸層組件', swatches: ['#FFFFFF', '#F5F3E8', '#C9CFAF', '#68734A'] },
       { id: 'champagne', name: '香檳金屬漸變', desc: 'Champagne Slate・珍珠香檳漸層至濕潤鈦金', swatches: ['#F9F5EB', '#E2D4B7', '#8B8780', '#242321'] },
     ],

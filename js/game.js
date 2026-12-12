@@ -372,6 +372,14 @@ const MAP_STYLES = {
     outline: '#2E3A36', minorRoad: '#F2EFE8', majorRoad: '#E8C674', motorway: '#D6893B',
     label: '#242F2B', halo: '#F7F5EF',
   },
+  game: {
+    name: '遊戲風',
+    pattern: null, patternOpacity: 0,
+    bg: '#CBDFEA', landuse: '#D6E6EE', park: '#BFD9C7', wood: '#BFD9C7',
+    water: '#8BBEDB', waterway: '#74AFD2', building: '#E0CBA6',
+    outline: '#4A3B32', minorRoad: '#FBF7EE', majorRoad: '#F1CF93', motorway: '#F2C661',
+    label: '#4A3B32', halo: '#FBF7EE',
+  },
 };
 
 function registerMapPatterns(m) {

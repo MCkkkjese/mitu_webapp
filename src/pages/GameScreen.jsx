@@ -258,6 +258,10 @@ export default function GameScreen({ mode = 'game' }) {
               <span className="gm-layer-thumb is-taiwan" />
               <b>台灣風</b>
             </button>
+            <button type="button" className="gm-layer-opt" data-map-style="game">
+              <span className="gm-layer-thumb is-game" />
+              <b>遊戲風</b>
+            </button>
           </div>
         </div>
       </div>

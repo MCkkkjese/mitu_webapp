@@ -23,6 +23,16 @@
 }
 body.playmenu-open .mitu-tabbar { opacity: 0 !important; pointer-events: none !important; }
 
+html[data-theme="game"] {
+  --color-sage: #CFE0D3;
+  --color-cream: #FBF7EE;
+  --color-line: #4A3B32;
+  --color-line-soft: #8A7A6E;
+  --color-coral: #BF4733;
+  --color-forest: #3D6B55;
+  --color-mustard: #F2C661;
+}
+
 html[data-theme="kyoto"] {
   --color-sage: #FFFFFF;
   --color-cream: #F5F3E8;

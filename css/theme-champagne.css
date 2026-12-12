@@ -6,6 +6,32 @@
   - classic：完全保留原始經典繪本探險風。
 */
 
+/* ===== 遊戲繪本風（來自 origin/遊戲 分支配色） ===== */
+html[data-theme="game"] {
+  --bg: #CFE0D3;
+  --bg-dot: #BCD2C2;
+  --card: #FBF7EE;
+  --green: #3D6B55;
+  --green-dark: #4A3B32;
+  --green-soft: #E3EDE5;
+  --gold: #F2C661;
+  --brown: #4A3B32;
+  --ink: #4A3B32;
+  --muted: #8A7A6E;
+  --track: #E6DDCB;
+  --coral: #BF4733;
+}
+html[data-theme="game"] .gm-btn-primary,
+html[data-theme="game"] .fr-cta,
+html[data-theme="game"] .pf-save,
+html[data-theme="game"] .pf-share-btn,
+html[data-theme="game"] .lg-submit,
+html[data-theme="game"] .ad-btn-primary,
+html[data-theme="game"] #pfAuthBadge {
+  background: #BF4733 !important;
+  color: #FBF7EE !important;
+}
+
 /* ===== 京都抹茶漸變（Kyoto Matcha）— 白底＋抹茶漸層液態玻璃組件 =====
    #F5F3E8  Morning Shoji Light（晨光米白）
    #C9CFAF  Matcha Mist（抹茶霧青）
@@ -271,6 +297,9 @@ html:is([data-theme="kyoto"], [data-theme="champagne"]) .ad-savebar {
 }
 .st-theme-preview[data-preview="classic"] {
   background: linear-gradient(132deg, #F3EEE2 0%, #FBF8F0 45%, #DCE6DE 75%, #3E6B4F 100%);
+}
+.st-theme-preview[data-preview="game"] {
+  background: linear-gradient(132deg, #CFE0D3 0%, #FBF7EE 42%, #F2C661 72%, #BF4733 100%);
 }
 .st-theme-dot {
   width: 18px; height: 18px; border-radius: 50%;

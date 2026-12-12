@@ -492,6 +492,11 @@ body.playmenu-open .gm-layer-wrap {
     radial-gradient(circle at 58% 72%, #D4A373 0 6px, transparent 7px),
     linear-gradient(135deg, #E2DDD0 0%, #CFC9BA 60%, #B8B2A3 100%);
 }
+.gm-layer-thumb.is-game {
+  background:
+    radial-gradient(circle at 74% 30%, #BF4733 0 6px, transparent 7px),
+    linear-gradient(135deg, #CBDFEA 0%, #BFD9C7 48%, #F2C661 88%, #E0CBA6 100%);
+}
 
 /* ===== 遊戲選單 ===== */
 .gm-menu { z-index: 42; }
