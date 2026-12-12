@@ -9,4 +9,7 @@ import PlayMenu from './ui/PlayMenu';
 import ToastHost from './ui/Toast';
 import UpdateBanner from './ui/UpdateBanner';
 
-createRoot(document.getElementById('root')).render(<><Missions /><PlayMenu /><ToastHost /><UpdateBanner /></>);
+const isEmbed = window.self !== window.top || new URLSearchParams(location.search).get('embed') === '1';
+createRoot(document.getElementById('root')).render(
+  isEmbed ? <><Missions /><ToastHost /></> : <><Missions /><PlayMenu /><ToastHost /><UpdateBanner /></>
+);

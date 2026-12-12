@@ -45,6 +45,7 @@
   }
 
   applyTheme(getTheme());
+  if (window.self !== window.top) document.documentElement.classList.add('is-embed');
 
   window.addEventListener('storage', function (e) {
     if (e.key === THEME_KEY) applyTheme(getTheme());

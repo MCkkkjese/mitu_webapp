@@ -34,6 +34,7 @@ html, body {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
+html.is-embed nav.tabbar { display: none !important; }
 
 body {
   min-height: 100dvh;

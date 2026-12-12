@@ -62,7 +62,7 @@ function PlayerTopCard({ avatarReady }) {
     : '';
 
   return (
-    <a href="profile.html" className="block no-underline" aria-label={`查看 ${info.name} 的個人資料`}>
+    <a href="profile.html" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('mitu-switch-tab', { detail: 'me' })); }} className="block no-underline" aria-label={`查看 ${info.name} 的個人資料`}>
       <Card live tint={0.36} className="flex items-center gap-3 px-3.5 py-2.5">
         <div className="size-12 shrink-0 overflow-hidden rounded-full border-2 border-white/80 bg-[#E4EFE6] shadow-sm"
           dangerouslySetInnerHTML={{ __html: avatarHtml }} />

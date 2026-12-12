@@ -94,7 +94,10 @@ export default function Missions() {
               <h2 className="m-0 text-base font-bold">今日每日任務</h2>
               <p className="m-0 mt-0.5 text-xs text-line-soft">每天換一組，完成一項 +100 分</p>
             </div>
-            <Btn tone="coral" size="sm" onClick={() => (location.href = 'index.html')}>去地圖解</Btn>
+            <Btn tone="coral" size="sm" onClick={() => {
+              if (window.self !== window.top) window.parent.postMessage({ type: 'mitu-switch-tab', tab: 'map' }, '*');
+              else location.href = 'index.html';
+            }}>去地圖解</Btn>
           </div>
           <ul className="mt-3 space-y-2.5 list-none p-0 m-0">
             {missions.map((m) => {
@@ -133,9 +136,9 @@ export default function Missions() {
                   <p className="m-0 mt-1 text-xs text-line-soft">{q.area}・{q.stops.length} 關・{q.km} 公里・約 {q.minutes} 分鐘</p>
                 </div>
                 {q.ready ? (
-                  <Btn tone="coral" size="sm" onClick={() => (location.href = 'quest.html#puzzle')}>繼續解謎</Btn>
+                  <Btn tone="coral" size="sm" onClick={() => ((window.top || window).location.href = 'quest.html#puzzle')}>繼續解謎</Btn>
                 ) : (
-                  <Btn tone="cream" size="sm" onClick={() => (location.href = 'quest.html#team')}>查看路線</Btn>
+                  <Btn tone="cream" size="sm" onClick={() => ((window.top || window).location.href = 'quest.html#team')}>查看路線</Btn>
                 )}
               </div>
             </Card>

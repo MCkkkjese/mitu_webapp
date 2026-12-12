@@ -12,8 +12,17 @@ import PlayMenu, { openPlayMenu } from './ui/PlayMenu';
 import ToastHost from './ui/Toast';
 import UpdateBanner from './ui/UpdateBanner';
 
+const IS_EMBED = window.self !== window.top || new URLSearchParams(location.search).get('embed') === '1';
 const old = document.querySelector('nav.tabbar');
-if (old) {
+if (IS_EMBED) {
+  // 嵌入主頁常駐殼層：移除重複導覽列，並讓一般連結（如設定、改造型、登入）在最上層開啟
+  if (old) old.remove();
+  if (!document.querySelector('base[target="_top"]')) {
+    const base = document.createElement('base');
+    base.target = '_top';
+    document.head.appendChild(base);
+  }
+} else if (old) {
   const st = document.createElement('style');
   st.textContent = css;
   document.head.appendChild(st);

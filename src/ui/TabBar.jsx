@@ -46,7 +46,8 @@ const IconCamera = ({ size = 28 }) => (
   </svg>
 );
 
-const HREF = { map: 'index.html', mission: 'missions.html', friends: 'friends.html', me: 'profile.html' };
+const HREF = { map: 'index.html', mission: 'index.html#tab=mission', friends: 'index.html#tab=friends', me: 'index.html#tab=me' };
+const IS_EMBED = typeof window !== 'undefined' && (window.self !== window.top || new URLSearchParams(location.search).get('embed') === '1');
 const prefetched = new Set();
 function prefetchPage(href) {
   if (!href || prefetched.has(href)) return;
@@ -69,7 +70,10 @@ function go(v) {
   location.href = HREF[v];
 }
 
-export default function TabBar({ active, onPlay = openPlayMenu }) {
+export default function TabBar({ active, onPlay = openPlayMenu, onSwitch }) {
+  // 嵌入在主頁常駐殼層時，由父層統一顯示常駐 Liquid Glass 導覽列，避免重複繪製
+  if (IS_EMBED) return null;
+
   const [playing, setPlaying] = useState(() => active === 'map' && (
     sessionStorage.getItem('mitu-playing') === '1' || document.body.classList.contains('gm-playing')
   ));
@@ -92,8 +96,13 @@ export default function TabBar({ active, onPlay = openPlayMenu }) {
     return () => clearTimeout(t);
   }, [active]);
 
+  const handlePick = (v) => {
+    if (onSwitch) { onSwitch(v); return; }
+    go(v);
+  };
+
   const group = (opts, label) => (
-    <GlassTabs aria-label={label} options={opts} value={opts.some((o) => o.value === active) ? active : null} onValueChange={go}
+    <GlassTabs aria-label={label} options={opts} value={opts.some((o) => o.value === active) ? active : null} onValueChange={handlePick}
       size="lg"
       className="col-span-2 !grid !h-full grid-cols-2 !gap-0 !bg-transparent !p-1.5 [&_[role=radio]]:!h-full [&_[role=radio]]:!px-0 [&_[role=radio]]:!text-line [&_[role=radio][aria-checked=true]]:!text-coral [&_svg]:!size-6"
       highlightClassName="bg-coral/15 shadow-[inset_0_1px_0_rgba(255,255,255,.7)]" />
