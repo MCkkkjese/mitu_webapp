@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.12-5';
+const VERSION = '2026.12.12-6';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.12-6', items: [
+    '主頁上方改為「玩家資料卡」：顯示 3D 頭像、玩家名稱、等級與段位、持有獅仔數、已解謎題、蓋章數與累積減碳量，點擊可直接進入個人頁',
+  ] },
   { version: '2026.12.12-5', items: [
     '修復管理員後台「商家審查」與「會員清單」分頁切換時被「遊戲數值」擋住無法切換的問題',
   ] },
@@ -249,18 +252,18 @@ const ASSETS = [
   './icons/game/bag.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-CcMVufci.js',
-  './assets/Quest-CT2zAzj6.js',
+  './assets/GameScreen-DsXd6fFI.js',
+  './assets/Quest-D_OBOUFF.js',
   './assets/TabBar-ClvcCdWY.js',
   './assets/UpdateBanner-aGoa87NO.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-zKnksKX4.js',
-  './assets/index-D1-aiBY5.js',
-  './assets/missions-ihb1jUFP.js',
+  './assets/game-DkkZNLie.js',
+  './assets/index-bsDUlukZ.js',
+  './assets/missions-CJNcL9Et.js',
   './assets/mitu-nav.js',
-  './assets/quest-CES9hvy8.css',
-  './assets/quest-Czuw2YJ3.js',
-  './assets/quest-DSQabTOZ.js',
+  './assets/quest-BiqfGmOL.js',
+  './assets/quest-BuyJRjsr.css',
+  './assets/quest-DaWrOzaX.js',
   // @build-assets-end
 ];
 

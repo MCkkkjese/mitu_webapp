@@ -14,6 +14,78 @@ import { GlassButton, GlassCard } from '../components/liquid-glass';
 import { Card, Btn, RoundBtn } from '../ui/book';
 import { Photo } from './Quest';
 
+const TIER_NAMES = ['見習偵探', '巷弄偵探', '社區偵探', '街區偵探', '城鎮偵探', '城市偵探', '山海偵探', '環島偵探', '傳說偵探', '謎途大師'];
+const rankOf = (lv) => `Lv.${lv} ${TIER_NAMES[Math.min(TIER_NAMES.length - 1, Math.floor((Math.max(1, lv) - 1) / 5))]}`;
+const readLS = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? fb; } catch (e) { return fb; } };
+
+function readPlayerSummary() {
+  const prof = readLS('mitu-profile', {}) || {};
+  const auth = readLS('mitu-auth-user', null);
+  const lvObj = readLS('mitu-level', { lv: 8, xp: 266 }) || { lv: 8, xp: 266 };
+  const game = readLS('mitu-game', {}) || {};
+  const lv = Math.max(1, Math.min(50, Math.round(Number(lvObj.lv) || 8)));
+  const buddies = Array.isArray(game.buddyList) ? game.buddyList.length : (Number(game.buddies) || 0);
+  const puzzles = Number(game.puzzles) || 0;
+  const stamps = Object.keys(game.stamps || {}).length;
+  const co2 = (((Number(game.meters) || 0) / 1000) * 0.21 + (Number(game.transitCo2) || 0)).toFixed(1);
+  return {
+    name: prof.name || auth?.displayName || '探險偵探',
+    look: prof.look || { hat: true },
+    lv,
+    rank: rankOf(lv),
+    buddies,
+    puzzles,
+    stamps,
+    co2,
+  };
+}
+
+function PlayerTopCard({ avatarReady }) {
+  const [info, setInfo] = useState(readPlayerSummary);
+  useEffect(() => {
+    const sync = () => setInfo(readPlayerSummary());
+    sync();
+    const id = setInterval(sync, 2500);
+    addEventListener('focus', sync);
+    addEventListener('storage', sync);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      clearInterval(id);
+      removeEventListener('focus', sync);
+      removeEventListener('storage', sync);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [avatarReady]);
+
+  const avatarHtml = typeof window !== 'undefined' && window.mituAvatar
+    ? window.mituAvatar(Object.assign({}, info.look, { size: 48, label: info.name }))
+    : '';
+
+  return (
+    <a href="profile.html" className="block no-underline" aria-label={`查看 ${info.name} 的個人資料`}>
+      <Card className="flex items-center gap-3 px-3.5 py-2.5">
+        <div className="size-12 shrink-0 overflow-hidden rounded-full border-2 border-white/80 bg-[#E4EFE6] shadow-sm"
+          dangerouslySetInnerHTML={{ __html: avatarHtml }} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <strong className="truncate text-[16px] font-black leading-tight text-line">{info.name}</strong>
+            <span className="shrink-0 rounded-full bg-mustard/25 px-2 py-0.5 text-[11px] font-bold text-[#7A4E2D]">{info.rank}</span>
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11.5px] font-bold text-line-soft">
+            <span>獅仔 <b className="text-forest">{info.buddies}/28</b></span>
+            <span>解謎 <b className="text-forest">{info.puzzles}</b></span>
+            <span>蓋章 <b className="text-forest">{info.stamps}</b></span>
+            <span>減碳 <b className="text-forest">{info.co2}kg</b></span>
+          </div>
+        </div>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-line-soft/70" aria-hidden="true">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </Card>
+    </a>
+  );
+}
+
 const base = new URL('.', document.baseURI).href;
 const Svg = ({ children, size = 24, sw = 1.9 }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -55,6 +127,7 @@ if (START) sessionStorage.setItem('mitu-playing', '1');
 
 export default function GameScreen({ mode = 'game' }) {
   const [photo, setPhoto] = useState(false);
+  const [avatarReady, setAvatarReady] = useState(false);
   const home = mode === 'home';
   const playing = home && sessionStorage.getItem('mitu-playing') === '1';
   // 遊戲按鍵：遊戲頁是下方一排；主頁是右側直排（在定位鈕上面）
@@ -101,7 +174,10 @@ export default function GameScreen({ mode = 'game' }) {
     }
     const sc = document.createElement('script');
     sc.src = base + 'js/avatar.js';
-    sc.onload = sc.onerror = () => import(/* @vite-ignore */ base + 'js/game-boot.js');
+    sc.onload = sc.onerror = () => {
+      setAvatarReady(true);
+      import(/* @vite-ignore */ base + 'js/game-boot.js');
+    };
     document.head.appendChild(sc);
   }, [mode]);
 
@@ -124,16 +200,10 @@ export default function GameScreen({ mode = 'game' }) {
         <div className="gm-feed" id="gmFeed" aria-live="polite" />
       </header>
 
-      {/* 主頁上方：還沒開始遊戲時是一句提示；遊戲中換成上面的計分板和遊戲選單 */}
+      {/* 主頁上方：顯示玩家頭像、暱稱、等級段位、持有獅仔／解謎／蓋章／減碳等即時資料（點卡片進個人頁） */}
       {home && !playing && (
         <div className="gm-home-top fixed inset-x-4 z-10" style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}>
-          <Card className="flex items-center gap-3 px-4 py-3">
-            <div className="flex-1">
-              <p className="m-0 text-lg font-bold leading-tight">附近探索</p>
-              <p className="m-0 mt-0.5 text-xs text-line-soft">霧裡還沒去過，邊走邊點亮</p>
-            </div>
-            <Btn tone="coral" size="md" onClick={() => window.mituOpenPlay?.()}>開始遊戲</Btn>
-          </Card>
+          <PlayerTopCard avatarReady={avatarReady} />
         </div>
       )}
 
