@@ -1,14 +1,51 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
-  MiTu 謎途 — Champagne Slate（香檳金屬漸變）主題覆寫層
-  所有規則皆限定在 html[data-theme="champagne"] 下，完整保留原始經典配色，切換為 classic 立即恢復原貌。
-  色票：
-    #F9F5EB  Brushed Pearl（絲滑珍珠白）
-    #E2D4B7  Champagne Silk（香檳金）
-    #8B8780  Warm Slate（暖岩灰）
-    #242321  Wet Titanium（濕潤鈦黑）
+  MiTu 謎途 — 漸變主題覆寫層（Kyoto Matcha 京都抹茶漸變 / Champagne Slate 香檳金屬漸變）
+  所有規則皆限定在 html[data-theme="kyoto"] / html[data-theme="champagne"] 下，
+  完整保留原始經典配色，切換為 classic 立即恢復原貌。
 */
 
+/* ===== 京都抹茶漸變（Kyoto Matcha） =====
+   #F5F3E8  Morning Shoji Light（晨光米白）
+   #C9CFAF  Matcha Mist（抹茶霧青）
+   #68734A  Temple Moss（古寺苔綠）
+   #252A18  Deep Cypress（深柏墨綠） */
+html[data-theme="kyoto"] {
+  --bg: #DDE0CB;
+  --bg-dot: rgba(104, 115, 74, .22);
+  --card: rgba(245, 243, 232, .82);
+  --green: #68734A;
+  --green-dark: #252A18;
+  --green-soft: rgba(201, 207, 175, .6);
+  --gold: #B6A975;
+  --brown: #4E5637;
+  --ink: #252A18;
+  --muted: #525940;
+  --track: rgba(104, 115, 74, .24);
+  --coral: #252A18;
+
+  --theme-base-dark: #252A18;
+  --theme-ink: #252A18;
+  --theme-light: #F5F3E8;
+  --theme-gradient:
+    radial-gradient(ellipse 80% 70% at 16% 80%, rgba(245, 243, 232, .96) 0%, rgba(245, 243, 232, 0) 58%),
+    radial-gradient(ellipse 85% 75% at 18% 22%, rgba(201, 207, 175, .86) 0%, rgba(201, 207, 175, 0) 64%),
+    radial-gradient(ellipse 92% 86% at 88% 82%, rgba(37, 42, 24, .94) 0%, rgba(37, 42, 24, 0) 68%),
+    linear-gradient(128deg, #E5E7D6 0%, #C9CFAF 28%, #68734A 64%, #252A18 100%);
+  --theme-btn: linear-gradient(135deg, #4B5534 0%, #252A18 100%);
+  --theme-glass: rgba(245, 243, 232, .78);
+  --theme-border: rgba(255, 254, 246, .8);
+  --theme-sheet-bg: linear-gradient(155deg, rgba(245, 243, 232, .95) 0%, rgba(201, 207, 175, .88) 58%, rgba(168, 177, 138, .88) 100%);
+  --theme-hero-bg: linear-gradient(135deg, rgba(245, 243, 232, .9) 0%, rgba(201, 207, 175, .74) 56%, rgba(104, 115, 74, .42) 100%);
+  --theme-bar-bg: linear-gradient(135deg, #394126 0%, #252A18 100%);
+  --theme-prog: linear-gradient(90deg, #68734A, #252A18);
+}
+
+/* ===== 香檳金屬漸變（Champagne Slate） =====
+   #F9F5EB  Brushed Pearl（絲滑珍珠白）
+   #E2D4B7  Champagne Silk（香檳金）
+   #8B8780  Warm Slate（暖岩灰）
+   #242321  Wet Titanium（濕潤鈦黑） */
 html[data-theme="champagne"] {
   --bg: #E8DFCE;
   --bg-dot: rgba(139, 135, 128, .22);
@@ -23,153 +60,158 @@ html[data-theme="champagne"] {
   --track: rgba(139, 135, 128, .26);
   --coral: #242321;
 
-  --champagne-gradient:
+  --theme-base-dark: #242321;
+  --theme-ink: #242321;
+  --theme-light: #F9F5EB;
+  --theme-gradient:
     radial-gradient(ellipse 88% 72% at 14% 16%, rgba(249, 245, 235, .94) 0%, rgba(249, 245, 235, 0) 62%),
     radial-gradient(ellipse 80% 70% at 32% 62%, rgba(226, 212, 183, .76) 0%, rgba(226, 212, 183, 0) 64%),
     radial-gradient(ellipse 90% 85% at 88% 84%, rgba(36, 35, 33, .92) 0%, rgba(36, 35, 33, 0) 68%),
     linear-gradient(132deg, #F9F5EB 0%, #E2D4B7 36%, #8B8780 72%, #242321 100%);
-  --champagne-btn: linear-gradient(135deg, #3C3A36 0%, #242321 100%);
-  --champagne-glass: rgba(249, 245, 235, .76);
-  --champagne-border: rgba(255, 252, 244, .78);
+  --theme-btn: linear-gradient(135deg, #3C3A36 0%, #242321 100%);
+  --theme-glass: rgba(249, 245, 235, .76);
+  --theme-border: rgba(255, 252, 244, .78);
+  --theme-sheet-bg: linear-gradient(155deg, rgba(249, 245, 235, .94) 0%, rgba(226, 212, 183, .88) 55%, rgba(212, 203, 188, .9) 100%);
+  --theme-hero-bg: linear-gradient(135deg, rgba(249, 245, 235, .88) 0%, rgba(226, 212, 183, .72) 58%, rgba(139, 135, 128, .42) 100%);
+  --theme-bar-bg: linear-gradient(135deg, #2F2E2B 0%, #242321 100%);
+  --theme-prog: linear-gradient(90deg, #8B8780, #242321);
 }
 
-/* 全站漸變絲綢金屬底景（非地圖頁） */
-html[data-theme="champagne"],
-html[data-theme="champagne"] body:not(.gm-page) {
-  background-color: #242321 !important;
-  background-image: var(--champagne-gradient) !important;
+/* ========== 共用漸變主題套用規則（kyoto + champagne） ========== */
+html:is([data-theme="kyoto"], [data-theme="champagne"]),
+html:is([data-theme="kyoto"], [data-theme="champagne"]) body:not(.gm-page) {
+  background-color: var(--theme-base-dark) !important;
+  background-image: var(--theme-gradient) !important;
   background-size: cover !important;
   background-attachment: fixed !important;
-  color: #242321;
+  color: var(--theme-ink);
 }
 
-html[data-theme="champagne"] .app {
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .app {
   background-color: transparent;
-  background-image: var(--champagne-gradient);
+  background-image: var(--theme-gradient);
   background-size: cover;
 }
 
-/* 狀態列底色與頂部列 */
-html[data-theme="champagne"] .fr-statusbar {
-  background: rgba(249, 245, 235, .45);
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .fr-statusbar {
+  background: rgba(245, 243, 232, .42);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
-html[data-theme="champagne"] .fr-top h1,
-html[data-theme="champagne"] .greeting-title {
-  color: #242321;
-  text-shadow: 0 1px 0 rgba(249, 245, 235, .55);
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .fr-top h1,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .greeting-title {
+  color: var(--theme-ink);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .55);
 }
-html[data-theme="champagne"] .st-label,
-html[data-theme="champagne"] .fr-step {
-  color: #242321;
-  text-shadow: 0 1px 8px rgba(249, 245, 235, .5);
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .st-label,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .fr-step {
+  color: var(--theme-ink);
+  text-shadow: 0 1px 8px rgba(255, 255, 255, .55);
 }
-html[data-theme="champagne"] .st-foot {
-  color: rgba(249, 245, 235, .86);
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .st-foot {
+  color: rgba(245, 243, 232, .88);
 }
 
 /* 卡片與毛玻璃質感 */
-html[data-theme="champagne"] .card,
-html[data-theme="champagne"] .pf-stat,
-html[data-theme="champagne"] .pf-hist-card,
-html[data-theme="champagne"] .fr-card,
-html[data-theme="champagne"] .lg-card,
-html[data-theme="champagne"] .ad-card {
-  background: var(--champagne-glass) !important;
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .card,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .pf-stat,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .pf-hist-card,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .fr-card,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .lg-card,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .ad-card {
+  background: var(--theme-glass) !important;
   -webkit-backdrop-filter: blur(18px) saturate(1.35);
   backdrop-filter: blur(18px) saturate(1.35);
-  border: 1px solid var(--champagne-border) !important;
-  box-shadow: 0 10px 28px rgba(36, 35, 33, .14), inset 0 1px 0 rgba(255, 255, 255, .75) !important;
+  border: 1px solid var(--theme-border) !important;
+  box-shadow: 0 10px 28px rgba(30, 35, 22, .15), inset 0 1px 0 rgba(255, 255, 255, .75) !important;
 }
 
-html[data-theme="champagne"] .card-rank,
-html[data-theme="champagne"] .pf-hero {
-  background: linear-gradient(135deg, rgba(249, 245, 235, .88) 0%, rgba(226, 212, 183, .72) 58%, rgba(139, 135, 128, .42) 100%) !important;
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .pf-hero {
+  background: var(--theme-hero-bg) !important;
 }
-html[data-theme="champagne"] .card-rank {
-  background: linear-gradient(135deg, #3A3834 0%, #242321 100%) !important;
-  color: #F9F5EB !important;
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .card-rank {
+  background: var(--theme-btn) !important;
+  color: var(--theme-light) !important;
 }
 
 /* 滑出子面板（設定、好友） */
-html[data-theme="champagne"] .fr-panel {
-  background-color: #E2D4B7 !important;
-  background-image: var(--champagne-gradient) !important;
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .fr-panel {
+  background-color: var(--bg) !important;
+  background-image: var(--theme-gradient) !important;
   background-size: cover !important;
 }
-html[data-theme="champagne"] .fr-panel-top {
-  background: rgba(249, 245, 235, .62) !important;
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .fr-panel-top {
+  background: rgba(245, 243, 232, .62) !important;
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(255, 252, 244, .65);
+  border-bottom: 1px solid rgba(255, 254, 246, .68);
 }
 
-/* 主要按鈕：濕潤鈦黑金屬感 */
-html[data-theme="champagne"] .gm-btn-primary,
-html[data-theme="champagne"] .fr-cta,
-html[data-theme="champagne"] .pf-save,
-html[data-theme="champagne"] .pf-share-btn,
-html[data-theme="champagne"] .lg-submit,
-html[data-theme="champagne"] .ad-btn-primary,
-html[data-theme="champagne"] .gm-redeem-btn:not([data-low="1"]),
-html[data-theme="champagne"] .gm-dex-open,
-html[data-theme="champagne"] #pfAuthBadge {
-  background: var(--champagne-btn) !important;
-  color: #F9F5EB !important;
-  border: 1px solid rgba(226, 212, 183, .38) !important;
-  box-shadow: 0 8px 20px rgba(36, 35, 33, .22), inset 0 1px 0 rgba(249, 245, 235, .24) !important;
+/* 主要按鈕 */
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .gm-btn-primary,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .fr-cta,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .pf-save,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .pf-share-btn,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .lg-submit,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .ad-btn-primary,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .gm-redeem-btn:not([data-low="1"]),
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .gm-dex-open,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) #pfAuthBadge {
+  background: var(--theme-btn) !important;
+  color: var(--theme-light) !important;
+  border: 1px solid rgba(255, 254, 246, .34) !important;
+  box-shadow: 0 8px 20px rgba(30, 35, 22, .22), inset 0 1px 0 rgba(255, 255, 255, .24) !important;
 }
-html[data-theme="champagne"] .gm-btn,
-html[data-theme="champagne"] .pill-btn,
-html[data-theme="champagne"] .fr-icon-btn,
-html[data-theme="champagne"] .pf-edit {
-  background: rgba(249, 245, 235, .86);
-  color: #242321;
-  border: 1px solid rgba(255, 252, 244, .82);
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .gm-btn,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .pill-btn,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .fr-icon-btn,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .pf-edit {
+  background: rgba(245, 243, 232, .86);
+  color: var(--theme-ink);
+  border: 1px solid var(--theme-border);
 }
 
 /* 開關與選中狀態 */
-html[data-theme="champagne"] .st-switch[aria-checked="true"],
-html[data-theme="champagne"] .gm-dex-tab.is-active,
-html[data-theme="champagne"] .ad-tab.is-active,
-html[data-theme="champagne"] .lg-tab.is-active,
-html[data-theme="champagne"] .gm-bp-tab.is-active {
-  background: var(--champagne-btn) !important;
-  color: #F9F5EB !important;
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .st-switch[aria-checked="true"],
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .gm-dex-tab.is-active,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .ad-tab.is-active,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .lg-tab.is-active,
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .gm-bp-tab.is-active {
+  background: var(--theme-btn) !important;
+  color: var(--theme-light) !important;
 }
-html[data-theme="champagne"] .st-row:not(:last-child) {
-  border-bottom-color: rgba(139, 135, 128, .22);
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .st-row:not(:last-child) {
+  border-bottom-color: rgba(104, 115, 74, .2);
 }
 
 /* 遊戲頁彈出面板與液態玻璃 */
-html[data-theme="champagne"] .gm-sheet {
-  background: linear-gradient(155deg, rgba(249, 245, 235, .94) 0%, rgba(226, 212, 183, .88) 55%, rgba(212, 203, 188, .9) 100%) !important;
-  border-color: rgba(255, 252, 244, .85) !important;
-  color: #242321 !important;
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .gm-sheet {
+  background: var(--theme-sheet-bg) !important;
+  border-color: var(--theme-border) !important;
+  color: var(--theme-ink) !important;
 }
-html[data-theme="champagne"] .gm-bag-cell {
-  background: rgba(249, 245, 235, .72);
-  border: 1px solid rgba(255, 252, 244, .75);
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .gm-bag-cell {
+  background: rgba(245, 243, 232, .74);
+  border: 1px solid var(--theme-border);
 }
-html[data-theme="champagne"] .gm-bag-cell b {
-  color: #242321;
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .gm-bag-cell b {
+  color: var(--theme-ink);
 }
-html[data-theme="champagne"] .gm-prog i {
-  background: linear-gradient(90deg, #8B8780, #242321);
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .gm-prog i {
+  background: var(--theme-prog);
 }
 
-/* 登入頁與後台頂部條 */
-html[data-theme="champagne"] .ad-bar {
-  background: linear-gradient(135deg, #2F2E2B 0%, #242321 100%) !important;
-  color: #F9F5EB !important;
-  border-bottom: 1px solid rgba(226, 212, 183, .25);
+/* 後台頂部與底部儲存條 */
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .ad-bar {
+  background: var(--theme-bar-bg) !important;
+  color: var(--theme-light) !important;
+  border-bottom: 1px solid rgba(255, 254, 246, .22);
 }
-html[data-theme="champagne"] .ad-savebar {
-  background: rgba(249, 245, 235, .86) !important;
+html:is([data-theme="kyoto"], [data-theme="champagne"]) .ad-savebar {
+  background: rgba(245, 243, 232, .86) !important;
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
-  border-top: 1px solid rgba(255, 252, 244, .82);
+  border-top: 1px solid var(--theme-border);
 }
 
 /* 設定頁：外觀配色選擇卡 */
@@ -188,13 +230,16 @@ html[data-theme="champagne"] .ad-savebar {
 .st-theme-head strong { font-size: 16px; color: var(--ink); }
 .st-theme-badge {
   font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
-  background: var(--ink); color: #F9F5EB;
+  background: var(--ink); color: #F5F3E8;
 }
 .st-theme-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
 .st-theme-preview {
   height: 44px; border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, .7);
+  border: 1px solid rgba(255, 255, 255, .72);
   display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 0 10px;
+}
+.st-theme-preview[data-preview="kyoto"] {
+  background: linear-gradient(128deg, #F5F3E8 0%, #C9CFAF 36%, #68734A 70%, #252A18 100%);
 }
 .st-theme-preview[data-preview="champagne"] {
   background: linear-gradient(132deg, #F9F5EB 0%, #E2D4B7 38%, #8B8780 72%, #242321 100%);

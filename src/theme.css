@@ -115,7 +115,45 @@ body.gm-home.sheet-open .gm-side { opacity: 0 !important; pointer-events: none !
 .gm-dock .gm-dock-main.is-ready { animation: gm-ready2 1.2s ease-in-out infinite; }
 @keyframes gm-ready2 { 50% { transform: translateY(-3px) scale(1.05); } }
 
-/* ========== Champagne Slate（香檳金屬漸變）主題覆寫層（保留經典配色，切換為 classic 立即還原） ========== */
+/* ========== 京都抹茶漸變（Kyoto Matcha）＆ 香檳金屬漸變（Champagne Slate）主題覆寫層 ========== */
+html[data-theme="kyoto"] {
+  --color-sage: #DDE0CB;
+  --color-sage-deep: #C9CFAF;
+  --color-cream: #F5F3E8;
+  --color-line: #252A18;
+  --color-line-soft: #525940;
+  --color-coral: #252A18;
+  --color-coral-deep: #181C0F;
+  --color-forest: #68734A;
+  --color-mustard: #B6A975;
+  --color-lavender: #E5E8D6;
+  --color-sky: #C9CFAF;
+  --color-paper: #F5F3E8;
+}
+html[data-theme="kyoto"] body:not(.gm-page),
+html[data-theme="kyoto"] .paper-dots {
+  background-color: #252A18 !important;
+  background-image:
+    radial-gradient(ellipse 80% 70% at 16% 80%, rgba(245, 243, 232, .96) 0%, rgba(245, 243, 232, 0) 58%),
+    radial-gradient(ellipse 85% 75% at 18% 22%, rgba(201, 207, 175, .86) 0%, rgba(201, 207, 175, 0) 64%),
+    radial-gradient(ellipse 92% 86% at 88% 82%, rgba(37, 42, 24, .94) 0%, rgba(37, 42, 24, 0) 68%),
+    linear-gradient(128deg, #E5E7D6 0%, #C9CFAF 28%, #68734A 64%, #252A18 100%) !important;
+  background-size: cover !important;
+  background-attachment: fixed !important;
+}
+html[data-theme="kyoto"] .gm-dock {
+  background: linear-gradient(155deg, rgba(245, 243, 232, .86) 0%, rgba(201, 207, 175, .74) 100%) !important;
+  border-color: rgba(255, 254, 246, .85) !important;
+  box-shadow: 0 10px 30px rgba(37, 42, 24, .22), inset 0 1px 0 rgba(255, 255, 255, .85) !important;
+}
+html[data-theme="kyoto"] .gm-dock .gm-dock-main {
+  background: linear-gradient(135deg, #4B5534 0%, #252A18 100%) !important;
+  color: #F5F3E8 !important;
+  box-shadow: 0 8px 22px rgba(37, 42, 24, .35), inset 0 1px 0 rgba(245, 243, 232, .3) !important;
+}
+html[data-theme="kyoto"] .bm-num { background: #252A18; color: #F5F3E8; border-color: #F5F3E8; }
+html[data-theme="kyoto"] .bm-me { background: #C9CFAF; color: #252A18; border-color: #F5F3E8; }
+
 html[data-theme="champagne"] {
   --color-sage: #E8DFCE;
   --color-sage-deep: #D8CBB2;

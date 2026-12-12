@@ -23,6 +23,24 @@
 }
 body.playmenu-open .mitu-tabbar { opacity: 0 !important; pointer-events: none !important; }
 
+html[data-theme="kyoto"] {
+  --color-sage: #DDE0CB;
+  --color-cream: #F5F3E8;
+  --color-line: #252A18;
+  --color-line-soft: #525940;
+  --color-coral: #252A18;
+  --color-forest: #68734A;
+  --color-mustard: #B6A975;
+}
+html[data-theme="kyoto"] .mitu-nav .paper-dots {
+  background-color: #252A18 !important;
+  background-image:
+    radial-gradient(ellipse 80% 70% at 16% 80%, rgba(245, 243, 232, .96) 0%, rgba(245, 243, 232, 0) 58%),
+    radial-gradient(ellipse 92% 86% at 88% 82%, rgba(37, 42, 24, .94) 0%, rgba(37, 42, 24, 0) 68%),
+    linear-gradient(128deg, #E5E7D6 0%, #C9CFAF 28%, #68734A 64%, #252A18 100%) !important;
+  background-size: cover !important;
+}
+
 html[data-theme="champagne"] {
   --color-sage: #E8DFCE;
   --color-cream: #F9F5EB;

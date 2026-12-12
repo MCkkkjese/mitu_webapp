@@ -109,9 +109,10 @@ function renderMain() {
   $('meLevel').textContent = mituRank(MITU_ME.lv);
   $('avatarValue').textContent = profile.look.hat ? '偵探帽' : '不戴帽子';
   $('difficultyValue').textContent = DIFFICULTIES.find((d) => d.id === settings.difficulty).name;
-  const curTheme = window.mituTheme ? window.mituTheme.get() : 'champagne';
+  const curTheme = window.mituTheme ? window.mituTheme.get() : 'kyoto';
   const themeEl = $('themeValue');
-  if (themeEl) themeEl.textContent = curTheme === 'classic' ? '經典繪本風' : '香檳金屬漸變';
+  const themeMeta = window.mituTheme?.list?.find((x) => x.id === curTheme);
+  if (themeEl) themeEl.textContent = themeMeta ? themeMeta.name : '京都抹茶漸變';
   const onCount = SWITCHES.notify.filter(([k]) => settings[k]).length;
   $('notifyValue').textContent = onCount ? `開啟 ${onCount} 項` : '全部關閉';
 
@@ -445,7 +446,8 @@ $('themeList')?.addEventListener('click', (e) => {
   save(SETTINGS_KEY, settings);
   renderThemePanel();
   renderMain();
-  toast(picked === 'classic' ? '已切回經典繪本探險風配色' : '已切換為香檳金屬漸變配色');
+  const pickedMeta = window.mituTheme.list.find((x) => x.id === picked);
+  toast(`已切換為「${pickedMeta ? pickedMeta.name : picked}」配色`);
 });
 
 /* ========== 子頁面開關（和好友頁同一套寫法） ========== */
