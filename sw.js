@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.12-21';
+const VERSION = '2026.12.12-22';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.12-22', items: [
+    '地圖右上角新增 Google Maps 風格「圖層切換」按鈕，支援即時切換 4 種地圖風格（經典繪本、荒野雜草、幽秘森林、金字塔風）並自動記住偏好',
+  ] },
   { version: '2026.12.12-21', items: [
     '「開始／拍照」按鈕改為皮克敏風格適中圓形（72px），視覺更俐落直覺',
     '修復導覽列滑動切換後閃出全綠反白的問題（改為純白透光選中層）並加上 touch-none 讓手機端滑動更跟手順暢',
@@ -323,13 +326,13 @@ const ASSETS = [
   './icons/game/tools/magnifier.svg',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-C7i5_cag.js',
+  './assets/GameScreen-CxnrMfms.js',
   './assets/Quest-CirOtQRj.js',
   './assets/TabBar-CilvkybO.js',
   './assets/UpdateBanner-BmtgVxuN.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-BSR9A-Yt.js',
-  './assets/index-IpXH_BeN.js',
+  './assets/game-C3ams6qX.js',
+  './assets/index-CirfZBNs.js',
   './assets/missions-C6yIL5-D.js',
   './assets/mitu-nav.js',
   './assets/quest-DX1BsTMw.css',

@@ -230,6 +230,34 @@ export default function GameScreen({ mode = 'game' }) {
         </div>
       )}
 
+      {/* 右上角：Google Maps 風格地圖圖層切換鈕（切換經典繪本／荒野雜草／幽秘森林／金字塔風格） */}
+      <div className="gm-layer-wrap" id="gmLayerWrap">
+        <RoundBtn id="gmLayerBtn" label="切換地圖風格" className="gm-layer-btn">
+          <Svg size={21}><path d="m12 3 9 4.5-9 4.5-9-4.5Z" /><path d="m3 12 9 4.5 9-4.5" /><path d="m3 16.5 9 4.5 9-4.5" /></Svg>
+        </RoundBtn>
+        <div className="gm-layer-pop" id="gmLayerPop" role="dialog" aria-label="地圖風格" hidden>
+          <div className="gm-layer-title">地圖風格</div>
+          <div className="gm-layer-grid" id="gmLayerGrid">
+            <button type="button" className="gm-layer-opt" data-map-style="classic">
+              <span className="gm-layer-thumb is-classic" />
+              <b>經典繪本</b>
+            </button>
+            <button type="button" className="gm-layer-opt" data-map-style="weeds">
+              <span className="gm-layer-thumb is-weeds" />
+              <b>荒野雜草</b>
+            </button>
+            <button type="button" className="gm-layer-opt" data-map-style="forest">
+              <span className="gm-layer-thumb is-forest" />
+              <b>幽秘森林</b>
+            </button>
+            <button type="button" className="gm-layer-opt" data-map-style="pyramid">
+              <span className="gm-layer-thumb is-pyramid" />
+              <b>金字塔風</b>
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* 右下：主頁＝遊戲按鍵直排（純淨沉穩外框玻璃，互動時僅內層按鍵跳動）＋回到我的位置 */}
       <div className="gm-side">
         {home && (

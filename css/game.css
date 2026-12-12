@@ -389,6 +389,102 @@ body.is-safe-nav .gm-nav-text span { font-size: 15px; }
 .gm-bp-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
 .gm-bp-foot .gm-btn { margin: 0; width: 100%; border: 0; }
 
+/* ---------- 右上角 Google Maps 風格地圖圖層切換 ---------- */
+.gm-layer-wrap {
+  position: fixed;
+  right: 16px;
+  top: calc(env(safe-area-inset-top) + 92px);
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+body.gm-playing .gm-layer-wrap,
+body:not(.gm-home) .gm-layer-wrap {
+  top: calc(env(safe-area-inset-top) + 74px);
+}
+body.sheet-open .gm-layer-wrap,
+body.lobby-open .gm-layer-wrap,
+body.playmenu-open .gm-layer-wrap {
+  opacity: 0;
+  pointer-events: none;
+}
+.gm-layer-pop {
+  width: 224px;
+  padding: 12px;
+  border-radius: 20px;
+  background: rgba(251, 248, 240, .88);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: 0 14px 36px rgba(35, 48, 42, .18);
+  color: var(--ink);
+}
+.gm-layer-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--muted);
+  margin: 0 0 9px 2px;
+  letter-spacing: .5px;
+}
+.gm-layer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.gm-layer-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, .58);
+  cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease, background .15s ease;
+}
+.gm-layer-opt:active { transform: scale(.95); }
+.gm-layer-opt.is-active {
+  border-color: var(--green);
+  background: rgba(255, 255, 255, .92);
+}
+.gm-layer-opt b {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.gm-layer-thumb {
+  width: 100%;
+  height: 46px;
+  border-radius: 10px;
+  display: block;
+  position: relative;
+  overflow: hidden;
+}
+.gm-layer-thumb.is-classic {
+  background: linear-gradient(135deg, #F3EEE2 0%, #ECE4D2 50%, #BFD9C7 100%);
+}
+.gm-layer-thumb.is-weeds {
+  background:
+    radial-gradient(circle at 24% 68%, #1D2E22 0 4px, transparent 5px),
+    radial-gradient(circle at 68% 42%, #263B2C 0 5px, transparent 6px),
+    radial-gradient(circle at 46% 30%, #17251B 0 3px, transparent 4px),
+    linear-gradient(135deg, #E8E1CE 0%, #D7CEB7 55%, #9EB59B 100%);
+}
+.gm-layer-thumb.is-forest {
+  background:
+    radial-gradient(circle at 28% 36%, #294D34 0 11px, transparent 12px),
+    radial-gradient(circle at 66% 62%, #1E3B27 0 13px, transparent 14px),
+    radial-gradient(circle at 78% 26%, #3D6B4A 0 9px, transparent 10px),
+    linear-gradient(135deg, #B5CEA9 0%, #7BA37A 58%, #3B5F43 100%);
+}
+.gm-layer-thumb.is-pyramid {
+  background:
+    conic-gradient(from 150deg at 52% 28%, #C68A3E 0 60deg, #9C6223 60deg 120deg, transparent 120deg),
+    linear-gradient(160deg, #F4DFB0 0%, #E6C17D 52%, #C9914A 100%);
+}
+
 /* ===== 遊戲選單 ===== */
 .gm-menu { z-index: 42; }
 .gm-menu h2 { margin-bottom: 12px; }

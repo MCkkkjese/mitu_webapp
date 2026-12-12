@@ -329,62 +329,164 @@ async function loadPoints() {
   renderChips();
 }
 
-// 在地圖地面鋪上解謎探險風「凌亂深色雜草」無縫紋理（位在水域、建築與道路之下，自然點綴空地與綠地）
-function addGroundWeeds(m) {
-  const S = 256;
-  const cv = document.createElement('canvas');
-  cv.width = S; cv.height = S;
-  const g = cv.getContext('2d');
-  let seed = 9371;
-  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+/* ========== Google Maps 風格地圖圖層切換（經典繪本／荒野雜草／幽秘森林／金字塔風） ========== */
+const MAP_STYLE_KEY = 'mitu-map-style';
+const MAP_STYLES = {
+  classic: {
+    name: '經典繪本',
+    pattern: null,
+    bg: '#F3EEE2', landuse: '#ECE4D2', park: '#BFD9C7', wood: '#BFD9C7',
+    water: '#8BBEDB', waterway: '#74AFD2', building: '#E0CBA6',
+    outline: '#2F5A43', minorRoad: '#FBF8F0', majorRoad: '#E8C887', motorway: '#D9A04A',
+    label: '#2F5A43', halo: '#FBF8F0',
+  },
+  weeds: {
+    name: '荒野雜草',
+    pattern: 'mitu-dark-weeds',
+    bg: '#E8E2D0', landuse: '#DFD8C4', park: '#A6BE9F', wood: '#90AE8A',
+    water: '#7AA8BE', waterway: '#6699B4', building: '#D4BE98',
+    outline: '#223829', minorRoad: '#F5EFE1', majorRoad: '#DEC082', motorway: '#C99242',
+    label: '#1F3325', halo: '#F4EFE1',
+  },
+  forest: {
+    name: '幽秘森林',
+    pattern: 'mitu-forest-canopy',
+    bg: '#C8DAC0', landuse: '#B9D0B0', park: '#7DA57A', wood: '#5C8A5D',
+    water: '#5B9BB3', waterway: '#4A89A3', building: '#C4A67A',
+    outline: '#1B3A27', minorRoad: '#EFE8D4', majorRoad: '#D8C28C', motorway: '#C49A52',
+    label: '#173322', halo: '#EDF3E7',
+  },
+  pyramid: {
+    name: '金字塔風',
+    pattern: 'mitu-pyramid-sand',
+    bg: '#EED6A4', landuse: '#E5C689', park: '#C6B97A', wood: '#A9A164',
+    water: '#56A3A6', waterway: '#489396', building: '#D19352',
+    outline: '#7A4B1E', minorRoad: '#FAF0D4', majorRoad: '#E4B865', motorway: '#C98A32',
+    label: '#5E3814', halo: '#FBF2DC',
+  },
+};
 
-  const palette = ['#1D2E22', '#263B2C', '#17251B', '#314937', '#203124'];
-  // 畫出 52 叢大小與傾角各異的凌亂深色雜草叢
-  for (let i = 0; i < 52; i++) {
-    const cx = rand() * S, cy = rand() * S;
-    const blades = 3 + Math.floor(rand() * 5);
-    const scale = 0.75 + rand() * 0.9;
-    const col = palette[Math.floor(rand() * palette.length)];
-    for (let ox = -S; ox <= S; ox += S) {
-      for (let oy = -S; oy <= S; oy += S) {
-        const bx = cx + ox, by = cy + oy;
-        if (bx < -24 || by < -24 || bx > S + 24 || by > S + 24) continue;
-        g.strokeStyle = col;
-        g.globalAlpha = 0.34 + rand() * 0.28;
-        g.lineCap = 'round';
-        for (let b = 0; b < blades; b++) {
-          const ang = -Math.PI * 0.5 + (rand() - 0.5) * 1.45;
-          const len = (5 + rand() * 9) * scale;
-          const bend = (rand() - 0.5) * 7 * scale;
-          g.lineWidth = (1.1 + rand() * 1.1) * scale;
-          g.beginPath();
-          g.moveTo(bx + (rand() - 0.5) * 4, by + (rand() - 0.5) * 2.5);
-          g.quadraticCurveTo(
-            bx + Math.cos(ang) * len * 0.55 + bend,
-            by + Math.sin(ang) * len * 0.55,
-            bx + Math.cos(ang) * len + bend * 1.35,
-            by + Math.sin(ang) * len,
-          );
-          g.stroke();
+function registerMapPatterns(m) {
+  const S = 256;
+
+  // 1. 荒野雜草紋理（凌亂深色雜草叢與苔點）
+  {
+    const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+    const g = cv.getContext('2d');
+    let seed = 9371;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const palette = ['#1D2E22', '#263B2C', '#17251B', '#314937', '#203124'];
+    for (let i = 0; i < 54; i++) {
+      const cx = rand() * S, cy = rand() * S;
+      const blades = 3 + Math.floor(rand() * 5);
+      const scale = 0.75 + rand() * 0.9;
+      const col = palette[Math.floor(rand() * palette.length)];
+      for (let ox = -S; ox <= S; ox += S) {
+        for (let oy = -S; oy <= S; oy += S) {
+          const bx = cx + ox, by = cy + oy;
+          if (bx < -24 || by < -24 || bx > S + 24 || by > S + 24) continue;
+          g.strokeStyle = col; g.globalAlpha = 0.36 + rand() * 0.28; g.lineCap = 'round';
+          for (let b = 0; b < blades; b++) {
+            const ang = -Math.PI * 0.5 + (rand() - 0.5) * 1.45;
+            const len = (5 + rand() * 9) * scale, bend = (rand() - 0.5) * 7 * scale;
+            g.lineWidth = (1.1 + rand() * 1.1) * scale;
+            g.beginPath();
+            g.moveTo(bx + (rand() - 0.5) * 4, by + (rand() - 0.5) * 2.5);
+            g.quadraticCurveTo(bx + Math.cos(ang) * len * 0.55 + bend, by + Math.sin(ang) * len * 0.55, bx + Math.cos(ang) * len + bend * 1.35, by + Math.sin(ang) * len);
+            g.stroke();
+          }
         }
       }
     }
-  }
-  // 補上細碎深色苔點與野草根影，更有荒野解謎層次
-  for (let i = 0; i < 70; i++) {
-    g.fillStyle = palette[Math.floor(rand() * palette.length)];
-    g.globalAlpha = 0.16 + rand() * 0.18;
-    g.beginPath();
-    g.arc(rand() * S, rand() * S, 0.8 + rand() * 1.6, 0, Math.PI * 2);
-    g.fill();
+    for (let i = 0; i < 70; i++) {
+      g.fillStyle = palette[Math.floor(rand() * palette.length)];
+      g.globalAlpha = 0.16 + rand() * 0.18;
+      g.beginPath(); g.arc(rand() * S, rand() * S, 0.8 + rand() * 1.6, 0, Math.PI * 2); g.fill();
+    }
+    const img = g.getImageData(0, 0, S, S);
+    if (m.hasImage('mitu-dark-weeds')) m.removeImage('mitu-dark-weeds');
+    m.addImage('mitu-dark-weeds', { width: S, height: S, data: img.data }, { pixelRatio: 2 });
   }
 
-  const img = g.getImageData(0, 0, S, S);
-  if (m.hasImage('mitu-dark-weeds')) m.removeImage('mitu-dark-weeds');
-  m.addImage('mitu-dark-weeds', { width: S, height: S, data: img.data }, { pixelRatio: 2 });
+  // 2. 幽秘森林紋理（手繪層疊深綠樹冠、松針與林間陰影）
+  {
+    const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+    const g = cv.getContext('2d');
+    let seed = 3141;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const greens = ['#264A31', '#356040', '#1E3C27', '#43734E', '#2D5538'];
+    for (let i = 0; i < 34; i++) {
+      const cx = rand() * S, cy = rand() * S, r = 9 + rand() * 13;
+      const col = greens[Math.floor(rand() * greens.length)];
+      for (let ox = -S; ox <= S; ox += S) {
+        for (let oy = -S; oy <= S; oy += S) {
+          const px = cx + ox, py = cy + oy;
+          if (px < -24 || py < -24 || px > S + 24 || py > S + 24) continue;
+          // 樹影
+          g.fillStyle = 'rgba(18,38,24,0.18)';
+          g.beginPath(); g.arc(px + 2.5, py + 3, r, 0, Math.PI * 2); g.fill();
+          // 樹冠主體
+          g.fillStyle = col; g.globalAlpha = 0.42 + rand() * 0.22;
+          g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill();
+          // 頂部淺綠亮點
+          g.fillStyle = '#7FB07D'; g.globalAlpha = 0.25;
+          g.beginPath(); g.arc(px - r * 0.28, py - r * 0.28, r * 0.45, 0, Math.PI * 2); g.fill();
+        }
+      }
+    }
+    const img = g.getImageData(0, 0, S, S);
+    if (m.hasImage('mitu-forest-canopy')) m.removeImage('mitu-forest-canopy');
+    m.addImage('mitu-forest-canopy', { width: S, height: S, data: img.data }, { pixelRatio: 2 });
+  }
 
-  if (!m.getSource('mitu-weeds-world')) {
-    m.addSource('mitu-weeds-world', {
+  // 3. 金字塔沙漠紋理（沙漠波紋、砂岩磚紋與迷你古埃及金字塔遺跡）
+  {
+    const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+    const g = cv.getContext('2d');
+    let seed = 7717;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    // 風吹沙丘波紋
+    g.strokeStyle = '#B87E35';
+    g.lineWidth = 1.4;
+    for (let y = 16; y < S; y += 26) {
+      g.globalAlpha = 0.22;
+      g.beginPath();
+      for (let x = 0; x <= S; x += 8) {
+        const wy = y + Math.sin((x / S) * Math.PI * 4 + y * 0.08) * 4.5;
+        if (x === 0) g.moveTo(x, wy); else g.lineTo(x, wy);
+      }
+      g.stroke();
+    }
+    // 迷你手繪金字塔與遺跡石塊
+    for (let i = 0; i < 12; i++) {
+      const cx = rand() * S, cy = rand() * S, sz = 8 + rand() * 8;
+      for (let ox = -S; ox <= S; ox += S) {
+        for (let oy = -S; oy <= S; oy += S) {
+          const px = cx + ox, py = cy + oy;
+          if (px < -24 || py < -24 || px > S + 24 || py > S + 24) continue;
+          // 亮面（左側）
+          g.globalAlpha = 0.42;
+          g.fillStyle = '#D99E4C';
+          g.beginPath(); g.moveTo(px, py - sz); g.lineTo(px - sz, py + sz * 0.5); g.lineTo(px, py + sz * 0.72); g.closePath(); g.fill();
+          // 暗面（右側）
+          g.fillStyle = '#9C6121';
+          g.beginPath(); g.moveTo(px, py - sz); g.lineTo(px + sz, py + sz * 0.5); g.lineTo(px, py + sz * 0.72); g.closePath(); g.fill();
+        }
+      }
+    }
+    // 細沙礫
+    for (let i = 0; i < 65; i++) {
+      g.fillStyle = rand() > 0.5 ? '#A66C28' : '#FFF4D4';
+      g.globalAlpha = 0.22;
+      g.beginPath(); g.arc(rand() * S, rand() * S, 0.9 + rand() * 1.4, 0, Math.PI * 2); g.fill();
+    }
+    const img = g.getImageData(0, 0, S, S);
+    if (m.hasImage('mitu-pyramid-sand')) m.removeImage('mitu-pyramid-sand');
+    m.addImage('mitu-pyramid-sand', { width: S, height: S, data: img.data }, { pixelRatio: 2 });
+  }
+
+  if (!m.getSource('mitu-style-world')) {
+    m.addSource('mitu-style-world', {
       type: 'geojson',
       data: {
         type: 'Feature',
@@ -393,22 +495,93 @@ function addGroundWeeds(m) {
     });
   }
   const beforeId = m.getLayer('water') ? 'water' : undefined;
-  if (!m.getLayer('mitu-ground-weeds')) {
+  if (!m.getLayer('mitu-ground-pattern')) {
     m.addLayer({
-      id: 'mitu-ground-weeds',
+      id: 'mitu-ground-pattern',
       type: 'fill',
-      source: 'mitu-weeds-world',
-      minzoom: 12,
+      source: 'mitu-style-world',
+      minzoom: 11,
       paint: {
         'fill-pattern': 'mitu-dark-weeds',
-        'fill-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0.18, 15, 0.62, 18, 0.85],
+        'fill-opacity': 0,
       },
     }, beforeId);
   }
 }
 
+let currentMapStyle = (() => {
+  try {
+    const s = localStorage.getItem(MAP_STYLE_KEY);
+    return s && MAP_STYLES[s] ? s : 'weeds';
+  } catch (e) { return 'weeds'; }
+})();
+
+function applyMapStyle(styleId, quiet = false) {
+  const cfg = MAP_STYLES[styleId] || MAP_STYLES.classic;
+  currentMapStyle = MAP_STYLES[styleId] ? styleId : 'classic';
+  try { localStorage.setItem(MAP_STYLE_KEY, currentMapStyle); } catch (e) {}
+
+  document.querySelectorAll('[data-map-style]').forEach((b) => {
+    b.classList.toggle('is-active', b.dataset.mapStyle === currentMapStyle);
+  });
+
+  if (!map || !map.isStyleLoaded()) return;
+  const setP = (id, prop, val) => { if (map.getLayer(id)) try { map.setPaintProperty(id, prop, val); } catch (e) {} };
+  setP('background', 'background-color', cfg.bg);
+  setP('landuse_residential', 'fill-color', cfg.landuse);
+  setP('park', 'fill-color', cfg.park);
+  setP('park', 'fill-outline-color', cfg.outline);
+  setP('landcover_wood', 'fill-color', cfg.wood);
+  setP('water', 'fill-color', cfg.water);
+  setP('water', 'fill-outline-color', cfg.outline);
+  setP('waterway', 'line-color', cfg.waterway);
+  setP('building', 'fill-color', cfg.building);
+  setP('building', 'fill-outline-color', cfg.outline);
+  ['park_line', 'water_line', 'highway_minor_casing', 'highway_major_casing', 'highway_motorway_casing', 'highway_motorway_bridge_casing', 'tunnel_motorway_casing', 'railway', 'railway_service', 'railway_transit']
+    .forEach((id) => setP(id, 'line-color', cfg.outline));
+  ['highway_path', 'highway_minor', 'road_pier'].forEach((id) => setP(id, 'line-color', cfg.minorRoad));
+  ['highway_major_inner', 'highway_major_subtle'].forEach((id) => setP(id, 'line-color', cfg.majorRoad));
+  ['highway_motorway_inner', 'highway_motorway_bridge_inner', 'tunnel_motorway_inner'].forEach((id) => setP(id, 'line-color', cfg.motorway));
+  ['highway-name-path', 'highway-name-minor', 'highway-name-major', 'label_other', 'label_village', 'label_town', 'label_state', 'label_city', 'label_city_capital']
+    .forEach((id) => { setP(id, 'text-color', cfg.label); setP(id, 'text-halo-color', cfg.halo); });
+
+  if (map.getLayer('mitu-ground-pattern')) {
+    if (cfg.pattern) {
+      map.setPaintProperty('mitu-ground-pattern', 'fill-pattern', cfg.pattern);
+      map.setPaintProperty('mitu-ground-pattern', 'fill-opacity', ['interpolate', ['linear'], ['zoom'], 11, 0.22, 14.5, 0.68, 18, 0.88]);
+    } else {
+      map.setPaintProperty('mitu-ground-pattern', 'fill-opacity', 0);
+    }
+  }
+  if (!quiet) toast(`地圖已切換為「${cfg.name}」`);
+}
+
+// 綁定右上角圖層按鈕與選擇彈窗
+$('gmLayerBtn')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const popEl = $('gmLayerPop');
+  if (!popEl) return;
+  popEl.hidden = !popEl.hidden;
+  document.querySelectorAll('[data-map-style]').forEach((b) => {
+    b.classList.toggle('is-active', b.dataset.mapStyle === currentMapStyle);
+  });
+});
+$('gmLayerGrid')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-map-style]');
+  if (!b) return;
+  applyMapStyle(b.dataset.mapStyle, false);
+  const popEl = $('gmLayerPop');
+  if (popEl) popEl.hidden = true;
+});
+document.addEventListener('click', (e) => {
+  const popEl = $('gmLayerPop');
+  if (!popEl || popEl.hidden) return;
+  if (!e.target.closest('#gmLayerWrap')) popEl.hidden = true;
+});
+
 map.on('load', async () => {
-  addGroundWeeds(map);
+  registerMapPatterns(map);
+  applyMapStyle(currentMapStyle, true);
   // YouBike 2.0 即時站點圖層（方圓 2.5 公里內）
   map.addSource('youbike', { type: 'geojson', data: emptyFC() });
   map.addLayer({
