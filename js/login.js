@@ -100,31 +100,51 @@ document.querySelectorAll('[data-auth-mode]').forEach((b) => {
   b.addEventListener('click', () => { authMode = b.dataset.authMode; renderAuthView(); });
 });
 
+let routing = false;
 /* ---------- 登入成功後的分流 ---------- */
 async function routeAfterAuth(user) {
+  if (!user || routing) return;
+  routing = true;
   currentUser = user;
-  if (user.email === ADMIN_EMAIL) {
-    location.href = 'admin.html';
-    return;
-  }
-  const existing = await getUserDoc(user.uid);
-  // 若選擇「商家註冊」或既有帳號已是商家
-  if (pickedRole === 'merchant' || existing?.role === 'merchant') {
-    const app = await getMerchantApplication(user.uid);
-    if (app) {
-      renderMerchantStatus(app);
-      showView('viewMerchantStatus');
+  try {
+    if (user.email === ADMIN_EMAIL) {
+      location.replace('admin.html');
       return;
     }
-    // 還沒填過商家申請表 → 帶入基本資料顯示商家表單
-    if (user.displayName && !$('mOwner').value) $('mOwner').value = user.displayName;
-    showView('viewMerchantForm');
-    return;
+    let existing = null;
+    try { existing = await getUserDoc(user.uid); } catch (e) { console.warn('getUserDoc:', e); }
+
+    // 若選擇「商家註冊」或既有帳號已是商家
+    if (pickedRole === 'merchant' || existing?.role === 'merchant') {
+      let app = null;
+      try { app = await getMerchantApplication(user.uid); } catch (e) {}
+      if (app) {
+        renderMerchantStatus(app);
+        showView('viewMerchantStatus');
+        routing = false;
+        return;
+      }
+      // 還沒填過商家申請表 → 帶入基本資料顯示商家表單
+      if (user.displayName && !$('mOwner').value) $('mOwner').value = user.displayName;
+      showView('viewMerchantForm');
+      routing = false;
+      return;
+    }
+
+    // 玩家：先寫入 Cookie 與同步雲端文件後直接進遊戲
+    try {
+      await ensureUserDoc(user, 'player');
+    } catch (err) {
+      console.warn('ensureUserDoc fallback:', err);
+      // 即使 Firestore 暫時寫入失敗，也確保使用者能進入遊戲不卡死
+    }
+    try { sessionStorage.removeItem('mitu-guest'); } catch (e) {}
+    toast('歡迎回來！正在進入謎途…');
+    setTimeout(() => { location.replace(NEXT_URL); }, 350);
+  } catch (err) {
+    routing = false;
+    showErr('authErr', authErrorText(err));
   }
-  // 玩家：建立或同步雲端文件後直接進遊戲
-  await ensureUserDoc(user, 'player');
-  toast('歡迎回來！正在進入謎途…');
-  setTimeout(() => { location.href = NEXT_URL; }, 450);
 }
 
 /* ---------- Google 登入 ---------- */
@@ -370,6 +390,9 @@ $('btnStatusLogout').addEventListener('click', async () => {
     pickedRole = savedRole;
     sessionStorage.removeItem('mitu-login-role');
   }
+  const hadRedirect = sessionStorage.getItem('mitu-redirect-pending') === '1';
+  if (hadRedirect) sessionStorage.removeItem('mitu-redirect-pending');
+
   const redirectUser = await consumeRedirectLogin();
   if (redirectUser) {
     await routeAfterAuth(redirectUser);
@@ -381,11 +404,15 @@ $('btnStatusLogout').addEventListener('click', async () => {
   }
   watchAuth(async (user) => {
     currentUser = user;
-    if (!user || user.email === ADMIN_EMAIL) return;
-    // 若使用者已經登入且是商家，進入 login.html 直接顯示審核狀態
-    if (params.get('status') === '1') {
-      const app = await getMerchantApplication(user.uid);
-      if (app) { renderMerchantStatus(app); showView('viewMerchantStatus'); }
+    if (!user) {
+      if (hadRedirect) {
+        enterAuth(pickedRole || 'player', 'login');
+        showErr('authErr', '手機瀏覽器封鎖了 Google 跨站跳轉登入，請改用下方「Email 註冊／登入」，或在 Safari 允許彈出視窗後再試。');
+      }
+      return;
     }
+    if (user.email === ADMIN_EMAIL) return;
+    // 只要 Firebase Auth 已有登入狀態（包含從彈窗／重導回來，或先前已登入但 Cookie 被清），自動補寫 Cookie 並分流進遊戲／商家狀態頁
+    await routeAfterAuth(user);
   });
 })();

@@ -12,6 +12,8 @@ import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.6.
 import {
   getAuth,
   GoogleAuthProvider,
+  setPersistence,
+  browserLocalPersistence,
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
@@ -51,6 +53,7 @@ export const ADMIN_DEFAULT_PASS = 'password';
 const app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+setPersistence(auth, browserLocalPersistence).catch(() => {});
 
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -125,12 +128,15 @@ export function authErrorText(err) {
 
 /* ---------- 認證操作 ---------- */
 export async function loginWithGoogle() {
+  // 必須在按鈕點擊事件中直接同步呼叫 signInWithPopup，手機 Safari / Chrome 才不會封鎖彈窗；
+  // 跨網域（github.io → firebaseapp.com）在 iOS Safari 下 signInWithRedirect 會被 ITP 擋掉導致重複要求登入，
+  // 因此僅在瀏覽器完全不支援彈窗時才退回 redirect。
   try {
     const cred = await signInWithPopup(auth, googleProvider);
     return cred.user;
   } catch (err) {
-    // iOS standalone PWA 彈窗受限時退回 redirect
-    if (err?.code === 'auth/popup-blocked' || err?.code === 'auth/operation-not-supported-in-this-environment') {
+    if (err?.code === 'auth/operation-not-supported-in-this-environment') {
+      sessionStorage.setItem('mitu-redirect-pending', '1');
       await signInWithRedirect(auth, googleProvider);
       return null;
     }
@@ -194,6 +200,17 @@ export async function getUserDoc(uid) {
 }
 
 export async function ensureUserDoc(user, role = 'player') {
+  // 先寫入本機快取與瀏覽器 Cookie，確保手機端不會因網路抖動或重載而陷入重複登入迴圈
+  const fallbackCache = {
+    uid: user.uid,
+    email: user.email || '',
+    displayName: user.displayName || '偵探',
+    role,
+    merchantStatus: role === 'merchant' ? 'pending' : 'none',
+    merchantNote: '',
+  };
+  setCachedAuthUser(fallbackCache);
+
   const ref = doc(db, 'users', user.uid);
   const snap = await getDoc(ref);
   if (snap.exists()) {
