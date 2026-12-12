@@ -10,11 +10,15 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.12-22';
+const VERSION = '2026.12.12-23';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.12-23', items: [
+    '重構迷霧系統：改為大量「釘在地圖世界座標上的立體雲朵」，隨地圖移動並依探索距離自然撥開退散，不再於畫面正中硬挖圓洞',
+    '升級 5 款地圖風格：金字塔風改名「沙漠風」（加大型 3D 階梯金字塔＋仙人掌＋動態滾草球）、新增「台灣風」（地上珍珠奶茶、紙團鋁罐菸蒂垃圾與彩色街頭塗鴉）、「荒野雜草」改滿版覆蓋全部草叢、「幽秘森林」加入大量 3D 立體巨大樹叢',
+  ] },
   { version: '2026.12.12-22', items: [
     '地圖右上角新增 Google Maps 風格「圖層切換」按鈕，支援即時切換 4 種地圖風格（經典繪本、荒野雜草、幽秘森林、金字塔風）並自動記住偏好',
   ] },
@@ -326,13 +330,13 @@ const ASSETS = [
   './icons/game/tools/magnifier.svg',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-CxnrMfms.js',
+  './assets/GameScreen-CjfY78gY.js',
   './assets/Quest-CirOtQRj.js',
   './assets/TabBar-CilvkybO.js',
   './assets/UpdateBanner-BmtgVxuN.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-C3ams6qX.js',
-  './assets/index-CirfZBNs.js',
+  './assets/game-DQGzsHtE.js',
+  './assets/index-DVl4EnCr.js',
   './assets/missions-C6yIL5-D.js',
   './assets/mitu-nav.js',
   './assets/quest-DX1BsTMw.css',

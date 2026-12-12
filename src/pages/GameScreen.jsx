@@ -250,9 +250,13 @@ export default function GameScreen({ mode = 'game' }) {
               <span className="gm-layer-thumb is-forest" />
               <b>幽秘森林</b>
             </button>
-            <button type="button" className="gm-layer-opt" data-map-style="pyramid">
-              <span className="gm-layer-thumb is-pyramid" />
-              <b>金字塔風</b>
+            <button type="button" className="gm-layer-opt" data-map-style="desert">
+              <span className="gm-layer-thumb is-desert" />
+              <b>沙漠風</b>
+            </button>
+            <button type="button" className="gm-layer-opt" data-map-style="taiwan">
+              <span className="gm-layer-thumb is-taiwan" />
+              <b>台灣風</b>
             </button>
           </div>
         </div>

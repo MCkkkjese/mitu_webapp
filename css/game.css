@@ -479,10 +479,18 @@ body.playmenu-open .gm-layer-wrap {
     radial-gradient(circle at 78% 26%, #3D6B4A 0 9px, transparent 10px),
     linear-gradient(135deg, #B5CEA9 0%, #7BA37A 58%, #3B5F43 100%);
 }
-.gm-layer-thumb.is-pyramid {
+.gm-layer-thumb.is-desert {
   background:
-    conic-gradient(from 150deg at 52% 28%, #C68A3E 0 60deg, #9C6223 60deg 120deg, transparent 120deg),
+    conic-gradient(from 150deg at 52% 24%, #C68A3E 0 60deg, #9C6223 60deg 120deg, transparent 120deg),
+    radial-gradient(circle at 22% 76%, #7A582A 0 4px, transparent 5px),
     linear-gradient(160deg, #F4DFB0 0%, #E6C17D 52%, #C9914A 100%);
+}
+.gm-layer-thumb.is-taiwan {
+  background:
+    radial-gradient(circle at 28% 58%, #E94E77 0 6px, transparent 7px),
+    radial-gradient(circle at 70% 34%, #2EC4B6 0 7px, transparent 8px),
+    radial-gradient(circle at 58% 72%, #D4A373 0 6px, transparent 7px),
+    linear-gradient(135deg, #E2DDD0 0%, #CFC9BA 60%, #B8B2A3 100%);
 }
 
 /* ===== 遊戲選單 ===== */
