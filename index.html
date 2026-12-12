@@ -101,12 +101,47 @@
     (function () {
       var el = document.getElementById('splash');
       var finished = false;
+      function getCookieAccount() {
+        try {
+          var m = document.cookie.match(/(?:^|;\s*)mitu_account=([^;]+)/);
+          if (m) return JSON.parse(decodeURIComponent(m[1]));
+        } catch (e) {}
+        try {
+          var raw = JSON.parse(localStorage.getItem('mitu-auth-user') || 'null');
+          if (raw && raw.uid) return raw;
+        } catch (e) {}
+        return null;
+      }
+      function checkFirstLogin() {
+        try {
+          if (new URLSearchParams(location.search).get('guest') === '1') {
+            sessionStorage.setItem('mitu-guest', '1');
+            return;
+          }
+          if (sessionStorage.getItem('mitu-guest') === '1') return;
+          var acc = getCookieAccount();
+          // 瀏覽器 cookie 沒有存帳號（第一次進入）→ Logo 進場結束後前往登入／註冊頁
+          if (!acc) {
+            location.replace('login.html');
+            return;
+          }
+          // 商家尚未通過管理員審查 → 留在審查狀態頁
+          if (acc.role === 'merchant' && acc.merchantStatus !== 'approved') {
+            location.replace('login.html?status=1');
+          }
+        } catch (e) {}
+      }
       var done = function () {
         if (finished) return; finished = true;
         el.remove(); window.dispatchEvent(new Event('mitu:splashdone'));
+        checkFirstLogin();
       };
       try {
-        if (sessionStorage.getItem('mitu-splash')) { el.remove(); return; }
+        if (sessionStorage.getItem('mitu-splash')) {
+          el.remove();
+          checkFirstLogin();
+          return;
+        }
         sessionStorage.setItem('mitu-splash', '1');
       } catch (e) {}
       el.addEventListener('animationend', function (e) { if (e.target === el) done(); });

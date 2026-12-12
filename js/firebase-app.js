@@ -56,6 +56,7 @@ const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 const USER_CACHE_KEY = 'mitu-auth-user';
+const ACCOUNT_COOKIE = 'mitu_account';
 const LEVEL_KEY = 'mitu-level';
 const GAME_KEY = 'mitu-game';
 const PROFILE_KEY = 'mitu-profile';
@@ -67,12 +68,39 @@ export function writeJSON(k, v) {
   try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
 }
 
+export function getAccountCookie() {
+  try {
+    const m = document.cookie.match(/(?:^|;\s*)mitu_account=([^;]+)/);
+    return m ? JSON.parse(decodeURIComponent(m[1])) : null;
+  } catch (e) { return null; }
+}
+export function setAccountCookie(u) {
+  try {
+    if (!u) {
+      document.cookie = `${ACCOUNT_COOKIE}=; max-age=0; path=/; SameSite=Lax`;
+      return;
+    }
+    const slim = {
+      uid: u.uid || '',
+      email: u.email || '',
+      role: u.role || 'player',
+      merchantStatus: u.merchantStatus || 'none',
+    };
+    document.cookie = `${ACCOUNT_COOKIE}=${encodeURIComponent(JSON.stringify(slim))}; max-age=7776000; path=/; SameSite=Lax`;
+  } catch (e) {}
+}
+
 export function getCachedAuthUser() {
-  return readJSON(USER_CACHE_KEY, null);
+  return readJSON(USER_CACHE_KEY, null) || getAccountCookie();
 }
 export function setCachedAuthUser(u) {
-  if (!u) { try { localStorage.removeItem(USER_CACHE_KEY); } catch (e) {} return; }
+  if (!u) {
+    try { localStorage.removeItem(USER_CACHE_KEY); } catch (e) {}
+    setAccountCookie(null);
+    return;
+  }
   writeJSON(USER_CACHE_KEY, u);
+  setAccountCookie(u);
 }
 
 /* ---------- 錯誤訊息中文化 ---------- */

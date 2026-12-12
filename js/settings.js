@@ -293,36 +293,99 @@ function closeSheet() {
 document.querySelectorAll('[data-sheet-cancel]').forEach((b) => b.addEventListener('click', closeSheet));
 $('sheetOk').addEventListener('click', () => { const run = sheetAction; closeSheet(); if (run) run(); });
 
-$('logoutBtn').addEventListener('click', () => {
-  let cached = null;
-  try { cached = JSON.parse(localStorage.getItem('mitu-auth-user') || 'null'); } catch (e) {}
-  if (!cached) {
-    location.href = 'login.html';
+function getAuthCached() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('mitu-auth-user') || 'null');
+    if (raw && raw.uid) return raw;
+  } catch (e) {}
+  try {
+    const m = document.cookie.match(/(?:^|;\s*)mitu_account=([^;]+)/);
+    if (m) return JSON.parse(decodeURIComponent(m[1]));
+  } catch (e) {}
+  return null;
+}
+
+function renderAccountSummary() {
+  const u = getAuthCached();
+  const val = $('accountValue');
+  const sub = $('accountSub');
+  const outLabel = $('logoutBtn')?.querySelector('strong');
+  if (!u) {
+    if (val) val.textContent = '未登入';
+    if (sub) sub.textContent = '前往登入或註冊（玩家・商家）';
+    if (outLabel) outLabel.textContent = '登入 / 註冊（玩家・商家）';
     return;
   }
-  openSheet(
-    '要登出嗎？', `目前登入：${cached.email || cached.displayName || '會員'}。登出後可切換其他玩家或商家帳號。`, '登出',
-    async () => {
-      try {
-        const mod = await import('./firebase-app.js');
-        await mod.logoutAccount();
-      } catch (e) {
-        try { localStorage.removeItem('mitu-auth-user'); } catch (e2) {}
-      }
-      toast('已登出帳號');
-      setTimeout(() => { location.href = 'login.html'; }, 500);
-    }
-  );
-});
+  const roleTxt = u.role === 'merchant'
+    ? (u.merchantStatus === 'approved' ? '合作商家' : u.merchantStatus === 'rejected' ? '商家需補件' : '商家審查中')
+    : '探險玩家';
+  if (val) val.textContent = roleTxt;
+  if (sub) sub.textContent = u.email || u.displayName || '已登入雲端帳號';
+  if (outLabel) outLabel.textContent = '登出帳號';
+}
 
-// 依登入狀態更新設定頁最下方按鈕文字
-(function syncAuthBtn() {
-  try {
-    const cached = JSON.parse(localStorage.getItem('mitu-auth-user') || 'null');
-    const el = $('logoutBtn')?.querySelector('strong');
-    if (el) el.textContent = cached ? '登出帳號' : '登入 / 註冊（玩家・商家）';
-  } catch (e) {}
-})();
+function renderAccountPanel() {
+  const u = getAuthCached();
+  const card = $('accountCard');
+  const acts = $('accountActions');
+  if (!card || !acts) return;
+  if (!u) {
+    card.innerHTML = `
+      <div class="st-row st-static"><span class="st-grow"><strong>目前狀態</strong><span>訪客模式（資料僅存於本機）</span></span><span class="st-value">未登入</span></div>`;
+    acts.innerHTML = `
+      <a class="fr-btn" href="login.html" style="display:grid;place-items:center;text-decoration:none">前往登入 / 註冊（玩家・商家）</a>`;
+    return;
+  }
+  const roleTxt = u.role === 'merchant'
+    ? (u.merchantStatus === 'approved' ? '合作商家（已核准）' : u.merchantStatus === 'rejected' ? '合作商家（待補件）' : '合作商家（審查中）')
+    : '探險玩家';
+  card.innerHTML = `
+    <div class="st-row st-static"><span class="st-grow"><strong>帳號信箱</strong></span><span class="st-value">${esc(u.email || '未提供')}</span></div>
+    <div class="st-row st-static"><span class="st-grow"><strong>目前身份</strong></span><span class="st-value">${esc(roleTxt)}</span></div>
+    <div class="st-row st-static"><span class="st-grow"><strong>自動登入 Cookie</strong></span><span class="st-value">已啟用</span></div>`;
+  acts.innerHTML = `
+    <button class="fr-btn" type="button" id="accSyncBtn">立即同步進度到雲端</button>
+    ${u.role === 'merchant' ? '<a class="fr-btn fr-btn-gold" href="login.html?status=1" style="display:grid;place-items:center;text-decoration:none">查看商家審查狀態</a>' : ''}
+    <button class="fr-btn fr-btn-line" type="button" id="accSwitchBtn">切換其他帳號登入</button>
+    <button class="fr-btn st-red" type="button" id="accLogoutBtn" style="color:#fff">登出目前帳號</button>`;
+  $('accSyncBtn')?.addEventListener('click', async () => {
+    toast('正在同步到雲端…');
+    try {
+      const fb = await import('./firebase-app.js');
+      await fb.syncLocalToCloud();
+      toast('已同步最新等級與遊戲進度到 Firebase！');
+    } catch (e) {
+      toast('同步失敗，請確認網路連線');
+    }
+  });
+  $('accSwitchBtn')?.addEventListener('click', () => doLogoutFlow('切換帳號？', '將會登出目前帳號，並前往登入／註冊畫面。'));
+  $('accLogoutBtn')?.addEventListener('click', () => doLogoutFlow('要登出嗎？', `目前登入：${u.email || u.displayName || '會員'}。登出後將清除自動登入 Cookie。`));
+}
+
+function doLogoutFlow(title, text) {
+  openSheet(title, text, '確定登出', async () => {
+    try {
+      const fb = await import('./firebase-app.js');
+      await fb.logoutAccount();
+    } catch (e) {
+      try {
+        localStorage.removeItem('mitu-auth-user');
+        document.cookie = 'mitu_account=; max-age=0; path=/; SameSite=Lax';
+      } catch (e2) {}
+    }
+    try { sessionStorage.removeItem('mitu-guest'); } catch (e) {}
+    renderAccountSummary();
+    toast('已登出帳號');
+    setTimeout(() => { location.href = 'login.html'; }, 450);
+  });
+}
+
+$('logoutBtn').addEventListener('click', () => {
+  const u = getAuthCached();
+  if (!u) { location.href = 'login.html'; return; }
+  doLogoutFlow('要登出嗎？', `目前登入：${u.email || u.displayName || '會員'}。登出後將清除自動登入 Cookie。`);
+});
+renderAccountSummary();
 
 // ===== 隱藏管理員後台入口：關於謎途 → 「版本」連續按 5 下 =====
 (function setupAdminEasterEgg() {
@@ -356,6 +419,7 @@ $('resetBtn').addEventListener('click', () => openSheet(
 /* ========== 子頁面開關（和好友頁同一套寫法） ========== */
 let openStack = [];
 function openPanel(name, opener) {
+  if (name === 'account') renderAccountPanel();
   if (name === 'profile') renderProfile();
   if (name === 'avatar') { draftLook = Object.assign({}, profile.look); renderAvatarEditor(); }
   if (name === 'difficulty') renderDifficulty();

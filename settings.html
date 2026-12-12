@@ -43,6 +43,10 @@
         <span class="st-grow"><strong id="meName"></strong><span id="meLevel"></span></span>
         <span class="st-value">編輯</span><svg class="fr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </button>
+      <button class="st-row" type="button" data-open="account">
+        <span class="st-grow"><strong>帳號管理</strong><span id="accountSub">管理登入狀態、雲端同步或切換帳號</span></span>
+        <span class="st-value" id="accountValue"></span><svg class="fr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
       <button class="st-row" type="button" data-open="avatar">
         <span class="st-grow"><strong>我的卡通小人</strong></span>
         <span class="st-value" id="avatarValue"></span><svg class="fr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
@@ -87,6 +91,16 @@
     </section>
     <p class="st-foot">設定只存在這支手機上（示範用）</p>
   </main>
+
+  <!-- ===== 子頁面：帳號管理（登入 / 登出 / 雲端同步 / 商家狀態） ===== -->
+  <section class="fr-panel" id="panel-account" aria-label="帳號管理" hidden>
+    <header class="fr-panel-top"><button class="fr-icon-btn" type="button" data-close aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h2>帳號管理</h2></header>
+    <div class="fr-panel-body">
+      <div class="card st-group st-top-gap" id="accountCard"></div>
+      <div id="accountActions" style="display:flex;flex-direction:column;gap:10px;margin-top:16px;"></div>
+      <p class="fr-hint">登入後瀏覽器會記住你的帳號，下次打開謎途將自動登入並與 Firebase 雲端同步等級、收藏與進度。</p>
+    </div>
+  </section>
 
   <!-- ===== 子頁面：編輯個人資料 ===== -->
   <section class="fr-panel" id="panel-profile" aria-label="編輯個人資料" hidden>
