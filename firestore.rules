@@ -26,37 +26,47 @@ service cloud.firestore {
     //   - xp: number (optional, 0..10000000)
     //   - game: map (optional, <= 100 keys) - game progress & item/butt/clue/puzzle/stamp/piece/buddy counts
     //   - profile: map (optional, <= 50 keys) - avatar & player profile settings
-    //   - createdAt: timestamp (optional, immutable)
-    //   - updatedAt: timestamp (optional)
-    //   - lastLoginAt: timestamp (optional)
+    //   - createdAt: timestamp | number (optional, immutable)
+    //   - updatedAt: timestamp | number (optional)
+    //   - lastLoginAt: timestamp | number (optional)
     //
     // Collection: merchant_applications
     // Document ID: {uid} (Firebase Auth UID of applicant)
     // Fields:
     //   - uid: string (optional, immutable, == {uid}, 1..128 chars)
-    //   - shopName: string (required, 1..100 chars)
+    //   - email: string | null (optional, <= 254 chars)
     //   - ownerName: string (required, 1..100 chars)
     //   - phone: string (required, 1..30 chars)
-    //   - proofType: string (required, 1..60 chars)
-    //   - proofImages: list<string> (required, 1..2 items, each <= 350000 chars, http(s) URL or base64 data:image)
+    //   - shopName: string (required, 1..100 chars)
+    //   - shopCategory: string | null (optional, <= 100 chars)
+    //   - city: string | null (optional, <= 50 chars)
     //   - address: string | null (optional, <= 300 chars)
-    //   - category: string | null (optional, <= 100 chars)
-    //   - note: string | null (optional, <= 1000 chars)
-    //   - email: string | null (optional, <= 254 chars)
+    //   - hours: string | null (optional, <= 100 chars)
+    //   - closedDay: string | null (optional, <= 100 chars)
+    //   - story: string | null (optional, <= 500 chars)
+    //   - proofType: string (required, 1..60 chars)
     //   - taxId: string | null (optional, <= 30 chars)
+    //   - proofImages: list<string> (required, 1..2 items, each <= 500000 chars, http(s) URL or base64 data:image)
+    //   - offerCoupon: bool (optional)
+    //   - couponDesc: string | null (optional, <= 200 chars)
+    //   - greenFriendly: list<string> (optional, <= 10 items, each <= 60 chars)
+    //   - mapOrSocialUrl: string | null (optional, <= 500 chars)
+    //   - category: string | null (optional, <= 100 chars, legacy compatibility)
+    //   - note: string | null (optional, <= 1000 chars, legacy compatibility)
     //   - status: string (required, 'pending' | 'approved' | 'rejected')
     //   - reviewNote: string | null (optional, <= 1000 chars, admin-only write)
-    //   - reviewedAt: timestamp | null (optional, admin-only write)
+    //   - reviewedAt: timestamp | number | null (optional, admin-only write)
     //   - reviewedBy: string | null (optional, <= 128 chars, admin-only write)
-    //   - createdAt: timestamp (optional, immutable)
-    //   - updatedAt: timestamp (optional)
+    //   - submittedAt: timestamp | number (optional)
+    //   - createdAt: timestamp | number (optional, immutable)
+    //   - updatedAt: timestamp | number (optional)
     //
     // Collection: config
     // Document ID: {docId}
     // Access: Public read (explicitly requested for pre-login game config); admin-only write
     // Fields:
     //   - Dynamic game config keys (map <= 100 keys)
-    //   - updatedAt: timestamp (optional)
+    //   - updatedAt: timestamp | number (optional)
     //   - updatedBy: string (optional, <= 128 chars)
     //
     // ===============================================================
@@ -115,19 +125,22 @@ service cloud.firestore {
     }
 
     function isOptionalTimestamp(data, field) {
-      return !(field in data) || data[field] is timestamp;
+      return !(field in data) ||
+        data[field] is timestamp ||
+        (data[field] is number && data[field] >= 0);
     }
 
     function isOptionalNullableTimestamp(data, field) {
       return !(field in data) ||
         data[field] == null ||
-        data[field] is timestamp;
+        data[field] is timestamp ||
+        (data[field] is number && data[field] >= 0);
     }
 
     function isValidProofImage(img) {
       return img is string &&
         img.size() >= 10 &&
-        img.size() <= 350000 &&
+        img.size() <= 500000 &&
         (isValidUrl(img) ||
          img.matches('^data:image/(jpeg|jpg|png|webp);base64,.*'));
     }
@@ -138,6 +151,25 @@ service cloud.firestore {
         images.size() <= 2 &&
         isValidProofImage(images[0]) &&
         (images.size() == 1 || isValidProofImage(images[1]));
+    }
+
+    function isValidTagItem(item) {
+      return item is string && item.size() <= 60;
+    }
+
+    function isValidGreenFriendly(arr) {
+      return arr is list &&
+        arr.size() <= 10 &&
+        (arr.size() < 1 || isValidTagItem(arr[0])) &&
+        (arr.size() < 2 || isValidTagItem(arr[1])) &&
+        (arr.size() < 3 || isValidTagItem(arr[2])) &&
+        (arr.size() < 4 || isValidTagItem(arr[3])) &&
+        (arr.size() < 5 || isValidTagItem(arr[4])) &&
+        (arr.size() < 6 || isValidTagItem(arr[5])) &&
+        (arr.size() < 7 || isValidTagItem(arr[6])) &&
+        (arr.size() < 8 || isValidTagItem(arr[7])) &&
+        (arr.size() < 9 || isValidTagItem(arr[8])) &&
+        (arr.size() < 10 || isValidTagItem(arr[9]));
     }
 
     // ===============================================================
@@ -206,28 +238,41 @@ service cloud.firestore {
 
     function isValidMerchantApplication(data) {
       return hasOnlyAllowedFields(data, [
-          'uid', 'shopName', 'ownerName', 'phone', 'proofType', 'proofImages',
-          'address', 'category', 'note', 'email', 'taxId',
+          'uid', 'email', 'ownerName', 'phone', 'shopName', 'shopCategory',
+          'city', 'address', 'hours', 'closedDay', 'story',
+          'proofType', 'taxId', 'proofImages',
+          'offerCoupon', 'couponDesc', 'greenFriendly', 'mapOrSocialUrl',
+          'category', 'note',
           'status', 'reviewNote', 'reviewedAt', 'reviewedBy',
-          'createdAt', 'updatedAt'
+          'submittedAt', 'createdAt', 'updatedAt'
         ]) &&
         hasRequiredFields(data, ['shopName', 'ownerName', 'phone', 'proofType', 'proofImages', 'status']) &&
         (!('uid' in data) || (data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128)) &&
-        data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 100 &&
-        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100 &&
-        data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 30 &&
-        data.proofType is string && data.proofType.size() >= 1 && data.proofType.size() <= 60 &&
-        isValidProofImages(data.proofImages) &&
-        isOptionalNullableString(data, 'address', 300) &&
-        isOptionalNullableString(data, 'category', 100) &&
-        isOptionalNullableString(data, 'note', 1000) &&
         (!('email' in data) || data.email == null ||
           (data.email is string && data.email.size() <= 254 && (data.email == '' || isValidEmail(data.email)))) &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100 &&
+        data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 30 &&
+        data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 100 &&
+        isOptionalNullableString(data, 'shopCategory', 100) &&
+        isOptionalNullableString(data, 'city', 50) &&
+        isOptionalNullableString(data, 'address', 300) &&
+        isOptionalNullableString(data, 'hours', 100) &&
+        isOptionalNullableString(data, 'closedDay', 100) &&
+        isOptionalNullableString(data, 'story', 500) &&
+        data.proofType is string && data.proofType.size() >= 1 && data.proofType.size() <= 60 &&
         isOptionalNullableString(data, 'taxId', 30) &&
+        isValidProofImages(data.proofImages) &&
+        (!('offerCoupon' in data) || data.offerCoupon is bool) &&
+        isOptionalNullableString(data, 'couponDesc', 200) &&
+        (!('greenFriendly' in data) || isValidGreenFriendly(data.greenFriendly)) &&
+        isOptionalNullableString(data, 'mapOrSocialUrl', 500) &&
+        isOptionalNullableString(data, 'category', 100) &&
+        isOptionalNullableString(data, 'note', 1000) &&
         data.status is string && data.status in ['pending', 'approved', 'rejected'] &&
         isOptionalNullableString(data, 'reviewNote', 1000) &&
         isOptionalNullableTimestamp(data, 'reviewedAt') &&
         isOptionalNullableString(data, 'reviewedBy', 128) &&
+        isOptionalTimestamp(data, 'submittedAt') &&
         isOptionalTimestamp(data, 'createdAt') &&
         isOptionalTimestamp(data, 'updatedAt');
     }
@@ -275,10 +320,13 @@ service cloud.firestore {
         (!('reviewedAt' in request.resource.data) || request.resource.data.reviewedAt == null) &&
         (!('reviewedBy' in request.resource.data) || request.resource.data.reviewedBy == null || request.resource.data.reviewedBy == '');
       allow update: if isValidMerchantApplication(request.resource.data) && (
-        // Owner can edit/re-submit only as 'pending' and cannot alter review fields
+        // Owner can edit/re-submit only as 'pending' and cannot forge review fields
         (isOwner(uid) &&
          request.resource.data.status == 'pending' &&
-         areImmutableFieldsUnchanged(['uid', 'createdAt', 'reviewNote', 'reviewedAt', 'reviewedBy'])) ||
+         areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
+         (!('reviewNote' in request.resource.data) || request.resource.data.reviewNote == null || request.resource.data.reviewNote == '' || (('reviewNote' in resource.data) && request.resource.data.reviewNote == resource.data.reviewNote)) &&
+         (!('reviewedAt' in request.resource.data) || request.resource.data.reviewedAt == null || (('reviewedAt' in resource.data) && request.resource.data.reviewedAt == resource.data.reviewedAt)) &&
+         (!('reviewedBy' in request.resource.data) || request.resource.data.reviewedBy == null || request.resource.data.reviewedBy == '' || (('reviewedBy' in resource.data) && request.resource.data.reviewedBy == resource.data.reviewedBy))) ||
         // Admin can review & update status / review metadata
         (isAdmin() &&
          areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
