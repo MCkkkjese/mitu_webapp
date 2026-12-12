@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.12-18';
+const VERSION = '2026.12.12-19';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.12-19', items: [
+    '背包「老物件」全面換上 12 款手繪透明插畫（彈珠汽水瓶、鐵皮糖果罐、老火車票、花磚碎片等），探索道具與紀念章冊也換成手繪繪本圖示，移除系統 emoji。',
+  ] },
   { version: '2026.12.12-18', items: [
     '將「開始遊戲」（遊戲中自動切換為「拍照驗證」）放大獨立移至底部導覽列正上方中間，作為最醒目的主要遊戲按鈕',
     '底部導覽列精簡為單一 4 分頁（地圖／任務／好友／個人）Liquid Glass 滑動條，四顆按鈕共用同一顆流動玻璃透鏡，切換更連續順暢',
@@ -294,6 +297,22 @@ const ASSETS = [
   './icons/game/butt.png',
   './icons/game/tea.png',
   './icons/game/bag.png',
+  './icons/game/items/marble-soda.png',
+  './icons/game/items/candy-tin.png',
+  './icons/game/items/train-ticket.png',
+  './icons/game/items/floral-tile.png',
+  './icons/game/items/bamboo-copter.png',
+  './icons/game/items/turtle-mold.png',
+  './icons/game/items/glove-puppet.png',
+  './icons/game/items/vinyl-record.png',
+  './icons/game/items/old-stamp.png',
+  './icons/game/items/enamel-mug.png',
+  './icons/game/items/maltose-jar.png',
+  './icons/game/items/bottle-cap.png',
+  './icons/game/tools/radar.svg',
+  './icons/game/tools/incense.svg',
+  './icons/game/tools/compass.svg',
+  './icons/game/tools/magnifier.svg',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/GameScreen-DHF4i2LI.js',
