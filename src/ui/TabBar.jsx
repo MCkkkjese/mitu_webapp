@@ -62,8 +62,12 @@ const tab = (value, label, Icon) => ({
   value, 'aria-label': label,
   label: <span className="flex flex-col items-center gap-1 text-[12px] font-bold leading-none"><Icon size={24} />{label}</span>,
 });
-const LEFT = [tab('map', '地圖', IconMap), tab('mission', '任務', IconMission)];
-const RIGHT = [tab('friends', '好友', IconFriends), tab('me', '個人', IconMe)];
+const TABS = [
+  tab('map', '地圖', IconMap),
+  tab('mission', '任務', IconMission),
+  tab('friends', '好友', IconFriends),
+  tab('me', '個人', IconMe),
+];
 
 function go(v) {
   if (!HREF[v]) { (window.mituToast || toast)('任務頁（尚未實作）'); return; }
@@ -101,38 +105,33 @@ export default function TabBar({ active, onPlay = openPlayMenu, onSwitch }) {
     go(v);
   };
 
-  const group = (opts, label) => (
-    <GlassTabs aria-label={label} options={opts} value={opts.some((o) => o.value === active) ? active : null} onValueChange={handlePick}
-      size="lg"
-      className="col-span-2 !grid !h-full grid-cols-2 !gap-0 !bg-transparent !p-1.5 [&_[role=radio]]:!h-full [&_[role=radio]]:!px-0 [&_[role=radio]]:!text-line [&_[role=radio][aria-checked=true]]:!text-coral [&_svg]:!size-6"
-      highlightClassName="bg-coral/15 shadow-[inset_0_1px_0_rgba(255,255,255,.7)]" />
-  );
   return (
-    <nav aria-label="主導覽" data-glass-skip="" className="mitu-tabbar fixed left-1/2 z-30 w-[calc(100%-28px)] max-w-[452px] -translate-x-1/2 transition-opacity duration-200"
+    <nav aria-label="主導覽" data-glass-skip="" className="mitu-tabbar pointer-events-none fixed left-1/2 z-30 flex w-[calc(100%-28px)] max-w-[452px] -translate-x-1/2 flex-col items-center gap-3 transition-opacity duration-200"
       style={{ bottom: 'calc(env(safe-area-inset-bottom) + 10px)' }}>
+      {/* 主要遊戲大按鈕：獨立浮在導覽列正上方中間，更大更顯眼 */}
+      <div className="pointer-events-auto flex justify-center">
+        {playing ? (
+          <GlassButton id="gmStamp" material="tinted" aria-label="拍照驗證" onClick={() => window.dispatchEvent(new Event('mitu-open-photo'))}
+            className="!h-[58px] min-w-[168px] !gap-2.5 !rounded-full !px-7 bg-coral text-[16px] font-black tracking-wide text-cream shadow-[0_12px_28px_rgba(62,107,79,.38),inset_0_1px_0_rgba(255,255,255,.45)] [&_svg]:!size-6">
+            <IconCamera size={24} />
+            <span>拍照驗證</span>
+          </GlassButton>
+        ) : (
+          <GlassButton material="tinted" aria-label="開始遊戲" onClick={onPlay}
+            className="!h-[58px] min-w-[168px] !gap-2.5 !rounded-full !px-7 bg-coral text-[16px] font-black tracking-wide text-cream shadow-[0_12px_28px_rgba(62,107,79,.38),inset_0_1px_0_rgba(255,255,255,.45)] [&_svg]:!size-6">
+            <IconPlay size={24} />
+            <span>開始遊戲</span>
+          </GlassButton>
+        )}
+      </div>
+
+      {/* 單一 4 分頁 Liquid Glass 導覽列：四顆按鈕共用同一顆滑動玻璃透鏡，切換完全連續順暢 */}
       <GlassCard live swell={false} blur={2.2} tint={0.34} optics={NAV_GLASS_OPTICS}
-        className="grid h-[68px] grid-cols-5 items-stretch !rounded-full text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">
-        {group(LEFT, '主導覽（左）')}
-        <div className="relative flex flex-col items-center justify-end pb-2.5">
-          {playing ? (
-            <>
-              <GlassButton id="gmStamp" material="tinted" aria-label="拍照驗證" onClick={() => window.dispatchEvent(new Event('mitu-open-photo'))}
-                className="absolute -top-8 left-1/2 !h-[66px] !w-[66px] -translate-x-1/2 !rounded-full !px-0 bg-coral text-cream shadow-[0_8px_22px_rgba(62,107,79,.35),inset_0_1px_0_rgba(255,255,255,.45)] [&_svg]:!size-7">
-                <IconCamera size={28} />
-              </GlassButton>
-              <span className="text-[12px] font-bold leading-none">拍照驗證</span>
-            </>
-          ) : (
-            <>
-              <GlassButton material="tinted" aria-label="開始遊戲" onClick={onPlay}
-                className="absolute -top-8 left-1/2 !h-[66px] !w-[66px] -translate-x-1/2 !rounded-full !px-0 bg-coral text-cream shadow-[0_8px_22px_rgba(62,107,79,.35),inset_0_1px_0_rgba(255,255,255,.45)] [&_svg]:!size-7">
-                <IconPlay size={28} />
-              </GlassButton>
-              <span className="text-[12px] font-bold leading-none">開始</span>
-            </>
-          )}
-        </div>
-        {group(RIGHT, '主導覽（右）')}
+        className="pointer-events-auto h-[66px] w-full !rounded-full text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">
+        <GlassTabs aria-label="主導覽分頁" options={TABS} value={TABS.some((o) => o.value === active) ? active : null} onValueChange={handlePick}
+          size="lg"
+          className="!grid !h-full w-full grid-cols-4 !gap-0 !bg-transparent !p-1.5 [&_[role=radio]]:!h-full [&_[role=radio]]:!px-0 [&_[role=radio]]:!text-line [&_[role=radio][aria-checked=true]]:!text-coral [&_svg]:!size-6"
+          highlightClassName="bg-coral/15 shadow-[inset_0_1px_0_rgba(255,255,255,.7)]" />
       </GlassCard>
     </nav>
   );

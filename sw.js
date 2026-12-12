@@ -10,11 +10,15 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.12-17';
+const VERSION = '2026.12.12-18';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.12-18', items: [
+    '將「開始遊戲」（遊戲中自動切換為「拍照驗證」）放大獨立移至底部導覽列正上方中間，作為最醒目的主要遊戲按鈕',
+    '底部導覽列精簡為單一 4 分頁（地圖／任務／好友／個人）Liquid Glass 滑動條，四顆按鈕共用同一顆流動玻璃透鏡，切換更連續順暢',
+  ] },
   { version: '2026.12.12-17', items: [
     '升級為常駐底部導覽列＋無刷新分頁切換架構：切換「地圖／任務／好友／個人」不再重新載入整個網頁，Liquid Glass 導覽列常駐滑順切換、地圖與已開啟的分頁秒開不卡頓',
   ] },
@@ -292,18 +296,18 @@ const ASSETS = [
   './icons/game/bag.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-Vxat7cWu.js',
-  './assets/Quest-CAzwn_A3.js',
-  './assets/TabBar-CyvJHq0n.js',
+  './assets/GameScreen-DHF4i2LI.js',
+  './assets/Quest-B-2ZFLmo.js',
+  './assets/TabBar-DJ2o08-X.js',
   './assets/UpdateBanner-BmtgVxuN.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-DucJ0hq2.js',
-  './assets/index-DmsnWFdx.js',
-  './assets/missions-DqItPwyg.js',
+  './assets/game-DQFWeadz.js',
+  './assets/index-Bokacgyh.js',
+  './assets/missions-CDlBjmql.js',
   './assets/mitu-nav.js',
-  './assets/quest-BzPfJH4a.js',
-  './assets/quest-Deh5sAuJ.js',
-  './assets/quest-l9MsL7zF.css',
+  './assets/quest-C6OOgCqp.css',
+  './assets/quest-DV6DlWD0.js',
+  './assets/quest-Djn0wyMT.js',
   // @build-assets-end
 ];
 
