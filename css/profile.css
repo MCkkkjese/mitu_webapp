@@ -14,10 +14,10 @@
 .pf-id span { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 999px;
   background: #F3E3C2; color: var(--brown); font-size: 12.5px; font-weight: 700; }
 
-.pf-form { padding: 16px; display: grid; gap: 14px; }
-.pf-field { display: grid; gap: 6px; font-size: 14px; font-weight: 700; }
+.pf-form { padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; box-sizing: border-box; max-width: 100%; }
+.pf-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: 14px; font-weight: 700; min-width: 0; }
 .pf-field small { font-weight: 400; color: #8A8A80; font-size: 12px; margin-left: 4px; }
-.pf-field input { font: inherit; font-weight: 400; font-size: 16px; padding: 11px 13px; border-radius: 12px;
+.pf-field input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-weight: 400; font-size: 16px; padding: 11px 13px; border-radius: 12px;
   border: 1.5px solid #E3DCCB; background: #FFFDF8; color: inherit; }
 .pf-field input:focus { outline: none; border-color: var(--green); }
 .pf-save { justify-self: end; font: inherit; font-weight: 700; font-size: 14px; padding: 9px 22px; border: 0;

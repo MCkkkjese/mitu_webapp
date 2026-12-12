@@ -10,15 +10,21 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.12-19';
+const VERSION = '2026.12.12-21';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
-  { version: '2026.12.12-19', items: [
+  { version: '2026.12.12-21', items: [
     '「開始／拍照」按鈕改為皮克敏風格適中圓形（72px），視覺更俐落直覺',
     '修復導覽列滑動切換後閃出全綠反白的問題（改為純白透光選中層）並加上 touch-none 讓手機端滑動更跟手順暢',
     '強化主頁迷霧地圖為厚實立體飄動雲層，新增「迷霧覆蓋中・移動腳步撥開雲霧」提示膠囊，並於地圖地面加上解謎風格凌亂深色雜草紋理',
+  ] },
+  { version: '2026.12.12-20', items: [
+    '修復個人頁「基本資料」輸入框在手機版超出卡片寬度的跑版問題。',
+  ] },
+  { version: '2026.12.12-19', items: [
+    '背包「老物件」全面換上 12 款手繪透明插畫（彈珠汽水瓶、鐵皮糖果罐、老火車票、花磚碎片等），探索道具與紀念章冊也換成手繪繪本圖示，移除系統 emoji。',
   ] },
   { version: '2026.12.12-18', items: [
     '將「開始遊戲」（遊戲中自動切換為「拍照驗證」）放大獨立移至底部導覽列正上方中間，作為最醒目的主要遊戲按鈕',
@@ -299,6 +305,22 @@ const ASSETS = [
   './icons/game/butt.png',
   './icons/game/tea.png',
   './icons/game/bag.png',
+  './icons/game/items/marble-soda.png',
+  './icons/game/items/candy-tin.png',
+  './icons/game/items/train-ticket.png',
+  './icons/game/items/floral-tile.png',
+  './icons/game/items/bamboo-copter.png',
+  './icons/game/items/turtle-mold.png',
+  './icons/game/items/glove-puppet.png',
+  './icons/game/items/vinyl-record.png',
+  './icons/game/items/old-stamp.png',
+  './icons/game/items/enamel-mug.png',
+  './icons/game/items/maltose-jar.png',
+  './icons/game/items/bottle-cap.png',
+  './icons/game/tools/radar.svg',
+  './icons/game/tools/incense.svg',
+  './icons/game/tools/compass.svg',
+  './icons/game/tools/magnifier.svg',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/GameScreen-C7i5_cag.js',

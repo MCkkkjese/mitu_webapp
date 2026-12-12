@@ -49,6 +49,20 @@ const KINDS = {
 };
 // 路邊撿到的老物件（原創清單，可以自己增加）
 const OLD_ITEMS = ['彈珠汽水瓶', '鐵皮糖果罐', '老火車票', '花磚碎片', '竹蜻蜓', '紅龜粿印模', '布袋戲偶', '黑膠唱片', '老郵票', '搪瓷杯', '麥芽糖罐', '古早味汽水蓋'];
+const OLD_ITEM_ICONS = {
+  '彈珠汽水瓶': 'icons/game/items/marble-soda.png',
+  '鐵皮糖果罐': 'icons/game/items/candy-tin.png',
+  '老火車票': 'icons/game/items/train-ticket.png',
+  '花磚碎片': 'icons/game/items/floral-tile.png',
+  '竹蜻蜓': 'icons/game/items/bamboo-copter.png',
+  '紅龜粿印模': 'icons/game/items/turtle-mold.png',
+  '布袋戲偶': 'icons/game/items/glove-puppet.png',
+  '黑膠唱片': 'icons/game/items/vinyl-record.png',
+  '老郵票': 'icons/game/items/old-stamp.png',
+  '搪瓷杯': 'icons/game/items/enamel-mug.png',
+  '麥芽糖罐': 'icons/game/items/maltose-jar.png',
+  '古早味汽水蓋': 'icons/game/items/bottle-cap.png',
+};
 const CLUES_PER_PUZZLE = 5;
 const MAX_BUDDIES = BUDDY_STYLES.length;
 const STEP_M = 8;              // 每幾公尺留一個腳印
@@ -822,11 +836,11 @@ $('gmBagList').addEventListener('click', (e) => {
 
 /* ========== 探險背包系統（道具使用、裝備、老物件鑑定、收藏章冊） ========== */
 const BACKPACK_ITEMS = [
-  { id: 'radar_charge', name: '探索雷達充能器', icon: '⚡', desc: '立即清除「探索器」與「派獅仔」冷卻時間' },
-  { id: 'xp_boost',     name: '雙倍經驗香氛',   icon: '✨', desc: '15 分鐘內探索、撿拾與使用道具獲得 2 倍經驗與額外積分' },
-  { id: 'lucky_compass',name: '幸運探險羅盤',   icon: '🧭', desc: '立刻在附近地圖召喚 2 個黃金寶盒與線索點' },
-  { id: 'clue_lens',    name: '線索放大鏡',     icon: '🔍', desc: `直接獲得 1 張謎題線索卡（滿 ${CLUES_PER_PUZZLE} 張自動解謎）` },
-  { id: 'tea',          name: '古早味冬瓜茶',   icon: '🧋', desc: '恢復探險體力，立即 +80 經驗值與 +50 環保積分', fromRedeemed: '古早味冬瓜茶', img: 'icons/game/tea.png' },
+  { id: 'radar_charge', name: '探索雷達充能器', img: 'icons/game/tools/radar.svg', desc: '立即清除「探索器」與「派獅仔」冷卻時間' },
+  { id: 'xp_boost',     name: '雙倍經驗香氛',   img: 'icons/game/tools/incense.svg', desc: '15 分鐘內探索、撿拾與使用道具獲得 2 倍經驗與額外積分' },
+  { id: 'lucky_compass',name: '幸運探險羅盤',   img: 'icons/game/tools/compass.svg', desc: '立刻在附近地圖召喚 2 個黃金寶盒與線索點' },
+  { id: 'clue_lens',    name: '線索放大鏡',     img: 'icons/game/tools/magnifier.svg', desc: `直接獲得 1 張謎題線索卡（滿 ${CLUES_PER_PUZZLE} 張自動解謎）` },
+  { id: 'tea',          name: '古早味冬瓜茶',   desc: '恢復探險體力，立即 +80 經驗值與 +50 環保積分', fromRedeemed: '古早味冬瓜茶', img: 'icons/game/tea.png' },
 ];
 const EQUIP_CHARMS = [
   { id: 'bag', gift: '台味茄芷袋', name: '台味茄芷袋', img: 'icons/game/bag.png', desc: '裝備後每次探索收集額外 +10% 環保積分加成' },
@@ -981,7 +995,7 @@ function renderBackpack() {
     const parts = [];
     if (isXpBoostActive()) {
       const mins = Math.max(1, Math.ceil((save.buffs.xpBoostUntil - Date.now()) / 60000));
-      parts.push(`✨ 雙倍經驗香氛作用中（剩約 ${mins} 分鐘）`);
+      parts.push(`雙倍經驗香氛作用中（剩約 ${mins} 分鐘）`);
     }
     if (save.equipped?.charm === 'bag') parts.push('👜 已裝備台味茄芷袋（探索積分 +10%）');
     buffEl.hidden = parts.length === 0;
@@ -1009,7 +1023,7 @@ function renderBackpack() {
       content.innerHTML = '<div class="gm-bp-empty">背包裡還沒有老物件。<br>走在街道上撿取黃金寶盒，或使用「幸運探險羅盤」就能發現老物件！</div>';
     } else {
       content.innerHTML = list.map(([name, cnt]) => `<div class="gm-bp-card">
-        <div class="gm-bp-ic">🏺</div>
+        <div class="gm-bp-ic"><img src="${OLD_ITEM_ICONS[name] || iconUrl('sp-item')}" alt="${name}"></div>
         <div class="gm-bp-info">
           <b>${name}<span class="gm-bp-qty">×${cnt}</span></b>
           <small>${cnt > 1 ? '有重複收藏，可鑑定兌換 +30 經驗與 +50 積分（會保留 1 件）' : '已收錄於老物件圖鑑（保留珍藏）'}</small>
@@ -1032,7 +1046,7 @@ function renderBackpack() {
     }).join('');
     const otherRedeemed = Object.entries(save.redeemed || {}).filter(([n, c]) => c > 0 && n !== '台味茄芷袋');
     const giftRows = otherRedeemed.map(([n, c]) => `<div class="gm-bp-card">
-      <div class="gm-bp-ic">🎁</div>
+      <div class="gm-bp-ic"><img src="${n === '古早味冬瓜茶' ? 'icons/game/tea.png' : 'icons/game/bag.png'}" alt=""></div>
       <div class="gm-bp-info"><b>${n}<span class="gm-bp-qty">×${c}</span></b><small>環保兌換台灣好禮</small></div>
     </div>`).join('');
     content.innerHTML = `<div class="gm-bp-sec">可裝備探索飾品</div>${charmCards}`
@@ -1043,9 +1057,9 @@ function renderBackpack() {
     const pieces = Object.values(save.pieces || {});
     content.innerHTML =
       `<div class="gm-bp-sec">紀念章冊（${stamps.length}）</div>` +
-      (stamps.length ? `<div class="gm-bp-chips">${stamps.slice(-24).reverse().map((x) => `<span class="gm-bp-chip">🏅 ${x.n}</span>`).join('')}</div>` : '<div class="gm-bp-empty">尚未收集紀念章，走到古蹟或老店 40 公尺內按「拍照驗證」。</div>') +
+      (stamps.length ? `<div class="gm-bp-chips">${stamps.slice(-24).reverse().map((x) => `<span class="gm-bp-chip"><img src="${stampIcon(x.n, KINDS[x.k]?.color || '#3E6B4F')}" alt="" style="width:18px;height:18px;vertical-align:middle;margin-right:4px">${x.n}</span>`).join('')}</div>` : '<div class="gm-bp-empty">尚未收集紀念章，走到古蹟或老店 40 公尺內按「拍照驗證」。</div>') +
       `<div class="gm-bp-sec">記憶碎片（${pieces.length}）</div>` +
-      (pieces.length ? `<div class="gm-bp-chips">${pieces.slice(-24).reverse().map((n) => `<span class="gm-bp-chip">🧩 ${n}</span>`).join('')}</div>` : '<div class="gm-bp-empty">尚未收集記憶碎片，多在街道探索即可點亮！</div>');
+      (pieces.length ? `<div class="gm-bp-chips">${pieces.slice(-24).reverse().map((n) => `<span class="gm-bp-chip">${n}</span>`).join('')}</div>` : '<div class="gm-bp-empty">尚未收集記憶碎片，多在街道探索即可點亮！</div>');
   }
 }
 function openBackpack() {
@@ -1770,7 +1784,7 @@ function collect(s) {
       extraNote += `・額外掉落背包道具「${dropMeta?.name || dropId}」`;
     }
     if (isXpBoostActive() || save.equipped?.charm === 'bag') awardExploreBonus(POINTS.item, 15);
-    pop('撿到老物件', name, extraNote, iconUrl('sp-item'));
+    pop('撿到老物件', name, extraNote, OLD_ITEM_ICONS[name] || iconUrl('sp-item'));
   } else if (s.t === 'clue') {
     save.clues++;
     bumpDaily('clues');
