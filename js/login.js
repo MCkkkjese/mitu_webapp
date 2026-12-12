@@ -56,6 +56,41 @@ function showErr(elId, msg) {
   el.hidden = !msg;
 }
 
+/* ---------- 自動確保登入頁跑最新版 SW（避免手機卡在舊快取登入頁看不到更新提示） ---------- */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistration('./').then((reg) => {
+    if (!reg) return;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloaded) return;
+      reloaded = true;
+      location.reload();
+    });
+    if (reg.waiting && navigator.serviceWorker.controller) {
+      reg.waiting.postMessage('SKIP_WAITING');
+    }
+    reg.addEventListener('updatefound', () => {
+      const nw = reg.installing;
+      nw?.addEventListener('statechange', () => {
+        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+          nw.postMessage('SKIP_WAITING');
+        }
+      });
+    });
+    reg.update().catch(() => {});
+  }).catch(() => {});
+}
+
+// iOS 主畫面獨立 App（Standalone PWA）會隔離 Google 彈窗，提示改用 Email 登入
+const IS_IOS_PWA = navigator.standalone === true ||
+  (/iPhone|iPad|iPod/i.test(navigator.userAgent) && matchMedia('(display-mode: standalone)').matches);
+if (IS_IOS_PWA) {
+  const tip = document.createElement('p');
+  tip.className = 'lg-pwa-tip';
+  tip.textContent = '提示：iPhone 主畫面 App 受限於蘋果系統，Google 彈窗登入可能無法跳回；建議直接使用下方「Email 註冊／登入」（可填寫你的 Gmail）。';
+  $('btnGoogle')?.insertAdjacentElement('afterend', tip);
+}
+
 /* ---------- 畫面 1：身份選擇 ---------- */
 function enterAuth(role, mode = 'register') {
   pickedRole = role;
@@ -153,12 +188,12 @@ $('btnGoogle').addEventListener('click', async () => {
   btn.disabled = true;
   showErr('authErr', '');
   try {
-    // 記下所選角色，給 redirect 登入回來時使用
     if (pickedRole) sessionStorage.setItem('mitu-login-role', pickedRole);
     const user = await loginWithGoogle();
     if (user) await routeAfterAuth(user);
   } catch (err) {
-    showErr('authErr', authErrorText(err));
+    const extra = IS_IOS_PWA ? '（iPhone 主畫面 App 建議直接使用下方 Email 登入）' : '';
+    showErr('authErr', authErrorText(err) + extra);
   } finally {
     btn.disabled = false;
   }
