@@ -218,7 +218,7 @@ export default function GameScreen({ mode = 'game' }) {
           <div className="w-full"><PlayerTopCard avatarReady={avatarReady} /></div>
           {fogHint && (
             <div className="inline-flex items-center gap-1.5 rounded-full bg-cream/85 px-3 py-1 text-[11.5px] font-bold text-line shadow-[0_4px_14px_rgba(35,48,42,.12)] backdrop-blur-md">
-              <span aria-hidden="true">☁️</span>
+              <Svg size={14} sw={2}><path d="M6.5 18h10a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 6.5 11a3.5 3.5 0 0 0 0 7Z" /></Svg>
               <span>迷霧覆蓋中・移動腳步撥開雲霧探索未知地標</span>
               <button type="button" aria-label="關閉迷霧提示"
                 onClick={() => { setFogHint(false); sessionStorage.setItem('mitu-fog-hint-off', '1'); }}

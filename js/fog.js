@@ -1,12 +1,13 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
-  迷霧：以「釘在地圖世界座標上的大量立體雲朵」覆蓋未探索區域（不鋪整片死板底色、也不在中間硬挖圓洞）。
-  - 每朵雲都綁定固定的地理經緯度格點，拖曳／縮放地圖時雲朵會緊緊釘在地圖上一起移動。
-  - 走過的地方與玩家目前位置周圍的雲朵會依距離自然消散撥開，呈現真實的雲霧探索感。
+  迷霧：以 5 階 FBM（Fractal Brownian Motion）無縫體積雲霧貼圖覆蓋未探索區域。
+  - 無論放大到街道或縮小到全台灣，都呈現自然連綿的厚實雲霧層（絕不出現怪異圓點或 emoji）。
+  - 雲霧貼圖以世界座標錨定在地圖上，拖曳地圖時雲霧跟著地表移動，並帶有極柔和的雙層雲氣流動。
+  - 走過的足跡與玩家周圍以柔邊多瓣漸層自然撥開雲霧。
 */
 const KEY = 'mitu-fog';
 const STEP_M = 20, MAX = 4000;
-const VISITED_R = 42, ME_R = 72; // 雲朵退散半徑（公尺）
+const VISITED_R = 40, ME_R = 68;
 
 let pts = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } })();
 let saveTimer, redraw = null;
@@ -28,54 +29,70 @@ export function markVisited(p) {
 
 export function visitedCount() { return pts.length; }
 
-// 預先繪製 3 款不同造型的立體棉花雲精靈圖（含底部雲影與亮白蓬鬆雲頂）
-function makeCloudSprites() {
-  const shapes = [
-    [[0, 4, 34], [-28, 10, 24], [28, 10, 25], [-14, -10, 24], [15, -8, 22]],
-    [[0, 2, 30], [-30, 8, 22], [26, 6, 26], [-8, -12, 22], [18, -10, 20], [-20, -2, 20]],
-    [[4, 5, 32], [-24, 8, 26], [30, 12, 22], [-10, -8, 26], [14, -12, 22]],
-  ];
-  return shapes.map((puffs) => {
-    const S = 148;
-    const c = document.createElement('canvas');
-    c.width = S; c.height = S;
-    const g = c.getContext('2d');
-    const cx = S / 2, cy = S / 2;
+// 生成 5 階 FBM 無縫週期性體積雲霧貼圖（256×256 計算後平滑放大至 512×512，效能快又極度柔順）
+function makeFbmCloudTile() {
+  const N = 256;
+  const src = document.createElement('canvas');
+  src.width = N; src.height = N;
+  const g = src.getContext('2d');
+  const img = g.createImageData(N, N);
+  const d = img.data;
 
-    // 1. 底部柔和雲影（增加立體厚重感）
-    for (const [dx, dy, r] of puffs) {
-      const gr = g.createRadialGradient(cx + dx, cy + dy + 9, r * 0.1, cx + dx, cy + dy + 9, r * 1.15);
-      gr.addColorStop(0, 'rgba(155, 149, 134, 0.32)');
-      gr.addColorStop(1, 'rgba(155, 149, 134, 0)');
-      g.fillStyle = gr;
-      g.beginPath(); g.arc(cx + dx, cy + dy + 9, r * 1.15, 0, Math.PI * 2); g.fill();
-    }
-    // 2. 暖米霧氣雲體
-    for (const [dx, dy, r] of puffs) {
-      const gr = g.createRadialGradient(cx + dx - r * 0.2, cy + dy - r * 0.25, r * 0.08, cx + dx, cy + dy, r * 1.05);
-      gr.addColorStop(0, 'rgba(255, 254, 250, 0.96)');
-      gr.addColorStop(0.65, 'rgba(242, 238, 226, 0.88)');
-      gr.addColorStop(1, 'rgba(230, 224, 210, 0)');
-      g.fillStyle = gr;
-      g.beginPath(); g.arc(cx + dx, cy + dy, r * 1.05, 0, Math.PI * 2); g.fill();
-    }
-    // 3. 頂部立體亮白雲峰
-    for (const [dx, dy, r] of puffs) {
-      const gr = g.createRadialGradient(cx + dx - r * 0.22, cy + dy - r * 0.3, 1, cx + dx - r * 0.1, cy + dy - r * 0.18, r * 0.72);
-      gr.addColorStop(0, 'rgba(255, 255, 255, 0.88)');
-      gr.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      g.fillStyle = gr;
-      g.beginPath(); g.arc(cx + dx - r * 0.1, cy + dy - r * 0.18, r * 0.72, 0, Math.PI * 2); g.fill();
-    }
-    return c;
-  });
-}
+  const hash = (ix, iy, p) => {
+    const x = ((ix % p) + p) % p;
+    const y = ((iy % p) + p) % p;
+    let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(p, 1442695041);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+  };
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const noise = (u, v, period) => {
+    const x = u * period, y = v * period;
+    const x0 = Math.floor(x), y0 = Math.floor(y);
+    const fx = smooth(x - x0), fy = smooth(y - y0);
+    const a = hash(x0, y0, period), b = hash(x0 + 1, y0, period);
+    const c = hash(x0, y0 + 1, period), e = hash(x0 + 1, y0 + 1, period);
+    return (a + (b - a) * fx) * (1 - fy) + (c + (e - c) * fx) * fy;
+  };
 
-// 固定雜湊（確保每個地理格點的雲永遠釘在同一個位置）
-function hash2(ix, iy) {
-  let n = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263);
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+  for (let y = 0; y < N; y++) {
+    const v = y / N;
+    for (let x = 0; x < N; x++) {
+      const u = x / N;
+      // 5 階分形雜訊（無縫平鋪）
+      const f =
+        noise(u, v, 4) * 0.44 +
+        noise(u, v, 8) * 0.26 +
+        noise(u, v, 16) * 0.16 +
+        noise(u, v, 32) * 0.09 +
+        noise(u, v, 64) * 0.05;
+      // 方向性日照高度差：左上受光、右下微帶雲影，做出立體雲浪
+      const fLit =
+        noise(u - 0.018, v - 0.018, 4) * 0.55 +
+        noise(u - 0.018, v - 0.018, 8) * 0.3 +
+        noise(u - 0.018, v - 0.018, 16) * 0.15;
+      const shade = Math.max(0, Math.min(1, 0.52 + (f - fLit) * 3.1));
+
+      // 雲層色階：暖白雲頂 (#FCFBF6) ↔ 柔霧灰影 (#C8C2B4)
+      const r = Math.round(202 + shade * 52);
+      const gr = Math.round(197 + shade * 55);
+      const b = Math.round(184 + shade * 60);
+      // 雲霧密度：讓雲團之間有厚薄層次，但整體維持明確霧化遮蔽
+      const density = Math.max(0, Math.min(1, (f - 0.18) * 1.45));
+      const a = Math.round((0.58 + density * 0.36) * 255);
+
+      const idx = (y * N + x) * 4;
+      d[idx] = r; d[idx + 1] = gr; d[idx + 2] = b; d[idx + 3] = a;
+    }
+  }
+  g.putImageData(img, 0, 0);
+
+  const out = document.createElement('canvas');
+  out.width = 512; out.height = 512;
+  const og = out.getContext('2d');
+  og.imageSmoothingEnabled = true;
+  og.drawImage(src, 0, 0, 512, 512);
+  return out;
 }
 
 export function addFog(map, getMe) {
@@ -85,9 +102,11 @@ export function addFog(map, getMe) {
   const host = map.getCanvasContainer();
   host.insertBefore(cv, map.getCanvas().nextSibling);
   const ctx = cv.getContext('2d');
-  const sprites = makeCloudSprites();
+  const cloudTile = makeFbmCloudTile();
+  const cloudPat = ctx.createPattern(cloudTile, 'repeat');
 
   let raf = 0;
+  let drift = 0;
   const draw = () => {
     raf = 0;
     const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -100,82 +119,73 @@ export function addFog(map, getMe) {
     }
     cv.style.width = w + 'px'; cv.style.height = h + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, w, h);
 
-    const z = map.getZoom();
-    const b = map.getBounds();
+    // 1. 柔和底霧層（確保任何縮放比例下未探索區都完整霧化，不會破成散點）
+    ctx.fillStyle = 'rgba(232, 228, 218, 0.56)';
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. 雙層世界座標錨定 FBM 體積雲（拖曳地圖時雲層釘在地表，微幅緩慢飄移）
+    if (cloudPat) {
+      const origin = map.project([120.2, 23.0]);
+      const ox1 = ((origin.x + drift) % 512 + 512) % 512;
+      const oy1 = ((origin.y + drift * 0.28) % 512 + 512) % 512;
+      ctx.save();
+      ctx.translate(ox1 - 512, oy1 - 512);
+      ctx.fillStyle = cloudPat;
+      ctx.fillRect(0, 0, w + 1024, h + 1024);
+      ctx.restore();
+
+      const ox2 = ((origin.x * 0.72 - drift * 0.55) % 512 + 512) % 512;
+      const oy2 = ((origin.y * 0.72 + drift * 0.22) % 512 + 512) % 512;
+      ctx.save();
+      ctx.globalAlpha = 0.52;
+      ctx.translate(ox2 - 512, oy2 - 512);
+      ctx.fillStyle = cloudPat;
+      ctx.fillRect(0, 0, w + 1024, h + 1024);
+      ctx.restore();
+    }
+
+    // 3. 自然羽化撥雲（以多瓣柔和漸層撥開已探索足跡與玩家周邊，避免死板硬圓洞）
+    ctx.globalCompositeOperation = 'destination-out';
     const lat = map.getCenter().lat;
-    const mpp = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** z);
-
-    // 依縮放層級選擇世界雲格大小（釘在地圖經緯度上，越遠雲格越大避免效能問題）
-    const cellDeg = z >= 16.5 ? 0.00042 : z >= 14.5 ? 0.00095 : z >= 12.5 ? 0.0024 : 0.008;
-    const pad = cellDeg * 1.5;
-    const ix0 = Math.floor((b.getWest() - pad) / cellDeg);
-    const ix1 = Math.ceil((b.getEast() + pad) / cellDeg);
-    const iy0 = Math.floor((b.getSouth() - pad) / cellDeg);
-    const iy1 = Math.ceil((b.getNorth() + pad) / cellDeg);
-
-    // 防護：極低縮放不超過 650 朵雲
-    const totalCells = (ix1 - ix0 + 1) * (iy1 - iy0 + 1);
-    const stride = totalCells > 650 ? Math.ceil(Math.sqrt(totalCells / 520)) : 1;
-
+    const mpp = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
+    const clearOrganic = (p, m) => {
+      const q = map.project(p), r = m / mpp;
+      if (q.x < -r * 1.4 || q.y < -r * 1.4 || q.x > w + r * 1.4 || q.y > h + r * 1.4) return;
+      // 中心主撥開區＋4 個輕微偏移副瓣，讓雲霧邊緣呈現不規則自然雲緣
+      const lobes = [
+        [0, 0, 1.0],
+        [r * 0.28, -r * 0.18, 0.72],
+        [-r * 0.26, r * 0.2, 0.68],
+        [r * 0.18, r * 0.26, 0.62],
+        [-r * 0.22, -r * 0.24, 0.64],
+      ];
+      for (const [dx, dy, k] of lobes) {
+        const lr = r * k;
+        const gr = ctx.createRadialGradient(q.x + dx, q.y + dy, lr * 0.18, q.x + dx, q.y + dy, lr);
+        gr.addColorStop(0, 'rgba(0,0,0,1)');
+        gr.addColorStop(0.62, 'rgba(0,0,0,0.82)');
+        gr.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gr;
+        ctx.beginPath();
+        ctx.arc(q.x + dx, q.y + dy, lr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+    for (const p of pts) clearOrganic(p, VISITED_R);
     const me = getMe?.();
-    const cellMeters = cellDeg * 111320;
-    const baseCloudPx = Math.max(52, Math.min(230, (cellMeters * 1.75) / mpp));
-
-    // 只篩選視窗附近的已探索點，加速距離判定
-    const nearPts = [];
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i];
-      if (p[0] >= b.getWest() - 0.01 && p[0] <= b.getEast() + 0.01 && p[1] >= b.getSouth() - 0.01 && p[1] <= b.getNorth() + 0.01) {
-        nearPts.push(p);
-      }
-    }
-
-    for (let iy = iy0; iy <= iy1; iy += stride) {
-      for (let ix = ix0; ix <= ix1; ix += stride) {
-        const h1 = hash2(ix, iy);
-        const h2 = hash2(ix + 97, iy - 53);
-        const h3 = hash2(ix - 31, iy + 131);
-
-        // 每個格點放置 1～2 朵釘死在地理座標的雲朵
-        const lng = (ix + 0.15 + h1 * 0.7) * cellDeg;
-        const cLat = (iy + 0.15 + h2 * 0.7) * cellDeg;
-
-        // 依與玩家／已走過點的實際距離自然淡出雲朵（不是硬切圓洞！）
-        let alpha = 0.82 + h3 * 0.18;
-        if (me) {
-          const dm = meters([lng, cLat], me);
-          if (dm < ME_R * 0.72) continue;
-          if (dm < ME_R * 1.38) {
-            alpha *= (dm - ME_R * 0.72) / (ME_R * 0.66);
-          }
-        }
-        if (alpha > 0.02 && nearPts.length) {
-          for (let k = 0; k < nearPts.length; k++) {
-            const dp = meters([lng, cLat], nearPts[k]);
-            if (dp < VISITED_R * 0.7) { alpha = 0; break; }
-            if (dp < VISITED_R * 1.45) {
-              alpha = Math.min(alpha, (dp - VISITED_R * 0.7) / (VISITED_R * 0.75));
-            }
-          }
-        }
-        if (alpha <= 0.03) continue;
-
-        const q = map.project([lng, cLat]);
-        const sz = baseCloudPx * (0.78 + h3 * 0.56);
-        if (q.x < -sz || q.y < -sz || q.x > w + sz || q.y > h + sz) continue;
-
-        const sp = sprites[Math.floor(h1 * sprites.length) % sprites.length];
-        ctx.globalAlpha = Math.min(1, alpha);
-        ctx.drawImage(sp, q.x - sz * 0.5, q.y - sz * 0.5, sz, sz);
-      }
-    }
-    ctx.globalAlpha = 1;
+    if (me) clearOrganic(me, ME_R);
   };
 
   redraw = () => { if (!raf) raf = requestAnimationFrame(draw); };
   map.on('move', redraw); map.on('resize', redraw); map.on('load', redraw);
+  setInterval(() => {
+    if (document.hidden) return;
+    drift = (drift + 0.35) % 512;
+    redraw();
+  }, 160);
   redraw();
   return redraw;
 }

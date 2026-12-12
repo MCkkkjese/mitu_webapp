@@ -10,11 +10,15 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.12-24';
+const VERSION = '2026.12.12-25';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.12-25', items: [
+    '重寫迷霧引擎為 5 階 FBM 體積雲霧：全縮放比例皆呈現自然連綿厚雲霧（無怪異圓點或 emoji），並以柔邊多瓣羽化撥開探索區',
+    '全面重製 Three.js 真實 3D 地景建模：幽秘森林長出有機多層松柏與闊葉 3D 巨樹（隱藏建築只留道路）、沙漠風改為真正四面三角錐大金字塔（含金頂）＋3D 仙人掌＋3D 動態滾草球、荒野雜草隱藏建築鋪滿精緻暗色草地與 3D 灌木、台灣風改為真實 3D 珍奶、3D 塗鴉變電箱、紅椅、三角錐與街邊垃圾',
+  ] },
   { version: '2026.12.12-24', items: [
     '引入「遊戲」分支的繪本遊戲配色（鼠尾草綠、奶油白、珊瑚紅主色、深棕線條、天空藍綠底圖），同時加入「設定 → 外觀配色」與地圖右上角「圖層風格」選單中供自由切換',
   ] },
@@ -281,6 +285,7 @@ const ASSETS = [
   './css/game.css',
   './js/game.js',
   './js/fog.js',
+  './js/map-scenery3d.js',
   './js/game-lobby.js',
   './js/game-boot.js',
   './js/game-icons.js',
@@ -333,13 +338,13 @@ const ASSETS = [
   './icons/game/tools/magnifier.svg',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-P0YT0Cwc.js',
+  './assets/GameScreen-DVUKitnv.js',
   './assets/Quest-C2JSEzt4.js',
   './assets/TabBar-CilvkybO.js',
   './assets/UpdateBanner-BmtgVxuN.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-BhcKiPHy.js',
-  './assets/index-BBK9wZEv.js',
+  './assets/game-sMFhMYoc.js',
+  './assets/index-DSq40leH.js',
   './assets/missions-Dvw1l1QI.js',
   './assets/mitu-nav.js',
   './assets/quest-C9tMXteh.js',
