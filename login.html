@@ -42,43 +42,15 @@
       </div>
     </header>
 
-    <!-- ===== 畫面 1：選擇身份（玩家 vs 商家） ===== -->
-    <section class="lg-view" id="viewRole">
-      <div class="lg-intro">
-        <h2>歡迎來到謎途</h2>
-        <p>請先選擇你的身份，以進入對應的註冊或登入流程</p>
-      </div>
-
-      <div class="lg-roles">
-        <button class="card lg-role-card" type="button" data-pick-role="player">
-          <span class="lg-role-badge is-player">玩家</span>
-          <strong>我是探險玩家</strong>
-          <p>步行、騎 YouBike 探索在地古蹟與老店、收集 3D 獅仔夥伴。註冊完成後<strong>立即進入遊戲</strong>。</p>
-          <span class="lg-role-cta">以玩家身份開始 →</span>
-        </button>
-
-        <button class="card lg-role-card" type="button" data-pick-role="merchant">
-          <span class="lg-role-badge is-merchant">商家</span>
-          <strong>我是在地合作商家</strong>
-          <p>登錄你的實體店家、提供在地故事與環保優惠。需上傳<strong>商店所有權證明</strong>，由管理員後台審查通過後啟用。</p>
-          <span class="lg-role-cta">申請成為合作商家 →</span>
-        </button>
-      </div>
-
-      <div class="lg-foot-links">
-        <button class="lg-link-btn" type="button" id="btnDirectLogin">已經有帳號了？直接登入</button>
-        <a class="lg-guest-link" id="btnGuestLink" href="index.html?guest=1">先以訪客身份體驗地圖</a>
-      </div>
-    </section>
-
-    <!-- ===== 畫面 2：登入 / 註冊表單（Google + Email） ===== -->
-    <section class="lg-view" id="viewAuth" hidden>
+    <!-- ===== 主卡片：簡潔登入／註冊（上方切換 玩家｜店家，預設為登入） ===== -->
+    <section class="lg-view" id="viewAuth">
       <div class="card lg-card">
-        <div class="lg-auth-head">
-          <span class="lg-role-badge" id="authRoleBadge">玩家</span>
-          <h2 id="authTitle">玩家登入與註冊</h2>
-          <p id="authSub">支援 Google 一鍵登入或使用 Email 建立帳號</p>
+        <div class="fr-seg lg-role-seg" role="tablist" aria-label="身份切換">
+          <button type="button" class="is-on" data-pick-role="player" role="tab" aria-selected="true">玩家</button>
+          <button type="button" data-pick-role="merchant" role="tab" aria-selected="false">店家</button>
         </div>
+
+        <h2 class="lg-title" id="authTitle">登入</h2>
 
         <button class="lg-google-btn" type="button" id="btnGoogle">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -87,34 +59,36 @@
             <path fill="#FBBC05" d="M5.2 14.2a7.2 7.2 0 0 1 0-4.4V6.7H1.2a12 12 0 0 0 0 10.6l4-3.1z"/>
             <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5A12 12 0 0 0 1.2 6.7l4 3.1c.9-2.9 3.6-5 6.8-5z"/>
           </svg>
-          <span id="btnGoogleLabel">使用 Google 帳號繼續</span>
+          <span id="btnGoogleLabel">使用 Google 帳號登入</span>
         </button>
 
-        <div class="lg-divider"><span>或使用 Email</span></div>
-
-        <div class="fr-seg lg-seg" role="tablist">
-          <button type="button" class="is-on" data-auth-mode="register" role="tab" aria-selected="true">註冊新帳號</button>
-          <button type="button" data-auth-mode="login" role="tab" aria-selected="false">已有帳號登入</button>
-        </div>
+        <div class="lg-divider"><span>或</span></div>
 
         <form id="authForm" class="lg-form" novalidate>
-          <label class="lg-field" id="fieldName">
-            <span>暱稱 / 姓名</span>
-            <input type="text" id="inName" maxlength="20" placeholder="例如：府城小偵探" autocomplete="name" />
+          <label class="lg-field" id="fieldName" hidden>
+            <span>暱稱</span>
+            <input type="text" id="inName" maxlength="20" placeholder="請輸入暱稱" autocomplete="name" />
           </label>
           <label class="lg-field">
-            <span>電子信箱 Email</span>
+            <span>Email</span>
             <input type="email" id="inEmail" required placeholder="name@example.com" autocomplete="email" />
           </label>
           <label class="lg-field">
-            <span>密碼（至少 6 碼）</span>
-            <input type="password" id="inPass" required minlength="6" placeholder="請輸入密碼" autocomplete="current-password" />
+            <span>密碼</span>
+            <input type="password" id="inPass" required minlength="6" placeholder="請輸入密碼（至少 6 碼）" autocomplete="current-password" />
           </label>
           <p class="lg-err" id="authErr" role="alert" hidden></p>
-          <button class="fr-cta lg-submit" type="submit" id="btnAuthSubmit">註冊並開始遊戲</button>
+          <button class="fr-cta lg-submit" type="submit" id="btnAuthSubmit">登入</button>
         </form>
 
-        <button class="lg-switch-role" type="button" id="btnBackRole">← 重新選擇身份（玩家／商家）</button>
+        <p class="lg-mode-switch">
+          <span id="modeSwitchText">還沒註冊嗎？</span>
+          <button type="button" class="lg-mode-link" id="btnToggleMode">歡迎註冊</button>
+        </p>
+      </div>
+
+      <div class="lg-foot-links">
+        <a class="lg-guest-link" id="btnGuestLink" href="index.html?guest=1">先以訪客逛逛</a>
       </div>
     </section>
 

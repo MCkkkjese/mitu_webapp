@@ -48,7 +48,25 @@
 }
 .lg-guest-link { font-size: 13px; color: var(--muted); text-decoration: none; }
 
-.lg-card { padding: 22px 18px; }
+.lg-card {
+  padding: 24px 20px;
+  border-radius: 22px;
+  box-shadow: 0 14px 36px rgba(35, 48, 42, .08);
+}
+.lg-role-seg { margin: 0 0 18px; }
+.lg-title {
+  margin: 0 0 16px;
+  font-family: var(--serif); font-size: 24px; font-weight: 900;
+  text-align: center; color: var(--ink);
+}
+.lg-mode-switch {
+  margin-top: 16px; text-align: center; font-size: 13px; color: var(--muted);
+}
+.lg-mode-link {
+  border: 0; background: none; padding: 0 2px; cursor: pointer;
+  color: var(--green); font: 700 13px var(--sans);
+  text-decoration: underline; text-underline-offset: 3px;
+}
 .lg-auth-head { margin-bottom: 16px; }
 .lg-auth-head h2 { margin-top: 8px; font-family: var(--serif); font-size: 22px; font-weight: 900; }
 .lg-auth-head p { margin-top: 4px; font-size: 13px; color: var(--muted); line-height: 1.5; }

@@ -23,8 +23,8 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const NEXT_URL = params.get('next') || 'index.html';
 
-let pickedRole = params.get('role') === 'merchant' ? 'merchant' : params.get('role') === 'player' ? 'player' : null;
-let authMode = params.get('mode') === 'login' ? 'login' : 'register';
+let pickedRole = params.get('role') === 'merchant' ? 'merchant' : 'player';
+let authMode = params.get('mode') === 'register' ? 'register' : 'login';
 let proofImages = []; // 壓縮後的 base64 JPEG（1~2 張）
 let currentUser = null;
 
@@ -45,8 +45,9 @@ function toast(msg) {
 }
 
 function showView(id) {
-  ['viewRole', 'viewAuth', 'viewMerchantForm', 'viewMerchantStatus'].forEach((v) => {
-    $(v).hidden = v !== id;
+  ['viewAuth', 'viewMerchantForm', 'viewMerchantStatus'].forEach((v) => {
+    const el = $(v);
+    if (el) el.hidden = v !== id;
   });
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -84,49 +85,49 @@ if ('serviceWorker' in navigator) {
 
 // Google 登入在手機與 iOS/Android 主畫面 PWA 會自動經由 Firebase Hosting 同源橋接頁完成驗證並帶回憑證
 
-/* ---------- 畫面 1：身份選擇 ---------- */
-function enterAuth(role, mode = 'register') {
-  pickedRole = role;
-  authMode = mode;
+/* ---------- 簡潔登入／註冊卡片（上方切換 玩家｜店家，預設為登入） ---------- */
+function enterAuth(role, mode = 'login') {
+  pickedRole = role === 'merchant' ? 'merchant' : 'player';
+  authMode = mode === 'register' ? 'register' : 'login';
   renderAuthView();
   showView('viewAuth');
 }
 
 function renderAuthView() {
   const isMerchant = pickedRole === 'merchant';
-  const badge = $('authRoleBadge');
-  badge.textContent = isMerchant ? '合作商家' : pickedRole === 'player' ? '探險玩家' : '帳號登入';
-  badge.classList.toggle('is-merchant', isMerchant);
+  const isLogin = authMode === 'login';
 
-  if (authMode === 'login') {
-    $('authTitle').textContent = '登入謎途帳號';
-    $('authSub').textContent = '玩家登入直接進遊戲，商家登入可查看審查進度';
-    $('fieldName').hidden = true;
-    $('btnAuthSubmit').textContent = '登入';
-  } else {
-    $('authTitle').textContent = isMerchant ? '建立商家帳號' : '註冊成為探險玩家';
-    $('authSub').textContent = isMerchant
-      ? '先建立帳號（Google 或 Email），下一步填寫商店資料與證明'
-      : '註冊完成後即可直接開始探索與集章';
-    $('fieldName').hidden = false;
-    $('btnAuthSubmit').textContent = isMerchant ? '下一步：填寫商店資料' : '註冊並直接進入遊戲';
-  }
-  document.querySelectorAll('[data-auth-mode]').forEach((b) => {
-    const on = b.dataset.authMode === authMode;
+  document.querySelectorAll('[data-pick-role]').forEach((b) => {
+    const on = b.dataset.pickRole === pickedRole;
     b.classList.toggle('is-on', on);
     b.setAttribute('aria-selected', on);
   });
+
+  $('authTitle').textContent = isLogin
+    ? (isMerchant ? '店家登入' : '登入')
+    : (isMerchant ? '店家註冊' : '註冊帳號');
+  $('btnGoogleLabel').textContent = isLogin ? '使用 Google 帳號登入' : '使用 Google 帳號註冊';
+  $('fieldName').hidden = isLogin;
+  $('inPass').setAttribute('autocomplete', isLogin ? 'current-password' : 'new-password');
+  $('btnAuthSubmit').textContent = isLogin
+    ? '登入'
+    : (isMerchant ? '下一步：填寫店家資料' : '註冊');
+  $('modeSwitchText').textContent = isLogin ? '還沒註冊嗎？' : '已經有帳號？';
+  $('btnToggleMode').textContent = isLogin ? '歡迎註冊' : '立即登入';
   showErr('authErr', '');
 }
 
 document.querySelectorAll('[data-pick-role]').forEach((b) => {
-  b.addEventListener('click', () => enterAuth(b.dataset.pickRole, 'register'));
+  b.addEventListener('click', () => {
+    pickedRole = b.dataset.pickRole === 'merchant' ? 'merchant' : 'player';
+    renderAuthView();
+  });
 });
-$('btnDirectLogin').addEventListener('click', () => enterAuth('player', 'login'));
-$('btnBackRole').addEventListener('click', () => showView('viewRole'));
-document.querySelectorAll('[data-auth-mode]').forEach((b) => {
-  b.addEventListener('click', () => { authMode = b.dataset.authMode; renderAuthView(); });
+$('btnToggleMode')?.addEventListener('click', () => {
+  authMode = authMode === 'login' ? 'register' : 'login';
+  renderAuthView();
 });
+renderAuthView();
 
 let routing = false;
 /* ---------- 登入成功後的分流 ---------- */
@@ -407,7 +408,7 @@ $('btnResubmit').addEventListener('click', () => {
 $('btnStatusLogout').addEventListener('click', async () => {
   await logoutAccount();
   toast('已登出帳號');
-  showView('viewRole');
+  enterAuth(pickedRole, 'login');
 });
 
 /* ---------- 初始化：處理 Redirect 登入與既有登入狀態 ---------- */
