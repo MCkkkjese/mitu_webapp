@@ -244,7 +244,7 @@ export default function GameScreen({ mode = 'game' }) {
             </button>
             <button type="button" className="gm-layer-opt" data-map-style="weeds">
               <span className="gm-layer-thumb is-weeds" />
-              <b>荒野雜草</b>
+              <b>荒野草原</b>
             </button>
             <button type="button" className="gm-layer-opt" data-map-style="forest">
               <span className="gm-layer-thumb is-forest" />
