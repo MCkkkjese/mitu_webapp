@@ -128,6 +128,7 @@ if (START) sessionStorage.setItem('mitu-playing', '1');
 export default function GameScreen({ mode = 'game' }) {
   const [photo, setPhoto] = useState(false);
   const [avatarReady, setAvatarReady] = useState(false);
+  const [fogHint, setFogHint] = useState(() => sessionStorage.getItem('mitu-fog-hint-off') !== '1');
   const home = mode === 'home';
   const playing = home && sessionStorage.getItem('mitu-playing') === '1';
   // 遊戲按鍵：遊戲頁是下方一排；主頁是右側直排（在定位鈕上面）
@@ -213,8 +214,19 @@ export default function GameScreen({ mode = 'game' }) {
 
       {/* 主頁上方：顯示玩家頭像、暱稱、等級段位、持有獅仔／解謎／蓋章／減碳等即時資料（點卡片進個人頁） */}
       {home && !playing && (
-        <div className="gm-home-top fixed inset-x-4 z-10" style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}>
-          <PlayerTopCard avatarReady={avatarReady} />
+        <div className="gm-home-top fixed inset-x-4 z-10 flex flex-col items-start gap-2" style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}>
+          <div className="w-full"><PlayerTopCard avatarReady={avatarReady} /></div>
+          {fogHint && (
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-cream/85 px-3 py-1 text-[11.5px] font-bold text-line shadow-[0_4px_14px_rgba(35,48,42,.12)] backdrop-blur-md">
+              <span aria-hidden="true">☁️</span>
+              <span>迷霧覆蓋中・移動腳步撥開雲霧探索未知地標</span>
+              <button type="button" aria-label="關閉迷霧提示"
+                onClick={() => { setFogHint(false); sessionStorage.setItem('mitu-fog-hint-off', '1'); }}
+                className="ml-0.5 grid size-4 place-items-center rounded-full bg-line/10 text-[11px] leading-none text-line-soft">
+                ×
+              </button>
+            </div>
+          )}
         </div>
       )}
 

@@ -108,30 +108,30 @@ export default function TabBar({ active, onPlay = openPlayMenu, onSwitch }) {
   return (
     <nav aria-label="主導覽" data-glass-skip="" className="mitu-tabbar pointer-events-none fixed left-1/2 z-30 flex w-[calc(100%-28px)] max-w-[452px] -translate-x-1/2 flex-col items-center gap-3 transition-opacity duration-200"
       style={{ bottom: 'calc(env(safe-area-inset-bottom) + 10px)' }}>
-      {/* 主要遊戲大按鈕：獨立浮在導覽列正上方中間，更大更顯眼 */}
+      {/* 主要遊戲圓形大按鈕（皮克敏風格）：適中圓形獨立浮在導覽列正上方中央 */}
       <div className="pointer-events-auto flex justify-center">
         {playing ? (
           <GlassButton id="gmStamp" material="tinted" aria-label="拍照驗證" onClick={() => window.dispatchEvent(new Event('mitu-open-photo'))}
-            className="!h-[58px] min-w-[168px] !gap-2.5 !rounded-full !px-7 bg-coral text-[16px] font-black tracking-wide text-cream shadow-[0_12px_28px_rgba(62,107,79,.38),inset_0_1px_0_rgba(255,255,255,.45)] [&_svg]:!size-6">
-            <IconCamera size={24} />
-            <span>拍照驗證</span>
+            className="!h-[72px] !w-[72px] flex-col !gap-0.5 !rounded-full !px-0 bg-coral text-cream shadow-[0_12px_28px_rgba(62,107,79,.4),inset_0_1px_0_rgba(255,255,255,.45)]">
+            <IconCamera size={26} />
+            <span className="text-[11px] font-black leading-none tracking-wide">拍照</span>
           </GlassButton>
         ) : (
           <GlassButton material="tinted" aria-label="開始遊戲" onClick={onPlay}
-            className="!h-[58px] min-w-[168px] !gap-2.5 !rounded-full !px-7 bg-coral text-[16px] font-black tracking-wide text-cream shadow-[0_12px_28px_rgba(62,107,79,.38),inset_0_1px_0_rgba(255,255,255,.45)] [&_svg]:!size-6">
-            <IconPlay size={24} />
-            <span>開始遊戲</span>
+            className="!h-[72px] !w-[72px] flex-col !gap-0.5 !rounded-full !px-0 bg-coral text-cream shadow-[0_12px_28px_rgba(62,107,79,.4),inset_0_1px_0_rgba(255,255,255,.45)]">
+            <IconPlay size={26} />
+            <span className="text-[11px] font-black leading-none tracking-wide">開始</span>
           </GlassButton>
         )}
       </div>
 
-      {/* 單一 4 分頁 Liquid Glass 導覽列：四顆按鈕共用同一顆滑動玻璃透鏡，切換完全連續順暢 */}
+      {/* 單一 4 分頁 Liquid Glass 導覽列：touch-none 防止手機滑動誤觸捲動，highlight 改用純白透光避免滑動定位時閃綠 */}
       <GlassCard live swell={false} blur={2.2} tint={0.34} optics={NAV_GLASS_OPTICS}
         className="pointer-events-auto h-[66px] w-full !rounded-full text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">
         <GlassTabs aria-label="主導覽分頁" options={TABS} value={TABS.some((o) => o.value === active) ? active : null} onValueChange={handlePick}
           size="lg"
-          className="!grid !h-full w-full grid-cols-4 !gap-0 !bg-transparent !p-1.5 [&_[role=radio]]:!h-full [&_[role=radio]]:!px-0 [&_[role=radio]]:!text-line [&_[role=radio][aria-checked=true]]:!text-coral [&_svg]:!size-6"
-          highlightClassName="bg-coral/15 shadow-[inset_0_1px_0_rgba(255,255,255,.7)]" />
+          className="touch-none !grid !h-full w-full grid-cols-4 !gap-0 !bg-transparent !p-1.5 [&_[role=radio]]:!h-full [&_[role=radio]]:!px-0 [&_[role=radio]]:!text-line [&_[role=radio][aria-checked=true]]:!text-coral [&_svg]:!size-6"
+          highlightClassName="bg-white/65 shadow-[0_2px_10px_rgba(35,48,42,.08)]" />
       </GlassCard>
     </nav>
   );

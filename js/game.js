@@ -315,7 +315,86 @@ async function loadPoints() {
   renderChips();
 }
 
+// 在地圖地面鋪上解謎探險風「凌亂深色雜草」無縫紋理（位在水域、建築與道路之下，自然點綴空地與綠地）
+function addGroundWeeds(m) {
+  const S = 256;
+  const cv = document.createElement('canvas');
+  cv.width = S; cv.height = S;
+  const g = cv.getContext('2d');
+  let seed = 9371;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+  const palette = ['#1D2E22', '#263B2C', '#17251B', '#314937', '#203124'];
+  // 畫出 52 叢大小與傾角各異的凌亂深色雜草叢
+  for (let i = 0; i < 52; i++) {
+    const cx = rand() * S, cy = rand() * S;
+    const blades = 3 + Math.floor(rand() * 5);
+    const scale = 0.75 + rand() * 0.9;
+    const col = palette[Math.floor(rand() * palette.length)];
+    for (let ox = -S; ox <= S; ox += S) {
+      for (let oy = -S; oy <= S; oy += S) {
+        const bx = cx + ox, by = cy + oy;
+        if (bx < -24 || by < -24 || bx > S + 24 || by > S + 24) continue;
+        g.strokeStyle = col;
+        g.globalAlpha = 0.34 + rand() * 0.28;
+        g.lineCap = 'round';
+        for (let b = 0; b < blades; b++) {
+          const ang = -Math.PI * 0.5 + (rand() - 0.5) * 1.45;
+          const len = (5 + rand() * 9) * scale;
+          const bend = (rand() - 0.5) * 7 * scale;
+          g.lineWidth = (1.1 + rand() * 1.1) * scale;
+          g.beginPath();
+          g.moveTo(bx + (rand() - 0.5) * 4, by + (rand() - 0.5) * 2.5);
+          g.quadraticCurveTo(
+            bx + Math.cos(ang) * len * 0.55 + bend,
+            by + Math.sin(ang) * len * 0.55,
+            bx + Math.cos(ang) * len + bend * 1.35,
+            by + Math.sin(ang) * len,
+          );
+          g.stroke();
+        }
+      }
+    }
+  }
+  // 補上細碎深色苔點與野草根影，更有荒野解謎層次
+  for (let i = 0; i < 70; i++) {
+    g.fillStyle = palette[Math.floor(rand() * palette.length)];
+    g.globalAlpha = 0.16 + rand() * 0.18;
+    g.beginPath();
+    g.arc(rand() * S, rand() * S, 0.8 + rand() * 1.6, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  const img = g.getImageData(0, 0, S, S);
+  if (m.hasImage('mitu-dark-weeds')) m.removeImage('mitu-dark-weeds');
+  m.addImage('mitu-dark-weeds', { width: S, height: S, data: img.data }, { pixelRatio: 2 });
+
+  if (!m.getSource('mitu-weeds-world')) {
+    m.addSource('mitu-weeds-world', {
+      type: 'geojson',
+      data: {
+        type: 'Feature',
+        geometry: { type: 'Polygon', coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]] },
+      },
+    });
+  }
+  const beforeId = m.getLayer('water') ? 'water' : undefined;
+  if (!m.getLayer('mitu-ground-weeds')) {
+    m.addLayer({
+      id: 'mitu-ground-weeds',
+      type: 'fill',
+      source: 'mitu-weeds-world',
+      minzoom: 12,
+      paint: {
+        'fill-pattern': 'mitu-dark-weeds',
+        'fill-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0.18, 15, 0.62, 18, 0.85],
+      },
+    }, beforeId);
+  }
+}
+
 map.on('load', async () => {
+  addGroundWeeds(map);
   // YouBike 2.0 即時站點圖層（方圓 2.5 公里內）
   map.addSource('youbike', { type: 'geojson', data: emptyFC() });
   map.addLayer({

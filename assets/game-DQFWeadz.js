@@ -1,1 +1,0 @@
-import"./quest-DV6DlWD0.js";import{l as e,t,v as n,y as r}from"./UpdateBanner-BmtgVxuN.js";import{t as i}from"./GameScreen-DHF4i2LI.js";var a=r(),o=n();(0,a.createRoot)(document.getElementById(`root`)).render((0,o.jsxs)(o.Fragment,{children:[(0,o.jsx)(i,{mode:`game`}),(0,o.jsx)(e,{}),(0,o.jsx)(t,{bottom:118})]}));
