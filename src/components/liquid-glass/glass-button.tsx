@@ -23,7 +23,24 @@ import { Button } from '@ui-sdk/react/button'
 import { Children, cloneElement, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 
 import type { GlassTempo } from './engine'
-import { GlassLayer, GlassSwap, type GlassMaterial } from './glass-layer'
+import { GlassLayer, GlassSwap, type GlassMaterial, type GlassOptics } from './glass-layer'
+
+// 常駐液態玻璃按鈕光學設定：未長按時即可見明顯邊緣高光、曲面折射與微色散
+const BUTTON_OPTICS: GlassOptics = {
+  borderColor: '#ffffff',
+  borderAlpha: 0.78,
+  borderWidth: 1.25,
+  outlineColor: '#ffffff',
+  outlineAlpha: 0.28,
+  outlineWidth: 0.4,
+  saturation: 1.75,
+  refraction: 1.4,
+  bendDepth: 0.75,
+  bendCurve: 7,
+  dispersion: 0.35,
+  magnify: 0.08,
+  light: 0.88,
+}
 
 export type GlassButtonSize = 'sm' | 'md' | 'lg' | 'xl'
 
@@ -43,6 +60,8 @@ export type GlassButtonProps = {
   asChild?: boolean
   /** `quick`: a label or an icon that changes comes in over 250 ms instead of about 400 (Emil Kowalski's timings). Default: the page's tempo (`setGlassTempo`), else `default`. */
   tempo?: GlassTempo
+  /** Fine-tuning of the glass optics merged over idle specular defaults. */
+  optics?: GlassOptics
   className?: string
 } & Omit<ComponentProps<typeof Button>, 'children' | 'className' | 'render'>
 
@@ -71,10 +90,13 @@ export function GlassButton({
   pull = true,
   asChild = false,
   tempo,
+  optics,
   className = '',
   type = 'button',
   ...rest
 }: GlassButtonProps) {
+  const mergedOptics = optics ? { ...BUTTON_OPTICS, ...optics } : BUTTON_OPTICS
+  const effectiveTint = tint ?? (material === 'clear' ? 0.48 : undefined)
   // A pill unless you bring your own corners: any `rounded-*` class replaces `rounded-full`
   // (the stylesheet's order, not the class order, would otherwise decide which one wins).
   const own = asChild ? `${(Children.only(children) as ReactElement<{ className?: string }>).props.className ?? ''} ${className}` : className
@@ -83,7 +105,7 @@ export function GlassButton({
   // The glass layer must be the host's first child.
   const content = (label: ReactNode) => (
     <>
-      <GlassLayer material={material} tint={tint} pull={pull} />
+      <GlassLayer material={material} tint={effectiveTint} pull={pull} optics={mergedOptics} />
       {/* A label or an icon that changes comes in out of a blur, as in every glass button (GlassSwap). */}
       {icon && iconPosition === 'start' && <GlassSwap>{icon}</GlassSwap>}
       <GlassSwap>{label}</GlassSwap>

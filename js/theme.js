@@ -9,7 +9,7 @@
   const DEFAULT_THEME = 'kyoto';
   const VALID = new Set(['kyoto', 'champagne', 'classic']);
   const META_COLORS = {
-    kyoto: '#C9CFAF',
+    kyoto: '#FFFFFF',
     champagne: '#E2D4B7',
     classic: '#F3EEE2',
   };

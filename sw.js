@@ -10,11 +10,15 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.12-11';
+const VERSION = '2026.12.12-12';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.12-12', items: [
+    '背景改為俐落純白，所有卡片、按鈕、導覽列與彈出面板改採「京都抹茶漸層」配色',
+    '大幅強化 Liquid Glass 靜止狀態光學效果（降低遮罩不透明度、開啟常駐邊緣高光、曲面折射與微色散），不用長按也能清楚看出液態玻璃質感',
+  ] },
   { version: '2026.12.12-11', items: [
     '重構手機端與主畫面 Web App（PWA）Google 登入流程：透過 Firebase Hosting 同源橋接頁完成 Google 驗證並帶回憑證登入，徹底解決 iPhone／Android 手機端 Google 彈窗受限與跨網域防追蹤封鎖問題',
   ] },
@@ -271,18 +275,18 @@ const ASSETS = [
   './icons/game/bag.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-DZdoVFZl.js',
-  './assets/Quest-CALTgee_.js',
-  './assets/TabBar-DK5CBMpt.js',
-  './assets/UpdateBanner-aGoa87NO.js',
+  './assets/GameScreen-jpy6zPB2.js',
+  './assets/Quest-DOMuEWaI.js',
+  './assets/TabBar-BBdkGEVs.js',
+  './assets/UpdateBanner-BlFXqmjB.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-Bvj46hqJ.js',
-  './assets/index-DvoS693I.js',
-  './assets/missions-Cz33QxZB.js',
+  './assets/game-C5HCSdNU.js',
+  './assets/index-DN54f-p9.js',
+  './assets/missions-Co99YluD.js',
   './assets/mitu-nav.js',
-  './assets/quest-CQ010gIm.js',
-  './assets/quest-CfiXhwTs.css',
-  './assets/quest-lDhvS8X_.js',
+  './assets/quest-BD0Kp_Xk.js',
+  './assets/quest-D5xvL3GY.js',
+  './assets/quest-G2zHWX7f.css',
   // @build-assets-end
 ];
 

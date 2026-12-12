@@ -24,21 +24,41 @@
 body.playmenu-open .mitu-tabbar { opacity: 0 !important; pointer-events: none !important; }
 
 html[data-theme="kyoto"] {
-  --color-sage: #DDE0CB;
+  --color-sage: #FFFFFF;
   --color-cream: #F5F3E8;
   --color-line: #252A18;
-  --color-line-soft: #525940;
+  --color-line-soft: #4F563D;
   --color-coral: #252A18;
   --color-forest: #68734A;
   --color-mustard: #B6A975;
 }
 html[data-theme="kyoto"] .mitu-nav .paper-dots {
-  background-color: #252A18 !important;
-  background-image:
-    radial-gradient(ellipse 80% 70% at 16% 80%, rgba(245, 243, 232, .96) 0%, rgba(245, 243, 232, 0) 58%),
-    radial-gradient(ellipse 92% 86% at 88% 82%, rgba(37, 42, 24, .94) 0%, rgba(37, 42, 24, 0) 68%),
-    linear-gradient(128deg, #E5E7D6 0%, #C9CFAF 28%, #68734A 64%, #252A18 100%) !important;
-  background-size: cover !important;
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+}
+html[data-theme="kyoto"] .mitu-tabbar > div {
+  background:
+    radial-gradient(ellipse 88% 55% at 14% 0%, rgba(255, 255, 255, .82) 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(132deg, rgba(245, 243, 232, .76) 0%, rgba(201, 207, 175, .68) 54%, rgba(104, 115, 74, .36) 100%) !important;
+  border: 1.5px solid rgba(255, 255, 255, .92) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.9) !important;
+  backdrop-filter: blur(24px) saturate(1.9) !important;
+  box-shadow:
+    0 14px 34px rgba(37, 42, 24, .18),
+    inset 0 1.5px 0 rgba(255, 255, 255, .96),
+    inset 0 -1.5px 0 rgba(104, 115, 74, .3) !important;
+}
+html[data-theme="kyoto"] .mitu-tabbar button[aria-label="開始遊戲"],
+html[data-theme="kyoto"] .mitu-tabbar #gmStamp {
+  background:
+    radial-gradient(ellipse 85% 50% at 22% 8%, rgba(245, 243, 232, .45) 0%, rgba(245, 243, 232, 0) 60%),
+    linear-gradient(132deg, #68734A 0%, #3F492B 54%, #252A18 100%) !important;
+  color: #F5F3E8 !important;
+  border: 1.5px solid rgba(255, 255, 255, .58) !important;
+  box-shadow:
+    0 10px 26px rgba(37, 42, 24, .34),
+    inset 0 2px 0 rgba(255, 255, 255, .52),
+    inset 0 -2px 4px rgba(0, 0, 0, .25) !important;
 }
 
 html[data-theme="champagne"] {
