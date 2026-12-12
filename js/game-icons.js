@@ -35,7 +35,25 @@ function drawShoeprint(g, S, mirror) {
   g.fill();
   g.restore();
 }
+function drawBikeBadge(g, bg) {
+  g.fillStyle = CREAM; g.beginPath(); g.arc(36, 36, 31, 0, Math.PI * 2); g.fill();
+  g.fillStyle = bg; g.beginPath(); g.arc(36, 36, 26, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = CREAM; g.lineWidth = 3.2; g.lineCap = 'round'; g.lineJoin = 'round';
+  // 兩輪
+  g.beginPath(); g.arc(23, 44, 7.5, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(49, 44, 7.5, 0, Math.PI * 2); g.stroke();
+  // 車架、龍頭與坐墊
+  g.beginPath();
+  g.moveTo(23, 44); g.lineTo(34, 44); g.lineTo(42, 30); g.lineTo(29, 30); g.closePath();
+  g.moveTo(49, 44); g.lineTo(41, 26); g.lineTo(47, 25);
+  g.moveTo(29, 30); g.lineTo(26, 25); g.moveTo(23, 25); g.lineTo(30, 25);
+  g.stroke();
+}
+
 export const ICONS = {
+  'yb-ok': () => iconCanvas(72, (g) => drawBikeBadge(g, GREEN)),
+  'yb-low': () => iconCanvas(72, (g) => drawBikeBadge(g, GOLD)),
+  'yb-empty': () => iconCanvas(72, (g) => drawBikeBadge(g, '#8A8A86')),
   // 左腳印（極簡淡墨綠鞋印，無白邊）
   tw: () => iconCanvas(64, (g, S) => drawShoeprint(g, S, false)),
   // 右腳印（鏡像交替）

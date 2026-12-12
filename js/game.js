@@ -558,22 +558,22 @@ map.on('load', async () => {
   scenery3d = attach3DScenery(map, maplibregl, () => me);
   applyMapStyle(currentMapStyle, true);
   // YouBike 2.0 即時站點圖層（方圓 2.5 公里內）
+  addFog(map, () => me); // 迷霧（js/fog.js）
+  for (const [name, make] of Object.entries(ICONS)) map.addImage(name, make(), { pixelRatio: 2 });
   map.addSource('youbike', { type: 'geojson', data: emptyFC() });
   map.addLayer({
-    id: 'youbike-pt', type: 'circle', source: 'youbike', minzoom: 13.5,
-    paint: {
-      'circle-color': ['case', ['==', ['get', 'bikes'], 0], '#8A8A86', ['<=', ['get', 'bikes'], 3], '#D9A04A', '#3E6B4F'],
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.5, 6, 16.5, 11],
-      'circle-stroke-width': 2, 'circle-stroke-color': CREAM,
+    id: 'youbike-pt', type: 'symbol', source: 'youbike', minzoom: 13.5,
+    layout: {
+      'icon-image': ['case', ['==', ['get', 'bikes'], 0], 'yb-empty', ['<=', ['get', 'bikes'], 3], 'yb-low', 'yb-ok'],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 13.5, 0.52, 16.5, 0.85],
+      'icon-allow-overlap': true,
     },
   });
   map.addLayer({
     id: 'youbike-lbl', type: 'symbol', source: 'youbike', minzoom: 15,
-    layout: { 'text-field': ['concat', 'YB ', ['to-string', ['get', 'bikes']]], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, 1.35], 'text-optional': true },
+    layout: { 'text-field': ['concat', 'YB ', ['to-string', ['get', 'bikes']]], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, 1.55], 'text-optional': true },
     paint: { 'text-color': '#24342A', 'text-halo-color': '#F8F4EA', 'text-halo-width': 1.5 },
   });
-  addFog(map, () => me); // 迷霧（js/fog.js）
-  for (const [name, make] of Object.entries(ICONS)) map.addImage(name, make(), { pixelRatio: 2 });
   // 用手繪去背煙蒂圖示替換預設 sp-butt，讓地圖上的煙蒂像直接躺在路面上
   fetch('icons/game/butt.png').then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? createImageBitmap(b) : null))
     .then((bmp) => { if (bmp) { if (map.hasImage('sp-butt')) map.removeImage('sp-butt'); map.addImage('sp-butt', bmp, { pixelRatio: 3.5 }); } })
