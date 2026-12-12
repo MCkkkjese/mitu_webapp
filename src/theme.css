@@ -115,23 +115,34 @@ body.gm-home.sheet-open .gm-side { opacity: 0 !important; pointer-events: none !
 .gm-dock .gm-dock-main.is-ready, .mitu-tabbar #gmStamp.is-ready { animation: gm-ready2 1.2s ease-in-out infinite; }
 @keyframes gm-ready2 { 50% { transform: translateY(-3px) scale(1.05); } }
 
-/* Liquid Glass 動感互動：彈性果凍回彈與流動光感 */
-[data-glass-host] {
-  transition: transform .34s cubic-bezier(.22, 1.45, .36, 1), box-shadow .28s ease;
-  will-change: transform;
+/* Liquid Glass 動感分層：外框玻璃沉穩不動，只有內層被指到／點到的分頁透鏡與側邊欄單一按鍵彈性跳動 */
+.gm-dock .gm-dock-btn {
+  position: relative;
+  transition: transform .28s cubic-bezier(.22, 1.55, .36, 1), background-color .2s ease;
 }
-[data-glass-host]:active {
-  transform: scale(0.965);
+.gm-dock .gm-dock-btn:hover {
+  background: rgba(255, 255, 255, .38);
+  transform: scale(1.08);
 }
-.mitu-tabbar [data-glass-host]:active {
-  transform: scale(0.985);
+.gm-dock .gm-dock-btn:active {
+  background: rgba(255, 255, 255, .55);
+  transform: scale(0.92);
 }
-@keyframes mitu-glass-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2px); }
+.mitu-tabbar [role="radio"] {
+  transition: transform .28s cubic-bezier(.22, 1.55, .36, 1);
 }
+.mitu-tabbar [role="radio"]:hover {
+  transform: scale(1.06);
+}
+.mitu-tabbar [role="radio"]:active {
+  transform: scale(0.93);
+}
+/* 底部導覽列外框僅在按壓時極微幅回饋，不整條跳動 */
 .mitu-tabbar > [data-glass-host] {
-  animation: mitu-glass-float 5.5s ease-in-out infinite;
+  transition: transform .22s ease;
+}
+.mitu-tabbar > [data-glass-host]:active {
+  transform: scale(0.992);
 }
 
 /* ========== 京都抹茶漸變（Kyoto Matcha：純白背景＋抹茶漸層液態玻璃組件）＆ 香檳金屬漸變 ========== */

@@ -63,7 +63,7 @@ function PlayerTopCard({ avatarReady }) {
 
   return (
     <a href="profile.html" className="block no-underline" aria-label={`查看 ${info.name} 的個人資料`}>
-      <Card live tint={0.22} className="flex items-center gap-3 px-3.5 py-2.5">
+      <Card live tint={0.36} className="flex items-center gap-3 px-3.5 py-2.5">
         <div className="size-12 shrink-0 overflow-hidden rounded-full border-2 border-white/80 bg-[#E4EFE6] shadow-sm"
           dangerouslySetInnerHTML={{ __html: avatarHtml }} />
         <div className="min-w-0 flex-1">
@@ -218,10 +218,10 @@ export default function GameScreen({ mode = 'game' }) {
         </div>
       )}
 
-      {/* 右下：主頁＝遊戲按鍵直排（厚實液態玻璃）＋回到我的位置；遊戲頁只有回到我的位置 */}
+      {/* 右下：主頁＝遊戲按鍵直排（純淨沉穩外框玻璃，互動時僅內層按鍵跳動）＋回到我的位置 */}
       <div className="gm-side">
         {home && (
-          <GlassCard live blur={1.5} tint={0.2} optics={{ tintColor: '#FFFFFF', refraction: 3.6, bendDepth: 0.82, dispersion: 1.1, zoom: 1.09, rimShine: 1.0, light: 1.9, reflection: 2.1, fresnel: 1.9, caustic: 1.9, mirror: 1.9 }}
+          <GlassCard live swell={false} blur={2.2} tint={0.34} optics={{ tintColor: '#FFFFFF', refraction: 2.0, bendDepth: 0.45, dispersion: 0.05, zoom: 1.05, rimShine: 0, light: 0.85, rim: 0.28, bevel: 0.5, inner: 0.25, reflection: 0.95, fresnel: 0.8, caustic: 0.55, mirror: 0.18 }}
             className="gm-dock gm-dock-v !static !h-auto flex w-[64px] flex-col items-stretch gap-0.5 !rounded-[26px] p-1 text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" aria-label="遊戲動作">
             {dockButtons(true)}
           </GlassCard>
@@ -231,9 +231,9 @@ export default function GameScreen({ mode = 'game' }) {
         </RoundBtn>
       </div>
 
-      {/* 遊戲頁：下方一排遊戲按鍵（厚實液態玻璃） */}
+      {/* 遊戲頁：下方一排遊戲按鍵（純淨沉穩外框玻璃，互動時僅內層按鍵跳動） */}
       {!home && (
-        <GlassCard live blur={1.5} tint={0.2} optics={{ tintColor: '#FFFFFF', refraction: 3.6, bendDepth: 0.82, dispersion: 1.1, zoom: 1.09, rimShine: 1.0, light: 1.9, reflection: 2.1, fresnel: 1.9, caustic: 1.9, mirror: 1.9 }}
+        <GlassCard live swell={false} blur={2.2} tint={0.34} optics={{ tintColor: '#FFFFFF', refraction: 2.0, bendDepth: 0.45, dispersion: 0.05, zoom: 1.05, rimShine: 0, light: 0.85, rim: 0.28, bevel: 0.5, inner: 0.25, reflection: 0.95, fresnel: 0.8, caustic: 0.55, mirror: 0.18 }}
           className="gm-dock !fixed inset-x-3 z-20 flex items-end gap-1 px-1.5 py-1.5 !rounded-[28px] text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" aria-label="遊戲動作" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 10px)' }}>
           {dockButtons(false)}
         </GlassCard>

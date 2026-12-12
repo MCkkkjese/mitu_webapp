@@ -45,7 +45,7 @@ export type GlassCardProps = {
 // so it reads the same at every card size.
 const CARD_OPTICS: GlassOptics = {
   bendMode: 'bezel',
-  // 不畫外框描邊，全靠厚實曲面折射（bezel + refraction + zoom）、強鏡面反射（reflection + fresnel + caustic + mirror）與色散呈現頂級 Liquid Glass
+  // 純淨透明厚玻璃：關閉 rimShine（避免白邊）、大幅降低 dispersion／mirror／inner（避免紫色色散與暗灰髒邊）
   borderColor: '#000000',
   borderAlpha: 0,
   borderWidth: 0,
@@ -53,33 +53,33 @@ const CARD_OPTICS: GlassOptics = {
   outlineAlpha: 0,
   outlineWidth: 0,
   frostMix: 0.35,
-  frostEdge: 0.85,
-  saturation: 1.9,
-  refraction: 3.2,
-  bendDepth: 0.72,
-  dispersion: 0.95,
-  zoom: 1.07,
-  rimShine: 0.92,
-  light: 1.75,
-  rim: 1.8,
-  rimWidth: 1.6,
-  bevel: 1.8,
-  fresnel: 1.8,
-  inner: 1.45,
-  reflection: 2.0,
-  caustic: 1.75,
-  mirror: 1.8,
+  frostEdge: 0.6,
+  saturation: 1.32,
+  refraction: 1.9,
+  bendDepth: 0.45,
+  dispersion: 0.06,
+  zoom: 1.05,
+  rimShine: 0,
+  light: 0.85,
+  rim: 0.3,
+  rimWidth: 0.6,
+  bevel: 0.55,
+  fresnel: 0.8,
+  inner: 0.3,
+  reflection: 0.95,
+  caustic: 0.55,
+  mirror: 0.2,
   cursorLight: true,
-  shadow: 1.35,
-  shadowSoftness: 1.2,
-  shadowOffset: 1.1,
+  shadow: 1.05,
+  shadowSoftness: 1.25,
+  shadowOffset: 1.0,
   shadowFlush: true,
 }
-const SHADOW = '0 16px 38px rgba(25, 36, 30, 0.14), 0 4px 12px rgba(25, 36, 30, 0.08)'
-const TINT = 0.24
+const SHADOW = '0 12px 30px rgba(35, 48, 42, 0.11), 0 3px 10px rgba(35, 48, 42, 0.06)'
+const TINT = 0.32
 /** Dark glass: its own tint colour and cover, a white line just inside the rim and a faint black outline on the very edge. */
-const DARK = { tintColor: '#282828', tint: 0.42, borderColor: '#ffffff', borderAlpha: 0.35, outlineColor: '#000000', outlineAlpha: 0.15 }
-const BLUR = 1.6
+const DARK = { tintColor: '#282828', tint: 0.42, borderColor: '#ffffff', borderAlpha: 0, outlineColor: '#000000', outlineAlpha: 0 }
+const BLUR = 2.2
 
 // The look before the glass draws (first paint, and the permanent look without WebGL2):
 // the same tint, frost and line in CSS, through --glass-card-tint (-dark) and --glass-card-blur.
@@ -90,7 +90,7 @@ const fallback: Record<GlassMaterial, string> = {
   tinted: '',
 }
 
-export function GlassCard({ children, material = 'clear', tint, blur = BLUR, live = false, swell = true, optics, className = '', style, ...rest }: GlassCardProps) {
+export function GlassCard({ children, material = 'clear', tint, blur = BLUR, live = false, swell = false, optics, className = '', style, ...rest }: GlassCardProps) {
   // Rounded unless you bring your own corners: any `rounded-*` class replaces the default
   // (the stylesheet's order, not the class order, would otherwise decide which one wins).
   const corners = /(^|\s)!?rounded-/.test(className) ? '' : 'rounded-[28px]'

@@ -13,31 +13,31 @@ import { IconMe, IconMission, IconFriends, IconMap, IconPlay } from './icons';
 import { toast } from './Toast';
 import { openPlayMenu } from './PlayMenu';
 
-// 導航列專屬極致厚玻璃光學參數：高透明、強厚邊折射、強反射與即時環境鏡射
+// 導航列外框玻璃：純淨透明、無白邊、無紫色色散、沉穩不跳動；跳動與流動感集中在內層分頁玻璃透鏡與中間圓鈕
 const NAV_GLASS_OPTICS = {
   bendMode: 'bezel',
   tintColor: '#FFFFFF',
   borderAlpha: 0,
   outlineAlpha: 0,
-  frostMix: 0.22,
-  frostEdge: 0.75,
-  saturation: 2.0,
-  refraction: 3.8,
-  bendDepth: 0.85,
-  dispersion: 1.15,
-  zoom: 1.1,
-  rimShine: 1.0,
-  light: 2.0,
-  rim: 2.0,
-  rimWidth: 1.8,
-  bevel: 2.0,
-  fresnel: 2.0,
-  inner: 1.6,
-  reflection: 2.2,
-  caustic: 2.0,
-  mirror: 2.0,
+  frostMix: 0.32,
+  frostEdge: 0.55,
+  saturation: 1.35,
+  refraction: 2.1,
+  bendDepth: 0.48,
+  dispersion: 0.05,
+  zoom: 1.05,
+  rimShine: 0,
+  light: 0.85,
+  rim: 0.28,
+  rimWidth: 0.5,
+  bevel: 0.5,
+  fresnel: 0.8,
+  inner: 0.25,
+  reflection: 1.0,
+  caustic: 0.55,
+  mirror: 0.18,
   cursorLight: true,
-  shadow: 1.4,
+  shadow: 1.1,
 };
 
 const IconCamera = ({ size = 28 }) => (
@@ -101,7 +101,7 @@ export default function TabBar({ active, onPlay = openPlayMenu }) {
   return (
     <nav aria-label="主導覽" data-glass-skip="" className="mitu-tabbar fixed left-1/2 z-30 w-[calc(100%-28px)] max-w-[452px] -translate-x-1/2 transition-opacity duration-200"
       style={{ bottom: 'calc(env(safe-area-inset-bottom) + 10px)' }}>
-      <GlassCard live blur={1.4} tint={0.16} optics={NAV_GLASS_OPTICS}
+      <GlassCard live swell={false} blur={2.2} tint={0.34} optics={NAV_GLASS_OPTICS}
         className="grid h-[68px] grid-cols-5 items-stretch !rounded-full text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">
         {group(LEFT, '主導覽（左）')}
         <div className="relative flex flex-col items-center justify-end pb-2.5">

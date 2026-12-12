@@ -10,11 +10,15 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.12-15';
+const VERSION = '2026.12.12-16';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.12-16', items: [
+    '修正 Liquid Glass 紫色色散與白邊問題：關閉 rimShine 描邊、降低 dispersion／mirror／inner 還原純淨透明玻璃質感',
+    '修正導覽列與側邊欄跳動層級：外框玻璃改為沉穩不亂跳（僅極微幅回饋），滑鼠／手指移過或切換時只有內層分頁透鏡與對應按鈕彈性跳動',
+  ] },
   { version: '2026.12.12-15', items: [
     '全面將所有 Liquid Glass 元件（包含底部主導覽列、主頁玩家資料卡、右側與底部動作列、按鈕與卡片）升級為極致厚玻璃折射（bezel）、高透明、強反射／焦散／環境鏡射，並啟用即時折射（live）、互動液態膨脹（swell）與彈性浮動動感',
   ] },
@@ -285,18 +289,18 @@ const ASSETS = [
   './icons/game/bag.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-AlWvLNPk.js',
-  './assets/Quest-vDCzuRYR.js',
-  './assets/TabBar-ChU_Mo8K.js',
-  './assets/UpdateBanner-CBdWzXIp.js',
+  './assets/GameScreen-Db7dQmeO.js',
+  './assets/Quest-BNqenCx0.js',
+  './assets/TabBar-DyOBGUAh.js',
+  './assets/UpdateBanner-UC4xRTSV.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-BjwKGFO2.js',
-  './assets/index-CB-2EsMQ.js',
-  './assets/missions-DE_G8bwS.js',
+  './assets/game-P8--CzL-.js',
+  './assets/index-Dk4N3cbb.js',
+  './assets/missions-G0oBMBrQ.js',
   './assets/mitu-nav.js',
-  './assets/quest-CAaT4yL-.js',
-  './assets/quest-D6gMTl-r.css',
-  './assets/quest-DwmqH-rW.js',
+  './assets/quest-C1g7X-zj.js',
+  './assets/quest-DXX0Dzyv.css',
+  './assets/quest-igP_9Kbu.js',
   // @build-assets-end
 ];
 
