@@ -208,3 +208,4 @@
 | 2026-12-12 | 何彥緻＋Antigravity | 全面重設 5 款地圖圖層風格（探險風 分支：js/game.js、src/pages/GameScreen.jsx）：① 取消隱藏建築（hideBuildings: false）並關閉擋路 3D 地景雜物（scenery3d.setStyle('classic')）；② 將 92~98% 高不透明壁紙改為 0.16~0.18 柔和水彩紙紋＋低飽和協調色票（荒野草原莫蘭迪苔綠／幽秘森林北歐松霧／沙漠風暖沙夕陽／台灣風復古暖磚磨石子）；③ ite build 重建並將 sw.js 升至 2026.12.12-27 |
 | 2026-12-12 | 何彥緻＋Antigravity | 恢復 js/fog.js 為「仙境雲海」版本（4b97d63：柔霧紗底層＋羽化水彩流雲＋撥霧淡金微光）；sw.js 升至 2026.12.12-28 |
 | 2026-12-12 | 何彥緻＋Antigravity | 將地圖 YouBike 2.0 實心圓點改為腳踏車圖示徽章（探險風 分支）：js/game-icons.js 新增 yb-ok/yb-low/yb-empty 腳踏車圖示、js/game.js 將 youbike-pt 改為 symbol 圖層顯示；sw.js 升至 2026.12.12-29 |
+| 2026-12-14 | Antigravity | 底部導覽列改為橫向 1+4 液態玻璃分離設計（`探險風` 分支）：① `src/ui/TabBar.jsx` 將原本堆疊在導覽列上方的圓形「開始／拍照」鈕（`62×62px`）移至左側與右側 4 分頁 `GlassTabs`（`flex-1` 自適應 375px～452px 手機寬度，每格約 70～83px）橫向並排，徹底避免阻擋液態玻璃分頁滑動並釋放上方地圖視野；② `src/theme.css` 調回 `.gm-home .gm-nav` 底部避讓高度至 `96px`；③ `vite build` 重建並將 `sw.js` 升至 `2026.12.14-1` |
