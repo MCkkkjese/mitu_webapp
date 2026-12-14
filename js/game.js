@@ -984,10 +984,10 @@ $('gmBagList').addEventListener('click', (e) => {
 
 /* ========== 探險背包系統（道具使用、裝備、老物件鑑定、收藏章冊） ========== */
 const BACKPACK_ITEMS = [
-  { id: 'radar_charge', name: '探索雷達充能器', img: 'icons/game/tools/radar.svg', desc: '立即清除「探索器」與「派獅仔」冷卻時間' },
-  { id: 'xp_boost',     name: '雙倍經驗香氛',   img: 'icons/game/tools/incense.svg', desc: '15 分鐘內探索、撿拾與使用道具獲得 2 倍經驗與額外積分' },
-  { id: 'lucky_compass',name: '幸運探險羅盤',   img: 'icons/game/tools/compass.svg', desc: '立刻在附近地圖召喚 2 個黃金寶盒與線索點' },
-  { id: 'clue_lens',    name: '線索放大鏡',     img: 'icons/game/tools/magnifier.svg', desc: `直接獲得 1 張謎題線索卡（滿 ${CLUES_PER_PUZZLE} 張自動解謎）` },
+  { id: 'radar_charge', name: '探索雷達充能器', img: 'icons/game/tools/radar.png', desc: '立即清除「探索器」與「派獅仔」冷卻時間' },
+  { id: 'xp_boost',     name: '雙倍經驗香氛',   img: 'icons/game/tools/incense.png', desc: '15 分鐘內探索、撿拾與使用道具獲得 2 倍經驗與額外積分' },
+  { id: 'lucky_compass',name: '幸運探險羅盤',   img: 'icons/game/tools/compass.png', desc: '立刻在附近地圖召喚 2 個黃金寶盒與線索點' },
+  { id: 'clue_lens',    name: '線索放大鏡',     img: 'icons/game/tools/magnifier.png', desc: `直接獲得 1 張謎題線索卡（滿 ${CLUES_PER_PUZZLE} 張自動解謎）` },
   { id: 'tea',          name: '古早味冬瓜茶',   desc: '恢復探險體力，立即 +80 經驗值與 +50 環保積分', fromRedeemed: '古早味冬瓜茶', img: 'icons/game/tea.png' },
 ];
 const EQUIP_CHARMS = [
@@ -1205,7 +1205,7 @@ function renderBackpack() {
     const pieces = Object.values(save.pieces || {});
     content.innerHTML =
       `<div class="gm-bp-sec">紀念章冊（${stamps.length}）</div>` +
-      (stamps.length ? `<div class="gm-bp-chips">${stamps.slice(-24).reverse().map((x) => `<span class="gm-bp-chip"><img src="${stampIcon(x.n, KINDS[x.k]?.color || '#3E6B4F')}" alt="" style="width:18px;height:18px;vertical-align:middle;margin-right:4px">${x.n}</span>`).join('')}</div>` : '<div class="gm-bp-empty">尚未收集紀念章，走到古蹟或老店 40 公尺內按「拍照驗證」。</div>') +
+      (stamps.length ? `<div class="gm-bp-chips">${stamps.slice(-24).reverse().map((x) => `<span class="gm-bp-chip"><img src="icons/game/tools/medal.png" alt="" style="width:18px;height:18px;vertical-align:middle;margin-right:4px">${x.n}</span>`).join('')}</div>` : '<div class="gm-bp-empty">尚未收集紀念章，走到古蹟或老店 40 公尺內按「拍照驗證」。</div>') +
       `<div class="gm-bp-sec">記憶碎片（${pieces.length}）</div>` +
       (pieces.length ? `<div class="gm-bp-chips">${pieces.slice(-24).reverse().map((n) => `<span class="gm-bp-chip">${n}</span>`).join('')}</div>` : '<div class="gm-bp-empty">尚未收集記憶碎片，多在街道探索即可點亮！</div>');
   }

@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.14-1';
+const VERSION = '2026.12.14-2';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.14-2', items: [
+    '探索道具（雷達充能器、雙倍經驗香氛、幸運探險羅盤、線索放大鏡）與紀念章徽章全面換上真正手繪鉛筆淡彩透明插畫！',
+  ] },
   { version: '2026.12.14-1', items: [
     '底部導覽列改為 iOS 26 橫向 1+4 液態玻璃分離設計：左側為獨立圓形「開始／拍照」鈕（62px），右側為自適應手機寬度的 4 分頁滑動條（地圖／任務／好友／個人），滑動完全不被阻擋且釋放更多地圖可視空間',
   ] },
@@ -344,10 +347,11 @@ const ASSETS = [
   './icons/game/items/enamel-mug.png',
   './icons/game/items/maltose-jar.png',
   './icons/game/items/bottle-cap.png',
-  './icons/game/tools/radar.svg',
-  './icons/game/tools/incense.svg',
-  './icons/game/tools/compass.svg',
-  './icons/game/tools/magnifier.svg',
+  './icons/game/tools/radar.png',
+  './icons/game/tools/incense.png',
+  './icons/game/tools/compass.png',
+  './icons/game/tools/magnifier.png',
+  './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/GameScreen-D5JeUx3h.js',

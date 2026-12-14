@@ -209,3 +209,4 @@
 | 2026-12-12 | 何彥緻＋Antigravity | 恢復 js/fog.js 為「仙境雲海」版本（4b97d63：柔霧紗底層＋羽化水彩流雲＋撥霧淡金微光）；sw.js 升至 2026.12.12-28 |
 | 2026-12-12 | 何彥緻＋Antigravity | 將地圖 YouBike 2.0 實心圓點改為腳踏車圖示徽章（探險風 分支）：js/game-icons.js 新增 yb-ok/yb-low/yb-empty 腳踏車圖示、js/game.js 將 youbike-pt 改為 symbol 圖層顯示；sw.js 升至 2026.12.12-29 |
 | 2026-12-14 | Antigravity | 底部導覽列改為橫向 1+4 液態玻璃分離設計（`探險風` 分支）：① `src/ui/TabBar.jsx` 將原本堆疊在導覽列上方的圓形「開始／拍照」鈕（`62×62px`）移至左側與右側 4 分頁 `GlassTabs`（`flex-1` 自適應 375px～452px 手機寬度，每格約 70～83px）橫向並排，徹底避免阻擋液態玻璃分頁滑動並釋放上方地圖視野；② `src/theme.css` 調回 `.gm-home .gm-nav` 底部避讓高度至 `96px`；③ `vite build` 重建並將 `sw.js` 升至 `2026.12.14-1` |
+| 2026-12-14 | 何彥緻＋Antigravity | 探索道具與紀念章全面換上真正手繪鉛筆淡彩透明 PNG（探險風 分支）：生成並去背裁切 icons/game/tools/radar.png、incense.png、compass.png、magnifier.png、medal.png（160×160 RGBA），取代原本向量 SVG 並串接至 js/game.js；sw.js 更新預快取並升至 2026.12.14-2 |
