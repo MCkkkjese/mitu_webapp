@@ -24,7 +24,7 @@ function loadImg(src) {
   });
 }
 
-export async function generateShareCard({ name = '偵探', look, co2Kg = 0, butts = 0, counties = 0, buddies = 0, maxBuddies = 28, meters = 0, stamps = 0 } = {}) {
+export async function generateShareCard({ name = '偵探', look, co2Kg = 0, butts = 0, counties = 0, buddies = 0, maxBuddies = 0, meters = 0, stamps = 0 } = {}) {
   const W = 720, H = 960;
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
@@ -96,7 +96,7 @@ export async function generateShareCard({ name = '偵探', look, co2Kg = 0, butt
   const cells = [
     ['撿拾煙蒂', `${butts} 根`],
     ['點亮台灣', `${counties} / 22 縣市`],
-    ['獅仔夥伴', `${buddies} / ${maxBuddies} 款`],
+    ['獅仔夥伴', maxBuddies ? `${buddies} / ${maxBuddies} 款` : `${buddies} 款`],
     ['低碳探索', `${distText}・${stamps} 章`],
   ];
   cells.forEach(([lbl, val], i) => {

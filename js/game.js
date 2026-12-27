@@ -17,7 +17,7 @@
   - 沒有定位（或 demo=1）時是示範模式：點地圖任一處，小人會自己沿著路走過去
 */
 import * as maplibregl from './vendor/maplibre/maplibre-gl.mjs';
-import { createAvatarStage, BUDDY_STYLES, COMMUNITY_IDS, renderBuddyThumbnails, createBuddyUnlockStage } from './avatar3d.js';
+import { createAvatarStage, BUDDY_STYLES, COUNTY_NAMES, MAX_PARTY, buddyStyle, countyBuddies, buddyThumb, createBuddyUnlockStage } from './avatar3d.js';
 import { addFog, markVisited } from './fog.js';
 import { attach3DScenery } from './map-scenery3d.js';
 import { ROSTER } from './game-lobby.js';
@@ -89,14 +89,15 @@ if (!save.backpack || typeof save.backpack !== 'object') {
 }
 save.buffs ||= { xpBoostUntil: 0 };
 save.equipped ||= { charm: '' };
-// 相容舊存檔：若只有 buddies 數字沒有 buddyList，補齊社區款清單
+// 相容舊存檔：若只有 buddies 數字沒有 buddyList，照款式順序補齊（跳過已經有的，才不會重複）
 if (!Array.isArray(save.buddyList)) save.buddyList = [];
-while (save.buddyList.length < (save.buddies || 0) && save.buddyList.length < BUDDY_STYLES.length) {
-  save.buddyList.push(BUDDY_STYLES[save.buddyList.length].id);
+for (const st of BUDDY_STYLES) {
+  if (save.buddyList.length >= (save.buddies || 0)) break;
+  if (!save.buddyList.includes(st.id)) save.buddyList.push(st.id);
 }
 save.buddies = save.buddyList.length;
 
-// 22 縣市中心經緯度：判斷玩家目前在哪個縣市，決定可遇見哪一款縣市限定獅仔
+// 22 縣市中心經緯度：判斷玩家目前在哪個縣市，決定可遇見哪些縣市限定獅仔
 const COUNTY_CENTERS = [
   ['taipei',    121.565, 25.033], ['newtaipei', 121.465, 25.012], ['keelung',   121.741, 25.128],
   ['taoyuan',   121.301, 24.993], ['hsinchuc',  120.968, 24.803], ['hsinchux',  121.012, 24.756],
@@ -107,6 +108,31 @@ const COUNTY_CENTERS = [
   ['taitung',   121.143, 22.758], ['penghu',    119.579, 23.571], ['kinmen',    118.318, 24.436],
   ['matsu',     119.951, 26.158],
 ];
+// 各縣市其他鄉鎮的參考點：只看縣市中心的話，九份會被算成基隆、阿里山會被算成南投，抓不到當地的獅仔
+const COUNTY_TOWNS = {
+  taipei: [[121.525, 25.093], [121.500, 25.132], [121.545, 25.170], [121.585, 24.975], [121.607, 25.054], [121.500, 25.037], [121.512, 25.060], [121.535, 25.017], [121.590, 25.080]],
+  newtaipei: [[121.515, 25.005], [121.486, 25.064], [121.470, 25.087], [121.443, 25.172], [121.537, 25.293], [121.636, 25.222], [121.689, 25.205], [121.658, 25.066], [121.845, 25.109], [121.738, 25.026], [121.920, 25.020], [122.002, 25.008], [121.369, 24.934], [121.350, 24.955], [121.541, 24.957], [121.551, 24.865], [121.711, 24.937], [121.382, 25.078]],
+  keelung: [[121.713, 25.095], [121.795, 25.142]],
+  taoyuan: [[121.288, 24.883], [121.234, 25.077], [121.225, 24.957], [121.080, 25.035], [121.352, 24.820], [121.146, 24.908], [121.216, 24.864], [121.345, 24.995]],
+  hsinchuc: [[120.930, 24.775], [120.930, 24.848]],
+  hsinchux: [[121.005, 24.838], [120.980, 24.900], [121.045, 24.903], [121.177, 24.790], [121.090, 24.735], [121.182, 24.705], [121.058, 24.700], [121.335, 24.578], [121.073, 24.825]],
+  miaoli: [[120.873, 24.685], [120.680, 24.490], [120.650, 24.440], [120.865, 24.420], [120.765, 24.385], [121.000, 24.597], [120.970, 24.440]],
+  taichung: [[120.550, 24.310], [120.622, 24.349], [120.710, 24.305], [120.828, 24.259], [121.005, 24.205], [121.250, 24.255], [120.700, 24.060]],
+  changhua: [[120.434, 24.057], [120.374, 23.900], [120.320, 23.965], [120.520, 23.872], [120.574, 23.959], [120.580, 23.860], [120.617, 23.807]],
+  nantou: [[120.970, 23.964], [120.915, 23.860], [120.785, 23.829], [120.680, 23.757], [120.755, 23.745], [121.160, 24.060], [121.280, 24.140], [120.855, 23.810], [120.920, 23.560], [120.957, 23.470]],
+  yunlin: [[120.432, 23.708], [120.478, 23.680], [120.302, 23.575], [120.466, 23.800], [120.562, 23.643], [120.695, 23.590], [120.250, 23.755], [120.180, 23.585]],
+  chiayix: [[120.430, 23.555], [120.455, 23.603], [120.155, 23.455], [120.155, 23.378], [120.550, 23.523], [120.695, 23.505], [120.800, 23.510], [120.400, 23.430], [120.520, 23.425], [120.590, 23.300]],
+  tainan: [[120.165, 23.000], [120.310, 23.038], [120.248, 23.182], [120.100, 23.150], [120.460, 23.124], [120.490, 23.040], [120.317, 23.310], [120.266, 23.320], [120.360, 23.366], [120.500, 23.340]],
+  kaohsiung: [[120.270, 22.610], [120.295, 22.685], [120.395, 22.605], [120.395, 22.505], [120.295, 22.797], [120.183, 22.906], [120.483, 22.888], [120.540, 22.898], [120.633, 22.998], [120.660, 22.886], [120.590, 23.085], [120.760, 23.160]],
+  pingtung: [[120.454, 22.466], [120.540, 22.550], [120.567, 22.572], [120.650, 22.714], [120.600, 22.827], [120.370, 22.340], [120.593, 22.366], [120.710, 22.073], [120.745, 22.002], [120.852, 21.903], [120.838, 22.021], [120.885, 22.195]],
+  yilan: [[121.770, 24.827], [121.823, 24.859], [121.925, 24.965], [121.950, 24.842], [121.767, 24.677], [121.843, 24.595], [121.650, 24.668], [121.530, 24.495], [121.800, 24.465]],
+  hualien: [[121.620, 24.155], [121.495, 24.180], [121.750, 24.300], [121.450, 23.745], [121.420, 23.670], [121.520, 23.600], [121.375, 23.498], [121.315, 23.335], [121.250, 23.180]],
+  taitung: [[121.135, 22.915], [121.160, 23.047], [121.220, 23.122], [121.375, 23.100], [121.450, 23.315], [121.000, 22.615], [120.890, 22.340], [121.490, 22.660], [121.550, 22.050]],
+  penghu: [[119.510, 23.600], [119.610, 23.740], [119.500, 23.360], [119.430, 23.208]],
+  kinmen: [[118.240, 24.430], [118.410, 24.490], [119.450, 24.990]],
+  matsu: [[119.990, 26.225], [120.490, 26.367], [119.940, 25.970]],
+};
+for (const [id, list] of Object.entries(COUNTY_TOWNS)) for (const [lng, lat] of list) COUNTY_CENTERS.push([id, lng, lat]);
 function nearestCounty(pos) {
   if (!pos) return 'tainan';
   let best = 'tainan', bd = Infinity;
@@ -118,25 +144,18 @@ function nearestCounty(pos) {
 }
 function addBuddyFromPool(allowLocal) {
   const have = new Set(save.buddyList);
-  const localId = nearestCounty(me || DEFAULT_CENTER);
-  const unownedComm = COMMUNITY_IDS.filter((id) => !have.has(id));
-  let pickId;
-  // 35% 機率（或社區款都集滿時）遇見所在縣市限定獅仔；否則優先給一般社區款
-  if (allowLocal && !have.has(localId) && (Math.random() < 0.35 || !unownedComm.length)) {
-    pickId = localId;
-  } else if (unownedComm.length) {
-    pickId = unownedComm[Math.floor(Math.random() * unownedComm.length)];
-  } else if (!have.has(localId)) {
-    pickId = localId;
-  } else {
-    pickId = COMMUNITY_IDS[Math.floor(Math.random() * COMMUNITY_IDS.length)];
-  }
-  const isNew = !have.has(pickId);
-  if (isNew) save.buddyList.push(pickId);
+  const missing = (list) => list.filter((st) => !have.has(st.id));
+  const local = missing(countyBuddies(nearestCounty(me || DEFAULT_CENTER))); // 這個縣市還沒收集到的限定款
+  const comm = missing(countyBuddies('community'));                          // 還沒收集到的全台通用款
+  // 35% 機率遇見所在縣市的限定獅仔，其他時候是全台通用款；其中一邊收集完了就只出另一邊
+  let pool = allowLocal && local.length && (Math.random() < 0.35 || !comm.length) ? local : comm.length ? comm : local;
+  if (!pool.length) pool = countyBuddies('community'); // 這裡能遇見的都收集完了：老朋友來打招呼
+  const st = pool[Math.floor(Math.random() * pool.length)];
+  const isNew = !have.has(st.id);
+  if (isNew) save.buddyList.push(st.id);
   save.buddies = save.buddyList.length;
   stage.setCompanions(save.buddyList);
-  const st = BUDDY_STYLES.find((x) => x.id === pickId) || BUDDY_STYLES[0];
-  return { st, isLocal: pickId === localId && !COMMUNITY_IDS.includes(pickId), isNew };
+  return { st, isLocal: st.county !== 'community', isNew };
 }
 let trail = (() => { try { return JSON.parse(localStorage.getItem(TRAIL_KEY) || '[]'); } catch (e) { return []; } })();
 let saveTimer;
@@ -875,7 +894,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeShe
 const REDEEM_ITEMS = [
   { id: 'cooldown', name: '探索器＆獅仔立刻充能', cost: 2, desc: '清除冷卻時間，馬上再用一次' },
   { id: 'clue', name: '謎題線索卡 ×1', cost: 3, desc: `集滿 ${CLUES_PER_PUZZLE} 張可解開一道謎題` },
-  { id: 'buddy', name: '召喚小夥伴獅仔', cost: 5, desc: `多 1 隻獅仔跟著你走（上限 ${MAX_BUDDIES} 隻）` },
+  { id: 'buddy', name: '召喚小夥伴獅仔', cost: 5, desc: `多收集 1 隻獅仔（共 ${MAX_BUDDIES} 款，最新的 ${MAX_PARTY} 隻會跟著你走）` },
   { id: 'drink', name: '古早味冬瓜茶（台灣好禮）', cost: 6, desc: '街角環保獎勵・額外 +50 環保分', gift: '古早味冬瓜茶', bonus: 50, icon: 'icons/game/tea.png' },
   { id: 'bag', name: '台味茄芷袋（台灣好禮）', cost: 10, desc: '經典紅綠藍編織袋・額外 +100 環保分', gift: '台味茄芷袋', bonus: 100, icon: 'icons/game/bag.png' },
 ];
@@ -884,7 +903,7 @@ function redeemButt(id) {
   if (!item) return;
   const have = save.butts || 0;
   if (have < item.cost) { toast(`煙蒂不夠（還差 ${item.cost - have} 根），多走走撿煙蒂吧！`); return; }
-  if (item.id === 'buddy' && save.buddies >= MAX_BUDDIES) { toast(`已經有 ${MAX_BUDDIES} 隻獅仔滿編囉！`); return; }
+  if (item.id === 'buddy' && save.buddies >= MAX_BUDDIES) { toast(`${MAX_BUDDIES} 款獅仔全部收集完成囉！`); return; }
   if (item.id === 'cooldown' && !cooling.gmScan && !cooling.gmSend) { toast('探索器和獅仔都已經準備好了，不用充能'); return; }
   save.butts = have - item.cost;
   if (item.id === 'cooldown') {
@@ -900,7 +919,7 @@ function redeemButt(id) {
   } else if (item.id === 'buddy') {
     const { st, isLocal, isNew } = addBuddyFromPool(false);
     if (isNew) showUnlockLion(st, isLocal);
-    else pop('召喚成功', `${st.name}加入了！`, isLocal ? '當地縣市限定夥伴！' : `一般社區夥伴・共有 ${save.buddies} 隻獅仔`, iconUrl('sp-buddy'));
+    else pop('召喚成功', `${st.name}加入了！`, isLocal ? '當地縣市限定夥伴！' : `全台通用夥伴・共有 ${save.buddies} 隻獅仔`, iconUrl('sp-buddy'));
   } else if (item.gift) {
     save.redeemed ||= {};
     save.redeemed[item.gift] = (save.redeemed[item.gift] || 0) + 1;
@@ -956,7 +975,7 @@ function openBag() {
     '<h3>紀念章冊</h3><p id="bagStamps"></p><h3>互動過的古蹟</h3><p id="bagHeritage"></p><h3>其他記憶碎片</h3><p id="bagPieces"></p><h3>老物件圖鑑</h3><p id="bagItems"></p>' +
     `<p class="gm-bag-rule">計分：每日任務 ${POINTS.mission}、記憶碎片 ${POINTS.piece}、紀念章 ${POINTS.stamp}、謎題 ${POINTS.puzzle}、獅仔 ${POINTS.buddy}、線索卡 ${POINTS.clue}、煙蒂 ${POINTS.butt}、老物件 ${POINTS.item}、每走 100 公尺 ${POINTS.per100m} 分｜減碳換算：以同距離改開汽車（0.21 kg CO₂e／公里）為參考基準</p>`;
   $('bagBuddies').textContent = save.buddyList.length
-    ? save.buddyList.map((id) => BUDDY_STYLES.find((x) => x.id === id)?.name || id).join('、')
+    ? save.buddyList.map((id) => buddyStyle(id)?.name || id).join('、')
     : '還沒撿到獅仔，走在社區或各縣市街道留意金色獅仔圖示！';
   $('bagRedeemed').textContent = redeemed.length ? redeemed.map(([n, c]) => `${n} ×${c}`).join('、') : '走在路上撿起煙蒂，就能在上面兌換台灣好禮！';
   const st = Object.values(save.stamps);
@@ -1247,28 +1266,52 @@ document.querySelectorAll('[data-bp-nav]').forEach((btn) => {
 });
 
 /* ========== 獅仔收藏庫（未解鎖縣市先用影子剪影代替） ========== */
-let dexTab = 'all';
+let dexTab = 'here'; // all 全部／community 全台通用／here 我在的縣市／其他是縣市代號
+// 縮圖捲到才拍，每一格畫面只拍幾毫秒，捲動才不會卡
+let dexQueue = [], dexRaf = 0;
+const dexIO = 'IntersectionObserver' in window ? new IntersectionObserver((list) => {
+  for (const e of list) if (e.isIntersecting) { dexIO.unobserve(e.target); queueDexThumb(e.target.querySelector('[data-thumb]')); }
+}, { rootMargin: '240px 0px' }) : null;
+function queueDexThumb(img) {
+  dexQueue.push(img);
+  if (!dexRaf) dexRaf = requestAnimationFrame(pumpDexThumbs);
+}
+function pumpDexThumbs() {
+  const t0 = performance.now();
+  while (dexQueue.length && performance.now() - t0 < 8) {
+    const img = dexQueue.shift();
+    if (!img.isConnected) continue; // 已經換分頁了
+    const url = buddyThumb(img.dataset.thumb);
+    if (url) { img.src = url; img.hidden = false; }
+  }
+  dexRaf = dexQueue.length ? requestAnimationFrame(pumpDexThumbs) : 0;
+}
 function renderDex() {
-  const thumbs = renderBuddyThumbnails();
-  const have = new Set(save.buddyList);
-  const commSet = new Set(COMMUNITY_IDS);
+  const have = new Set(save.buddyList), here = nearestCounty(me || DEFAULT_CENTER);
+  const got = (list) => list.filter((st) => have.has(st.id)).length;
   $('gmDexCount').textContent = `${save.buddyList.length} / ${BUDDY_STYLES.length}`;
-  document.querySelectorAll('[data-dex-tab]').forEach((b) => b.classList.toggle('is-active', b.dataset.dexTab === dexTab));
-  const list = BUDDY_STYLES.filter((st) => dexTab === 'all' || (dexTab === 'community' ? commSet.has(st.id) : !commSet.has(st.id)));
-  $('gmDexGrid').innerHTML = list.map((st, idx) => {
-    const unlocked = have.has(st.id);
-    const isComm = commSet.has(st.id);
-    const county = isComm ? '一般社區' : st.name.split('・')[0];
-    const title = unlocked ? st.name.replace(/^[^・]+・/, '') : '？？？';
-    const sub = unlocked ? (isComm ? '一般社區' : `${county}限定`) : (isComm ? '社區街道可遇見' : `前往「${county}」解鎖`);
-    const img = thumbs[st.id] || '';
-    return `<button type="button" class="gm-dex-card ${unlocked ? '' : 'is-locked'}" data-dex-id="${st.id}">
-      <span class="gm-dex-tag ${isComm ? '' : 'is-local'}">${isComm ? '社區' : county}</span>
-      <div class="gm-dex-img-wrap">${img ? `<img class="gm-dex-img" src="${img}" alt="">` : ''}${unlocked ? '' : '<i class="gm-dex-q">?</i>'}</div>
-      <b>${title}</b>
-      <small>${sub}</small>
+  const isCounty = !!COUNTY_NAMES[dexTab];
+  $('gmDexTabs').innerHTML = [['here', `我在${COUNTY_NAMES[here]}`], ['community', '全台通用'], ['all', '全部']]
+    .map(([id, label]) => `<button type="button" class="gm-dex-tab ${dexTab === id ? 'is-active' : ''}" data-dex-tab="${id}">${label}</button>`).join('') +
+    `<select class="gm-dex-tab gm-dex-pick ${isCounty ? 'is-active' : ''}" id="gmDexCounty" aria-label="選擇縣市"><option value="">選縣市</option>${Object.entries(COUNTY_NAMES).map(([id, n]) => {
+      const l = countyBuddies(id);
+      return `<option value="${id}" ${dexTab === id ? 'selected' : ''}>${n}（${got(l)}/${l.length}）</option>`;
+    }).join('')}</select>`;
+  const groups = dexTab === 'all' ? ['community', ...Object.keys(COUNTY_NAMES)] : [dexTab === 'here' ? here : dexTab];
+  dexQueue = [];
+  dexIO?.disconnect();
+  $('gmDexGrid').innerHTML = groups.map((g) => {
+    const list = countyBuddies(g), county = COUNTY_NAMES[g];
+    return `<h3 class="gm-dex-sec">${county ? `${county}限定` : '全台通用'}<span>${got(list)} / ${list.length}</span></h3>` + list.map((st) => {
+      const unlocked = have.has(st.id);
+      return `<button type="button" class="gm-dex-card ${unlocked ? '' : 'is-locked'}" data-dex-id="${st.id}">
+      <div class="gm-dex-img-wrap"><img class="gm-dex-img" data-thumb="${st.id}" alt="" hidden>${unlocked ? '' : '<i class="gm-dex-q">?</i>'}</div>
+      <b>${unlocked ? st.name.replace(/^[^・]+・/, '') : '？？？'}</b>
+      <small>${unlocked ? '已收集' : county ? `到${county}找找` : '街上就可能遇見'}</small>
     </button>`;
+    }).join('');
   }).join('');
+  $('gmDexGrid').querySelectorAll('[data-thumb]').forEach((img) => (dexIO ? dexIO.observe(img.parentNode) : queueDexThumb(img)));
 }
 function openDex() {
   closeSheet(); closeBag(); closeMenu(); closeQuest();
@@ -1289,18 +1332,18 @@ $('gmDexTabs')?.addEventListener('click', (e) => {
   dexTab = b.dataset.dexTab;
   renderDex();
 });
+$('gmDexTabs')?.addEventListener('change', (e) => {
+  if (e.target.id !== 'gmDexCounty') return;
+  dexTab = e.target.value || 'all';
+  renderDex();
+});
 $('gmDexGrid')?.addEventListener('click', (e) => {
   const c = e.target.closest('[data-dex-id]');
   if (!c) return;
-  const st = BUDDY_STYLES.find((x) => x.id === c.dataset.dexId);
+  const st = buddyStyle(c.dataset.dexId);
   if (!st) return;
-  if (save.buddyList.includes(st.id)) {
-    toast(`已收集「${st.name}」！`);
-  } else {
-    const isComm = COMMUNITY_IDS.includes(st.id);
-    const county = st.name.split('・')[0];
-    toast(isComm ? '這隻社區獅仔還沒遇見，在巷口街道走走看吧！' : `還沒去過「${county}」，走到當地街道就有機會遇見牠！`);
-  }
+  if (save.buddyList.includes(st.id)) toast(`${st.name}：${st.bio}`);
+  else toast(st.county === 'community' ? '這隻獅仔還沒遇見，全台灣的街道都有機會碰到牠！' : `牠只在${COUNTY_NAMES[st.county]}出沒，走到當地街道就有機會遇見！`);
 });
 
 /* ========== 解鎖新獅仔 3D 動畫頁 ========== */
@@ -1333,7 +1376,7 @@ function showUnlockLion(st, isLocal) {
   if (!unlockStage) unlockStage = createBuddyUnlockStage(cv);
   unlockStage.start(st.id, () => {
     el.classList.add('is-revealed');
-    tag.textContent = isLocal ? `【${county}限定】` : '【一般社區夥伴】';
+    tag.textContent = isLocal ? `【${county}限定】` : '【全台通用夥伴】';
     tag.classList.toggle('is-local', isLocal);
     $('gmUnlockName').textContent = st.name;
     $('gmUnlockBio').textContent = st.bio || '新的台灣小夥伴加入你的探索隊伍！';
@@ -1393,6 +1436,7 @@ $('gmCelShare')?.addEventListener('click', async () => {
     butts: save.buttsTotal || save.butts || 0,
     counties: Object.keys(save.litCounties || {}).length,
     buddies: save.buddies || 0,
+    maxBuddies: MAX_BUDDIES,
     meters: save.meters || 0,
     stamps: Object.keys(save.stamps || {}).length,
   });
@@ -1422,14 +1466,14 @@ function celebrateRedeem(item) {
 }
 
 function celebrateCounty(countyId) {
-  const st = BUDDY_STYLES.find((x) => x.id === countyId);
-  const cName = st ? st.name.split('・')[0] : countyId;
-  const bName = st ? st.name : '當地限定獅仔';
+  const cName = COUNTY_NAMES[countyId] || countyId;
+  const list = countyBuddies(countyId);
+  const names = [...list].sort(() => Math.random() - 0.5).slice(0, 3).map((x) => x.name.split('・')[1]).join('、');
   openCelebrate({
     tag: '點亮台灣新縣市',
     isLocal: true,
     title: `抵達「${cName}」！`,
-    sub: `這區有「${bName}」出沒中，快在街道上找找牠！`,
+    sub: `${names}…這裡有 ${list.length} 隻限定獅仔出沒，快在街道上找找牠們！`,
     imgSrc: iconUrl('sp-buddy'),
     mode: 'slam',
   });
@@ -1491,7 +1535,7 @@ $('gmMenu').addEventListener('click', (e) => {
   if (act === 'ar') {
     closeMenu();
     const cid = nearestCounty(me || DEFAULT_CENTER);
-    const cName = BUDDY_STYLES.find((x) => x.id === cid)?.name.split('・')[0] || '台灣探險';
+    const cName = COUNTY_NAMES[cid] || '台灣探險';
     openArPhotoModal({ spotName: cName, buddyIds: save.buddyList, look: myLook(), onToast: toast });
     return;
   }

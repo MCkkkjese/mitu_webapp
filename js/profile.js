@@ -6,7 +6,7 @@
   - 累積成績、紀念章冊：讀遊戲存檔 mitu-game
   - 歷史戰績：讀 mitu-game-history（js/game.js 每一場結束或離開時寫入，最多 60 筆）
 */
-import { createAvatarStage, DEFAULT_LOOK } from './avatar3d.js';
+import { createAvatarStage, BUDDY_STYLES, DEFAULT_LOOK } from './avatar3d.js';
 import { shareOrDownloadCard } from './share-card.js';
 import { playSfx } from './sfx.js';
 import { stampIcon } from './game-icons.js';
@@ -127,6 +127,7 @@ if ($('pfShareBtn')) {
       butts: game.buttsTotal || game.butts || 0,
       counties: Object.keys(game.litCounties || {}).length,
       buddies: game.buddies || 0,
+      maxBuddies: BUDDY_STYLES.length,
       meters: game.meters || 0,
       stamps: count(stamps),
     });

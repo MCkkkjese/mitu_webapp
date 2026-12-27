@@ -1,13 +1,14 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
-  MiTu 謎途 — 將 28 款 3D 獅仔匯出成 Blender 可直接匯入的 .glb (glTF 2.0) 檔案
+  MiTu 謎途 — 將全部 3D 獅仔匯出成 Blender 可直接匯入的 .glb (glTF 2.0) 檔案
   用法：node scripts/export-lions-glb.mjs
-  輸出：exports/lions/*.glb（含個別 28 隻＋全部排排站總檔 ALL_28_獅仔排排站.glb）
+  輸出：exports/lions/縣市名/編號_名稱.glb（全台通用款在「全台通用」資料夾）
+  加上 --all 會多做一個全部排排站的總檔（用簡化版模型，檔案很大）
 */
 import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from '../js/vendor/three/three.module.js';
-import { BUDDY_STYLES, buildBuddy } from '../js/avatar3d.js';
+import { BUDDY_STYLES, COUNTY_NAMES, buildBuddy, countyBuddies } from '../js/avatar3d.js';
 
 const OUT_DIR = path.resolve('exports/lions');
 fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -89,7 +90,7 @@ function toGLB(root) {
 
   root.traverse((obj) => {
     if (!obj.isMesh || !obj.geometry) return;
-    const geo = obj.geometry.index ? obj.geometry.toNonIndexed() : obj.geometry.clone();
+    const geo = obj.geometry.clone(); // 保留共用頂點（index），檔案小很多
     geo.applyMatrix4(obj.matrixWorld);
     if (!geo.attributes.normal) geo.computeVertexNormals();
 
@@ -102,11 +103,14 @@ function toGLB(root) {
     const posAcc = addAccessor(pos, 5126, 'VEC3', 34962, true);
     const normAcc = addAccessor(norm, 5126, 'VEC3', 34962, false);
 
+    const idxAcc = geo.index ? addAccessor(new Uint32Array(geo.index.array), 5125, 'SCALAR', 34963, false) : undefined;
+
     const meshIdx = meshes.length;
     meshes.push({
       name: `part_${partIdx++}`,
       primitives: [{
         attributes: { POSITION: posAcc, NORMAL: normAcc },
+        ...(idxAcc === undefined ? {} : { indices: idxAcc }),
         material: getMatIndex(obj.material),
       }],
     });
@@ -154,21 +158,26 @@ function toGLB(root) {
   return Buffer.concat([header, jsonHdr, jsonChunk, binHdr, binBuf]);
 }
 
-const allGroup = new THREE.Group();
-allGroup.name = 'MiTu_All_28_Lions';
+const clean = (s) => s.replace(/[・\/\\:*?"<>|]/g, '_');
+for (const county of ['community', ...Object.keys(COUNTY_NAMES)]) {
+  const dir = path.join(OUT_DIR, COUNTY_NAMES[county] || '全台通用');
+  fs.mkdirSync(dir, { recursive: true });
+  countyBuddies(county).forEach((st, i) => {
+    const lion = buildBuddy(st.id);
+    lion.name = st.name;
+    fs.writeFileSync(path.join(dir, `${String(i + 1).padStart(2, '0')}_${clean(st.name.replace(/^[^・]+・/, ''))}.glb`), toGLB(lion));
+  });
+}
+console.log(`Exported ${BUDDY_STYLES.length} lions to ${OUT_DIR}`);
 
-BUDDY_STYLES.forEach((st, i) => {
-  const lion = buildBuddy(st.id);
-  lion.name = st.name;
-  const safeName = `${String(i + 1).padStart(2, '0')}_${st.name.replace(/[・\/\\:*?"<>|]/g, '_')}.glb`;
-  fs.writeFileSync(path.join(OUT_DIR, safeName), toGLB(lion));
-
-  // 排排站總檔：7 欄 × 4 列
-  const col = i % 7;
-  const row = Math.floor(i / 7);
-  lion.position.set((col - 3) * 0.9, 0, (row - 1.5) * 0.9);
-  allGroup.add(lion);
-});
-
-fs.writeFileSync(path.join(OUT_DIR, 'ALL_28_獅仔排排站.glb'), toGLB(allGroup));
-console.log(`Exported ${BUDDY_STYLES.length} lions + ALL_28_獅仔排排站.glb to ${OUT_DIR}`);
+if (process.argv.includes('--all')) {
+  const allGroup = new THREE.Group();
+  allGroup.name = 'MiTu_All_Lions';
+  BUDDY_STYLES.forEach((st, i) => { // 18 欄
+    const lion = buildBuddy(st.id, true);
+    lion.name = st.name;
+    lion.position.set((i % 18 - 8.5) * 0.9, 0, (Math.floor(i / 18) - 5.5) * 0.9);
+    allGroup.add(lion);
+  });
+  fs.writeFileSync(path.join(OUT_DIR, 'ALL_獅仔排排站.glb'), toGLB(allGroup));
+}

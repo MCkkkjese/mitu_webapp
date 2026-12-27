@@ -31,7 +31,9 @@
 | `css/game.css` | 遊戲地圖頁樣式（含大廳、計分板、遊戲選單） |
 | `js/game.js` | 遊戲地圖頁程式：MapLibre 地圖、`data/game/` 地點、3D 小人＋定位、腳印、路邊收集、地圖內步行導航（FOSSGIS OSRM）、計分板、遊戲選單、AI 隊員加分、離線地圖下載。`game.html` = 繼續冒險（關卡），`?mode=free` = 新遊戲（自由探索），`&demo=1` 示範模式，`&resume=1` 跳過大廳 |
 | `js/game-lobby.js` | 遊戲大廳：開場動畫（金色台灣＋綠色 Logo 腳印走成 M）→ 選 2 位 AI 隊員（原創角色 `ROSTER`）→ 匹配，同時下載離線地圖並顯示進度；下方輪播小提示 |
-| `js/avatar3d.js` | 3D 小人與小夥伴獅仔（Three.js），遊戲地圖和做小人頁共用 |
+| `js/avatar3d.js` | 3D 小人與獅仔舞台（Three.js），遊戲地圖和做小人頁共用；`BUDDY_STYLES` 是全部 216 款獅仔（前 28 款順序不能動，舊存檔會照順序補），每款有 `county`（縣市代號或 `community` 全台通用）；`countyBuddies(縣市)` 取該縣市的款式、`buddyThumb(id)` 拍一張縮圖 |
+| `js/lions3d.js` | 3D 獅仔總機：集合各區造型、組成可以動的模型、快取與釋放記憶體（`buildLion()`、`dropLion()`） |
+| `js/lions/` | 獅仔造型（一個主題一隻、一隻一個函式，改哪隻就找牠的 ID）：`kit.js` 雕塑工具＋身體臉鬃毛、`props.js` 小道具庫（燈塔、碗、魚、廟頂…）、`first28.js` 最早 28 款、`street.js` 全台街頭 20 款、`north.js` 北北基桃竹、`central.js` 苗中彰投雲、`south.js` 嘉南高屏澎、`east.js` 宜花東金馬。新增一隻只要在該縣市多加一筆，圖鑑、抓取、總數都會自動更新（頁面上的總數要重新 `npm run build`） |
 | `avatar.html`＋`css/avatar-maker.css`＋`js/avatar-maker.js` | 做我的 3D 小人：用照片分析（MediaPipe Face Landmarker＋多類別人像分割 selfie_multiclass＋CLIP ViT-B/32 判斷髮型，照片只在手機分析不上傳）或手動調整臉型、髮型、顏色、眼鏡、帽子，存進 `mitu-profile.look` |
 | `profile.html`＋`css/profile.css`＋`js/profile.js` | 個人頁（底部導覽「個人」）：3D 小人（點「改造型」到 avatar.html）、暱稱、名字（只存手機）、段位、累積成績、紀念章冊、歷史戰績（讀 `mitu-game-history`） |
 | `js/game-boot.js` | 遊戲頁啟動檔：一打開就播開場動畫，同時在背景載入 `js/game.js`（地圖、3D、地點資料、離線地圖），選好隊員呼叫 `beginGame()` |
@@ -210,3 +212,6 @@
 | 2026-12-12 | 何彥緻＋Antigravity | 將地圖 YouBike 2.0 實心圓點改為腳踏車圖示徽章（探險風 分支）：js/game-icons.js 新增 yb-ok/yb-low/yb-empty 腳踏車圖示、js/game.js 將 youbike-pt 改為 symbol 圖層顯示；sw.js 升至 2026.12.12-29 |
 | 2026-12-14 | Antigravity | 底部導覽列改為橫向 1+4 液態玻璃分離設計（`探險風` 分支）：① `src/ui/TabBar.jsx` 將原本堆疊在導覽列上方的圓形「開始／拍照」鈕（`62×62px`）移至左側與右側 4 分頁 `GlassTabs`（`flex-1` 自適應 375px～452px 手機寬度，每格約 70～83px）橫向並排，徹底避免阻擋液態玻璃分頁滑動並釋放上方地圖視野；② `src/theme.css` 調回 `.gm-home .gm-nav` 底部避讓高度至 `96px`；③ `vite build` 重建並將 `sw.js` 升至 `2026.12.14-1` |
 | 2026-12-14 | 何彥緻＋Antigravity | 探索道具與紀念章全面換上真正手繪鉛筆淡彩透明 PNG（探險風 分支）：生成並去背裁切 icons/game/tools/radar.png、incense.png、compass.png、magnifier.png、medal.png（160×160 RGBA），取代原本向量 SVG 並串接至 js/game.js；sw.js 更新預快取並升至 2026.12.14-2 |
+| 2026-12-27 | 何彥緻＋Claude | 28 款獅仔全部重新手刻：① 新增 `js/lions3d.js`，用自訂曲面（無接縫雕塑曲面、變粗細管子、車床、倒角板、貼曲面色塊）取代球和方塊拼裝，每款各有專屬鬃毛、表情、服飾與尾巴，後腦鬃毛像屋瓦往下疊；`js/avatar3d.js` 刪掉舊模型約 400 行，`buildBuddy()` 改呼叫 `buildLion()`，ID 與名稱不變；② 修正舊版 `head.add(mesh).rotation／scale` 改到整顆頭的錯誤（貢丸獅歪頭、火雞肉飯獅與天人菊獅臉變形）；③ 同色零件合併、幾何快取，地圖用 0.6 細緻度簡化版，12 隻獅仔的繪製呼叫 705 → 356 次；④ 收藏庫縮圖 140 → 220px、解鎖動畫鏡頭退後避免切到帽子；⑤ `scripts/export-lions-glb.mjs` 改為保留 index 縮小檔案；`sw.js` 加入 `./js/lions3d.js` 並升至 `2026.12.27-1` |
+| 2026-12-27 | 何彥緻＋Claude | 獅仔從 28 款擴充到 216 款：① 新增 `js/lions/`，22 縣市各 8～10 隻（一個主題一隻，含使用者指定的九份、大稻埕、三峽牛角、大溪豆乾、埤塘、水潤餅、辣椒醬、國際會展中心等）＋全台通用新增 20 隻（加油站、鹹酥雞、機車、半導體、電鍋、原住民、鐵花窗、鐵皮加蓋等）；② `js/game.js` 抓取改為「35% 從所在縣市還沒收集的限定款挑、其他從全台通用款挑」，`COUNTY_TOWNS` 補各縣市鄉鎮參考點（原本只看縣市中心，九份會判成基隆、阿里山判成南投；77 個景點測試全對）；③ 收藏庫改為「我在○○／全台通用／全部／選縣市」並依縣市分組，縮圖捲到才拍；④ 跟隨隊伍改為最新抓到的 12 隻、換隊員只重做新的那隻；AR 合照可選全部已收集的獅仔；⑤ 不用的模型會釋放記憶體；⑥ 頁面總數改用 `vite.config.js` 的 `__LION_TOTAL__`，後台獅仔數上限跟著清單；⑦ 修正 `vite.config.js` 在 Windows（CRLF）建置時沒更新 `sw.js` 預先快取清單的問題；⑧ `scripts/export-lions-glb.mjs` 改為依縣市分資料夾；版本仍為 `2026.12.27-1`（尚未發布） |
+| 2026-12-27 | 何彥緻＋Claude | 依使用者意見修 5 隻獅仔（ID 不變）：`taichung` 改名「消波塊獅」並拿掉胸前辣椒醬瓶；`tc_chili` 改名「東泉辣椒醬獅」，瓶子改成細長頸、紅蓋、黃藍標籤；`tc_opera` 歌劇院照實景重刻（淺灰平牆、花瓶形玻璃帷幕、白色內凹漏斗、舞台塔）；`tp_cks` 改名「中正紀念堂獅」；`nt_queen` 女王頭照實景輪廓重刻（灰褐多孔的頭、沙黃細頸、裙襬狀底座） |

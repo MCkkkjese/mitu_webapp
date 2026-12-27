@@ -72,7 +72,7 @@ function PlayerTopCard({ avatarReady }) {
             <span className="shrink-0 rounded-full bg-mustard/25 px-2 py-0.5 text-[11px] font-bold text-[#7A4E2D]">{info.rank}</span>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11.5px] font-bold text-line-soft">
-            <span>獅仔 <b className="text-forest">{info.buddies}/28</b></span>
+            <span>獅仔 <b className="text-forest">{info.buddies}/{__LION_TOTAL__}</b></span>
             <span>解謎 <b className="text-forest">{info.puzzles}</b></span>
             <span>蓋章 <b className="text-forest">{info.stamps}</b></span>
             <span>減碳 <b className="text-forest">{info.co2}kg</b></span>
@@ -368,14 +368,10 @@ export default function GameScreen({ mode = 'game' }) {
         <div className="gm-body">
           <div className="gm-dex-head">
             <h2 id="gmDexTitle">獅仔收藏庫</h2>
-            <span className="gm-dex-count" id="gmDexCount">0 / 28</span>
+            <span className="gm-dex-count" id="gmDexCount">0</span>
           </div>
-          <p className="gm-meta">走到各縣市街道就有機會遇見當地限定獅仔，還沒去過的地方先以影子顯示</p>
-          <div className="gm-dex-tabs" id="gmDexTabs" role="tablist" aria-label="獅仔分類">
-            <button type="button" className="gm-dex-tab is-active" data-dex-tab="all">全部 (28)</button>
-            <button type="button" className="gm-dex-tab" data-dex-tab="community">一般社區 (6)</button>
-            <button type="button" className="gm-dex-tab" data-dex-tab="county">縣市限定 (22)</button>
-          </div>
+          <p className="gm-meta">每個縣市都有 8～10 隻限定獅仔，走到當地街道才遇得到；還沒遇見的先以影子顯示</p>
+          <div className="gm-dex-tabs" id="gmDexTabs" role="tablist" aria-label="獅仔分類" />
           <div className="gm-dex-grid" id="gmDexGrid" />
         </div>
       </GlassCard>
@@ -423,7 +419,7 @@ export default function GameScreen({ mode = 'game' }) {
           <h2 className="gm-unlock-name" id="gmUnlockName">發現新夥伴…</h2>
           <p className="gm-unlock-bio" id="gmUnlockBio">準備好迎接新的旅行小夥伴了嗎？</p>
           <div className="gm-unlock-prog-wrap">
-            <div className="gm-unlock-prog-head"><span>獅仔收藏庫</span><b id="gmUnlockCount">0 / 28</b></div>
+            <div className="gm-unlock-prog-head"><span>獅仔收藏庫</span><b id="gmUnlockCount">0</b></div>
             <div className="gm-unlock-prog"><i id="gmUnlockBar" /></div>
           </div>
           <div className="gm-unlock-actions">

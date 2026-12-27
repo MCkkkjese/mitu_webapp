@@ -19,7 +19,7 @@ function saveArPhotoRecord(spotName, buddyName, dataUrl) {
 }
 
 export function openArPhotoModal({ spotName = '台灣探險', buddyIds = ['classic'], look = DEFAULT_LOOK, onToast } = {}) {
-  const choices = (Array.isArray(buddyIds) && buddyIds.length ? buddyIds : ['classic'])
+  const choices = (Array.isArray(buddyIds) && buddyIds.length ? [...buddyIds].reverse() : ['classic']) // 最新抓到的排前面
     .map((id) => BUDDY_STYLES.find((b) => b.id === id) || BUDDY_STYLES[0]);
 
   const modal = document.createElement('div');
@@ -38,7 +38,7 @@ export function openArPhotoModal({ spotName = '台灣探險', buddyIds = ['class
       </div>
       <div class="gm-ar-controls">
         <div class="gm-ar-picks">
-          ${choices.slice(0, 6).map((b, idx) => `<button type="button" data-ar-buddy="${b.id}" class="${idx === 0 ? 'is-on' : ''}">${b.name.replace(/^[^・]+・/, '')}</button>`).join('')}
+          ${choices.map((b, idx) => `<button type="button" data-ar-buddy="${b.id}" class="${idx === 0 ? 'is-on' : ''}">${b.name.replace(/^[^・]+・/, '')}</button>`).join('')}
           <button type="button" data-ar-buddy="__me__">我的 3D 小人</button>
         </div>
         <div class="gm-ar-bar">

@@ -12,6 +12,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { BUDDY_STYLES } from './js/avatar3d.js';
 
 const ROOT = path.resolve(import.meta.dirname);
 
@@ -22,10 +23,12 @@ function swAssets() {
     closeBundle() {
       const files = fs.readdirSync(path.join(ROOT, 'assets')).map((f) => `  './assets/${f}',`);
       const sw = path.join(ROOT, 'sw.js');
-      const src = fs.readFileSync(sw, 'utf8');
+      const raw = fs.readFileSync(sw, 'utf8');
+      const src = raw.replace(/\r\n/g, '\n'); // Windows 上是 CRLF，不先統一會對不到標記、清單不會更新
       const out = src.replace(/\/\/ @build-assets-start\n[\s\S]*?\/\/ @build-assets-end/,
         `// @build-assets-start\n${files.join('\n')}\n  // @build-assets-end`);
-      fs.writeFileSync(sw, out);
+      if (!out.includes(files[0])) throw new Error('sw.js 的 @build-assets 標記不見了，預先快取清單沒有更新');
+      fs.writeFileSync(sw, raw.includes('\r\n') ? out.replace(/\n/g, '\r\n') : out);
     },
   };
 }
@@ -33,6 +36,7 @@ function swAssets() {
 export default defineConfig({
   root: 'src',
   base: './',
+  define: { __LION_TOTAL__: BUDDY_STYLES.length }, // 獅仔總數：頁面上的「x / 總數」跟著款式清單自動更新
   publicDir: ROOT, // 開發時根目錄的舊檔案（css/、js/、icons/、其他頁面）照樣讀得到
   plugins: [react(), tailwindcss(), swAssets()],
   build: {

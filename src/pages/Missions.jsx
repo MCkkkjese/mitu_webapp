@@ -81,7 +81,7 @@ export default function Missions() {
               <span className="text-[11px] text-line-soft">撿起煙蒂</span>
             </div>
             <div className="rounded-2xl bg-paper/70 px-2 py-2.5">
-              <b className="block text-lg font-black text-line">{buddiesN} / 28</b>
+              <b className="block text-lg font-black text-line">{buddiesN} / {__LION_TOTAL__}</b>
               <span className="text-[11px] text-line-soft">獅仔收藏庫</span>
             </div>
           </div>

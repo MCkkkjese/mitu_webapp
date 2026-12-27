@@ -25,7 +25,7 @@ const OLD_ITEMS = [
   '彈珠汽水瓶', '鐵皮糖果罐', '老火車票', '花磚碎片', '竹蜻蜓', '紅龜粿印模',
   '布袋戲偶', '黑膠唱片', '老郵票', '搪瓷杯', '麥芽糖罐', '古早味汽水蓋',
 ];
-// 全部 28 款獅仔 ID（直接從 avatar3d.js 的 BUDDY_STYLES 讀取，確保與圖鑑 100% 同步）
+// 全部獅仔 ID（直接從 avatar3d.js 的 BUDDY_STYLES 讀取，確保與圖鑑 100% 同步）
 const ALL_BUDDY_IDS = BUDDY_STYLES.map((b) => b.id);
 const PROOF_LABEL = {
   biz_reg: '商業登記／營業登記證',
@@ -222,7 +222,7 @@ function updateExtraCounts() {
   const st = Object.keys(g.stamps || {}).length;
   const pc = Object.keys(g.pieces || {}).length;
   const bl = Array.isArray(g.buddyList) ? g.buddyList.length : 0;
-  $('adExtraCounts').textContent = `目前紀念章 ${st} 個・記憶碎片 ${pc} 個・已解鎖獅仔 ${bl} / 28 款`;
+  $('adExtraCounts').textContent = `目前紀念章 ${st} 個・記憶碎片 ${pc} 個・已解鎖獅仔 ${bl} / ${ALL_BUDDY_IDS.length} 款`;
 }
 
 $('targetSelect').addEventListener('change', (e) => loadTargetIntoEditor(e.target.value));
@@ -239,9 +239,9 @@ document.querySelectorAll('[data-quick-lv]').forEach((b) => {
 $('btnUnlockAllLions').addEventListener('click', () => {
   if (!editingState) return;
   editingState.game.buddyList = ALL_BUDDY_IDS.slice();
-  $('vBuddies').value = 6;
+  $('vBuddies').value = ALL_BUDDY_IDS.length;
   updateExtraCounts();
-  toast('已標記解鎖全部 28 款獅仔，請按最下方「套用並儲存」');
+  toast(`已標記解鎖全部 ${ALL_BUDDY_IDS.length} 款獅仔，請按最下方「套用並儲存」`);
 });
 
 $('btnAddStamps').addEventListener('click', () => {
@@ -299,7 +299,7 @@ $('btnSaveValues').addEventListener('click', async () => {
   g.buttsTotal = Math.max(g.butts, Math.round(Number($('vButtsTotal').value) || 0));
   g.clues = Math.max(0, Math.round(Number($('vClues').value) || 0));
   g.puzzles = Math.max(0, Math.round(Number($('vPuzzles').value) || 0));
-  g.buddies = Math.max(0, Math.min(6, Math.round(Number($('vBuddies').value) || 0)));
+  g.buddies = Math.max(0, Math.min(ALL_BUDDY_IDS.length, Math.round(Number($('vBuddies').value) || 0)));
   g.bonus = Math.max(0, Math.round(Number($('vBonus').value) || 0));
   g.meters = Math.max(0, Math.round(Number($('vMeters').value) || 0));
   g.transitCo2 = Math.max(0, Number($('vTransitCo2').value) || 0);
