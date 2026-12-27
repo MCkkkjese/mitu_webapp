@@ -24,7 +24,7 @@
 | `css/style.css` | 全部樣式；顏色等設計變數集中在 `:root` |
 | `js/app.js` | 主畫面互動（頂部輪播、問候語依時間、底部導覽切換、按鈕暫時提示）＋ Service Worker 註冊與「有新版本」提示 |
 | `sw.js` | Service Worker：快取優先秒開、版本管理、清舊快取 |
-| `.github/workflows/pages.yml` | GitHub Pages 自動部署（main ＋ 兩個分支預覽） |
+| `.github/workflows/pages.yml` | GitHub Pages 自動部署（main ＋ 分支預覽） |
 | `manifest.webmanifest` | PWA 設定（名稱、圖示、standalone） |
 | `icons/` | App 圖示：`icon-1024.png` 為官方 Logo 原檔，其他尺寸由它縮出（`apple-touch-icon.png` 180px 給 iOS 主畫面、`icon-192/512.png` 給 manifest、`favicon-32.png` 給瀏覽器分頁）。換 Logo 時用 `sips -z <尺寸> <尺寸> icon-1024.png --out <檔名>` 重新產生 |
 | `game.html` | 遊戲地圖頁（「開始遊戲」選單的「繼續冒險」進入）：全螢幕謎途風格地圖，標出古蹟、文化地點、地標、老店家四類地點，可篩選、點地點看卡片（照片、介紹、距離、導航），玩家位置用卡通小人顯示 |
@@ -63,14 +63,13 @@
 
 ## 分工與預覽網址（GitHub Pages）
 
-兩個人各自在自己的分支開發，之後再合併回 `main`：
+`main` 是主分支，內容就是 `探險風`（2026-12-27 起）。開發在 `探險風` 上做，確認沒問題再合併到 `main`：
 
-| 分支 | 負責人 | 預覽網址 |
+| 分支 | 用途 | 網址 |
 |---|---|---|
-| `main` | 合併後的正式版 | https://mckkkjese.github.io/mitu_webapp/ |
-| `陳威中` | 陳威中 | https://mckkkjese.github.io/mitu_webapp/preview/chen/ |
-| `何彥緻` | 何彥緻 | https://mckkkjese.github.io/mitu_webapp/preview/ho/ |
-| `遊戲` | 遊戲開發 | https://mckkkjese.github.io/mitu_webapp/preview/game/ |
+| `main` | 主分支、正式版 | https://mckkkjese.github.io/mitu_webapp/ |
+| `探險風` | 開發分支（陳威中、何彥緻、遊戲都已合併進來） | https://mckkkjese.github.io/mitu_webapp/preview/explore/ |
+| `遊戲` | 舊分支，已合併，只留作紀錄 | https://mckkkjese.github.io/mitu_webapp/preview/game/ |
 
 - 部署由 `.github/workflows/pages.yml`（GitHub Actions）負責：任何一個分支 push，就把所有分支最新的內容組成一個網站重新部署，約 1～2 分鐘。部署進度在 GitHub 的 Actions 分頁看。
 - GitHub Pages 設定的來源（Source）是「GitHub Actions」，不是「Deploy from a branch」。
@@ -179,6 +178,16 @@
 | 2026-12-10 | 何彥緻＋Antigravity | 修復手機版全站實測發現的破圖與排版問題：① `css/game.css` 修正 `.gm-board li > span:not(.avatar)` 解決計分板 3D 頭像被拉成橢圓、`.gm-actions` 換行與按鈕內距解決「聽在地故事」貼邊、`.gm-dock` 與 `.maplibregl-ctrl-bottom-right` 避讓；② `css/profile.css`、`profile.html`、`css/friends.css` 改為 3×3 整齊戰績格、套用 `.pf-share-btn` 圓角主色按鈕並上移 toast；③ `js/game.js` 修正 `navigator.vibrate` 未互動前呼叫警告、AR 選單顯示中文縣市名稱、語音導覽加入提示；`sw.js` 升至 `2026.12.10-27` |
 | 2026-12-10 | 何彥緻＋Antigravity | 修復 js/game.js 在地語音導覽（speakStory）無聲問題：預載並挑選 zh-TW/中文語音、避開 Chrome 同幀 cancel() 吞音 bug、保留 currentUtterance 並補上停止／錯誤提示；sw.js 升至 2026.12.10-28 |
 | 2026-12-11 | Antigravity | 合併 `陳威中` 與最新 `何彥緻` 分支並大幅擴充本地快取加速換頁：① `sw.js` 升級為三層持久化快取架構：新增跨版本保留的 `STATIC_CACHE`（MapLibre、Three.js、全台地點 JSON、Google Fonts 字型，不隨 `VERSION` 更新刪除，其中地點 JSON 與 Google Fonts CSS 採 Stale-While-Revalidate）、`IMG_CACHE`（外部古蹟／景點照片，上限 120 張）、`TILE_CACHE` 上限提至 6,000 塊且 OpenFreeMap `/planet` 改為 Stale-While-Revalidate 秒開地圖；新增 `WARM_CACHE` 背景預熱指令；② `src/ui/UpdateBanner.jsx` 在 SW 就緒後主動申請 `navigator.storage.persist()` 並在瀏覽器閒置時派送 `WARM_CACHE` 預抓大型資源；③ `src/ui/TabBar.jsx` 掛載後自動以 `<link rel="prefetch">` 預載其餘主分頁 HTML；④ `js/avatar-portrait.js` 將拍好的 3D 小人頭像（WebP 優先，192px，最多 24 張）持久化至 `localStorage`（`mitu-portrait-cache:v1`），換頁免重啟 WebGL 立即顯示；⑤ `vite build` 重建並將 `sw.js` `VERSION` 升至 `2026.12.11-1`，同步推送至 `何彥緻` 與 `陳威中` 分支 |
+| 2026-12-10 | 何彥緻＋Antigravity | 同步 `何彥緻` 分支全部新功能至 `遊戲` 分支並保留繪本風（粉圓字體＋天空藍／鼠尾草綠／奶油白／珊瑚紅配色＋`book-style.json` 繪本風地圖）：包含 3D 小頭像（`js/avatar-portrait.js`）、路邊煙蒂收集與手繪台灣好禮兌換所（`icons/game/*`）、極簡 15 步鞋印、28 款 3D 獅仔（社區 6 款＋22 縣市限定）與獅仔收藏庫（影子剪影）、Blender `.glb` 匯出腳本、25 km/h 測速安全鎖定、減碳量（kg CO₂e）換算、20 秒在地語音導覽、步行安全大字導航、擴充每日任務，以及底部導覽「任務」分頁（`missions.html`）；`vite build` 建置並將 `sw.js` `VERSION` 升至 `2026.12.10-4` |
+| 2026-12-10 | 何彥緻＋Antigravity | 新增「解鎖新獅仔 3D 慶祝動畫頁」（`遊戲` 分支同步，保留繪本風配色）：首次解鎖新獅仔時先以 3D 黑色影子旋轉 0.7 秒，隨後爆出金色光芒與粒子切換全彩並跳躍轉圈（支援 360° 拖曳），搭配音效、震動、縣市／社區標籤、台灣味短介紹與收藏進度條；`sw.js` `VERSION` 升至 `2026.12.10-5` |
+| 2026-12-10 | 何彥緻＋Antigravity | 新增五合一慶祝與角色互動動畫（`遊戲` 分支同步，保留繪本風配色）：① `js/avatar3d.js` `triggerAction()`＋`js/profile.js` 點擊 3D 小人／獅仔會跳躍揮手轉圈；② `src/pages/GameScreen.jsx`、`js/game.js`、`css/game.css` 新增 `#gmCelebrate` 支援蓋章砰蓋下、煙蒂兌換手繪好禮開箱、踏入新縣市點亮通知與「本趟結算慶祝」（3D 隊伍歡呼＋減碳滾動＋一至三星）；`vite build` 重建並將 `sw.js` `VERSION` 升至 `2026.12.10-6` |
+| 2026-12-10 | 何彥緻＋Antigravity | 新增大眾運輸辨識與 Web 體感活動偵測（遊戲 分支同步，保留繪本風配色）：新增 js/transit.js 實作 DeviceMotionEvent 步頻／震動判讀、交通部 TDX 公車即時比對與台灣捷運走廊比對及評審 Demo 切換；整合至 js/game.js、css/game.css、src/pages/GameScreen.jsx；sw.js 升至 2026.12.10-7 |
+| 2026-12-10 | 何彥緻＋Antigravity | 新增四大純前端互動功能（遊戲 分支同步，保留繪本風配色）：js/ar-photo.js AR 相機與 3D 獅仔合照、js/share-card.js 減碳戰報圖卡分享、js/game.js YouBike 2.0 站點圖層、js/sfx.js 全站繪本風 Web Audio 音效庫；sw.js 升至 2026.12.10-8 |
+| 2026-12-10 | 何彥緻＋Antigravity | 修復 js/avatar-portrait.js 匯出 portraitOf（遊戲 分支同步）並升版 sw.js 至 2026.12.10-9 |
+| 2026-12-10 | 何彥緻＋Antigravity | 移除新增介面、按鈕與圖卡中的 emoji（遊戲 分支同步），維持簡潔繪本風；sw.js 升至 2026.12.10-10 |
+| 2026-12-10 | 何彥緻＋Antigravity | 修復手機版破圖與排版問題（遊戲 分支同步）：計分板 3D 頭像恢復正圓、個人頁 3×3 戰績格與圓角分享鈕、導航與地圖浮水印避讓、
+| 2026-12-10 | 何彥緻＋Antigravity | 修復在地語音導覽無聲問題（遊戲 分支同步）；sw.js 升至 2026.12.10-12 |
+| 2026-12-11 | Antigravity | 本地離線快取擴充與背景預熱（`遊戲` 分支）：① `sw.js` 升級為三層持久化快取（版本化外殼 `CACHE`、跨版本永久靜態 `STATIC_CACHE` 存 MapLibre/Three.js/`data/game/*.json`/Google Fonts 且 `data/game/*.json` 與 `fonts.googleapis.com` 採 SWR、跨站圖片 `IMG_CACHE` 上限 120 張、地圖圖磚 `TILE_CACHE` 升至 6,000 塊且 `/planet` 改 SWR），修正 `activate` 防誤刪永久快取、新增 `WARM_CACHE` 背景預熱與導覽補存；② `src/ui/UpdateBanner.jsx` 與 `js/app.js` 在 SW 註冊後申請持久化儲存並於閒置時發送 `WARM_CACHE`；③ `src/ui/TabBar.jsx` 掛載 900ms 後對非當前主分頁注入 `<link rel="prefetch" as="document">`；④ `js/avatar-portrait.js` 改 192px WebP（fallback PNG）並持久化至 `localStorage`（`mitu-portrait-cache:v1`、上限 24 張、400ms 防抖與超額自動裁半）；`npm run build` 重建並將 `sw.js` `VERSION` 升至 `2026.12.11-1` |
 | 2026-12-12 | Antigravity | 整併 `陳威中`／`何彥緻` 為 `探險風` 分支（刪除舊分支、更新 `.github/workflows/pages.yml` 部署 `/preview/explore/` 與 `README.md`），並完整串接 Firebase（專案 `mitu-webapp-tw`）：① 啟用 Firebase Auth（Google 登入＋Email/密碼）與 Cloud Firestore（`asia-east1`）並部署安全規則 `firestore.rules`（`.firebaserc`、`firebase.json`、`js/firebase-app.js`）；② 新增玩家／商家登入與註冊頁（`login.html`、`css/login.css`、`js/login.js`）：詢問身份，玩家直接進遊戲，商家需填寫負責人／商店資料／在地故事／綠色友善與優惠意願，並上傳 1～2 張商店所有權佐證證明送後台審查（支援審核狀態追蹤與退回補件）；③ 新增隱藏管理員後台（`admin.html`、`css/admin.css`、`js/admin.js`），入口藏在「個人 → 設定 → 關於謎途 → 版本連按 5 下」（`settings.html`、`js/settings.js`），預設帳密 `admin` / `password`，支援調整本機與雲端玩家所有遊戲物品數量與等級（Lv.1～50、經驗、煙蒂、12 種老物件、線索、謎題、28 款獅仔圖鑑、紀念章、記憶碎片、里程）及審查商家申請；④ `js/levels.js` 改讀 `mitu-level`、`profile.html`/`js/profile.js`/`js/game.js`/`src/ui/PlayMenu.jsx` 串接登入狀態與雲端同步；⑤ `vite build` 重建，`sw.js` 加入新檔並升至 `2026.12.12-1` |
 | 2026-12-12 | Antigravity | 登入流程與設定頁帳號管理優化（`探險風` 分支）：① `js/firebase-app.js` 登入成功時同步寫入 90 天瀏覽器 Cookie（`mitu_account`），登出時清除；② `src/index.html` 於 Logo 進場動畫結束後檢查 `mitu_account` Cookie：已有帳號則直接進遊戲（未核准商家導向審查狀態頁），首次進入無帳號則自動導向 `login.html`（支援訪客試玩 `?guest=1`）；③ `settings.html`、`js/settings.js` 新增「帳號管理」子頁面（顯示帳號信箱、玩家／商家身份、自動登入 Cookie 狀態、手動雲端同步、切換帳號與登出）；④ `vite build` 重建，`sw.js` 升至 `2026.12.12-2` |
 | 2026-12-12 | Antigravity | 修復手機端 Web App 重複要求登入無法進入的問題（`探險風` 分支）：① `js/firebase-app.js` 明確啟用 `browserLocalPersistence`、修正 Google 登入避免在手機跨網域下誤觸 `signInWithRedirect` 被 iOS ITP 封鎖，並於 `ensureUserDoc()` 優先寫入本機快取與 `mitu_account` Cookie；② `js/login.js` 於 `watchAuth()` 偵測到既有 Firebase 登入狀態時自動補寫 Cookie 並導向遊戲／商家審查頁（加 `routing` 鎖防重複觸發），若瀏覽器阻擋跨站跳轉則給予改用 Email 登入之明確提示；③ 同步修正 `firestore.rules` 相容數字時間戳與商家完整欄位並部署；`sw.js` 升至 `2026.12.12-3` |
@@ -210,3 +219,4 @@
 | 2026-12-12 | 何彥緻＋Antigravity | 將地圖 YouBike 2.0 實心圓點改為腳踏車圖示徽章（探險風 分支）：js/game-icons.js 新增 yb-ok/yb-low/yb-empty 腳踏車圖示、js/game.js 將 youbike-pt 改為 symbol 圖層顯示；sw.js 升至 2026.12.12-29 |
 | 2026-12-14 | Antigravity | 底部導覽列改為橫向 1+4 液態玻璃分離設計（`探險風` 分支）：① `src/ui/TabBar.jsx` 將原本堆疊在導覽列上方的圓形「開始／拍照」鈕（`62×62px`）移至左側與右側 4 分頁 `GlassTabs`（`flex-1` 自適應 375px～452px 手機寬度，每格約 70～83px）橫向並排，徹底避免阻擋液態玻璃分頁滑動並釋放上方地圖視野；② `src/theme.css` 調回 `.gm-home .gm-nav` 底部避讓高度至 `96px`；③ `vite build` 重建並將 `sw.js` 升至 `2026.12.14-1` |
 | 2026-12-14 | 何彥緻＋Antigravity | 探索道具與紀念章全面換上真正手繪鉛筆淡彩透明 PNG（探險風 分支）：生成並去背裁切 icons/game/tools/radar.png、incense.png、compass.png、magnifier.png、medal.png（160×160 RGBA），取代原本向量 SVG 並串接至 js/game.js；sw.js 更新預快取並升至 2026.12.14-2 |
+| 2026-12-27 | 陳威中＋Claude | 合併所有分支並讓 `探險風` 成為主分支：`main`、`遊戲` 合併進 `探險風`（`遊戲` 的功能探險風都已包含，衝突以探險風為準，只補回 `遊戲` 分支缺的修改紀錄），再把 `main` 更新成和 `探險風` 相同；README 與本檔的分支表同步更新；`sw.js` 升至 2026.12.27-1 |
