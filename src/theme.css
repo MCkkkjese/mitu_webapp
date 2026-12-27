@@ -237,3 +237,6 @@ html[data-theme="champagne"] .gm-dock .gm-dock-main {
 }
 html[data-theme="champagne"] .bm-num { background: #242321; color: #F9F5EB; border-color: #F9F5EB; }
 html[data-theme="champagne"] .bm-me { background: #E2D4B7; color: #242321; border-color: #F9F5EB; }
+/* 主頁的任務／好友／個人層：和地圖一樣高（見 css/game.css 的 is-fullscreen） */
+html.is-fullscreen .tab-frame { position: absolute; inset: 0 0 auto; height: var(--screen-h); }
+html.is-fullscreen body.gm-home { touch-action: none; } /* 只有面板裡面可以捲，整頁不會被手指拖動 */

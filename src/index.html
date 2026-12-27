@@ -45,7 +45,6 @@
       background-color: #F3EEE2;
       background-image: radial-gradient(#E2DAC6 1px, transparent 1.2px);
       background-size: 18px 18px;
-      animation: splash-out .5s ease 4.9s forwards;
       cursor: pointer;
     }
     .splash.is-skip { animation: splash-out .3s ease forwards; }
@@ -82,7 +81,6 @@
       .splash-dot { scale: 1; animation: none; }
       .splash-jump { animation: none; }
       .splash-word, .splash-tag { opacity: 1; animation: none; }
-      .splash { animation-delay: 1.2s; }
     }
   </style>
   <script src="js/theme.js"></script>
@@ -186,8 +184,18 @@
         sessionStorage.setItem('mitu-splash', '1');
       } catch (e) {}
       el.addEventListener('animationend', function (e) { if (e.target === el) done(); });
-      el.addEventListener('click', function () { el.classList.add('is-skip'); }); // 點一下跳過
-      setTimeout(function () { if (el.isConnected) done(); }, 7000); // 保險：動畫事件沒觸發也會關掉
+      // 收場：Logo 動畫播完（4.9 秒）而且主頁準備好了（src/main.jsx 的 mitu-app-ready）才淡出，最多等到 8 秒；
+      // 沒登入的人接著要去登入頁，不用等
+      var leave = function () { if (!finished) { el.classList.add('is-skip'); setTimeout(done, 600); } };
+      el.addEventListener('click', leave); // 點一下跳過
+      var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setTimeout(function () {
+        var guest = false;
+        try { guest = sessionStorage.getItem('mitu-guest') === '1' || new URLSearchParams(location.search).get('guest') === '1'; } catch (e) {}
+        if (window.mituAppReady || !(guest || getCookieAccount())) { leave(); return; }
+        window.addEventListener('mitu-app-ready', leave);
+        setTimeout(leave, 3100);
+      }, still ? 1200 : 4900);
     })();
   </script>
   <div id="root"></div>
