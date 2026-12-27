@@ -2,24 +2,18 @@
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   MiTu 謎途 — 管理員後台程式（admin.html）
 */
-import {
-  loginAdmin,
-  logoutAccount,
-  adminListUsers,
-  adminUpdateUser,
-  adminListMerchants,
-  adminReviewMerchant,
-  collectLocalSaveBundle,
-  applyCloudToLocal,
-  readJSON,
-  writeJSON,
-  authErrorText,
-} from './firebase-app.js';
-
 import { BUDDY_STYLES } from './avatar3d.js';
+import { esc, safeImg, safeUrl, localDay, weakPassword } from './safe.js';
+import { renderDash, bindDash } from './admin-dash.js';
+import { initContent } from './admin-content.js';
+
+if (window.top !== window.self) { document.body.textContent = ''; throw new Error('後台不能放在別的網頁裡'); } // 防止被別的網站框起來騙點擊
+
+const DEMO = new URLSearchParams(location.search).get('demo') === '1';
+const api = await import(DEMO ? './backend-demo.js' : './firebase-app.js');
+const { loginAdmin, logoutAccount, adminListUsers, adminUpdateUser, adminListMerchants, adminReviewMerchant, adminDisableUser, changeAdminPassword, collectLocalSaveBundle, applyCloudToLocal, readJSON, writeJSON, authErrorText } = api;
 
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const OLD_ITEMS = [
   '彈珠汽水瓶', '鐵皮糖果罐', '老火車票', '花磚碎片', '竹蜻蜓', '紅龜粿印模',
@@ -49,7 +43,44 @@ function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove('is-show'), 2600);
 }
 
+// 不能復原的動作先問一次
+function ask(title, text, yes) {
+  const d = $('adAsk');
+  $('adAskT').textContent = title; $('adAskP').textContent = text; $('adAskYes').textContent = yes;
+  d.showModal();
+  return new Promise((ok) => {
+    const done = (v) => { d.onclick = null; d.oncancel = null; d.close(); ok(v); };
+    d.onclick = (e) => { const b = e.target.closest('button'); if (b) done(b.value === 'yes'); };
+    d.oncancel = (e) => { e.preventDefault(); done(false); };
+  });
+}
+const content = initContent(api, { toast, ask });
+
 /* ---------- 登入 ---------- */
+async function enter() {
+  isCloudAdmin = true;
+  $('viewAdminLogin').hidden = $('viewAdminPass').hidden = true;
+  $('viewAdminApp').hidden = false;
+  $('btnAdminLogout').hidden = false;
+  $('adModeHint').textContent = DEMO ? '示範資料，不是真的玩家' : '已登入';
+  document.body.classList.toggle('is-demo', DEMO);
+  resetIdle();
+  await refreshAll();
+}
+// 閒置 20 分鐘自動登出
+let idle = 0;
+function resetIdle() {
+  clearTimeout(idle);
+  if (!DEMO && !$('viewAdminApp').hidden) idle = setTimeout(() => { $('btnAdminLogout').click(); toast('閒置太久，已自動登出'); }, 20 * 60000);
+}
+['pointerdown', 'keydown'].forEach((ev) => addEventListener(ev, resetIdle, { passive: true }));
+$('adminPassForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const a = $('adNew1').value, bad = weakPassword(a) || (a !== $('adNew2').value ? '兩次輸入的不一樣' : ''), err = $('adPassErr');
+  err.hidden = !bad; err.textContent = bad;
+  if (bad) return;
+  try { await changeAdminPassword(a); $('adNew1').value = $('adNew2').value = ''; toast('密碼換好了'); await enter(); } catch (x) { err.textContent = authErrorText(x); err.hidden = false; }
+});
 $('adminLoginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const errEl = $('adLoginErr');
@@ -61,13 +92,9 @@ $('adminLoginForm').addEventListener('submit', async (e) => {
   btn.textContent = '驗證中…';
   try {
     const res = await loginAdmin(user, pass);
-    isCloudAdmin = res.cloud;
-    $('viewAdminLogin').hidden = true;
-    $('viewAdminApp').hidden = false;
-    $('btnAdminLogout').hidden = false;
-    $('adModeHint').textContent = isCloudAdmin ? '雲端管理員已連線（Firebase）' : '本機管理模式（離線）';
-    sessionStorage.setItem('mitu-admin-ok', '1');
-    await refreshAll();
+    $('adPass').value = '';
+    if (res.mustChange) { $('viewAdminLogin').hidden = true; $('viewAdminPass').hidden = false; $('btnAdminLogout').hidden = false; $('adNew1').focus(); return; }
+    await enter();
   } catch (err) {
     errEl.textContent = authErrorText(err);
     errEl.hidden = false;
@@ -78,9 +105,11 @@ $('adminLoginForm').addEventListener('submit', async (e) => {
 });
 
 $('btnAdminLogout').addEventListener('click', async () => {
-  sessionStorage.removeItem('mitu-admin-ok');
   try { await logoutAccount(); } catch (e) {}
-  $('viewAdminApp').hidden = true;
+  clearTimeout(idle);
+  isCloudAdmin = false; cloudUsers = []; cloudMerchants = [];
+  document.querySelectorAll('.ad-list').forEach((x) => { x.innerHTML = ''; }); // 登出後畫面不留個人資料
+  $('viewAdminApp').hidden = $('viewAdminPass').hidden = true;
   $('viewAdminLogin').hidden = false;
   $('btnAdminLogout').hidden = true;
   $('adModeHint').textContent = '未登入';
@@ -95,19 +124,23 @@ function switchTab(name) {
     b.classList.toggle('is-on', on);
     b.setAttribute('aria-selected', on);
   });
-  ['values', 'merchants', 'users'].forEach((t) => {
-    $('tab-' + t).hidden = t !== name;
-  });
+  document.querySelectorAll('.ad-panel').forEach((p) => { p.hidden = p.id !== `tab-${name}`; });
+  document.querySelector(`.ad-tabs [data-ad-tab="${name}"]`).scrollIntoView({ inline: 'center', block: 'nearest' });
+  if (name === 'consents') content.loadConsents();
 }
-document.querySelectorAll('[data-ad-tab]').forEach((b) => {
-  b.addEventListener('click', () => switchTab(b.dataset.adTab));
-});
+$('viewAdminApp').addEventListener('click', (e) => { const b = e.target.closest('[data-ad-tab]'); if (b) switchTab(b.dataset.adTab); });
 
 /* ---------- 載入全部資料 ---------- */
 async function refreshAll() {
-  await Promise.all([loadUsers(), loadMerchants()]);
+  const [, , c] = await Promise.all([loadUsers(), loadMerchants(), content.load()]);
+  shopCount = c.shops;
+  await dash();
   loadTargetIntoEditor($('targetSelect').value || '__local__');
 }
+
+let shopCount = 0;
+const dash = () => renderDash(api, { pending: cloudMerchants.filter((m) => (m.status || 'pending') === 'pending').length, shops: shopCount });
+bindDash(dash);
 
 async function loadUsers() {
   if (!isCloudAdmin) {
@@ -247,7 +280,7 @@ $('btnUnlockAllLions').addEventListener('click', () => {
 $('btnAddStamps').addEventListener('click', () => {
   if (!editingState) return;
   const g = editingState.game;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay();
   const base = Object.keys(g.stamps).length;
   for (let i = 1; i <= 5; i++) {
     const id = `admin_st_${Date.now()}_${i}`;
@@ -426,8 +459,8 @@ function renderMerchantList() {
     const badgeCls = st === 'approved' ? 'is-approved' : st === 'rejected' ? 'is-rejected' : '';
     const badgeText = st === 'approved' ? '已核准' : st === 'rejected' ? '已退回' : '待審核';
     const dt = m.submittedAt ? new Date(m.submittedAt).toLocaleString('zh-TW') : '';
-    const imgs = (m.proofImages || []).map((src, idx) =>
-      `<img class="ad-proof-thumb" src="${src}" data-zoom-img="1" alt="佐證證明 ${idx + 1}" />`).join('');
+    const imgs = (m.proofImages || []).map(safeImg).filter(Boolean).map((src, idx) =>
+      `<img class="ad-proof-thumb" src="${esc(src)}" data-zoom-img="1" alt="佐證證明 ${idx + 1}" />`).join('');
     return `
       <article class="card ad-mcard" data-mid="${esc(m.id)}">
         <div class="ad-mhead">
@@ -444,7 +477,7 @@ function renderMerchantList() {
           ${m.story ? `<div><b>在地故事：</b>${esc(m.story)}</div>` : ''}
           ${m.offerCoupon ? `<div><b>合作優惠：</b>${esc(m.couponDesc || '有意願提供')}</div>` : ''}
           ${m.greenFriendly?.length ? `<div><b>綠色友善：</b>${esc(m.greenFriendly.join('、'))}</div>` : ''}
-          ${m.mapOrSocialUrl ? `<div><b>參考連結：</b><a href="${esc(m.mapOrSocialUrl)}" target="_blank" rel="noopener">${esc(m.mapOrSocialUrl)}</a></div>` : ''}
+          ${m.mapOrSocialUrl ? `<div><b>參考連結：</b>${safeUrl(m.mapOrSocialUrl) ? `<a href="${esc(safeUrl(m.mapOrSocialUrl))}" target="_blank" rel="noopener noreferrer">${esc(m.mapOrSocialUrl)}</a>` : `${esc(m.mapOrSocialUrl)}（不是網址）`}</div>` : ''}
           ${dt ? `<div><b>送審時間：</b>${esc(dt)}</div>` : ''}
         </div>
         ${imgs ? `<div class="ad-proofs">${imgs}</div>` : '<p class="ad-muted">未附佐證照片</p>'}
@@ -466,13 +499,11 @@ document.querySelectorAll('[data-mfilter]').forEach((b) => {
 });
 $('btnRefreshMerchants').addEventListener('click', () => loadMerchants().then(() => toast('已重新整理商家清單')));
 
-$('adMerchantList').addEventListener('click', async (e) => {
+$('viewAdminApp').addEventListener('click', (e) => {
   const img = e.target.closest('[data-zoom-img]');
-  if (img) {
-    $('adLbImg').src = img.src;
-    $('adLightbox').hidden = false;
-    return;
-  }
+  if (img) { $('adLbImg').src = img.src; $('adLightbox').hidden = false; }
+});
+$('adMerchantList').addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-review]');
   if (!btn) return;
   const card = btn.closest('[data-mid]');
@@ -521,16 +552,23 @@ function renderUserList() {
       <div class="card ad-ucard">
         <div>
           <strong>${esc(u.displayName || '未命名')}・${esc(rank)}</strong>
-          <small>${esc(role)}・${esc(u.email || u.id)}</small>
+          <small>${esc(role)}・${esc(u.email || u.id)}${u.disabled ? '・<b class="ad-off">已停用</b>' : ''}</small>
         </div>
-        <button type="button" class="fr-pill" data-edit-uid="${esc(u.id)}">調整數值</button>
+        <div class="ad-item-btns"><button type="button" class="fr-pill" data-edit-uid="${esc(u.id)}">調整數值</button><button type="button" class="fr-pill${u.disabled ? '' : ' ad-danger'}" data-disable-uid="${esc(u.id)}">${u.disabled ? '恢復帳號' : '停用'}</button></div>
       </div>`;
   }).join('');
 }
 
 $('adUserSearch').addEventListener('input', renderUserList);
 $('btnRefreshUsers').addEventListener('click', () => loadUsers().then(() => toast('已重新整理會員清單')));
-$('adUserList').addEventListener('click', (e) => {
+$('adUserList').addEventListener('click', async (e) => {
+  const off = e.target.closest('[data-disable-uid]');
+  if (off) {
+    const u = cloudUsers.find((x) => x.id === off.dataset.disableUid);
+    if (!u.disabled && !(await ask(`停用「${u.displayName || u.email}」？`, '他會不能登入和存檔，紀錄會保留，之後可以恢復。', '停用'))) return;
+    try { await adminDisableUser(u.id, !u.disabled); toast(u.disabled ? '已恢復帳號' : '已停用帳號'); await loadUsers(); } catch (err) { toast(`沒有成功：${authErrorText(err)}`); }
+    return;
+  }
   const b = e.target.closest('[data-edit-uid]');
   if (!b) return;
   $('targetSelect').value = b.dataset.editUid;
@@ -540,5 +578,7 @@ $('adUserList').addEventListener('click', (e) => {
 });
 
 /* ---------- 圖片燈箱 ---------- */
+if (DEMO) enter(); // 示範：直接看畫面
+
 $('adLbClose').addEventListener('click', () => { $('adLightbox').hidden = true; });
 $('adLightbox').addEventListener('click', (e) => { if (e.target === $('adLightbox')) $('adLightbox').hidden = true; });

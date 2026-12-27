@@ -2,7 +2,7 @@
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   MiTu 謎途 — 遊戲地圖（game.html）
 
-  模式：game.html = 繼續冒險（府城暗號關卡）；game.html?mode=free = 新遊戲（自由探索）；加 &demo=1 = 示範模式
+  模式：這裡只有「平常探索」（主頁和 game.html 都是）；組隊的「地標任務」在 quest.html（src/pages/Quest.jsx＋js/quests.js）；加 ?demo=1 = 示範模式
   - 地圖：MapLibre GL JS（js/vendor/maplibre/）＋ OpenFreeMap 圖磚，樣式 data/game/book-style.json（何彥緻分支：繪本風畫法＋主題色）
   - 地點：data/game/ 的 heritage.json（古蹟）、places.json（文化地點／地標）、oldshops.json（老店家）
   - 3D 小人＋小夥伴獅仔：js/avatar3d.js（Three.js），外觀讀 localStorage 的 mitu-profile.look
@@ -24,9 +24,16 @@ import { attach3DScenery } from './map-scenery3d.js';
 import { ROSTER } from './game-lobby.js';
 import { ICONS, iconUrl, stampIcon, GOLD, GREEN, CREAM } from './game-icons.js';
 import { getTransitConfig, saveTransitConfig, startMotionSensor, requestMotionPermission, getMotionState, refreshTdxBuses, classifyMovement } from './transit.js';
-import { playSfx } from './sfx.js';
+import { playSfx, isSoundOn } from './sfx.js';
+import { say, hush } from './speech.js';
+import STORIES from './lions/stories.js';
+import { cloud, loadCloud, cloudQuiz, cloudStory, track, flush, checkIn, redeem } from './cloud-content.js';
 import { shareOrDownloadCard } from './share-card.js';
 import { openArPhotoModal } from './ar-photo.js';
+import { QUESTS, REWARD_KEY, PHOTO_M, runSummary } from './quests.js';
+import { buildQuiz, storyText } from './place-quiz.js';
+import { loadOldPhotos, overlayFor } from './old-photos.js';
+loadOldPhotos();
 
 const $ = (id) => document.getElementById(id);
 
@@ -35,12 +42,10 @@ const $ = (id) => document.getElementById(id);
 let fitTarget = null;
 addEventListener('mitu-fit', () => fitTarget?.resize());
 const params = new URLSearchParams(location.search);
-// home＝主頁（沒有大廳，一打開就是小人＋附近地點＋迷霧，和自由探索一樣用 GPS）；free＝新遊戲；quest＝關卡
-const MODE = window.MITU_MODE === 'home' ? 'home' : (params.get('mode') === 'free' ? 'free' : 'quest');
-const FREE = MODE !== 'quest';
+// home＝主頁（沒有大廳，一打開就是小人＋附近地點＋迷霧）；free＝game.html
+const MODE = window.MITU_MODE === 'home' ? 'home' : 'free';
 sessionStorage.setItem('mitu-game-mode', MODE);
-const QUEST = { id: 'fucheng', name: '府城暗號', sub: '第 3 關', center: [120.2025, 22.9975] };
-const DEFAULT_CENTER = QUEST.center; // 台南 赤崁樓
+const DEFAULT_CENTER = [120.2025, 22.9975]; // 台南 赤崁樓（抓不到位置時）
 const inTaiwan = ([lng, lat]) => lat > 21.8 && lat < 26.5 && lng > 118 && lng < 122.2;
 
 const KINDS = {
@@ -48,6 +53,7 @@ const KINDS = {
   culture:  { label: '文化地點', glyph: '文', color: '#3E6B4F', source: '資料：交通部觀光署 觀光資訊資料庫（政府資料開放授權）' },
   landmark: { label: '地標', glyph: '標', color: '#C08A2E', source: '資料：交通部觀光署 觀光資訊資料庫（政府資料開放授權）' },
   oldshop:  { label: '老店家', glyph: '店', color: '#2C4F3A', source: '資料：© OpenStreetMap 貢獻者（ODbL）' },
+  shop:     { label: '合作店家', glyph: '合', color: '#A8502F', source: '資料：店家自己提供' },
 };
 // 路邊撿到的老物件（原創清單，可以自己增加）
 const OLD_ITEMS = ['彈珠汽水瓶', '鐵皮糖果罐', '老火車票', '花磚碎片', '竹蜻蜓', '紅龜粿印模', '布袋戲偶', '黑膠唱片', '老郵票', '搪瓷杯', '麥芽糖罐', '古早味汽水蓋'];
@@ -196,12 +202,34 @@ function persist() {
 }
 addEventListener('pagehide', () => { if (saveTimer) saveNow(); });
 
+/* ========== 地標任務（quest.html）玩完的分數：放在 mitu-quest-reward，回到地圖時加進來 ========== */
+function takeQuestReward() {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(REWARD_KEY) || '[]'); } catch (e) {}
+  if (!Array.isArray(list)) return;
+  save.questDone ||= {};
+  const fresh = list.filter((x) => x?.t && !save.questDone[x.t]);
+  if (!fresh.length) return;
+  for (const x of fresh) {
+    save.questDone[x.t] = 1;
+    save.puzzles += x.puzzles || 0;
+    save.bonus = (save.bonus || 0) + (x.bonus || 0);
+    save.meters += x.walk || 0;
+    save.transitMeters += x.transit || 0;
+    save.transitCo2 += x.transitCo2 || 0;
+  }
+  saveNow();
+  renderStats();
+  lobbyDoneP.then(() => setTimeout(() => toast('地標任務的分數和里程已經加進來了', 3600), 1500));
+}
+addEventListener('pageshow', (e) => { if (e.persisted) takeQuestReward(); });
+
 /* ========== 歷史戰績：每一場記一筆，個人頁會讀 mitu-game-history ========== */
 const HISTORY_KEY = 'mitu-game-history';
 let session = null;
 const tally = () => ({ score: scoreOf(), m: save.meters, st: Object.keys(save.stamps).length, pc: Object.keys(save.pieces).length, pz: save.puzzles });
 function startSession() {
-  session = { t: Date.now(), mode: MODE, title: FREE ? '自由探索' : `${QUEST.name}・${QUEST.sub}`, team: save.team.slice(), b: tally(), mb: Object.assign({}, save.mates) };
+  session = { t: Date.now(), mode: MODE, title: '平常探索', team: save.team.slice(), b: tally(), mb: Object.assign({}, save.mates) };
 }
 function recordSession() {
   if (!session) return;
@@ -233,9 +261,11 @@ const popQueue = [];
 let popBusy = false;
 function pop(label, title, sub, icon) {
   popQueue.push({ label, title, sub, icon });
-  if (!popBusy) nextPop();
+  if (!popBusy) { popBusy = true; setTimeout(nextPop, 0); }
 }
 function nextPop() {
+  // 蓋章、解鎖的慶祝畫面開著時先等它關掉，才不會蓋在上面
+  if ($('gmCelebrate') && !$('gmCelebrate').hidden) { popBusy = true; setTimeout(nextPop, 400); return; }
   const p = popQueue.shift();
   const el = $('gmPop');
   if (!p) { popBusy = false; return; }
@@ -310,7 +340,7 @@ function renderStats() {
   if ($('gmBuddyN')) $('gmBuddyN').textContent = save.buddies;
   renderBackpackBadge();
 }
-$('gmTitle').textContent = FREE ? '自由探索・隊伍分數' : `${QUEST.name}・${QUEST.sub}`;
+$('gmTitle').textContent = '平常探索・隊伍分數';
 renderStats();
 
 /* ========== 地圖 ========== */
@@ -359,10 +389,23 @@ async function loadPoints() {
     ...places.items.map((x) => feat(x, x.k, '')),
     ...oldshops.items.map((x) => feat(x, 'oldshop', [x.t, x.y && `${x.y} 年開業`].filter(Boolean).join('・'))),
   ];
-  counts = { heritage: 0, culture: 0, landmark: 0, oldshop: 0 };
+  countKinds();
+  // 後台的老照片、謎題、合作店家：晚一點到也沒關係，到了再補上地圖
+  loadCloud().then(() => {
+    if (!cloud.shops.length) return;
+    allPoints.push(...cloud.shops.map((s) => feat({ id: `shop-${s.id}`, n: s.name, a: s.address, img: s.photo, url: s.link, lat: s.lat, lng: s.lng,
+      d: s.intro }, 'shop', [s.category, s.hours, s.closed && `公休：${s.closed}`].filter(Boolean).join('・'))));
+    countKinds();
+    refreshPois();
+  });
+  flush();
+}
+function countKinds() {
+  counts = Object.fromEntries(Object.keys(KINDS).map((k) => [k, 0]));
   for (const f of allPoints) counts[f.properties.k]++;
   renderChips();
 }
+const realPlay = () => !sim; // 示範模式不打卡、不送數據
 
 /* ========== Google Maps 風格地圖圖層切換（經典繪本／荒野雜草／幽秘森林／沙漠風／台灣風／遊戲風） ========== */
 const MAP_STYLE_KEY = 'mitu-map-style';
@@ -683,6 +726,7 @@ map.on('load', async () => {
   // 光暈不再做呼吸動畫：每 0.12 秒改一次會讓整張地圖一直重畫，iPhone 點按鈕會變慢
 
   refreshPois();
+  addQuestPins();
   map.on('moveend', updateCount);
   mapReady();
   map.once('idle', () => dispatchEvent(new Event('mitu-map-ready'))); // 主頁開始在背景載其他分頁（src/main.jsx）
@@ -772,16 +816,23 @@ function openSheet(f) {
   const [lng, lat] = f.geometry.coordinates;
   const sheet = $('gmSheet');
   sheet.style.setProperty('--c', k.color);
-  $('gmKind').textContent = k.label + (p.c ? '・已拿到記憶碎片' : '');
+  $('gmKind').textContent = p.quest ? '地標任務' : k.label + (p.c ? '・已拿到記憶碎片' : '');
   $('gmName').textContent = p.n;
   $('gmMeta').textContent = [p.t, me && `距離 ${fmtDist(meters(me, [lng, lat]))}`, p.a].filter(Boolean).join('・');
-  $('gmDesc').textContent = p.d;
-  $('gmSource').textContent = k.source;
+  const place = isPlace(p);
+  $('gmDesc').textContent = place ? placeStory(p) : p.d;
+  $('gmSource').textContent = p.quest ? '地點：© OpenStreetMap 貢獻者' : k.source;
   stopSpeech();
+  closeQuiz();
+  $('gmSteps').hidden = !place;
+  $('gmArBtn').hidden = !place;
+  $('gmQuestGo').hidden = !(p.quest && p.ready);
+  if (place) renderSteps();
+  renderCoupon(p);
   const photo = $('gmPhoto');
   photo.removeAttribute('style');
   if (p.img) {
-    const url = p.img.replace(/^http:\/\//, 'https://');
+    const url = p.img.replace(/^http:\/\//, 'https://'); // 商家照片是 data: 圖片，safeImg 檢查過
     const img = new Image();
     img.onload = () => { if (sheetFeature === f) photo.style.backgroundImage = `url("${url.replace(/"/g, '%22')}")`; };
     img.src = url;
@@ -815,6 +866,149 @@ function closeSheet() {
   setTimeout(() => { if (!sheet.classList.contains('is-show')) sheet.hidden = true; }, 320);
 }
 $('gmClose').addEventListener('click', closeSheet);
+
+/* ========== 平常探索三步驟（企劃書）：聽故事 → 答題 → 蓋章 ==========
+  聽故事隨時都可以；答題要走到 100 公尺內、而且先聽過故事；蓋章要走到 40 公尺內 */
+const QUIZ_M = 100, STAMP_M = 40;
+save.heard ||= {}; save.quiz ||= {};
+const isPlace = (p) => !p.quest && !String(p.id).startsWith('yb-');
+const farFrom = (f) => (me ? meters(me, f.geometry.coordinates) : Infinity);
+let quiz = null;
+const placeStory = (p) => cloudStory(p.id) || storyText(p);
+const quizFor = (f) => {
+  const p = f.properties, c = f.geometry.coordinates;
+  const own = cloudQuiz(p.id); // 後台出的題目優先
+  if (own) return own;
+  // 其他選項用附近同類的地點，看起來才像
+  const near = allPoints.filter((o) => o.properties.k === p.k && o.properties.id !== p.id && Math.abs(o.geometry.coordinates[1] - c[1]) < 0.35 && Math.abs(o.geometry.coordinates[0] - c[0]) < 0.4)
+    .map((o) => [meters(c, o.geometry.coordinates), o.properties]).sort((a, b) => a[0] - b[0]).slice(0, 40).map((x) => x[1]);
+  return buildQuiz(p, near.length >= 6 ? near : allPoints.filter((o) => o.properties.k === p.k).slice(0, 60).map((o) => o.properties));
+};
+function renderSteps() {
+  const f = sheetFeature;
+  if (!f || !isPlace(f.properties)) return;
+  const id = f.properties.id, d = farFrom(f);
+  const left = (max) => (d <= max ? '' : `還有 ${d === Infinity ? '…' : fmtDist(d)}`);
+  const set = (el, done, sub, ready) => { el.classList.toggle('is-done', done); el.classList.toggle('is-ready', !done && ready); el.querySelector('small').textContent = sub; };
+  const heard = !!save.heard[id], q = save.quiz[id], st = !!save.stamps[id];
+  set($('gmStepStory'), heard, heard ? '再聽一次' : '約 20 秒', true);
+  set($('gmStepQuiz'), !!q, q === 2 ? '這裡沒有題目' : q ? '答對了' : left(QUIZ_M) || (heard ? '可以答題了' : '先聽故事'), heard && d <= QUIZ_M);
+  set($('gmStepStamp'), st, st ? '蓋好了' : left(STAMP_M) || '可以蓋章了', d <= STAMP_M);
+}
+/* ---------- 合作店家的優惠：蓋過章 → 請店員給優惠碼 → 輸入（雲端比對，一人一次） ---------- */
+function renderCoupon(p) {
+  const box = $('gmCoupon'), c = p.k === 'shop' ? cloud.shops.find((s) => `shop-${s.id}` === p.id)?.coupon : null;
+  box.hidden = !c;
+  if (!c) return;
+  const used = !!save.coupons?.[c.salt], here = !!save.stamps[p.id];
+  $('gmCouponName').textContent = c.title;
+  $('gmCouponDesc').textContent = [c.desc, `${c.until.replaceAll('-', '.')} 前有效，每人一次`].filter(Boolean).join('\n');
+  $('gmCouponForm').hidden = used || !here;
+  $('gmCouponMsg').textContent = used ? '已經兌換過了' : here ? '請店員告訴你優惠碼' : '先在店裡蓋章，就能兌換';
+}
+$('gmCouponForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const p = sheetFeature?.properties, s = cloud.shops.find((x) => `shop-${x.id}` === p?.id), code = $('gmCouponCode').value;
+  if (!s?.coupon) return;
+  if (!code.trim()) { toast('先輸入優惠碼'); return; }
+  if (!realPlay()) { toast('示範模式不能兌換'); return; }
+  $('gmCouponMsg').textContent = '確認中…';
+  const r = await redeem(s.id, s.coupon.salt, code);
+  if (r.ok) { (save.coupons ||= {})[s.coupon.salt] = today(); persist(); $('gmCouponCode').value = ''; playSfx('redeem'); }
+  if (sheetFeature?.properties.id !== p.id) return;
+  if (r.ok) renderCoupon(p);
+  $('gmCouponMsg').textContent = r.text;
+});
+function markHeard(id) { if (!save.heard[id]) { save.heard[id] = 1; persist(); } renderSteps(); }
+function closeQuiz() {
+  quiz = null;
+  $('gmQuiz').hidden = true;
+  $('gmSheet').classList.remove('is-quiz');
+}
+function openQuiz() {
+  const f = sheetFeature;
+  if (!f || checkSpeedLock()) return;
+  const p = f.properties, d = farFrom(f);
+  if (save.quiz[p.id]) { toast(save.quiz[p.id] === 2 ? '這裡資料不夠，沒有題目' : '這裡的題目已經答對了'); return; }
+  if (d > QUIZ_M) { toast(`走到 ${QUIZ_M} 公尺內就能答題${d === Infinity ? '' : `，還有 ${fmtDist(d)}`}`); return; }
+  if (!save.heard[p.id]) { toast('先聽故事，答案就在故事裡'); return; }
+  quiz = quizFor(f);
+  if (!quiz) { save.quiz[p.id] = 2; persist(); renderSteps(); toast('這裡資料不夠，沒有題目，直接去蓋章吧'); return; }
+  stopSpeech();
+  $('gmQuizQ').textContent = quiz.q;
+  $('gmQuizMsg').textContent = '答對可以拿一張線索卡';
+  $('gmQuizOpts').replaceChildren(...quiz.options.map((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'gm-quiz-opt'; b.dataset.i = i; b.textContent = t; return b; }));
+  $('gmQuiz').hidden = false;
+  $('gmSheet').classList.add('is-quiz'); // 答題時先把故事收起來
+}
+$('gmQuizOpts').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-i]');
+  if (!b || !quiz || !sheetFeature || quiz.done) return;
+  quiz.done = true;
+  const p = sheetFeature.properties, ok = +b.dataset.i === quiz.a;
+  b.classList.add(ok ? 'is-right' : 'is-wrong');
+  if (!ok) { // 答錯不扣分：回去再聽一次故事，下次換一題
+    $('gmQuizMsg').textContent = '不是這個。再看一次故事，可以重新答題。';
+    playSfx('tap');
+    setTimeout(closeQuiz, 1700);
+    return;
+  }
+  $('gmQuizMsg').textContent = `答對了！${quiz.why}`;
+  save.quiz[p.id] = 1;
+  if (realPlay()) track('quiz', p.id);
+  addClue('答對了');
+  renderStats(); persist(); renderSteps();
+  setTimeout(closeQuiz, 1900);
+});
+$('gmQuizBack').addEventListener('click', closeQuiz);
+$('gmStepQuiz').addEventListener('click', openQuiz);
+$('gmStepStamp').addEventListener('click', () => { if (sheetFeature) stamp(STAMP_M, sheetFeature); });
+// 線索卡 +1，集滿就解開一道謎題
+function addClue(label) {
+  save.clues++;
+  bumpDaily('clues');
+  const left = CLUES_PER_PUZZLE - (save.clues % CLUES_PER_PUZZLE);
+  if (save.clues % CLUES_PER_PUZZLE === 0) { save.puzzles++; pop(label, `集滿 ${CLUES_PER_PUZZLE} 張線索卡！`, `解開第 ${save.puzzles} 道謎題`, iconUrl('sp-clue')); }
+  else pop(label, `拿到第 ${save.clues} 張線索卡`, `再 ${left} 張就能解開一道謎題`, iconUrl('sp-clue'));
+}
+
+/* ========== 地標任務入口：地圖上的旗子、任務面板 ========== */
+const questFeature = (q) => ({ geometry: { type: 'Point', coordinates: q.stops[0].at }, properties: {
+  id: `quest-${q.id}`, quest: q.id, ready: q.ready, k: 'landmark', n: q.name, t: q.ready ? `${q.stops.length} 關・${q.km} 公里` : '製作中', a: q.area, img: '', url: '',
+  d: q.ready ? '找家人朋友一起來，一個人也可以玩。每個人看到的線索不一樣，說出來合在一起，才找得到地方。走完全部關卡，再到會合點解開最後的謎題。' : '路線排好了，謎題還在製作中。',
+} });
+function addQuestPins() {
+  const pins = QUESTS.map((q) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = `gm-quest-pin${q.ready ? '' : ' is-soon'}`;
+    el.innerHTML = `<b>${q.name}</b><small>${q.ready ? `地標任務・${q.stops.length} 關` : '製作中'}</small>`;
+    el.addEventListener('click', (e) => { e.stopPropagation(); openSheet(questFeature(q)); });
+    new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -10] }).setLngLat(q.stops[0].at).addTo(map);
+    return [el, q.ready ? 10 : 14];
+  });
+  const sync = () => { const z = map.getZoom(); for (const [el, min] of pins) el.hidden = z < min; };
+  map.on('zoomend', sync);
+  sync();
+}
+const nearestQuest = () => QUESTS.filter((q) => q.ready).map((q) => [me ? meters(me, q.stops[0].at) : Infinity, q]).sort((a, b) => a[0] - b[0])[0];
+let questTold = false;
+function tellQuestNearby() {
+  if (questTold) return;
+  const [d, q] = nearestQuest() || [Infinity];
+  if (d < 400) { questTold = true; feed(`附近有地標任務「${q.name}」，點地圖上的旗子看看`); }
+}
+$('gmQuestGo').addEventListener('click', () => { const id = sheetFeature?.properties.quest; if (id) { saveNow(); location.href = `quest.html?id=${id}`; } });
+$('gmLandQuest').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-land]');
+  if (!b) return;
+  if (b.dataset.land === 'resume') { saveNow(); location.href = 'quest.html#puzzle'; return; }
+  const [, q] = nearestQuest();
+  closeQuest();
+  setFollow(false);
+  map.easeTo({ center: q.stops[0].at, zoom: 15.5, duration: 900 });
+  setTimeout(() => openSheet(questFeature(q)), 350);
+});
 $('gmGo').addEventListener('click', () => {
   if (!sheetFeature) return;
   const f = sheetFeature;
@@ -842,7 +1036,7 @@ function stopSpeech() {
   currentUtterance = null;
   speaking = false;
   const btn = $('gmAudio');
-  if (btn) btn.textContent = '聽在地故事';
+  if (btn) btn.textContent = '聽故事';
 }
 function speakStory(title, desc, quiet = false) {
   if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
@@ -868,13 +1062,13 @@ function speakStory(title, desc, quiet = false) {
     currentUtterance = null;
     speaking = false;
     const btn = $('gmAudio');
-    if (btn) btn.textContent = '聽在地故事';
+    if (btn) btn.textContent = '聽故事';
   };
   u.onerror = (ev) => {
     currentUtterance = null;
     speaking = false;
     const btn = $('gmAudio');
-    if (btn) btn.textContent = '聽在地故事';
+    if (btn) btn.textContent = '聽故事';
     if (!quiet && ev?.error && ev.error !== 'interrupted' && ev.error !== 'canceled') {
       toast('此瀏覽器目前無可用中文語音，請確認系統語音包或改用 Chrome／Safari');
     }
@@ -893,10 +1087,12 @@ function speakStory(title, desc, quiet = false) {
   bumpDaily('audio');
   persist();
 }
-$('gmAudio')?.addEventListener('click', () => {
+$('gmStepStory').addEventListener('click', () => {
   if (!sheetFeature) return;
   const p = sheetFeature.properties;
-  speakStory(p.n, p.d || `${KINDS[p.k]?.label || '在地'}景點介紹`);
+  closeQuiz();
+  speakStory(p.n, placeStory(p));
+  markHeard(p.id); // 沒有中文語音的手機，看過文字也算
 });
 $('gmArBtn')?.addEventListener('click', () => {
   playSfx('tap');
@@ -1367,7 +1563,7 @@ $('gmDexGrid')?.addEventListener('click', (e) => {
   if (!c) return;
   const st = buddyStyle(c.dataset.dexId);
   if (!st) return;
-  if (save.buddyList.includes(st.id)) toast(`${st.name}：${st.bio}`);
+  if (save.buddyList.includes(st.id)) showUnlockLion(st, st.county !== 'community', true);
   else if (st.county === 'festival') {
     const day = lionDay(), [a, b] = nextFestival(st.id, day);
     toast(a <= day ? `${FESTIVALS[st.id].name}限定獅仔正在全台灣出沒，到 ${fmtDay(b)} 為止，快出門找找！` : `${FESTIVALS[st.id].name}限定，${fmtDay(a)}～${fmtDay(b)} 在全台灣都有機會遇見！`);
@@ -1384,10 +1580,24 @@ function closeUnlockLion() {
   const el = $('gmUnlock');
   if (!el || el.hidden) return;
   el.classList.remove('is-show', 'is-revealed');
+  hush();
   unlockStage?.stop();
   setTimeout(() => { if (!el.classList.contains('is-show')) el.hidden = true; }, 260);
 }
-function showUnlockLion(st, isLocal) {
+// 獅仔自我介紹（js/lions/stories.js）：有開音效就自動唸，按喇叭可以重聽或停
+let lionLine = '';
+function tellStory() {
+  const b = $('gmUnlockSay');
+  const on = say(lionLine, () => b.classList.remove('is-on'));
+  b.classList.toggle('is-on', on);
+  return on;
+}
+$('gmUnlockSay')?.addEventListener('click', () => {
+  if ($('gmUnlockSay').classList.contains('is-on')) hush();
+  else if (!tellStory()) toast('這支手機沒有內建語音，請看文字介紹');
+});
+// again：從收藏庫點開已經有的獅仔，再聽一次介紹
+function showUnlockLion(st, isLocal, again = false) {
   const el = $('gmUnlock'), cv = $('gmUnlockCv');
   if (!el || !cv) return;
   closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex();
@@ -1396,6 +1606,8 @@ function showUnlockLion(st, isLocal) {
   tag.className = 'gm-unlock-tag';
   $('gmUnlockName').textContent = '發現新夥伴…';
   $('gmUnlockBio').textContent = '神秘的影子正在靠近…';
+  $('gmUnlockFact').hidden = true;
+  el.classList.toggle('is-again', again);
   $('gmUnlockCount').textContent = `${save.buddyList.length} / ${BUDDY_STYLES.length}`;
   $('gmUnlockBar').style.width = `${(save.buddyList.length / BUDDY_STYLES.length) * 100}%`;
   el.classList.remove('is-revealed');
@@ -1407,12 +1619,21 @@ function showUnlockLion(st, isLocal) {
     tag.textContent = isLocal ? `【${buddyGroup(st)}】` : '【全台通用夥伴】';
     tag.classList.toggle('is-local', isLocal);
     $('gmUnlockName').textContent = st.name;
-    $('gmUnlockBio').textContent = st.bio || '新的台灣小夥伴加入你的探索隊伍！';
-    playUnlockChime();
+    const [fact, story] = STORIES[st.id] || ['', st.bio];
+    $('gmUnlockBio').textContent = story;
+    $('gmUnlockFactText').textContent = fact;
+    $('gmUnlockFact').hidden = !fact;
+    lionLine = `我是${st.name.split('・').pop()}。${fact}。${story}`;
+    if (!again) playUnlockChime();
+    if (isSoundOn()) setTimeout(() => { if (el.classList.contains('is-revealed') && !el.hidden) tellStory(); }, again ? 200 : 700);
     navigator.vibrate?.([30, 40, 60]);
   });
 }
-$('gmUnlockOk')?.addEventListener('click', closeUnlockLion);
+$('gmUnlockOk')?.addEventListener('click', () => {
+  const again = $('gmUnlock').classList.contains('is-again');
+  closeUnlockLion();
+  if (again) openDex(); // 從收藏庫來的，回收藏庫
+});
 $('gmUnlockDex')?.addEventListener('click', () => { closeUnlockLion(); openDex(); });
 
 /* ========== 四合一慶祝動畫（蓋章／煙蒂開箱／點亮縣市／本趟結算） ========== */
@@ -1537,7 +1758,7 @@ function celebrateSummary() {
   requestAnimationFrame(animNum);
 }
 
-/* ========== 遊戲選單（齒輪）：退出、投降都在這裡，畫面上不放返回鍵 ========== */
+/* ========== 遊戲選單（齒輪）：退出在這裡，畫面上不放返回鍵 ========== */
 let confirmAct = null;
 function openMenu() {
   closeSheet(); closeBag(); closeQuest(); closeDex();
@@ -1553,7 +1774,6 @@ function closeMenu() {
   setTimeout(() => { if (!m.classList.contains('is-show')) m.hidden = true; }, 320);
 }
 $('gmMenuBtn').addEventListener('click', () => ($('gmMenu').classList.contains('is-show') ? closeMenu() : openMenu()));
-$('gmSurrender').hidden = MODE !== 'quest';
 $('gmMenu').addEventListener('click', (e) => {
   const b = e.target.closest('[data-menu]');
   if (!b) return;
@@ -1569,16 +1789,15 @@ $('gmMenu').addEventListener('click', (e) => {
   }
   if (act === 'transit') { closeMenu(); openTransitModal(); return; }
   if (act === 'download') { closeMenu(); downloadArea(me || map.getCenter().toArray()); return; }
-  // 退出、投降要按兩次確認
+  // 退出要按兩次確認
   if (confirmAct !== act) {
     document.querySelectorAll('[data-menu][data-label]').forEach((x) => { x.firstChild.textContent = x.dataset.label; x.classList.remove('is-confirm'); });
     b.dataset.label ||= b.firstChild.textContent;
-    b.firstChild.textContent = act === 'exit' ? '再按一次，確定退出' : '再按一次，確定投降';
+    b.firstChild.textContent = '再按一次，確定退出';
     b.classList.add('is-confirm');
     confirmAct = act;
     return;
   }
-  if (act === 'surrender') { sessionStorage.setItem('mitu-game-surrender', QUEST.id); if (session) session.gaveUp = true; }
   saveNow();
   sessionStorage.removeItem('mitu-playing'); // 主頁回到「還沒開始遊戲」
   location.href = 'index.html';
@@ -1996,6 +2215,8 @@ function checkPickups() {
   }
   if (changed) { refreshPois(); renderStats(); }
   updateStampReady();
+  tellQuestNearby();
+  if (sheetFeature && $('gmSheet').classList.contains('is-show')) renderSteps();
 }
 function collect(s) {
   if (save.taken[s.id]) return;
@@ -2244,7 +2465,7 @@ function mateTick() {
 
 
 /* ========== 下方遊戲按鍵：探索器、派獅仔、蓋章、圖鑑、任務 ========== */
-const SCAN_M = 200, SEND_M = 150, STAMP_M = 40;
+const SCAN_M = 200, SEND_M = 150;
 const cooling = {}, coolTimers = {};
 function clearCool(id) {
   clearInterval(coolTimers[id]);
@@ -2347,17 +2568,23 @@ function updateStampReady() {
   const n = nearestPlace(STAMP_M);
   $('gmStamp')?.classList.toggle('is-ready', !!(n && !save.stamps[n.f.properties.id]));
 }
-function stamp() {
+// 拍照驗證通過時放寬到 100 公尺（照片已經證明在現場）；從地點卡片按的話只蓋那一個地點
+function stamp(maxM = STAMP_M, only = null) {
   if (checkSpeedLock()) return;
-  const n = nearestPlace(STAMP_M);
+  if (only && farFrom(only) > maxM) { toast(`走到 ${maxM} 公尺內就能蓋章${me ? `，還有 ${fmtDist(farFrom(only))}` : ''}`); return; }
+  const n = only ? { f: only } : nearestPlace(maxM);
   if (!n) {
     const far = nearestPlace(600);
-    toast(far ? `走到地點 40 公尺內就能蓋章（最近的「${far.f.properties.n}」在${dirOf(me, far.f.geometry.coordinates)}方 ${fmtDist(far.d)}）` : '附近沒有可以蓋章的地點，走去古蹟或老店看看', 3600);
+    toast(far ? `走到地點 ${maxM} 公尺內就能蓋章（最近的「${far.f.properties.n}」在${dirOf(me, far.f.geometry.coordinates)}方 ${fmtDist(far.d)}）` : '附近沒有可以蓋章的地點，走去古蹟或老店看看', 3600);
     return;
   }
   const p = n.f.properties;
-  if (save.stamps[p.id]) { toast(`「${p.n}」已經蓋過章了`); return; }
+  if (save.stamps[p.id]) {
+    if (p.k === 'shop' && realPlay()) { checkIn(p.id.slice(5)).then((ok) => toast(ok ? `今天也來「${p.n}」打卡了！` : `「${p.n}」今天已經打過卡了`)); return; }
+    toast(`「${p.n}」已經蓋過章了`); return;
+  }
   save.stamps[p.id] = { n: p.n, k: p.k, d: today() };
+  if (realPlay()) { track('stamp', p.id); if (p.k === 'shop') checkIn(p.id.slice(5)); }
   celebrateStamp(p);
   speakStory(p.n, p.d || `${p.n}，完成在地打卡！`, true);
   bumpDaily('stamps');
@@ -2417,6 +2644,10 @@ function openQuest() {
       : `${Math.floor(v)} / ${m.goal}`;
     return `<li class="${done ? 'is-done' : ''}"><b>${m.name}<small>${done ? '' : txt}</small></b><div class="gm-prog"><i style="width:${(v / m.goal) * 100}%"></i></div></li>`;
   }).join('');
+  const run = runSummary(), [d, q] = nearestQuest() || [];
+  $('gmLandQuest').innerHTML = run
+    ? `<div><b>${run.name}・${run.text}${run.demo ? '（示範）' : ''}</b><small>上次玩到一半，接著解</small></div><button type="button" class="gm-btn gm-btn-primary" data-land="resume">繼續</button>`
+    : q ? `<div><b>${q.name}</b><small>${q.stops.length} 關・${q.km} 公里${d < Infinity ? `・離你 ${fmtDist(d)}` : ''}</small></div><button type="button" class="gm-btn gm-btn-primary" data-land="see">去看看</button>` : '';
   showSheet($('gmQuestSheet'));
 }
 function closeQuest() {
@@ -2429,7 +2660,18 @@ function closeQuest() {
 document.querySelector('[data-close-quest]').addEventListener('click', closeQuest);
 
 // 中間的「拍照驗證」（React 的 src/pages/GameScreen.jsx 處理拍照）驗證通過後，在附近地點蓋章
-addEventListener('mitu-photo-ok', () => stamp());
+addEventListener('mitu-photo-ok', () => stamp(PHOTO_M));
+window.mituPhotoGps = () => {
+  if (!me) return { ok: false, text: '還沒抓到位置' };
+  const n = nearestPlace(PHOTO_M);
+  return n ? { ok: true, text: `${n.f.properties.n}${sim ? '（示範位置）' : ''}` } : { ok: false, text: '附近沒有地點' };
+};
+// 拍照時半透明疊在鏡頭上的老照片（這個地點有收錄才會有）
+window.mituPhotoOverlay = () => {
+  const p = me && nearestPlace(PHOTO_M)?.f.properties;
+  return p ? overlayFor(p.id) : null;
+};
+window.mituIsSim = () => sim;
 document.querySelector('.gm-dock')?.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
@@ -2452,19 +2694,13 @@ async function lobbyLoad(progress) {
   await mapReadyP;
   progress(0.3, '地點資料讀好了');
   if (MODE === 'home') return; // 主頁不下載離線地圖（進遊戲時才下載）
-  let center = QUEST.center;
-  if (FREE) {
-    progress(0.32, '確認你的位置');
-    center = await new Promise((res) => {
-      if (sim || !navigator.geolocation) { res(DEFAULT_CENTER); return; }
-      navigator.geolocation.getCurrentPosition((p) => { const c = [p.coords.longitude, p.coords.latitude]; res(inTaiwan(c) ? c : DEFAULT_CENTER); }, () => res(DEFAULT_CENTER), { timeout: 6000, maximumAge: 60000 });
-    });
-  }
-  const key = `mitu-offline-${QUEST.id}`;
-  if (MODE === 'quest' && localStorage.getItem(key)) { progress(1, '離線地圖已經存好'); return; }
+  progress(0.32, '確認你的位置');
+  const center = await new Promise((res) => {
+    if (sim || !navigator.geolocation) { res(DEFAULT_CENTER); return; }
+    navigator.geolocation.getCurrentPosition((p) => { const c = [p.coords.longitude, p.coords.latitude]; res(inTaiwan(c) ? c : DEFAULT_CENTER); }, () => res(DEFAULT_CENTER), { timeout: 6000, maximumAge: 60000 });
+  });
   progress(0.4, '下載離線地圖');
-  const ok = await downloadArea(center, { quiet: true, onProgress: (f) => progress(0.4 + 0.6 * f, '下載離線地圖') });
-  if (ok && MODE === 'quest') localStorage.setItem(key, today());
+  await downloadArea(center, { quiet: true, onProgress: (f) => progress(0.4 + 0.6 * f, '下載離線地圖') });
 }
 let lobbyDone;
 const lobbyDoneP = new Promise((r) => (lobbyDone = r));
@@ -2481,3 +2717,4 @@ export function beginGame(team) {
   setInterval(mateTick, 4000);
 }
 export { lobbyLoad };
+takeQuestReward();

@@ -2271,6 +2271,8 @@ function createEngine(): GlassEngine | null {
    * already read this frame; any other is read now. Returns the views whose neighbours (as their
    * shaders take them) changed, and those whose `near` changed, which must paint what lies behind again.
    */
+  // MiTu：只跟同一層的玻璃融合；彈窗、整頁蓋上來的畫面底下的按鈕不算鄰居，不然會透上來咬掉一角
+  const layerOf = (el: Element) => el.closest('[role="dialog"], [data-glass-backdrop]')
   const cohere = (lensOf: Map<GlassView, GlassLens | null>) => {
     const pool: Melt[] = []
     const showing = new Set<GlassView>()
@@ -2289,7 +2291,7 @@ function createEngine(): GlassEngine | null {
     for (const a of pool) {
       const found: { b: Melt; gap: number; k: number; join: number }[] = []
       for (const b of pool) {
-        if (b === a || a.host.contains(b.host) || b.host.contains(a.host)) continue
+        if (b === a || a.host.contains(b.host) || b.host.contains(a.host) || layerOf(a.host) !== layerOf(b.host)) continue
         const soft = cohesionSoftness(Math.min(a.rest, b.rest))
         if (soft <= 0) continue
         const gap = Math.max(Math.abs(b.x - a.x) - a.hx - b.hx, Math.abs(b.y - a.y) - a.hy - b.hy)

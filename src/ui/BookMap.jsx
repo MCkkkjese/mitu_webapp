@@ -10,6 +10,8 @@
     me       「我」的位置（GPS）；沒給就用關卡資料裡的示範位置
     focus    改成 [lng, lat] 或某個關卡，地圖就移過去
   小地圖（關卡流程頁）：<BookMap quest={QUEST} padding={26} className="h-44" />
+  任務進行中：<BookMap quest={QUEST} live={{ me, trail, area: { at, r }, pins: [{ at, label, kind }] }} />
+    live     不畫完整路線和關卡（會洩漏答案），只畫「我」、走過的足跡、提示圈和已經找到的點；內容改變不會重開地圖
 */
 import { useEffect, useRef } from 'react';
 
@@ -73,13 +75,57 @@ function makeFog(map, reveal) {
   draw();
 }
 
-export default function BookMap({ quest, quests, active, fog = false, labels = false, interactive = false, padding = 40, me = null, onPick, focus, className = '' }) {
+// 任務進行中的地圖：我、足跡、提示圈、已找到的點（內容改變時只更新，不重開地圖）
+function circle([lng, lat], r) {
+  const out = [];
+  for (let i = 0; i <= 48; i++) { const a = (i / 48) * Math.PI * 2; out.push([lng + (Math.cos(a) * r) / (111320 * Math.cos((lat * Math.PI) / 180)), lat + (Math.sin(a) * r) / 111320]); }
+  return out;
+}
+function drawLive(map, maplibregl) {
+  let meMarker = null, pins = [], pinKey = '', ready = false, fitKey = '';
+  return (v) => {
+    if (!v || !map.isStyleLoaded() && !ready) return;
+    if (!ready) {
+      ready = true;
+      const empty = { type: 'FeatureCollection', features: [] };
+      map.addSource('trail', { type: 'geojson', data: empty });
+      map.addSource('area', { type: 'geojson', data: empty });
+      map.addLayer({ id: 'area', type: 'fill', source: 'area', paint: { 'fill-color': '#D9A04A', 'fill-opacity': 0.22 } });
+      map.addLayer({ id: 'area-line', type: 'line', source: 'area', paint: { 'line-color': '#B9892B', 'line-width': 2, 'line-dasharray': [2, 2] } });
+      map.addLayer({ id: 'trail', type: 'line', source: 'trail', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#3E6B4F', 'line-width': 4.5, 'line-dasharray': [0.6, 1.6] } });
+    }
+    map.getSource('trail').setData(v.trail?.length > 1 ? line(v.trail) : { type: 'FeatureCollection', features: [] });
+    map.getSource('area').setData(v.area ? { type: 'Feature', geometry: { type: 'Polygon', coordinates: [circle(v.area.at, v.area.r)] } } : { type: 'FeatureCollection', features: [] });
+    const key = JSON.stringify(v.pins || []);
+    if (key !== pinKey) {
+      pinKey = key;
+      pins.forEach((p) => p.remove());
+      pins = (v.pins || []).map((p) => new maplibregl.Marker({ element: pin(p.kind === 'label' ? `<span>${p.label}</span>` : p.label, `bm-${p.kind || 'num'}`) }).setLngLat(p.at).addTo(map));
+    }
+    if (v.me) {
+      if (!meMarker) meMarker = new maplibregl.Marker({ element: pin('我', 'bm-me') });
+      meMarker.setLngLat(v.me).addTo(map);
+    }
+    // 第一次、或提示圈出現時，把鏡頭移到看得到「我」和提示圈的地方；之後我快走出畫面才跟上
+    const fk = `${!!v.me}|${v.area?.at || ''}|${v.fit || ''}`;
+    if (fk !== fitKey) {
+      fitKey = fk;
+      const pts = [...(v.me ? [v.me] : []), ...(v.area ? circle(v.area.at, v.area.r) : []), ...(v.fit === 'trail' ? [...(v.trail || []), ...(v.pins || []).map((p) => p.at)] : [])];
+      if (pts.length) map.fitBounds(pts.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(pts[0], pts[0])), { padding: 34, maxZoom: 16.5, duration: 500 });
+    } else if (v.me && !map.getBounds().contains(v.me)) map.easeTo({ center: v.me, duration: 500 });
+  };
+}
+
+export default function BookMap({ quest, quests, active, fog = false, labels = false, interactive = false, padding = 40, me = null, onPick, focus, live = null, className = '' }) {
   const box = useRef(null);
   const mapRef = useRef(null);
   const list = quests || (quest ? [quest] : []);
   const cur = list.find((q) => q.id === (active ?? quest?.id)) || list[0];
   const pick = useRef(onPick);
   pick.current = onPick;
+  const liveRef = useRef(live);
+  const liveDraw = useRef(null);
+  liveRef.current = live;
 
   useEffect(() => {
     let map, dead = false;
@@ -96,6 +142,7 @@ export default function BookMap({ quest, quests, active, fog = false, labels = f
       });
       mapRef.current = map;
       if (interactive) map.touchZoomRotate.disableRotation();
+      if (liveRef.current) { liveDraw.current = drawLive(map, maplibregl); map.on('load', () => liveDraw.current?.(liveRef.current)); return; }
       const meAt = me || (labels ? cur.me : null) || null; // 小地圖不畫「我」（原型 03／06 沒有）
 
       map.on('load', () => {
@@ -143,9 +190,11 @@ export default function BookMap({ quest, quests, active, fog = false, labels = f
         makeFog(map, reveal);
       }
     });
-    return () => { dead = true; map?.remove(); mapRef.current = null; };
+    return () => { dead = true; liveDraw.current = null; map?.remove(); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list.map((q) => q.id).join(), cur?.id, fog, labels, interactive, me?.[0], me?.[1]]);
+
+  useEffect(() => { liveDraw.current?.(live); }, [live]);
 
   // 外面要求移到某個位置或關卡
   useEffect(() => {

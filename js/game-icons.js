@@ -9,12 +9,14 @@ const today = () => new Date().toISOString().slice(0, 10);
 export const GOLD = '#D9A04A', GREEN = '#3E6B4F', CREAM = '#FBF8F0';
 // 台灣本島輪廓（經緯度，簡化）
 const TAIWAN = [[121.54, 25.3], [121.75, 25.15], [122.0, 25.01], [121.86, 24.6], [121.62, 23.98], [121.38, 23.1], [121.15, 22.75], [120.9, 22.33], [120.85, 21.9], [120.73, 21.93], [120.58, 22.37], [120.27, 22.62], [120.1, 23.0], [120.15, 23.45], [120.4, 24.1], [120.5, 24.27], [120.92, 24.83], [121.05, 25.05], [121.4, 25.18]];
+let sharp = 1; // 畫幾倍大：地圖用 1 倍，彈出卡片放大顯示所以用 6 倍，不然會糊
 function iconCanvas(size, draw) {
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
+  const c = document.createElement('canvas'), px = size * sharp;
+  c.width = c.height = px;
   const g = c.getContext('2d');
+  g.scale(sharp, sharp);
   draw(g, size);
-  return g.getImageData(0, 0, size, size);
+  return g.getImageData(0, 0, px, px);
 }
 function drawShoeprint(g, S, mirror) {
   g.save();
@@ -103,17 +105,23 @@ export const ICONS = {
     g.beginPath(); g.arc(50, 22, 3.5, 0, 7); g.fill();
   }),
 };
+const urls = new Map();
 export function iconUrl(name) { // 給彈出卡片用
-  const d = ICONS[name]();
+  if (urls.has(name)) return urls.get(name);
+  sharp = 6;
+  let d;
+  try { d = ICONS[name](); } finally { sharp = 1; }
   const c = document.createElement('canvas'); c.width = d.width; c.height = d.height;
   c.getContext('2d').putImageData(d, 0, 0);
-  return c.toDataURL();
+  urls.set(name, c.toDataURL());
+  return urls.get(name);
 }
 
 // 紀念章圖案：圓形印框＋地點名稱前兩個字
 export function stampIcon(name, color, date = today()) {
-  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const c = document.createElement('canvas'); c.width = c.height = 448;
   const g = c.getContext('2d');
+  g.scale(3.5, 3.5); // 下面用 128 的座標畫
   g.translate(64, 64); g.rotate(-0.12);
   g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 6;
   g.beginPath(); g.arc(0, 0, 56, 0, 7); g.stroke();

@@ -67,6 +67,15 @@ service cloud.firestore {
     //   - createdAt: timestamp | number (optional, immutable)
     //   - updatedAt: timestamp | number (optional)
     //
+    // 2026-12-28 後台擴充（玩家端讀寫：js/cloud-content.js；後台：js/admin-dash.js、js/admin-content.js、js/merchant.js）
+    //   content/{id}        管理員上傳的老照片、謎題。所有人可讀，只有管理員能寫
+    //   shops/{uid}         核准商家的介紹＋優惠券（不含優惠碼）。所有人可讀，商家本人改自己的；hidden 只有管理員能改
+    //   shops/{uid}/days/{day}  每天的打卡、兌換次數（只有數字，商家看不到是誰）。每次只能 +1，而且要同時寫下打卡／兌換紀錄
+    //   shop_secrets/{uid}  優惠碼的雜湊。誰都讀不到，只有規則拿來比對
+    //   visits/{shop_uid_day}、redemptions/{shop_uid_salt}  一人一天一次打卡、一人一券兌換一次
+    //   consents/{id}       家長同意紀錄。不存姓名，送出後不能改
+    //   events/{id}         不記名的遊戲事件（數據頁用），不存帳號
+    //
     // Collection: config
     // Document ID: {docId}
     // Access: Public read (explicitly requested for pre-login game config); admin-only write
@@ -114,9 +123,36 @@ service cloud.firestore {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
 
+    // 網址不能有引號、角括號、空白，避免夾帶程式碼
     function isValidUrl(url) {
-      return url is string &&
-        (url.matches('^https://.*') || url.matches('^http://.*'));
+      return url is string && url.matches('^https?://[^\\s"\'<>`]+$');
+    }
+
+    function isDataImage(img, maxLen) {
+      return img is string && img.size() >= 30 && img.size() <= maxLen &&
+        img.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/]+=?=?$');
+    }
+
+    function isText(data, field, minLen, maxLen) {
+      return data.get(field, '') is string && data.get(field, '').size() >= minLen && data.get(field, '').size() <= maxLen;
+    }
+
+    // 台灣時間的今天
+    function isTodayTW(day) {
+      return day is string && day.matches('^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$') &&
+        timestamp.date(int(day.split('-')[0]), int(day.split('-')[1]), int(day.split('-')[2])) == (request.time + duration.value(8, 'h')).date();
+    }
+
+    function isActivePlayer() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('disabled', false) != true;
+    }
+
+    function isApprovedMerchant(uid) {
+      return isOwner(uid) &&
+        get(/databases/$(database)/documents/users/$(uid)).data.get('merchantStatus', '') == 'approved' &&
+        get(/databases/$(database)/documents/users/$(uid)).data.get('disabled', false) != true;
     }
 
     function isValidEmail(email) {
@@ -147,8 +183,7 @@ service cloud.firestore {
       return img is string &&
         img.size() >= 10 &&
         img.size() <= 500000 &&
-        (isValidUrl(img) ||
-         img.matches('^data:image/(jpeg|jpg|png|webp);base64,.*'));
+        (isValidUrl(img) || isDataImage(img, 500000));
     }
 
     function isValidProofImages(images) {
@@ -188,9 +223,10 @@ service cloud.firestore {
           'role', 'merchantStatus', 'merchantNote',
           'level', 'xp', 'game', 'profile',
           'history', 'settings', 'customTeams', 'addedFriends', 'wishlist',
-          'backupBeforeAdmin',
+          'backupBeforeAdmin', 'disabled',
           'createdAt', 'updatedAt', 'lastLoginAt'
         ]) &&
+        (!('disabled' in data) || data.disabled is bool) &&
         hasRequiredFields(data, ['role', 'merchantStatus']) &&
         data.role is string && data.role in ['player', 'merchant'] &&
         data.merchantStatus is string &&
@@ -226,7 +262,7 @@ service cloud.firestore {
         ((data.role == 'player' && data.merchantStatus == 'none') ||
          (data.role == 'merchant' && data.merchantStatus == 'pending')) &&
         (!('merchantNote' in data) || data.merchantNote == null || data.merchantNote == '') &&
-        !('backupBeforeAdmin' in data);
+        !('backupBeforeAdmin' in data) && !('disabled' in data);
     }
 
     function isValidOwnerUserUpdate(uid) {
@@ -234,7 +270,8 @@ service cloud.firestore {
       let prev = resource.data;
       let changed = data.diff(prev).affectedKeys();
       return isOwner(uid) &&
-        areImmutableFieldsUnchanged(['uid', 'createdAt', 'merchantNote', 'backupBeforeAdmin']) &&
+        prev.get('disabled', false) != true && // 被停用的帳號不能再寫入
+        areImmutableFieldsUnchanged(['uid', 'createdAt', 'merchantNote', 'backupBeforeAdmin', 'disabled']) &&
         changed.hasOnly([
           'displayName', 'photoURL', 'profile', 'game',
           'history', 'settings', 'customTeams', 'addedFriends', 'wishlist',
@@ -282,7 +319,7 @@ service cloud.firestore {
         (!('offerCoupon' in data) || data.offerCoupon is bool) &&
         isOptionalNullableString(data, 'couponDesc', 200) &&
         (!('greenFriendly' in data) || isValidGreenFriendly(data.greenFriendly)) &&
-        isOptionalNullableString(data, 'mapOrSocialUrl', 500) &&
+        (data.get('mapOrSocialUrl', '') in ['', null] || (data.mapOrSocialUrl.size() <= 500 && isValidUrl(data.mapOrSocialUrl))) &&
         isOptionalNullableString(data, 'category', 100) &&
         isOptionalNullableString(data, 'note', 1000) &&
         data.status is string && data.status in ['pending', 'approved', 'rejected'] &&
@@ -359,6 +396,120 @@ service cloud.firestore {
       allow read: if true;
       allow create: if isAdmin() && isValidConfig(request.resource.data);
       allow update: if isAdmin() && isValidConfig(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // ===============================================================
+    // 後台上傳的內容、店家、打卡、同意紀錄、數據
+    // ===============================================================
+
+    function isValidContent(data) {
+      return data.keys().hasOnly(['type', 'key', 'title', 'json', 'src', 'active', 'updatedAt', 'updatedBy']) &&
+        data.type in ['photo', 'quiz', 'quest'] &&
+        isText(data, 'key', 1, 80) && isText(data, 'title', 1, 80) && isText(data, 'json', 2, 60000) &&
+        (!('src' in data) || isDataImage(data.src, 700000)) &&
+        data.active is bool && data.updatedAt == request.time && data.updatedBy == request.auth.uid;
+    }
+    match /content/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidContent(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    function isValidCoupon(c) {
+      return c == null || (c.keys().hasOnly(['title', 'desc', 'until', 'untilMs', 'salt']) &&
+        isText(c, 'title', 1, 40) && isText(c, 'desc', 0, 200) && isText(c, 'until', 10, 10) &&
+        c.untilMs is int && c.salt is string && c.salt.matches('^[0-9a-f]{16}$'));
+    }
+    function isValidShop(data) {
+      return data.keys().hasOnly(['name', 'category', 'address', 'hours', 'closed', 'intro', 'link', 'photo', 'lat', 'lng', 'coupon', 'active', 'hidden', 'updatedAt']) &&
+        isText(data, 'name', 1, 60) && isText(data, 'category', 0, 40) && isText(data, 'address', 0, 200) &&
+        isText(data, 'hours', 0, 100) && isText(data, 'closed', 0, 60) && isText(data, 'intro', 0, 600) &&
+        (data.get('link', '') == '' || (data.link.size() <= 500 && isValidUrl(data.link))) &&
+        (data.get('photo', '') == '' || isDataImage(data.photo, 500000)) &&
+        data.lat is number && data.lat > 21.5 && data.lat < 26.6 && data.lng is number && data.lng > 118 && data.lng < 122.3 &&
+        isValidCoupon(data.get('coupon', null)) && data.active is bool && data.get('hidden', false) is bool &&
+        data.updatedAt == request.time;
+    }
+    match /shops/{uid} {
+      allow read: if true;
+      allow create: if isApprovedMerchant(uid) && isValidShop(request.resource.data) && request.resource.data.get('hidden', false) == false;
+      allow update: if isValidShop(request.resource.data) && (
+        (isApprovedMerchant(uid) && request.resource.data.get('hidden', false) == resource.data.get('hidden', false)) ||
+        (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden', 'updatedAt'])));
+      allow delete: if isAdmin();
+
+      match /days/{day} {
+        function visitId() { return uid + '_' + request.auth.uid + '_' + day; }
+        function couponId() { return uid + '_' + request.auth.uid + '_' + get(/databases/$(database)/documents/shops/$(uid)).data.coupon.salt; }
+        // 這一次寫入同時新增了自己的打卡紀錄（之前沒有）→ 打卡數才能 +1；兌換同理
+        function newVisit() {
+          return !exists(/databases/$(database)/documents/visits/$(visitId())) && existsAfter(/databases/$(database)/documents/visits/$(visitId()));
+        }
+        function newRedeem() {
+          return !exists(/databases/$(database)/documents/redemptions/$(couponId())) && existsAfter(/databases/$(database)/documents/redemptions/$(couponId()));
+        }
+        function addsOne(v0, c0) {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['visits', 'coupons']) && isTodayTW(day) && isActivePlayer() && (
+            (d.get('visits', 0) == v0 + 1 && d.get('coupons', 0) == c0 && newVisit()) ||
+            (d.get('visits', 0) == v0 && d.get('coupons', 0) == c0 + 1 && newRedeem()));
+        }
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if addsOne(0, 0);
+        allow update: if addsOne(resource.data.get('visits', 0), resource.data.get('coupons', 0));
+        allow delete: if false;
+      }
+    }
+
+    match /shop_secrets/{uid} {
+      allow read: if false; // 連商家自己都讀不到，只能換一組新的
+      allow create, update: if isApprovedMerchant(uid) && request.resource.data.keys().hasOnly(['check', 'updatedAt']) &&
+        request.resource.data.check is string && request.resource.data.check.matches('^[0-9a-f]{64}$') && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /visits/{id} {
+      allow get: if isAuthenticated() && id.split('_')[1] == request.auth.uid;
+      allow create: if isActivePlayer() && request.resource.data.keys().hasOnly(['shop', 'day', 'at']) &&
+        isTodayTW(request.resource.data.day) && request.resource.data.at == request.time &&
+        id == request.resource.data.shop + '_' + request.auth.uid + '_' + request.resource.data.day &&
+        get(/databases/$(database)/documents/shops/$(request.resource.data.shop)).data.active == true;
+    }
+
+    match /redemptions/{id} {
+      function shop() { return get(/databases/$(database)/documents/shops/$(request.resource.data.shop)).data; }
+      allow get: if isAuthenticated() && id.split('_')[1] == request.auth.uid;
+      allow create: if isActivePlayer() && request.resource.data.keys().hasOnly(['shop', 'proof', 'at']) && request.resource.data.at == request.time &&
+        request.resource.data.proof is string && request.resource.data.proof.matches('^[0-9a-f]{64}$') &&
+        shop().active == true && shop().get('hidden', false) == false && request.time.toMillis() <= shop().coupon.untilMs &&
+        id == request.resource.data.shop + '_' + request.auth.uid + '_' + shop().coupon.salt &&
+        // 雲端再算一次雜湊來比對
+        hashing.sha256(request.resource.data.proof).toHexString().lower() == get(/databases/$(database)/documents/shop_secrets/$(request.resource.data.shop)).data.check;
+    }
+
+    // 家長同意紀錄：不存姓名，只存誰的帳號、哪個任務、幾位未成年、同意的文字版本
+    match /consents/{id} {
+      allow get: if isAdmin() || (isAuthenticated() && resource.data.uid == request.auth.uid);
+      allow list: if isAdmin();
+      allow create: if isActivePlayer() && request.resource.data.keys().hasOnly(['uid', 'quest', 'kids', 'teens', 'adults', 'version', 'at']) &&
+        request.resource.data.uid == request.auth.uid && isText(request.resource.data, 'quest', 1, 40) && isText(request.resource.data, 'version', 1, 20) &&
+        request.resource.data.kids is int && request.resource.data.kids >= 0 && request.resource.data.kids <= 5 &&
+        request.resource.data.teens is int && request.resource.data.teens >= 0 && request.resource.data.teens <= 5 &&
+        request.resource.data.adults is int && request.resource.data.adults >= 0 && request.resource.data.adults <= 5 &&
+        request.resource.data.kids + request.resource.data.teens >= 1 && request.resource.data.at == request.time;
+      allow update: if false;
+      allow delete: if isAdmin(); // 家長要求刪除時用
+    }
+
+    // 不記名的遊戲事件：只能新增；沒有帳號、沒有座標
+    match /events/{id} {
+      allow read: if isAdmin();
+      allow create: if isActivePlayer() && request.resource.data.keys().hasOnly(['t', 'k', 'day', 'at']) &&
+        request.resource.data.t in ['stamp', 'quiz', 'start', 'pass', 'report', 'hint', 'retake', 'finish'] &&
+        request.resource.data.k is string && request.resource.data.k.matches('^[A-Za-z0-9_-]{1,80}$') &&
+        isText(request.resource.data, 'day', 10, 10) && request.resource.data.at == request.time;
+      allow update: if false;
       allow delete: if isAdmin();
     }
 

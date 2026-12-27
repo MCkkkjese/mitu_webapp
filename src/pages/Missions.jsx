@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import TabBar from '../ui/TabBar';
 import { Card, Btn, Tag } from '../ui/book';
-import { QUESTS } from '../data/quest';
+import { QUESTS, runSummary } from '../data/quest';
 
 const CO2_PER_KM = 0.21;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -60,6 +60,7 @@ export default function Missions() {
   }, []);
   const dd = save.daily?.d === today() ? save.daily : { meters: 0, co2: 0, audio: 0, safenav: 0, items: 0, butts: 0, stamps: 0, pieces: 0, clues: 0, done: {} };
   const missions = todayMissions();
+  const run = runSummary();
   const meters = save.meters || 0;
   const co2 = ((meters / 1000) * CO2_PER_KM).toFixed(2);
   const buddiesN = Array.isArray(save.buddyList) ? save.buddyList.length : (save.buddies || 0);
@@ -131,21 +132,19 @@ export default function Missions() {
 
         {/* 村里實境解謎關卡 */}
         <section className="space-y-2.5">
-          <h2 className="m-0 px-1 text-base font-bold">村里實境解謎關卡</h2>
+          <h2 className="m-0 px-1 text-base font-bold">地標任務</h2>
           {QUESTS.map((q) => (
             <Card key={q.id} className="p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="m-0 text-base font-bold">{q.name}</h3>
-                    <Tag tone={q.ready ? 'mustard' : 'cream'}>{q.ready ? '進行中' : '籌備中'}</Tag>
+                    <Tag tone={q.ready ? 'mustard' : 'cream'}>{!q.ready ? '製作中' : run?.id === q.id ? run.text : '可以玩'}</Tag>
                   </div>
                   <p className="m-0 mt-1 text-xs text-line-soft">{q.area}・{q.stops.length} 關・{q.km} 公里・約 {q.minutes} 分鐘</p>
                 </div>
-                {q.ready ? (
-                  <Btn tone="coral" size="sm" onClick={() => ((window.top || window).location.href = 'quest.html#puzzle')}>繼續解謎</Btn>
-                ) : (
-                  <Btn tone="cream" size="sm" onClick={() => ((window.top || window).location.href = 'quest.html#team')}>查看路線</Btn>
+                {q.ready && (
+                  <Btn tone="coral" size="sm" onClick={() => ((window.top || window).location.href = run?.id === q.id ? 'quest.html#puzzle' : `quest.html?id=${q.id}#team`)}>{run?.id === q.id ? '繼續任務' : '組隊出發'}</Btn>
                 )}
               </div>
             </Card>

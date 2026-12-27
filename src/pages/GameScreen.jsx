@@ -12,7 +12,7 @@
 import { useEffect, useState } from 'react';
 import { GlassButton, GlassCard } from '../components/liquid-glass';
 import { Card, Btn, RoundBtn } from '../ui/book';
-import { Photo } from './Quest';
+import PhotoCheck from './PhotoCheck';
 
 const TIER_NAMES = ['見習偵探', '巷弄偵探', '社區偵探', '街區偵探', '城鎮偵探', '城市偵探', '山海偵探', '環島偵探', '傳說偵探', '謎途大師'];
 const rankOf = (lv) => `Lv.${lv} ${TIER_NAMES[Math.min(TIER_NAMES.length - 1, Math.floor((Math.max(1, lv) - 1) / 5))]}`;
@@ -297,6 +297,8 @@ export default function GameScreen({ mode = 'game' }) {
           <h2 id="gmQuestTitle">今日任務</h2>
           <p className="gm-meta">每天換一組，完成一項 +100 分</p>
           <ul className="gm-missions" id="gmMissions" />
+          <h3 className="gm-land-title">地標任務</h3>
+          <div className="gm-land" id="gmLandQuest" />
         </div>
       </GlassCard>
 
@@ -321,9 +323,31 @@ export default function GameScreen({ mode = 'game' }) {
           <h2 id="gmName" />
           <p className="gm-meta" id="gmMeta" />
           <p className="gm-desc" id="gmDesc" />
+          {/* 平常探索三步驟：聽故事 → 答題 → 蓋章（js/game.js 的 renderSteps） */}
+          <div className="gm-steps" id="gmSteps">
+            <button type="button" className="gm-step" id="gmStepStory"><i>1</i><b id="gmAudio">聽故事</b><small /></button>
+            <button type="button" className="gm-step" id="gmStepQuiz"><i>2</i><b>答題</b><small /></button>
+            <button type="button" className="gm-step" id="gmStepStamp"><i>3</i><b>蓋章</b><small /></button>
+          </div>
+          {/* 合作店家的優惠券（js/game.js 的 renderCoupon） */}
+          <div className="gm-coupon" id="gmCoupon" hidden>
+            <b id="gmCouponName" />
+            <p id="gmCouponDesc" />
+            <form id="gmCouponForm">
+              <input id="gmCouponCode" aria-label="優惠碼" placeholder="優惠碼" autoComplete="off" autoCapitalize="characters" maxLength={12} />
+              <button type="submit" className="gm-btn gm-btn-primary">兌換</button>
+            </form>
+            <small id="gmCouponMsg" role="status" />
+          </div>
+          <div className="gm-quiz" id="gmQuiz" hidden>
+            <h3 id="gmQuizQ" />
+            <div className="gm-quiz-opts" id="gmQuizOpts" />
+            <p id="gmQuizMsg" role="status" />
+            <button type="button" className="gm-quiz-back" id="gmQuizBack">先回去看故事</button>
+          </div>
           <div className="gm-actions">
+            <button type="button" id="gmQuestGo" className="gm-btn gm-btn-primary" hidden>進入地標任務</button>
             <button type="button" id="gmGo" className="gm-btn gm-btn-primary">走路過去</button>
-            <button type="button" id="gmAudio" className="gm-btn">聽在地故事</button>
             <button type="button" id="gmArBtn" className="gm-btn">AR 合照</button>
             <a id="gmMore" target="_blank" rel="noopener" className="gm-btn">詳細資料</a>
           </div>
@@ -393,7 +417,6 @@ export default function GameScreen({ mode = 'game' }) {
             <a className="gm-menu-item" href="avatar.html?from=game">做我的 3D 小人<small>用照片或手動調整外觀</small></a>
             <button type="button" data-menu="summary" className="gm-menu-item">本趟結算慶祝<small>看 3D 隊伍歡呼、減碳量與星等印章</small></button>
             <button type="button" data-menu="exit" className="gm-menu-item">退出遊戲<small>進度會自動保存</small></button>
-            <button type="button" data-menu="surrender" id="gmSurrender" className="gm-menu-item is-danger">投降，放棄這一關<small>這一關的分數不會計入</small></button>
           </div>
           <p className="gm-screen-info" id="gmScreenInfo" />
         </div>
@@ -420,13 +443,19 @@ export default function GameScreen({ mode = 'game' }) {
             <canvas className="gm-unlock-cv" id="gmUnlockCv" aria-label="3D 新獅仔" />
           </div>
           <h2 className="gm-unlock-name" id="gmUnlockName">發現新夥伴…</h2>
+          <div className="gm-unlock-fact" id="gmUnlockFact" hidden>
+            <b id="gmUnlockFactText" />
+            <button type="button" id="gmUnlockSay" aria-label="聽牠介紹">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path className="gm-say-wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /><rect className="gm-say-stop" x="7" y="7" width="10" height="10" rx="2" /></svg>
+            </button>
+          </div>
           <p className="gm-unlock-bio" id="gmUnlockBio">準備好迎接新的旅行小夥伴了嗎？</p>
           <div className="gm-unlock-prog-wrap">
             <div className="gm-unlock-prog-head"><span>獅仔收藏庫</span><b id="gmUnlockCount">0</b></div>
             <div className="gm-unlock-prog"><i id="gmUnlockBar" /></div>
           </div>
           <div className="gm-unlock-actions">
-            <Btn tone="coral" size="md" id="gmUnlockOk" className="flex-1">收進隊伍</Btn>
+            <Btn tone="coral" size="md" id="gmUnlockOk" className="flex-1"><span className="gm-when-new">收進隊伍</span><span className="gm-when-again">回收藏庫</span></Btn>
             <GlassButton material="clear" tint={0.75} size="md" id="gmUnlockDex" className="!rounded-[18px] font-bold text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">打開收藏庫</GlassButton>
           </div>
         </div>
@@ -458,8 +487,10 @@ export default function GameScreen({ mode = 'game' }) {
       {/* 拍照驗證（照繪本風原型 05）：通過後在附近地點蓋章 */}
       {photo && (
         <div data-glass-backdrop="" data-glass-skip="" className="paper-dots fixed inset-0 z-[60] overflow-y-auto bg-sage pb-[calc(env(safe-area-inset-bottom)+110px)]">
-          <Photo back={() => setPhoto(false)} nextLabel="完成，回到地圖"
-            next={() => { setPhoto(false); dispatchEvent(new Event('mitu-photo-ok')); }} />
+          <PhotoCheck demo={!!window.mituIsSim?.()} back={() => setPhoto(false)} passLabel="蓋紀念章" tip="走到古蹟、老店或景點附近，把它拍下來就能蓋紀念章。"
+            overlay={window.mituPhotoOverlay?.() || null}
+            gps={() => window.mituPhotoGps?.() || { ok: false, text: '地圖還沒載好' }}
+            onPass={() => { setPhoto(false); dispatchEvent(new Event('mitu-photo-ok')); }} />
         </div>
       )}
     </>

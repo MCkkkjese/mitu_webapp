@@ -18,10 +18,15 @@ import {
   authErrorText,
   ADMIN_EMAIL,
 } from './firebase-app.js';
+import { esc, safeImg } from './safe.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const NEXT_URL = params.get('next') || 'index.html';
+// 登入後要去的頁面：只能是自己網站裡的，避免被連結導到假網站
+const NEXT_URL = (() => {
+  try { const u = new URL(params.get('next') || 'index.html', location.href); if (u.origin === location.origin && /^https?:$/.test(u.protocol)) return u.href; } catch (e) {}
+  return 'index.html';
+})();
 
 let pickedRole = params.get('role') === 'merchant' ? 'merchant' : 'player';
 let authMode = params.get('mode') === 'register' ? 'register' : 'login';
@@ -164,6 +169,7 @@ async function routeAfterAuth(user) {
     try {
       await ensureUserDoc(user, 'player');
     } catch (err) {
+      if (err?.code === 'mitu/disabled') throw err;
       console.warn('ensureUserDoc fallback:', err);
       // 即使 Firestore 暫時寫入失敗，也確保使用者能進入遊戲不卡死
     }
@@ -207,6 +213,7 @@ $('authForm').addEventListener('submit', async (e) => {
   try {
     let user;
     if (authMode === 'register') {
+      if (email.toLowerCase() === ADMIN_EMAIL) throw new Error('這個 Email 不能註冊');
       user = await registerWithEmail(email, pass, name || (pickedRole === 'merchant' ? '合作商家' : '偵探'));
     } else {
       user = await loginWithEmail(email, pass);
@@ -241,7 +248,7 @@ function compressImage(file, maxSide = 720, quality = 0.65) {
 function renderPreviews() {
   $('mPreviews').innerHTML = proofImages.map((src, i) => `
     <div class="lg-prev-item">
-      <img src="${src}" alt="證明照片 ${i + 1}" />
+      <img src="${esc(safeImg(src))}" alt="證明照片 ${i + 1}" />
       <button type="button" class="lg-prev-del" data-del-img="${i}" aria-label="移除照片">×</button>
     </div>`).join('');
 }
@@ -342,12 +349,11 @@ function renderMerchantStatus(app) {
       ? '商家申請尚未通過'
       : '商家資格審查中';
   $('stDesc').textContent = st === 'approved'
-    ? '管理員已核准你的合作商家資格，現在可以進入謎途使用。'
+    ? '管理員已核准你的合作商家資格，現在可以到商家後台填店家介紹和優惠。'
     : st === 'rejected'
       ? '請依下方管理員備註補充證明或修改資料後重新送審。'
       : '我們已收到你的商店資料與佐證照片，管理員將於後台檢視後核准。';
 
-  const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const dt = app.submittedAt ? new Date(app.submittedAt).toLocaleString('zh-TW') : '';
   $('stSummary').innerHTML = `
     <div><b>商店名稱：</b>${esc(app.shopName)}（${esc(app.shopCategory)}）</div>
@@ -365,7 +371,7 @@ function renderMerchantStatus(app) {
   }
 
   $('btnResubmit').hidden = st !== 'rejected';
-  $('btnEnterAsMerchant').hidden = st !== 'approved';
+  $('btnEnterAsMerchant').hidden = $('btnMerchantDesk').hidden = st !== 'approved';
 }
 
 $('btnRefreshStatus').addEventListener('click', async () => {

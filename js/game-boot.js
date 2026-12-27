@@ -33,7 +33,7 @@ addEventListener('pageshow', screenInfo);
 document.addEventListener('click', (e) => { if (e.target.closest('#gmMenuBtn')) screenInfo(); });
 
 const params = new URLSearchParams(location.search);
-const MODE = window.MITU_MODE === 'home' ? 'home' : (params.get('mode') === 'free' ? 'free' : 'quest');
+const MODE = window.MITU_MODE === 'home' ? 'home' : 'free';
 sessionStorage.setItem('mitu-game-mode', MODE);
 // 從「組隊」頁按出發進來（?from=team）：已經選好隊伍，大廳只播載入畫面，不再選隊員
 const FROM_TEAM = params.get('from') === 'team';
@@ -65,8 +65,8 @@ if (MODE === 'home' && !window.MITU_HOME_START) {
 } else {
   // 主頁從組隊頁出發（MITU_HOME_START）、遊戲頁：開場動畫 → 載入 → 開始
   runLobby({
-    title: MODE === 'quest' ? '府城暗號' : '自由探索',
-    sub: MODE === 'quest' ? '第 3 關' : '新遊戲',
+    title: '平常探索',
+    sub: '走到哪，玩到哪',
     me: { name: profile.name || '你', look: profile.look || {} },
     team: savedTeam,
     skipPick: FROM_TEAM || !!window.MITU_HOME_START,

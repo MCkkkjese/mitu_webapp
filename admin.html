@@ -2,17 +2,18 @@
 <!--
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   MiTu 謎途 — 隱藏管理員後台（個人 → 設定 → 關於謎途 → 「版本」連按 5 下進入）
-  預設帳號密碼：admin / password
-  功能：
-    1. 調整遊戲內所有物品數量、等級、經驗、煙蒂、老物件、線索、謎題、獅仔、紀念章、記憶碎片、里程（支援本機與雲端玩家）
-    2. 商家註冊申請審查（檢視商店佐證照片、核准通過或退回補件）
-    3. 會員帳號清單管理
+  密碼在 Firebase，程式和這裡都不能寫密碼；太弱的密碼登入後會要求先換掉
+  網址加 ?demo=1 可以看示範資料（不用登入，不會連到雲端）
+  頁籤：總覽（js/admin-dash.js）／玩家、數值、商家審核（js/admin.js）／店家、老照片、謎題、家長同意（js/admin-content.js）
 -->
 <html lang="zh-Hant-TW">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'" />
+  <meta name="referrer" content="no-referrer" />
   <title>MiTu 謎途 — 管理員後台</title>
+  <meta name="robots" content="noindex" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="theme-color" content="#F3EEE2" />
@@ -41,12 +42,12 @@
 
     <!-- ===== 1. 管理員登入 ===== -->
     <section class="card ad-login" id="viewAdminLogin">
-      <h2>後台驗證登入</h2>
-      <p class="ad-sub">請輸入管理員帳號與密碼以管理遊戲數值與商家審查。</p>
+      <h2>管理員登入</h2>
+      <p class="ad-sub">閒置 20 分鐘或關掉分頁會自動登出。</p>
       <form id="adminLoginForm" class="ad-form" novalidate>
         <label class="ad-field">
           <span>管理員帳號</span>
-          <input type="text" id="adUser" value="admin" autocomplete="username" required />
+          <input type="text" id="adUser" autocomplete="username" autocapitalize="none" required />
         </label>
         <label class="ad-field">
           <span>管理員密碼</span>
@@ -57,16 +58,50 @@
       </form>
     </section>
 
+    <!-- 密碼太弱：先換掉才能進後台 -->
+    <section class="card ad-login" id="viewAdminPass" hidden>
+      <h2>請先換一組新密碼</h2>
+      <p class="ad-sub">現在的密碼太好猜，後台看得到玩家和商家的個人資料，換掉才能繼續。至少 12 個字，可以用幾個不相關的詞接起來。</p>
+      <form id="adminPassForm" class="ad-form" novalidate>
+        <label class="ad-field"><span>新密碼</span><input type="password" id="adNew1" autocomplete="new-password" /></label>
+        <label class="ad-field"><span>再輸入一次</span><input type="password" id="adNew2" autocomplete="new-password" /></label>
+        <p class="ad-err" id="adPassErr" role="alert" hidden></p>
+        <button class="fr-cta ad-submit" type="submit">更換密碼</button>
+      </form>
+    </section>
+
     <!-- ===== 2. 後台主介面 ===== -->
     <section id="viewAdminApp" hidden>
-      <div class="fr-seg ad-tabs" role="tablist">
-        <button type="button" class="is-on" data-ad-tab="values" role="tab" aria-selected="true">遊戲數值</button>
-        <button type="button" data-ad-tab="merchants" role="tab" aria-selected="false">商家審查 <em class="ad-dot" id="adPendingCount" hidden>0</em></button>
-        <button type="button" data-ad-tab="users" role="tab" aria-selected="false">會員清單</button>
+      <nav class="ad-tabs" role="tablist" aria-label="後台功能">
+        <button type="button" class="is-on" data-ad-tab="home" role="tab" aria-selected="true">總覽</button>
+        <button type="button" class="" data-ad-tab="users" role="tab" aria-selected="false">玩家</button>
+        <button type="button" class="" data-ad-tab="values" role="tab" aria-selected="false">遊戲數值</button>
+        <button type="button" class="" data-ad-tab="merchants" role="tab" aria-selected="false">商家審核 <em class="ad-dot" id="adPendingCount" hidden>0</em></button>
+        <button type="button" class="" data-ad-tab="shops" role="tab" aria-selected="false">合作店家</button>
+        <button type="button" class="" data-ad-tab="photos" role="tab" aria-selected="false">老照片</button>
+        <button type="button" class="" data-ad-tab="puzzles" role="tab" aria-selected="false">謎題</button>
+        <button type="button" class="" data-ad-tab="consents" role="tab" aria-selected="false">家長同意</button>
+      </nav>
+      <div class="ad-panels">
+
+      <!-- 總覽 -->
+      <div class="ad-panel" id="tab-home">
+        <div class="ad-filter-row" id="adRange" role="group" aria-label="期間">
+          <button type="button" class="fr-pill" data-days="7" aria-pressed="false">近 7 天</button>
+          <button type="button" class="fr-pill is-on" data-days="14" aria-pressed="true">近 14 天</button>
+          <button type="button" class="fr-pill" data-days="30" aria-pressed="false">近 30 天</button>
+        </div>
+        <div class="ch-tiles" id="adTiles"></div>
+        <figure class="card ad-card" id="chStamps"></figure>
+        <div class="ad-two">
+          <figure class="card ad-card" id="chHot"></figure>
+          <figure class="card ad-card" id="chStuck"></figure>
+        </div>
+        <p class="ad-muted" id="adDashNote" role="status"></p>
       </div>
 
       <!-- 頁籤 1：遊戲數值與等級調整 -->
-      <div class="ad-panel" id="tab-values">
+      <div class="ad-panel" id="tab-values" hidden>
         <div class="card ad-card">
           <div class="ad-row-between">
             <div>
@@ -182,12 +217,73 @@
           <input type="search" class="ad-search" id="adUserSearch" placeholder="搜尋暱稱、Email 或角色…" />
           <button type="button" class="fr-pill" id="btnRefreshUsers">重整</button>
         </div>
+        <p class="ad-muted">顯示最近有更新的 100 位。停用後，那個帳號就不能登入和存檔。</p>
         <div class="ad-list" id="adUserList">
           <p class="ad-empty">載入中…</p>
         </div>
       </div>
+
+      <!-- 合作店家 -->
+      <div class="ad-panel" id="tab-shops" hidden>
+        <p class="ad-muted">審核通過的商家自己填的介紹和優惠。內容不適當時，可以在這裡下架。</p>
+        <div class="ad-list" id="spList"></div>
+      </div>
+
+      <!-- 老照片 -->
+      <div class="ad-panel" id="tab-photos" hidden>
+        <form class="card ad-card ad-form" id="phForm" novalidate>
+          <h3>上傳老照片</h3>
+          <p class="ad-muted">玩家在這個地點拍照時，會半透明疊在鏡頭上。</p>
+          <div id="phPlace"></div>
+          <div class="ad-file"><img id="phPreview" alt="要上傳的老照片" hidden /><label class="fr-pill"><span id="phFileName">選照片</span><input type="file" id="phFile" accept="image/*" /></label></div>
+          <div class="ad-grid2">
+            <label class="ad-field"><span>年代</span><input type="text" id="phWhen" maxlength="30" placeholder="例如 1935 年、日治時期" /></label>
+            <label class="ad-field"><span>授權</span><select class="ad-select" id="phLic"><option>公有領域</option><option>政府資料開放授權</option><option>CC BY</option><option>CC BY-SA</option><option>已取得作者同意</option></select></label>
+          </div>
+          <label class="ad-field"><span>作者或出處</span><input type="text" id="phBy" maxlength="60" placeholder="例如 國家文化記憶庫" /></label>
+          <label class="ad-field"><span>出處連結（沒有可以不填）</span><input type="url" id="phLink" maxlength="400" /></label>
+          <label class="ad-check"><input type="checkbox" id="phOk" /><span>這是真正的老照片（不是現在拍的），而且可以使用</span></label>
+          <button class="fr-cta ad-submit" type="submit" id="phSave">上架</button>
+        </form>
+        <div class="ad-list" id="phList"></div>
+      </div>
+
+      <!-- 謎題 -->
+      <div class="ad-panel" id="tab-puzzles" hidden>
+        <div class="card ad-card">
+          <div class="ad-row-between"><h3>地標任務「埤塘暗號」</h3><p class="ad-muted" id="qzState"></p></div>
+          <div class="ad-filter-row" id="qzStops"></div>
+          <div class="ad-form" id="qzEdit"></div>
+          <div class="ad-bottom-btns"><button type="button" class="fr-btn fr-btn-line" id="qzReset">改回原本的</button><button type="button" class="fr-cta ad-save-inline" id="qzSave">儲存謎題</button></div>
+        </div>
+        <form class="card ad-card ad-form" id="pqForm" novalidate>
+          <h3>地點題目（平常探索）</h3>
+          <p class="ad-muted">幫古蹟、老店出一題。沒出題的地點，遊戲會從故事自動出題。</p>
+          <div id="pqPlace"></div>
+          <label class="ad-field"><span>故事（答案要在故事裡）</span><textarea id="pqStory" rows="4" maxlength="600"></textarea></label>
+          <label class="ad-field"><span>題目</span><input type="text" id="pqQ" maxlength="60" /></label>
+          <div class="ad-grid2">
+            <label class="ad-field"><span>正確答案</span><input type="text" id="pqRight" maxlength="40" /></label>
+            <label class="ad-field"><span>錯的選項 1</span><input type="text" id="pqWrong1" maxlength="40" /></label>
+            <label class="ad-field"><span>錯的選項 2</span><input type="text" id="pqWrong2" maxlength="40" /></label>
+            <label class="ad-field"><span>錯的選項 3（可不填）</span><input type="text" id="pqWrong3" maxlength="40" /></label>
+          </div>
+          <label class="ad-field"><span>答對後的說明</span><input type="text" id="pqWhy" maxlength="80" /></label>
+          <button class="fr-cta ad-submit" type="submit" id="pqSave">儲存題目</button>
+        </form>
+        <div class="ad-list" id="pqList"></div>
+      </div>
+
+      <!-- 家長同意 -->
+      <div class="ad-panel" id="tab-consents" hidden>
+        <p class="ad-muted">有未成年隊員的隊伍，家長勾選同意後才會出發。這裡不存姓名和位置。</p>
+        <div class="ad-list" id="csList"></div>
+      </div>
+      </div>
     </section>
   </main>
+
+  <dialog class="ad-ask" id="adAsk"><h2 id="adAskT"></h2><p id="adAskP"></p><div class="ad-bottom-btns"><button type="button" class="fr-btn fr-btn-line" value="no">取消</button><button type="button" class="fr-btn ad-reject-btn" value="yes" id="adAskYes"></button></div></dialog>
 
   <!-- 圖片放大檢視燈箱 -->
   <div class="ad-lightbox" id="adLightbox" hidden>

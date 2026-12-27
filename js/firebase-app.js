@@ -6,7 +6,8 @@
     1. Google 登入 / Email 註冊與登入 / 登出
     2. 玩家與商家角色管理（商家申請寫入 merchant_applications/{uid}，需管理員審查）
     3. 本機遊戲資料（mitu-game / mitu-profile / mitu-level）與 Firestore users/{uid} 雙向同步
-    4. 管理員後台帳號（admin / password → Firebase admin@mitu.app）與所有玩家／商家資料讀寫
+    4. 管理員後台帳號與所有玩家／商家資料讀寫（密碼只交給 Firebase 驗證，程式裡不能寫任何密碼）
+    5. 後台上傳的內容、店家、打卡、優惠券、家長同意、不記名數據（權限都在 firestore.rules，前端檢查只是方便使用者）
 */
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
 import {
@@ -14,6 +15,7 @@ import {
   GoogleAuthProvider,
   setPersistence,
   browserLocalPersistence,
+  browserSessionPersistence,
   signInWithPopup,
   signInWithRedirect,
   signInWithCredential,
@@ -21,6 +23,7 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   updateProfile,
+  updatePassword,
   signOut,
   onAuthStateChanged,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
@@ -30,12 +33,20 @@ import {
   getDoc,
   setDoc,
   updateDoc,
+  deleteDoc,
+  writeBatch,
+  increment,
+  serverTimestamp,
+  getCountFromServer,
+  where,
   collection,
   getDocs,
   query,
   orderBy,
   limit,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+import { fixUrl, codeProof, codeCheck, localDay, lastDays, weakPassword } from './safe.js';
 
 export const FIREBASE_CONFIG = {
   projectId: 'mitu-webapp-tw',
@@ -46,10 +57,9 @@ export const FIREBASE_CONFIG = {
   messagingSenderId: '366268178234',
 };
 
-// 後台預設管理員帳號對照（admin / password → Firebase Email Auth）
+// 管理員帳號打 admin 就好；密碼在 Firebase，不寫在這裡
 export const ADMIN_ALIAS = 'admin';
 export const ADMIN_EMAIL = 'admin@mitu.app';
-export const ADMIN_DEFAULT_PASS = 'password';
 
 const app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
 export const auth = getAuth(app);
@@ -285,6 +295,10 @@ export async function ensureUserDoc(user, role = 'player') {
   const snap = await getDoc(ref);
   if (snap.exists()) {
     const data = snap.data();
+    if (data.disabled) {
+      await logoutAccount();
+      throw Object.assign(new Error('這個帳號已被管理員停用，有疑問請聯絡謎途團隊'), { code: 'mitu/disabled' });
+    }
     applyCloudToLocal(data);
     setCachedAuthUser({
       uid: user.uid,
@@ -373,7 +387,7 @@ export async function submitMerchantApplication(user, payload) {
     offerCoupon: !!payload.offerCoupon,
     couponDesc: String(payload.couponDesc || '').trim(),
     greenFriendly: Array.isArray(payload.greenFriendly) ? payload.greenFriendly : [],
-    mapOrSocialUrl: String(payload.mapOrSocialUrl || '').trim(),
+    mapOrSocialUrl: fixUrl(payload.mapOrSocialUrl),
     status: 'pending',
     reviewNote: '',
     submittedAt: now,
@@ -415,35 +429,26 @@ export async function getMerchantApplication(uid) {
 /* ---------- 管理員後台操作 ---------- */
 export async function loginAdmin(username, password) {
   const u = String(username || '').trim().toLowerCase();
-  const p = String(password || '');
-  // 支援輸入 admin 或完整 admin@mitu.app
-  const email = u === ADMIN_ALIAS ? ADMIN_EMAIL : u;
-  if (email !== ADMIN_EMAIL) throw new Error('管理員帳號錯誤');
-  try {
-    const cred = await signInWithEmailAndPassword(auth, email, p);
-    return { user: cred.user, cloud: true };
-  } catch (err) {
-    // 第一次使用 admin / password 時，若雲端尚未建好 admin@mitu.app，自動建立該管理員帳號
-    if (email === ADMIN_EMAIL && p === ADMIN_DEFAULT_PASS &&
-        (err?.code === 'auth/user-not-found' || err?.code === 'auth/invalid-credential')) {
-      try {
-        const created = await createUserWithEmailAndPassword(auth, ADMIN_EMAIL, ADMIN_DEFAULT_PASS);
-        try { await updateProfile(created.user, { displayName: '謎途管理員' }); } catch (e) {}
-        return { user: created.user, cloud: true };
-      } catch (createErr) {
-        // 若帳號已存在但密碼不對，代表密碼確實打錯
-        if (createErr?.code === 'auth/email-already-in-use') {
-          throw new Error('管理員密碼錯誤');
-        }
-        // 離線或雲端 Auth 尚未啟用時，允許本機模式驗證預設帳密
-        if (p === ADMIN_DEFAULT_PASS) {
-          return { user: { uid: 'local-admin', email: ADMIN_EMAIL, displayName: '本機管理員' }, cloud: false };
-        }
-        throw createErr;
-      }
-    }
+  // 管理員只在這個分頁保持登入，關掉就登出
+  await setPersistence(auth, browserSessionPersistence);
+  const cred = await signInWithEmailAndPassword(auth, u === ADMIN_ALIAS ? ADMIN_EMAIL : u, String(password || ''));
+  if (!(await isAdminUser(cred.user))) {
+    await logoutAccount();
+    const err = new Error('帳號或密碼不正確'); // 不透露這個帳號存不存在
+    err.code = 'auth/invalid-credential';
     throw err;
   }
+  return { user: cred.user, mustChange: !!weakPassword(String(password || '')) };
+}
+export async function isAdminUser(user) {
+  if (!user) return false;
+  if (user.email === ADMIN_EMAIL) return true;
+  try { return (await getDoc(doc(db, 'admins', user.uid))).exists(); } catch (e) { return false; }
+}
+export async function changeAdminPassword(next) {
+  const bad = weakPassword(next);
+  if (bad) throw new Error(`密碼${bad}`);
+  await updatePassword(auth.currentUser, next);
 }
 
 export async function adminListUsers() {
@@ -476,8 +481,89 @@ export async function adminReviewMerchant(uid, status, reviewNote = '') {
     merchantNote: reviewNote,
     updatedAt: now,
   }, { merge: true });
+  if (status === 'rejected') await adminHideShop(uid, true).catch(() => {}); // 資格被退回，店家一起下架（還沒上架過就略過）
 }
 
 export function watchAuth(cb) {
   return onAuthStateChanged(auth, cb);
+}
+
+/* ---------- 後台：總覽數據 ---------- */
+export async function adminCounts() {
+  const users = collection(db, 'users'), week = Date.now() - 7 * 864e5;
+  const n = (q) => getCountFromServer(q).then((s) => s.data().count);
+  const [total, active] = await Promise.all([n(users), n(query(users, where('updatedAt', '>=', week)))]);
+  return { total, active };
+}
+export const EVENT_LIMIT = 3000;
+export async function adminEvents(days) {
+  const from = new Date(); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - days + 1);
+  const snap = await getDocs(query(collection(db, 'events'), where('at', '>=', from), orderBy('at', 'desc'), limit(EVENT_LIMIT)));
+  return snap.docs.map((d) => d.data());
+}
+export async function adminListConsents() {
+  const snap = await getDocs(query(collection(db, 'consents'), orderBy('at', 'desc'), limit(200)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().at?.toMillis?.() || 0 }));
+}
+export const adminDeleteConsent = (id) => deleteDoc(doc(db, 'consents', id));
+export const adminDisableUser = (uid, disabled) => updateDoc(doc(db, 'users', uid), { disabled, updatedAt: Date.now() });
+
+/* ---------- 後台上傳的內容（老照片、謎題） ---------- */
+export async function listContent() {
+  const snap = await getDocs(collection(db, 'content'));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data(), at: d.data().updatedAt?.toMillis?.() || 0 }));
+}
+export const contentId = (type, key) => `${type}-${key}`.replace(/[^\w-]/g, '_');
+export async function saveContent({ type, key, title, json, src, active }) {
+  const d = { type, key, title, json, active, updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid };
+  if (src) d.src = src;
+  await setDoc(doc(db, 'content', contentId(type, key)), d);
+}
+export const deleteContent = (id) => deleteDoc(doc(db, 'content', id));
+
+/* ---------- 店家 ---------- */
+export async function listShops() {
+  const snap = await getDocs(collection(db, 'shops'));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+export const adminHideShop = (id, hidden) => updateDoc(doc(db, 'shops', id), { hidden, updatedAt: serverTimestamp() });
+export async function getShop(uid) {
+  const s = await getDoc(doc(db, 'shops', uid));
+  return s.exists() ? s.data() : null;
+}
+// 優惠碼只在這裡算成雜湊，不會存原文
+export async function saveShop(uid, shop, code) {
+  const b = writeBatch(db);
+  b.set(doc(db, 'shops', uid), { ...shop, updatedAt: serverTimestamp() });
+  if (code) b.set(doc(db, 'shop_secrets', uid), { check: await codeCheck(uid, shop.coupon.salt, code), updatedAt: serverTimestamp() });
+  await b.commit();
+}
+export async function shopDays(uid, n = 14) {
+  const days = lastDays(n), snap = await getDocs(query(collection(db, 'shops', uid, 'days'), where('__name__', '>=', days[0])));
+  const m = Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
+  return days.map((day) => ({ day, visits: m[day]?.visits || 0, coupons: m[day]?.coupons || 0 }));
+}
+
+/* ---------- 玩家端（js/cloud-content.js 呼叫） ---------- */
+export async function readyUser() { await auth.authStateReady(); return auth.currentUser?.email === ADMIN_EMAIL ? null : auth.currentUser; }
+export async function sendEvents(list) {
+  const b = writeBatch(db);
+  for (const e of list) b.set(doc(collection(db, 'events')), { t: e.t, k: e.k, day: e.day, at: serverTimestamp() });
+  await b.commit();
+}
+export async function sendConsent(uid, c) {
+  await setDoc(doc(collection(db, 'consents')), { uid, quest: c.quest, kids: c.kids, teens: c.teens, adults: c.adults, version: c.version, at: serverTimestamp() });
+}
+export async function visitShop(uid, shop) {
+  const day = localDay(), ref = doc(db, 'visits', `${shop}_${uid}_${day}`);
+  const b = writeBatch(db);
+  b.set(ref, { shop, day, at: serverTimestamp() });
+  b.set(doc(db, 'shops', shop, 'days', day), { visits: increment(1) }, { merge: true });
+  await b.commit();
+}
+export async function redeemCoupon(uid, shop, salt, code) {
+  const b = writeBatch(db);
+  b.set(doc(db, 'redemptions', `${shop}_${uid}_${salt}`), { shop, proof: await codeProof(shop, salt, code), at: serverTimestamp() });
+  b.set(doc(db, 'shops', shop, 'days', localDay()), { coupons: increment(1) }, { merge: true });
+  await b.commit();
 }

@@ -10,11 +10,24 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.27-4';
+const VERSION = '2026.12.28-1';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.28-1', items: [
+    '開始遊戲分成兩種玩法：「平常探索」一個人也能玩；「地標任務」和家人朋友組隊解謎',
+    '地標任務「埤塘暗號」四關全部可以玩：每個人看到的線索不一樣，找到地方後拍照過關，拿碎片、聽故事',
+    '卡關可以看三級提示：方向 −10、範圍 −20、近乎答案 −40',
+    '全員會合後拼碎片、解最終謎題，結算總分、星等、低碳里程和少排的碳，再讀完整的在地故事，每句都有出處',
+    '人不在現場，也能用示範模式先走一遍',
+    '點開地圖上的古蹟、老店和景點，可以聽故事、答題拿線索卡、蓋紀念章',
+    '拍照時，老照片會半透明疊在鏡頭上，對準同一個角度再拍',
+    '拍照驗證會真的檢查：現場剛拍的、離地點 100 公尺內、畫面清楚；沒過可以重拍',
+    '30 張國家文化記憶庫的老照片放進拍照畫面，附年代、出處和授權，可以拖移、縮放、調透明度',
+    '抓到獅仔時，牠會介紹自己代表的地方，246 隻都有，可以聽也可以看；收藏庫點獅仔也能再聽一次',
+    '抵達新縣市的獅仔圖示和紀念章變清楚了',
+  ] },
   { version: '2026.12.27-4', items: [
     '獅仔大爆發：從 28 款變成 246 款！22 個縣市各有 8～10 隻限定獅仔，九份、大稻埕、高美濕地、阿里山日出、蘭嶼拼板舟…走到當地就有機會遇見',
     '節日限定獅仔登場：春節、元宵、清明、端午、七夕、中元、中秋、國慶、重陽、冬至、耶誕、跨年、尾牙，只在節日期間出沒，全台灣都遇得到',
@@ -297,6 +310,9 @@ const ASSETS = [
   './css/style.css',
   './css/theme-champagne.css',
   './js/theme.js',
+  './js/quests.js',
+  './js/old-photos.js',
+  './js/place-quiz.js',
   './js/app.js',
   './css/friends.css',
   './js/avatar.js',
@@ -348,6 +364,8 @@ const ASSETS = [
   './js/lions/east.js',
   './js/lions/festival.js',
   './js/lions/airport.js',
+  './js/lions/stories.js',
+  './js/speech.js',
   './js/lion-special.js',
   './avatar.html',
   './css/avatar-maker.css',
@@ -358,6 +376,15 @@ const ASSETS = [
   './admin.html',
   './css/admin.css',
   './js/admin.js',
+  './js/admin-dash.js',
+  './js/admin-content.js',
+  './js/backend-demo.js',
+  './js/charts.js',
+  './js/safe.js',
+  './js/cloud-content.js',
+  './merchant.html',
+  './js/merchant.js',
+  './data/game/oldphotos.json',
   './js/firebase-app.js',
   // 地圖引擎與地點資料比較大，不預先下載：第一次進遊戲頁時才抓，抓到後一樣存進快取
   './manifest.webmanifest',
@@ -388,17 +415,19 @@ const ASSETS = [
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-LaS6h44r.js',
-  './assets/GameScreen-BQVCqx7y.js',
-  './assets/index-BnOioEX9.js',
-  './assets/missions-DUKmS_JG.js',
+  './assets/firebase-app-Dqe_8zjN.js',
+  './assets/game-BDRjF3aU.js',
+  './assets/GameScreen-CJKDaXeV.js',
+  './assets/index-DCHN-UON.js',
+  './assets/missions-C8BQf0Qf.js',
   './assets/mitu-nav.js',
-  './assets/Quest-CKWfqz0m.js',
-  './assets/quest-CTJMGsM6.js',
-  './assets/quest-DbtCqIsP.css',
-  './assets/quest-DVkRN-lP.js',
-  './assets/TabBar-X6UcC-hi.js',
-  './assets/UpdateBanner-CVpCi4iR.js',
+  './assets/PhotoCheck-CVEjBXFM.js',
+  './assets/quest-BJfrhXYB.js',
+  './assets/quests-6xQyNWaD.js',
+  './assets/TabBar-CsCQcNfF.js',
+  './assets/theme-CtPFXyix.js',
+  './assets/theme-Iu5GgJCM.css',
+  './assets/UpdateBanner-0rkzEVpt.js',
   // @build-assets-end
 ];
 

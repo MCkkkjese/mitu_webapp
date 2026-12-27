@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!--
+  ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+  MiTu 謎途 — 商家後台（審核通過的商家才能用；入口：登入頁的審查狀態、設定 → 帳號）
+  店家介紹、優惠券、每天幾個人打卡。程式在 js/merchant.js；網址加 ?demo=1 可以看示範資料
+-->
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'" />
+  <meta name="referrer" content="no-referrer" />
+  <title>MiTu 謎途 — 商家後台</title>
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#F3EEE2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/friends.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+  <link rel="stylesheet" href="css/theme-champagne.css" />
+  <script src="js/theme.js"></script>
+</head>
+<body class="ad-page">
+  <main class="ad-main is-shop">
+    <header class="ad-head">
+      <a class="fr-icon-btn" href="settings.html" aria-label="返回設定"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
+      <div class="ad-title"><h1>商家後台</h1><p id="shHint">載入中…</p></div>
+      <button class="fr-pill" type="button" id="shLogout" hidden>登出</button>
+    </header>
+
+    <section class="card ad-login" id="shGate" hidden><h2 id="shGateT"></h2><p class="ad-sub" id="shGateP"></p><a class="fr-cta ad-submit ad-cta-link" id="shGateGo"></a></section>
+
+    <section class="ad-panel" id="shApp" hidden>
+      <div class="ch-tiles is-3" id="shTiles"></div>
+      <figure class="card ad-card" id="shChart"></figure>
+      <form class="ad-form" id="shForm" novalidate>
+        <div class="card ad-card ad-form">
+          <h3>店家介紹</h3>
+          <div class="ad-file"><img id="shPhoto" alt="店家照片" hidden /><label class="fr-pill"><span id="shPhotoName">選店家照片</span><input type="file" id="shFile" accept="image/*" /></label></div>
+          <div class="ad-grid2">
+            <label class="ad-field"><span>店名</span><input type="text" id="shName" maxlength="60" /></label>
+            <label class="ad-field"><span>類別</span><input type="text" id="shCat" maxlength="40" placeholder="例如 小吃" /></label>
+            <label class="ad-field"><span>營業時間</span><input type="text" id="shHours" maxlength="100" placeholder="10:00～20:00" /></label>
+            <label class="ad-field"><span>公休日</span><input type="text" id="shClosed" maxlength="60" placeholder="例如 週一" /></label>
+          </div>
+          <label class="ad-field"><span>地址</span><input type="text" id="shAddr" maxlength="200" /></label>
+          <label class="ad-field"><span>店家故事（玩家點開你的店就會看到，也會唸出來）</span><textarea id="shIntro" rows="5" maxlength="600"></textarea></label>
+          <label class="ad-field"><span>粉專或網站（可不填）</span><input type="text" id="shLink" maxlength="400" inputmode="url" /></label>
+          <div class="ad-field"><span>地圖位置</span>
+            <div class="ad-row-between ad-loc"><input type="text" id="shLoc" aria-label="地圖座標" placeholder="22.9908, 120.2025" inputmode="decimal" /><button type="button" class="fr-pill" id="shHere">我在店裡，用現在的位置</button></div>
+            <p class="ad-muted">玩家走到這個位置 40 公尺內才能打卡，請站在店門口按。</p></div>
+        </div>
+        <div class="card ad-card ad-form">
+          <label class="ad-check"><input type="checkbox" id="shHasC" /><span><b>提供優惠券</b></span></label>
+          <div id="shCoupon" class="ad-form" hidden>
+            <div class="ad-grid2">
+              <label class="ad-field"><span>優惠名稱</span><input type="text" id="shCT" maxlength="40" placeholder="例如 冬瓜茶折 10 元" /></label>
+              <label class="ad-field"><span>有效到</span><input type="date" id="shCU" /></label>
+            </div>
+            <label class="ad-field"><span>使用說明</span><textarea id="shCD" rows="2" maxlength="200"></textarea></label>
+            <div class="ad-code" id="shCodeBox"><p id="shCodeText"></p><strong id="shCode" hidden></strong><button type="button" class="fr-pill" id="shCodeNew">產生新的優惠碼</button></div>
+          </div>
+        </div>
+        <label class="ad-check card ad-card"><input type="checkbox" id="shActive" /><span><b>在地圖上顯示我的店</b></span></label>
+        <div class="ad-bottom-bar"><button class="fr-cta ad-submit" type="submit" id="shSave">儲存</button></div>
+      </form>
+    </section>
+  </main>
+  <div class="fr-toast" id="adToast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/merchant.js"></script>
+</body>
+</html>

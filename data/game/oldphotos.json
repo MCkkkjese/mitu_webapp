@@ -1,0 +1,246 @@
+{
+ "updated": "2026-12-28",
+ "source": "國家文化記憶庫開放資料集（https://tcmb.culture.tw/zh-tw/OpenApi）；只收 PDM、CC0、政府資料開放授權、CC BY、CC BY-SA",
+ "items": {
+  "p376550000A_000073": {
+   "n": "靜思精舍",
+   "when": "1973 年",
+   "by": "花蓮縣文化局・國家文化記憶庫",
+   "license": "政府資料開放授權",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=513203",
+   "src": "img/old/p376550000A_000073.jpg"
+  },
+  "p376550000A_001176": {
+   "n": "清水斷崖",
+   "when": "年代不詳",
+   "by": "花蓮縣文化局・國家文化記憶庫",
+   "license": "公有領域（PDM）",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=506270",
+   "src": "img/old/p376550000A_001176.jpg"
+  },
+  "pA15010300H_000001": {
+   "n": "鯉魚潭",
+   "when": "年代不詳",
+   "by": "花蓮縣文化局・國家文化記憶庫",
+   "license": "政府資料開放授權",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=509525",
+   "src": "img/old/pA15010300H_000001.jpg"
+  },
+  "pA15010100H_000014": {
+   "n": "長虹橋",
+   "when": "1968 年",
+   "by": "農業部林業試驗所・國家文化記憶庫",
+   "license": "公有領域（PDM）",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=755045",
+   "src": "img/old/pA15010100H_000014.jpg"
+  },
+  "pA15010100H_000037": {
+   "n": "八仙洞",
+   "when": "1968 年",
+   "by": "農業部林業試驗所・國家文化記憶庫",
+   "license": "公有領域（PDM）",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=755046",
+   "src": "img/old/pA15010100H_000037.jpg"
+  },
+  "h20150505000001": {
+   "n": "嘉義城隍廟",
+   "when": "1969 年",
+   "by": "農業部林業試驗所・國家文化記憶庫",
+   "license": "公有領域（PDM）",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=754946",
+   "src": "img/old/h20150505000001.jpg"
+  },
+  "h20151006000001": {
+   "n": "嘉義市東市場",
+   "when": "年代不詳",
+   "by": "農業部林業試驗所・國家文化記憶庫",
+   "license": "公有領域（PDM）",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=754955",
+   "src": "img/old/h20151006000001.jpg"
+  },
+  "h19981015000001": {
+   "n": "嘉義火車站",
+   "when": "年代不詳",
+   "by": "農業部林業試驗所・國家文化記憶庫",
+   "license": "公有領域（PDM）",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=754964",
+   "src": "img/old/h19981015000001.jpg"
+  },
+  "pA15010500H_002730": {
+   "n": "馬祖境天后宮",
+   "when": "1964 年前後",
+   "by": "連江縣政府文化處・國家文化記憶庫",
+   "license": "政府資料開放授權",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=244760",
+   "src": "img/old/pA15010500H_002730.jpg"
+  },
+  "h20090506000001": {
+   "n": "金板境天后宮",
+   "when": "1964 年前後",
+   "by": "連江縣政府文化處・國家文化記憶庫",
+   "license": "政府資料開放授權",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=244765",
+   "src": "img/old/h20090506000001.jpg"
+  },
+  "p376550000A_009394": {
+   "n": "長春祠",
+   "when": "1960 年代",
+   "by": "花蓮縣文化局・國家文化記憶庫",
+   "license": "政府資料開放授權",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=513319",
+   "src": "img/old/p376550000A_009394.jpg"
+  },
+  "h20040115000001": {
+   "n": "原臺灣軍司令部",
+   "when": "年代不詳",
+   "by": "內容力有限公司・國家文化記憶庫",
+   "license": "公有領域（PDM）",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=301883",
+   "src": "img/old/h20040115000001.jpg"
+  },
+  "h19950422000002": {
+   "n": "臺中火車站",
+   "when": "約 1931 年",
+   "by": "台中市政府文化局・國家文化記憶庫",
+   "license": "公有領域（PDM）",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=660595",
+   "src": "img/old/h19950422000002.jpg"
+  },
+  "h20130201000001": {
+   "n": "欽差行臺",
+   "when": "1933 年",
+   "by": "國立臺灣師範大學・國家文化記憶庫",
+   "license": "公有領域（PDM）",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=483072",
+   "src": "img/old/h20130201000001.jpg"
+  },
+  "p376550000A_000363": {
+   "n": "玉里協天宮",
+   "when": "1930 年",
+   "by": "花蓮縣文化局・國家文化記憶庫",
+   "license": "CC BY",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=515994",
+   "src": "img/old/p376550000A_000363.jpg"
+  },
+  "h20090220000001": {
+   "n": "專賣局臺東出張所宿舍",
+   "when": "年代不詳",
+   "by": "台東縣政府文化處・國家文化記憶庫",
+   "license": "公有領域（PDM）",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Place&id=274360",
+   "src": "img/old/h20090220000001.jpg"
+  },
+  "p376570000A_000126": {
+   "n": "慶安宮",
+   "when": "年代不詳",
+   "by": "基隆市政府文化局・國家文化記憶庫",
+   "license": "公有領域（PDM）",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Place&id=179139",
+   "src": "img/old/p376570000A_000126.jpg"
+  },
+  "p376570000A_000120": {
+   "n": "奠濟宮",
+   "when": "年代不詳",
+   "by": "基隆市政府文化局・國家文化記憶庫",
+   "license": "公有領域（PDM）",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Place&id=179144",
+   "src": "img/old/p376570000A_000120.jpg"
+  },
+  "h20060921000001": {
+   "n": "利澤簡永安宮",
+   "when": "年代不詳",
+   "by": "宜蘭縣政府文化局・國家文化記憶庫",
+   "license": "CC BY",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Place&id=290791",
+   "src": "img/old/h20060921000001.jpg"
+  },
+  "p376440000A_000239": {
+   "n": "獅頭山",
+   "when": "1951 年",
+   "by": "苗栗縣政府文化觀光局・國家文化記憶庫",
+   "license": "CC BY",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=328773",
+   "src": "img/old/p376440000A_000239.jpg"
+  },
+  "p376550000A_000145": {
+   "n": "勝安宮",
+   "when": "1960 年代",
+   "by": "花蓮縣文化局・國家文化記憶庫",
+   "license": "政府資料開放授權",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=509463",
+   "src": "img/old/p376550000A_000145.jpg"
+  },
+  "p376550000A_000159": {
+   "n": "慈惠堂",
+   "when": "1960 年代",
+   "by": "花蓮縣文化局・國家文化記憶庫",
+   "license": "政府資料開放授權",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=513289",
+   "src": "img/old/p376550000A_000159.jpg"
+  },
+  "h20150914000002": {
+   "n": "嘉賓旅社",
+   "when": "年代不詳",
+   "by": "台東縣政府文化處・國家文化記憶庫",
+   "license": "公有領域（PDM）",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Place&id=273990",
+   "src": "img/old/h20150914000002.jpg"
+  },
+  "h20220301000002": {
+   "n": "彭佳嶼燈塔",
+   "when": "年代不詳",
+   "by": "基隆市政府文化局・國家文化記憶庫",
+   "license": "公有領域（PDM）",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Place&id=302152",
+   "src": "img/old/h20220301000002.jpg"
+  },
+  "p376550000A_000405": {
+   "n": "富里車站",
+   "when": "日治時期",
+   "by": "花蓮縣文化局・國家文化記憶庫",
+   "license": "政府資料開放授權",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=510153",
+   "src": "img/old/p376550000A_000405.jpg"
+  },
+  "h20161221000001": {
+   "n": "掃叭隧道",
+   "when": "年代不詳",
+   "by": "花蓮縣文化局・國家文化記憶庫",
+   "license": "政府資料開放授權",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=509554",
+   "src": "img/old/h20161221000001.jpg"
+  },
+  "p387000000A_000028": {
+   "n": "臺中公園",
+   "when": "1908 年以前",
+   "by": "台中市政府文化局・國家文化記憶庫",
+   "license": "公有領域（PDM）",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=661760",
+   "src": "img/old/p387000000A_000028.jpg"
+  },
+  "h20030226000005": {
+   "n": "高雄火車站",
+   "when": "1957 年",
+   "by": "中央通訊社・國家文化記憶庫",
+   "license": "公有領域（PDM）",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=188171",
+   "src": "img/old/h20030226000005.jpg"
+  },
+  "p395000000A_004335": {
+   "n": "蘇厝長興宮",
+   "when": "1973 年修繕後",
+   "by": "國立臺灣歷史博物館・國家文化記憶庫",
+   "license": "CC BY",
+   "link": "https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Object&id=703321",
+   "src": "img/old/p395000000A_004335.jpg"
+  },
+  "h19831228000008": {
+   "n": "赤嵌樓",
+   "when": "日治時期",
+   "by": "作者不詳・維基共享資源",
+   "license": "公有領域",
+   "link": "https://commons.wikimedia.org/wiki/File:Chihkan_Tower_under_Japanese_rule.jpg",
+   "src": "img/old/h19831228000008.jpg"
+  }
+ }
+}

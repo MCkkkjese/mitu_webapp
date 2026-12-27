@@ -349,7 +349,7 @@ function renderAccountPanel() {
     <div class="st-row st-static"><span class="st-grow"><strong>自動登入 Cookie</strong></span><span class="st-value">已啟用</span></div>`;
   acts.innerHTML = `
     <button class="fr-btn" type="button" id="accSyncBtn">立即同步進度到雲端</button>
-    ${u.role === 'merchant' ? '<a class="fr-btn fr-btn-gold" href="login.html?status=1" style="display:grid;place-items:center;text-decoration:none">查看商家審查狀態</a>' : ''}
+    ${u.role === 'merchant' ? `<a class="fr-btn fr-btn-gold" href="${u.merchantStatus === 'approved' ? 'merchant.html' : 'login.html?status=1'}" style="display:grid;place-items:center;text-decoration:none">${u.merchantStatus === 'approved' ? '商家後台' : '查看商家審查狀態'}</a>` : ''}
     <button class="fr-btn fr-btn-line" type="button" id="accSwitchBtn">切換其他帳號登入</button>
     <button class="fr-btn st-red" type="button" id="accLogoutBtn" style="color:#fff">登出目前帳號</button>`;
   $('accSyncBtn')?.addEventListener('click', async () => {

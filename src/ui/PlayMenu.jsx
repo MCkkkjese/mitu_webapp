@@ -8,20 +8,22 @@ import { useEffect, useState } from 'react';
 import { Card, RoundBtn } from './book';
 import { IconClose, Logo } from './icons';
 import { toast } from './Toast';
+import { runSummary } from '../data/quest';
 
+// 企劃書的兩種玩法：平常探索（一個人也能玩）、地標任務（組隊每一關）。任務玩到一半時，最上面多一個「繼續任務」
+const RESUME = { title: '繼續任務', primary: true, href: 'quest.html#puzzle', dot: 'bg-mustard',
+  icon: <><circle cx="12" cy="12" r="9" /><path d="M10 8.5v7l5.5-3.5Z" /></> };
 const OPTIONS = [
-  { title: '繼續冒險', sub: '埤塘暗號・第 3 關', primary: true, href: 'quest.html#puzzle', dot: 'bg-mustard',
-    icon: <><circle cx="12" cy="12" r="9" /><path d="M10 8.5v7l5.5-3.5Z" /></> },
+  { title: '平常探索', sub: '一個人也能玩。邊走邊聽故事、答題、收集獅仔', href: 'index.html?start=team', dot: 'bg-mustard',
+    icon: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></> },
+  { title: '地標任務', sub: '和家人朋友組隊，分頭找線索，最後會合', href: 'quest.html#team', dot: 'bg-[#F4C9BF]',
+    icon: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M19 8v6M16 11h6" /></> },
   { title: '玩家登入 / 商家註冊', sub: '切換身份、雲端同步等級或申請合作商家', href: 'login.html', dot: 'bg-[#F5E6CC]',
     icon: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></> },
-  { title: '新遊戲', sub: '自由探索，邊走邊收集', href: 'quest.html?next=game#team', dot: 'bg-sage',
-    icon: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></> },
   { title: '附近的謎題', sub: '找出你身邊的關卡和 YouBike', href: 'nearby.html', dot: 'bg-sage',
     icon: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></> },
   { title: '掃描 QR Code', sub: '在活動現場掃碼開局', dot: 'bg-lavender',
     icon: <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16" /> },
-  { title: '組隊解謎', sub: '邀請隊友，一起出發', href: 'quest.html?next=game#team', dot: 'bg-[#F4C9BF]',
-    icon: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M19 8v6M16 11h6" /></> },
 ];
 
 let openFn = null;
@@ -46,6 +48,9 @@ export default function PlayMenu() {
     return () => document.body.classList.remove('playmenu-open');
   }, [open]);
 
+  const run = open ? runSummary() : null;
+  const options = run ? [{ ...RESUME, sub: `${run.name}・${run.text}${run.demo ? '（示範）' : ''}` }, ...OPTIONS] : OPTIONS.map((o, i) => ({ ...o, primary: i === 0 }));
+
   const pick = (o) => {
     if (!o.href) { toast(`${o.title}（尚未實作）`); return; }
     // 先蓋上轉場畫面，按下去馬上有反應（iPhone 載入新頁面期間會停在這一頁）
@@ -67,7 +72,7 @@ export default function PlayMenu() {
           <Card className="p-4">
             <p className="m-0 mb-3 text-lg font-bold text-forest">開始遊戲</p>
             <div className="flex flex-col gap-2.5">
-              {OPTIONS.map((o) => (
+              {options.map((o) => (
                 <button key={o.title} type="button" onClick={() => pick(o)}
                   className={`flex w-full items-center justify-start gap-3 rounded-2xl border border-white/70 px-3 py-2.5 text-left font-bold text-line transition-transform active:scale-[0.98] ${o.primary ? 'bg-mustard/90 shadow-[0_6px_18px_rgba(242,198,97,.35),inset_0_1px_0_rgba(255,255,255,.5)]' : 'bg-white/60 shadow-[inset_0_1px_0_rgba(255,255,255,.75)]'}`}>
                   <span className={`grid size-10 shrink-0 place-items-center rounded-full ${o.primary ? 'bg-cream/80' : o.dot}`}>
