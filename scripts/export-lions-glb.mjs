@@ -159,8 +159,8 @@ function toGLB(root) {
 }
 
 const clean = (s) => s.replace(/[・\/\\:*?"<>|]/g, '_');
-for (const county of ['community', ...Object.keys(COUNTY_NAMES)]) {
-  const dir = path.join(OUT_DIR, COUNTY_NAMES[county] || '全台通用');
+for (const county of ['community', 'festival', 'airport', ...Object.keys(COUNTY_NAMES)]) {
+  const dir = path.join(OUT_DIR, COUNTY_NAMES[county] || { community: '全台通用', festival: '節日限定', airport: '機場限定' }[county]);
   fs.mkdirSync(dir, { recursive: true });
   countyBuddies(county).forEach((st, i) => {
     const lion = buildBuddy(st.id);

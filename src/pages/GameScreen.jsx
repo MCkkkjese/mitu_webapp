@@ -373,7 +373,7 @@ export default function GameScreen({ mode = 'game' }) {
             <h2 id="gmDexTitle">獅仔收藏庫</h2>
             <span className="gm-dex-count" id="gmDexCount">0</span>
           </div>
-          <p className="gm-meta">每個縣市都有 8～10 隻限定獅仔，走到當地街道才遇得到；還沒遇見的先以影子顯示</p>
+          <p className="gm-meta">每個縣市、每座機場都有限定獅仔，走到當地才遇得到；節日獅仔只在節日期間出沒</p>
           <div className="gm-dex-tabs" id="gmDexTabs" role="tablist" aria-label="獅仔分類" />
           <div className="gm-dex-grid" id="gmDexGrid" />
         </div>

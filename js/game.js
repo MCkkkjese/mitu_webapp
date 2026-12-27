@@ -17,6 +17,7 @@
   - 沒有定位（或 demo=1）時是示範模式：點地圖任一處，小人會自己沿著路走過去
 */
 import * as maplibregl from './vendor/maplibre/maplibre-gl.mjs';
+import { FESTIVALS, twDay, festivalsOn, nextFestival, fmtDay, AIRPORTS, airportAt } from './lion-special.js';
 import { createAvatarStage, BUDDY_STYLES, COUNTY_NAMES, MAX_PARTY, buddyStyle, countyBuddies, buddyThumb, createBuddyUnlockStage } from './avatar3d.js';
 import { addFog, markVisited } from './fog.js';
 import { attach3DScenery } from './map-scenery3d.js';
@@ -142,6 +143,13 @@ function nearestCounty(pos) {
   }
   return best;
 }
+// 今天的日期（台灣時間）。示範模式可以加 &day=2027-02-06 試別的節日
+function lionDay() {
+  const d = params.get('demo') === '1' && /^\d{4}-\d{2}-\d{2}$/.test(params.get('day') || '') ? new Date(`${params.get('day')}T12:00:00+08:00`) : new Date();
+  return twDay(isNaN(d) ? new Date() : d);
+}
+// 這隻獅仔的分類名稱：春節限定／機場限定／台北市限定／全台通用
+const buddyGroup = (st) => (st.county === 'festival' ? `${FESTIVALS[st.id].name}限定` : st.county === 'airport' ? '機場限定' : st.county === 'community' ? '全台通用' : `${COUNTY_NAMES[st.county]}限定`);
 function addBuddyFromPool(allowLocal) {
   const have = new Set(save.buddyList);
   const missing = (list) => list.filter((st) => !have.has(st.id));
@@ -149,6 +157,12 @@ function addBuddyFromPool(allowLocal) {
   const comm = missing(countyBuddies('community'));                          // 還沒收集到的全台通用款
   // 35% 機率遇見所在縣市的限定獅仔，其他時候是全台通用款；其中一邊收集完了就只出另一邊
   let pool = allowLocal && local.length && (Math.random() < 0.35 || !comm.length) ? local : comm.length ? comm : local;
+  // 限定款優先：人在機場附近 50% 遇見機場獅仔；節日期間全台灣 40% 遇見節日獅仔（煙蒂兌換也算）
+  const air = missing([buddyStyle(allowLocal && airportAt(me || DEFAULT_CENTER))].filter(Boolean));
+  const fest = missing(festivalsOn(lionDay()).map(buddyStyle));
+  if (air.length && Math.random() < 0.5) pool = air;
+  else if (fest.length && Math.random() < 0.4) pool = fest;
+  else if (!pool.length) pool = air.length ? air : fest;
   if (!pool.length) pool = countyBuddies('community'); // 這裡能遇見的都收集完了：老朋友來打招呼
   const st = pool[Math.floor(Math.random() * pool.length)];
   const isNew = !have.has(st.id);
@@ -921,7 +935,7 @@ function redeemButt(id) {
   } else if (item.id === 'buddy') {
     const { st, isLocal, isNew } = addBuddyFromPool(false);
     if (isNew) showUnlockLion(st, isLocal);
-    else pop('召喚成功', `${st.name}加入了！`, isLocal ? '當地縣市限定夥伴！' : `全台通用夥伴・共有 ${save.buddies} 隻獅仔`, iconUrl('sp-buddy'));
+    else pop('召喚成功', `${st.name}加入了！`, isLocal ? `${buddyGroup(st)}夥伴！` : `全台通用夥伴・共有 ${save.buddies} 隻獅仔`, iconUrl('sp-buddy'));
   } else if (item.gift) {
     save.redeemed ||= {};
     save.redeemed[item.gift] = (save.redeemed[item.gift] || 0) + 1;
@@ -1268,7 +1282,7 @@ document.querySelectorAll('[data-bp-nav]').forEach((btn) => {
 });
 
 /* ========== 獅仔收藏庫（未解鎖縣市先用影子剪影代替） ========== */
-let dexTab = 'here'; // all 全部／community 全台通用／here 我在的縣市／其他是縣市代號
+let dexTab = 'here'; // all 全部／community 全台通用／festival 節日限定／airport 機場限定／here 我在的縣市／其他是縣市代號
 // 縮圖捲到才拍，每一格畫面只拍幾毫秒，捲動才不會卡
 let dexQueue = [], dexRaf = 0;
 const dexIO = 'IntersectionObserver' in window ? new IntersectionObserver((list) => {
@@ -1288,28 +1302,37 @@ function pumpDexThumbs() {
   }
   dexRaf = dexQueue.length ? requestAnimationFrame(pumpDexThumbs) : 0;
 }
+// 還沒收集到的獅仔要去哪裡、什麼時候找
+function dexHint(st, day) {
+  if (st.county === 'community') return '街上就可能遇見';
+  if (st.county === 'airport') return `到${AIRPORTS[st.id][0]}找找`;
+  if (st.county !== 'festival') return `到${COUNTY_NAMES[st.county]}找找`;
+  const [a, b] = nextFestival(st.id, day);
+  return a <= day ? `出沒中！到 ${fmtDay(b)}` : `${fmtDay(a)}～${fmtDay(b)} 出沒`;
+}
 function renderDex() {
   const have = new Set(save.buddyList), here = nearestCounty(me || DEFAULT_CENTER);
   const got = (list) => list.filter((st) => have.has(st.id)).length;
   $('gmDexCount').textContent = `${save.buddyList.length} / ${BUDDY_STYLES.length}`;
   const isCounty = !!COUNTY_NAMES[dexTab];
-  $('gmDexTabs').innerHTML = [['here', `我在${COUNTY_NAMES[here]}`], ['community', '全台通用'], ['all', '全部']]
+  $('gmDexTabs').innerHTML = [['here', `我在${COUNTY_NAMES[here]}`], ['community', '全台通用'], ['festival', '節日限定'], ['airport', '機場限定'], ['all', '全部']]
     .map(([id, label]) => `<button type="button" class="gm-dex-tab ${dexTab === id ? 'is-active' : ''}" data-dex-tab="${id}">${label}</button>`).join('') +
     `<select class="gm-dex-tab gm-dex-pick ${isCounty ? 'is-active' : ''}" id="gmDexCounty" aria-label="選擇縣市"><option value="">選縣市</option>${Object.entries(COUNTY_NAMES).map(([id, n]) => {
       const l = countyBuddies(id);
       return `<option value="${id}" ${dexTab === id ? 'selected' : ''}>${n}（${got(l)}/${l.length}）</option>`;
     }).join('')}</select>`;
-  const groups = dexTab === 'all' ? ['community', ...Object.keys(COUNTY_NAMES)] : [dexTab === 'here' ? here : dexTab];
+  const groups = dexTab === 'all' ? ['community', 'festival', 'airport', ...Object.keys(COUNTY_NAMES)] : [dexTab === 'here' ? here : dexTab];
+  const day = lionDay();
   dexQueue = [];
   dexIO?.disconnect();
   $('gmDexGrid').innerHTML = groups.map((g) => {
-    const list = countyBuddies(g), county = COUNTY_NAMES[g];
-    return `<h3 class="gm-dex-sec">${county ? `${county}限定` : '全台通用'}<span>${got(list)} / ${list.length}</span></h3>` + list.map((st) => {
+    const list = countyBuddies(g), title = g === 'community' ? '全台通用' : g === 'festival' ? '節日限定' : g === 'airport' ? '機場限定' : `${COUNTY_NAMES[g]}限定`;
+    return `<h3 class="gm-dex-sec">${title}<span>${got(list)} / ${list.length}</span></h3>` + list.map((st) => {
       const unlocked = have.has(st.id);
       return `<button type="button" class="gm-dex-card ${unlocked ? '' : 'is-locked'}" data-dex-id="${st.id}">
       <div class="gm-dex-img-wrap"><img class="gm-dex-img" data-thumb="${st.id}" alt="" hidden>${unlocked ? '' : '<i class="gm-dex-q">?</i>'}</div>
       <b>${unlocked ? st.name.replace(/^[^・]+・/, '') : '？？？'}</b>
-      <small>${unlocked ? '已收集' : county ? `到${county}找找` : '街上就可能遇見'}</small>
+      <small>${unlocked ? '已收集' : dexHint(st, day)}</small>
     </button>`;
     }).join('');
   }).join('');
@@ -1345,6 +1368,10 @@ $('gmDexGrid')?.addEventListener('click', (e) => {
   const st = buddyStyle(c.dataset.dexId);
   if (!st) return;
   if (save.buddyList.includes(st.id)) toast(`${st.name}：${st.bio}`);
+  else if (st.county === 'festival') {
+    const day = lionDay(), [a, b] = nextFestival(st.id, day);
+    toast(a <= day ? `${FESTIVALS[st.id].name}限定獅仔正在全台灣出沒，到 ${fmtDay(b)} 為止，快出門找找！` : `${FESTIVALS[st.id].name}限定，${fmtDay(a)}～${fmtDay(b)} 在全台灣都有機會遇見！`);
+  } else if (st.county === 'airport') toast(`牠只在${AIRPORTS[st.id][0]}附近出沒，搭飛機或接機時記得找找！`);
   else toast(st.county === 'community' ? '這隻獅仔還沒遇見，全台灣的街道都有機會碰到牠！' : `牠只在${COUNTY_NAMES[st.county]}出沒，走到當地街道就有機會遇見！`);
 });
 
@@ -1364,7 +1391,6 @@ function showUnlockLion(st, isLocal) {
   const el = $('gmUnlock'), cv = $('gmUnlockCv');
   if (!el || !cv) return;
   closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex();
-  const county = st.name.split('・')[0];
   const tag = $('gmUnlockTag');
   tag.textContent = '發現新夥伴…';
   tag.className = 'gm-unlock-tag';
@@ -1378,7 +1404,7 @@ function showUnlockLion(st, isLocal) {
   if (!unlockStage) unlockStage = createBuddyUnlockStage(cv);
   unlockStage.start(st.id, () => {
     el.classList.add('is-revealed');
-    tag.textContent = isLocal ? `【${county}限定】` : '【全台通用夥伴】';
+    tag.textContent = isLocal ? `【${buddyGroup(st)}】` : '【全台通用夥伴】';
     tag.classList.toggle('is-local', isLocal);
     $('gmUnlockName').textContent = st.name;
     $('gmUnlockBio').textContent = st.bio || '新的台灣小夥伴加入你的探索隊伍！';
@@ -2003,7 +2029,7 @@ function collect(s) {
   } else {
     const { st, isLocal, isNew } = addBuddyFromPool(true);
     if (isNew) showUnlockLion(st, isLocal);
-    else pop(isLocal ? '縣市限定夥伴' : '社區新夥伴', `${st.name}加入了！`, `現在有 ${save.buddies} 隻獅仔跟著你走`, iconUrl('sp-buddy'));
+    else pop(isLocal ? `${buddyGroup(st)}夥伴` : '社區新夥伴', `${st.name}加入了！`, `現在有 ${save.buddies} 隻獅仔跟著你走`, iconUrl('sp-buddy'));
   }
   renderStats();
   refreshSpawns();

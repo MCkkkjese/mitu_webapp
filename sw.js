@@ -16,10 +16,12 @@ const VERSION = '2026.12.27-3';
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
   { version: '2026.12.27-3', items: [
-    '獅仔大爆發：從 28 款變成 216 款！22 個縣市各有 8～10 隻限定獅仔，九份、大稻埕、高美濕地、阿里山日出、蘭嶼拼板舟…走到當地就有機會遇見',
+    '獅仔大爆發：從 28 款變成 246 款！22 個縣市各有 8～10 隻限定獅仔，九份、大稻埕、高美濕地、阿里山日出、蘭嶼拼板舟…走到當地就有機會遇見',
+    '節日限定獅仔登場：春節、元宵、清明、端午、七夕、中元、中秋、國慶、重陽、冬至、耶誕、跨年、尾牙，只在節日期間出沒，全台灣都遇得到',
+    '機場限定獅仔登場：全台 17 座機場各一隻，從松山、桃園、清泉崗、台南、小港到綠島、蘭嶼、七美、望安都有',
     '全台灣街上多了 20 隻新夥伴：加油站、鹹酥雞、機車待轉、半導體、電鍋、鐵花窗、鐵皮加蓋、電音三太子…隨時都可能碰到',
     '原本的 28 款也全部重新手刻，已收集的獅仔都還在',
-    '獅仔收藏庫可以選縣市、看每個縣市收集了幾隻；跟著你走的會是最新抓到的 12 隻',
+    '獅仔收藏庫可以選縣市、節日、機場，看各收集了幾隻、什麼時候會出沒；跟著你走的會是最新抓到的 12 隻',
     '縣市判斷更準：在九份不會再被當成基隆，在阿里山不會再被當成南投',
   ] },
   { version: '2026.12.27-2', items: [
@@ -340,6 +342,9 @@ const ASSETS = [
   './js/lions/central.js',
   './js/lions/south.js',
   './js/lions/east.js',
+  './js/lions/festival.js',
+  './js/lions/airport.js',
+  './js/lion-special.js',
   './avatar.html',
   './css/avatar-maker.css',
   './js/avatar-maker.js',
@@ -379,10 +384,10 @@ const ASSETS = [
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-BTVfA76p.js',
-  './assets/GameScreen-k1zbZtQq.js',
-  './assets/index-D6ypIpHv.js',
-  './assets/missions-BLAGLunY.js',
+  './assets/game-fLphEWZB.js',
+  './assets/GameScreen-CqPtilEx.js',
+  './assets/index-CNZqsIlT.js',
+  './assets/missions-CoIbfWRw.js',
   './assets/mitu-nav.js',
   './assets/quest-CD2lx0CN.css',
   './assets/Quest-CUozd04j.js',

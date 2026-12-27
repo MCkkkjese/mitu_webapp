@@ -249,7 +249,7 @@ export const SCULPT = {
     for (const [a, e, s] of [[0, 0.24, 1], [-0.3, 0.36, 0.7], [0.3, 0.36, 0.7]]) { const q = L.onBody(a, e, 0.011); L.B.at({ p: q.p, face: q.n, s }, (C) => { flower(C, '#F7A8B4', '#F2C661', { r: 0.024, n: 6, w: 1 }); }); }
     for (const [a, e] of [[-0.16, 0.36], [0.16, 0.36]]) { const q = L.onBody(a, e, 0.01); L.B.plate('#4E9A5C', petal(0.013, 0.022), 0.001, { p: q.p, face: q.n, roll: a * 5, bevel: 0.001 }); }
   },
-  // 苗栗：石虎！尖耳白斑、額頭直紋、身上斑點、草莓帽
+  // 苗栗：石虎！尖耳白斑、額頭直紋、身上斑點、環紋尾巴
   miaoli(L) {
     const dark = '#5B3A22', fur = '#D59A5E';
     L.coat = fur; L.belly = '#FBF1DF';
@@ -258,8 +258,8 @@ export const SCULPT = {
     // 石虎特徵：眼內側往上的白線、額頭四條深色紋、頰紋
     for (const s of [-1, 1]) {
       L.headLine('#FFF7E8', [[s * 0.2, -0.02], [s * 0.21, 0.18], [s * 0.24, 0.4], [s * 0.27, 0.56]], leafR(0.0135, 0.4), { flat: 0.4, lift: 0.001 });
-      L.headLine(dark, [[s * 0.07, 0.24], [s * 0.085, 0.42], [s * 0.1, 0.62]], leafR(0.0095, 0.5), { flat: 0.5, lift: 0.001 });
-      L.headLine(dark, [[s * 0.4, 0.33], [s * 0.42, 0.45], [s * 0.44, 0.6]], leafR(0.0095, 0.5), { flat: 0.5, lift: 0.001 });
+      L.headLine(dark, [[s * 0.07, 0.24], [s * 0.085, 0.5], [s * 0.1, 0.8], [s * 0.13, 1.1]], leafR(0.0095, 0.5), { flat: 0.5, lift: 0.001 });
+      L.headLine(dark, [[s * 0.4, 0.33], [s * 0.42, 0.55], [s * 0.46, 0.78], [s * 0.6, 1.0]], leafR(0.0095, 0.5), { flat: 0.5, lift: 0.001 });
       L.headLine(dark, [[s * 0.76, 0.02], [s * 0.95, -0.02], [s * 1.15, -0.02]], leafR(0.009, 0.3), { flat: 0.5, lift: 0.001 });
       L.headLine(dark, [[s * 0.74, -0.33], [s * 0.93, -0.4], [s * 1.1, -0.42]], leafR(0.009, 0.3), { flat: 0.5, lift: 0.001 });
       for (const [e, y] of [[-0.22, 0.016], [-0.29, 0], [-0.36, -0.016]]) { const q = L.onHead(s * 0.36, e, 0).p; L.H.tube('#FFFDF7', [q, q.clone().add(V([s * 0.05, y * 0.5 + 0.003, 0.008])), q.clone().add(V([s * 0.105, y, -0.006]))], (t) => 0.0021 * (1 - t * 0.6), { seg: 5, sides: 5 }); }
@@ -271,15 +271,6 @@ export const SCULPT = {
     // 粗粗的環紋尾巴
     const tp = [[0, -0.03, 0.03], [0, 0, -0.04], [0, 0.06, -0.085], [0, 0.14, -0.075], [0, 0.18, -0.045]].map(V), tc = new THREE.CatmullRomCurve3(tp);
     for (let k = 0; k < 9; k++) L.T.tube(k % 2 || k === 8 ? dark : fur, [0, 0.5, 1].map((u) => tc.getPointAt(min(1, (k + u) / 9))), 0.028, { seg: 3, sides: 12 });
-    L.H.at({ p: [0, 0.128, -0.006], r: [-0.1, 0, 0.06] }, (C) => { // 草莓帽
-      const R = (y) => 0.108 * sqrt(max(0, 1 - pow(max(0, y) / 0.132, 2.1)));
-      C.turn('#DC3B3E', Array.from({ length: 11 }, (_, i) => { const y = 0.132 * sin((i / 10) * PI / 2); return [R(y), y]; }), { hard: false, seg: 28 });
-      C.turn('#F6B8B6', [[0.104, -0.012], [0.114, -0.006], [0.115, 0.004], [0.106, 0.01]], { hard: false, seg: 28 });
-      for (const [y, n, o] of [[0.03, 10, 0], [0.06, 9, 0.35], [0.088, 7, 0]]) for (let k = 0; k < n; k++) { const a = (k / n) * TAU + o; C.ball('#FFE08A', [0.0042, 0.0062, 0.003], [sin(a) * R(y), y, cos(a) * R(y)], { face: [sin(a), y * 5, cos(a)], w: 7, h: 5 }); }
-      const leaf = plateGeo(petal(0.034, 0.066), 0.004, 0.002);
-      for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU; C.put(leaf, k % 2 ? '#4EA65D' : '#5DB56B', { p: [0, 0.133, 0], grow: [sin(a), -0.32, cos(a)], back: [0, 1, 0] }); }
-      C.tube('#4EA65D', [[0, 0.13, 0], [0.004, 0.152, 0], [0.014, 0.17, 0.003]], 0.0065, { seg: 5, sides: 7 });
-    });
   },
   // 台中：水泥消波塊、稜角石塊鬃毛、海線藍圍巾
   taichung(L) {

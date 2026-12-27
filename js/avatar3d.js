@@ -395,6 +395,8 @@ export const COUNTY_NAMES = {
   taichung: '台中市', changhua: '彰化縣', nantou: '南投縣', yunlin: '雲林縣', chiayic: '嘉義市', chiayix: '嘉義縣', tainan: '台南市',
   kaohsiung: '高雄市', pingtung: '屏東縣', yilan: '宜蘭縣', hualien: '花蓮縣', taitung: '台東縣', penghu: '澎湖縣', kinmen: '金門縣', matsu: '連江縣',
 };
+// 不分縣市的分類：全台街頭、節日限定、機場限定
+export const GROUP_NAMES = { community: '社區', festival: '節日', airport: '機場' };
 // 最早的 28 款。順序不能動：舊存檔只有數量沒有清單時，會照這個順序補回來
 const FIRST_STYLES = [
   // 一般社區常見款（6 款）
@@ -411,7 +413,7 @@ const FIRST_STYLES = [
   { id: 'taoyuan',    name: '桃園市・航空機師獅',   mane: '#3D6B8E', body: '#F5E4C8', belly: '#FFF9EC', nose: '#4A3B32', bio: '張開白色小機翼，從國門之都帶你起飛探索埤塘！' },
   { id: 'hsinchuc',   name: '新竹市・貢丸米粉獅',   mane: '#C99B6B', body: '#FAF4E8', belly: '#FFFFFF', nose: '#8C583A', tongue: true, bio: '九降風吹不走我頭上這兩顆 Q 彈大貢丸！' },
   { id: 'hsinchux',   name: '新竹縣・客家桐花獅',   mane: '#2D548A', body: '#F5E4C8', belly: '#FFF9EC', nose: '#BF4733', bio: '穿著客家藍衫與大紅花布，迎接五月雪油桐花開。' },
-  { id: 'miaoli',     name: '苗栗縣・草莓石虎獅',   mane: '#C87D4B', body: '#EFE2C8', belly: '#FBF7EE', nose: '#BF4733', tongue: true, bio: '大湖草莓甜滋滋，一起守護山林裡珍貴的台灣石虎！' },
+  { id: 'miaoli',     name: '苗栗縣・石虎獅',   mane: '#C87D4B', body: '#EFE2C8', belly: '#FBF7EE', nose: '#BF4733', tongue: true, bio: '身上滿滿斑點、額頭兩道白線，一起守護淺山裡珍貴的台灣石虎！' },
   { id: 'taichung',   name: '台中市・消波塊獅', mane: '#7E888B', body: '#DCE0DF', belly: '#F4F6F5', nose: '#C83728', bio: '海風吹不倒！頭頂一顆大消波塊，幫台中港擋住每一道大浪。' },
   { id: 'changhua',   name: '彰化縣・大佛珍奶獅',   mane: '#C99B6B', body: '#EAD3B3', belly: '#FBF5EA', nose: '#5B4031', tongue: true, bio: 'Q 彈黑珍珠配香濃奶茶，在八卦山腳下悠哉散步。' },
   { id: 'nantou',     name: '南投縣・玉山黑熊獅',   mane: '#D9A04A', body: '#2D3230', belly: '#FBF7EE', nose: '#5C4A42', bio: '胸前白色 V 字印記，來自台灣最高山脈的森林守護者。' },
@@ -428,10 +430,10 @@ const FIRST_STYLES = [
   { id: 'kinmen',     name: '金門縣・金門風獅爺',   mane: '#3E6B4F', body: '#D9A04A', belly: '#F5E4BE', nose: '#BF4733', bio: '鎮守閩南聚落的金門風獅爺，替旅人擋風招好運！' },
   { id: 'matsu',      name: '連江縣・藍眼淚穿山甲獅', mane: '#3B82C4', body: '#B9875B', belly: '#EFE0CA', nose: '#5C402C', bio: '捧著發光藍眼淚的台灣穿山甲，守護離島最珍貴的夜光！' },
 ];
-// 每一款都有 county：縣市代號，或 'community'（全台路上都遇得到）
+// 每一款都有 county：縣市代號，或 GROUP_NAMES 的代號（community 全台路上都遇得到、festival 節日期間、airport 機場附近）
 export const BUDDY_STYLES = [
   ...FIRST_STYLES.map((s) => ({ ...s, county: COUNTY_NAMES[s.id] ? s.id : 'community' })),
-  ...EXTRA_STYLES.map((s) => ({ ...s, name: `${COUNTY_NAMES[s.county] || '社區'}・${s.name}` })),
+  ...EXTRA_STYLES.map((s) => ({ ...s, name: `${COUNTY_NAMES[s.county] || GROUP_NAMES[s.county]}・${s.name}` })),
 ];
 const STYLE_BY_ID = new Map(BUDDY_STYLES.map((s) => [s.id, s]));
 export const buddyStyle = (id) => STYLE_BY_ID.get(id);
