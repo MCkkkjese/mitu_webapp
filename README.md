@@ -6,10 +6,12 @@
 
 ## 網址
 
+**最新版（給所有人用）：https://mckkkjese.github.io/mitu_webapp/**
+
 | 分支 | 用途 | 網址 |
 |---|---|---|
 | `main` | 主分支、正式版 | https://mckkkjese.github.io/mitu_webapp/ |
-| `探險風` | 開發分支（陳威中、何彥緻、遊戲都已合併進來） | https://mckkkjese.github.io/mitu_webapp/preview/explore/ |
+| `探險風` | 開發分支，目前內容和正式版相同（陳威中、何彥緻、遊戲都已合併進來） | https://mckkkjese.github.io/mitu_webapp/preview/explore/ |
 | `遊戲` | 舊分支，已合併，只留作紀錄 | https://mckkkjese.github.io/mitu_webapp/preview/game/ |
 
 - 推送到任何一個分支後，約 1～2 分鐘會自動部署（進度看 GitHub 的 **Actions** 分頁）。

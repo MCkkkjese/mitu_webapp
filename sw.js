@@ -10,12 +10,12 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.27-3';
+const VERSION = '2026.12.27-4';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
-  { version: '2026.12.27-3', items: [
+  { version: '2026.12.27-4', items: [
     '獅仔大爆發：從 28 款變成 246 款！22 個縣市各有 8～10 隻限定獅仔，九份、大稻埕、高美濕地、阿里山日出、蘭嶼拼板舟…走到當地就有機會遇見',
     '節日限定獅仔登場：春節、元宵、清明、端午、七夕、中元、中秋、國慶、重陽、冬至、耶誕、跨年、尾牙，只在節日期間出沒，全台灣都遇得到',
     '機場限定獅仔登場：全台 17 座機場各一隻，從松山、桃園、清泉崗、台南、小港到綠島、蘭嶼、七美、望安都有',
@@ -23,6 +23,10 @@ const CHANGES = [
     '原本的 28 款也全部重新手刻，已收集的獅仔都還在',
     '獅仔收藏庫可以選縣市、節日、機場，看各收集了幾隻、什麼時候會出沒；跟著你走的會是最新抓到的 12 隻',
     '縣市判斷更準：在九份不會再被當成基隆，在阿里山不會再被當成南投',
+  ] },
+  { version: '2026.12.27-3', items: [
+    '修正 iPhone 主頁最下面多一塊空白，地圖會鋪滿到螢幕最底',
+    '開場動畫時先把任務、好友、個人和玻璃導覽列準備好，第一次點就順（開場可能多幾秒，點一下可跳過）',
   ] },
   { version: '2026.12.27-2', items: [
     '滑動地圖順很多：雲霧、3D 小人和玻璃按鍵的畫法全部改輕',
@@ -384,16 +388,16 @@ const ASSETS = [
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-fLphEWZB.js',
-  './assets/GameScreen-CqPtilEx.js',
-  './assets/index-CNZqsIlT.js',
-  './assets/missions-CoIbfWRw.js',
+  './assets/game-LaS6h44r.js',
+  './assets/GameScreen-BQVCqx7y.js',
+  './assets/index-BnOioEX9.js',
+  './assets/missions-DUKmS_JG.js',
   './assets/mitu-nav.js',
-  './assets/quest-CD2lx0CN.css',
-  './assets/Quest-CUozd04j.js',
-  './assets/quest-DCISq_rS.js',
-  './assets/quest-z5fvsNzS.js',
-  './assets/TabBar-B08Pc_ej.js',
+  './assets/Quest-CKWfqz0m.js',
+  './assets/quest-CTJMGsM6.js',
+  './assets/quest-DbtCqIsP.css',
+  './assets/quest-DVkRN-lP.js',
+  './assets/TabBar-X6UcC-hi.js',
   './assets/UpdateBanner-CVpCi4iR.js',
   // @build-assets-end
 ];

@@ -74,7 +74,7 @@ function go(v) {
   location.href = HREF[v];
 }
 
-export default function TabBar({ active, onPlay = openPlayMenu, onSwitch }) {
+export default function TabBar({ active, onPlay = openPlayMenu, onSwitch, warm = null }) {
   // 嵌入在主頁常駐殼層時，由父層統一顯示常駐 Liquid Glass 導覽列，避免重複繪製
   if (IS_EMBED) return null;
 
@@ -129,7 +129,7 @@ export default function TabBar({ active, onPlay = openPlayMenu, onSwitch }) {
       {/* 右側 4 分頁 Liquid Glass 滑動條（flex-1 自適應各種手機寬度，四顆按鈕完全連續順暢滑動） */}
       <GlassCard css blur={10} tint={0.62} optics={NAV_GLASS_OPTICS}
         className="h-[62px] min-w-0 flex-1 !rounded-full text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">
-        <GlassTabs aria-label="主導覽分頁" options={TABS} value={TABS.some((o) => o.value === active) ? active : null} onValueChange={handlePick}
+        <GlassTabs aria-label="主導覽分頁" options={TABS} value={warm || (TABS.some((o) => o.value === active) ? active : null)} onValueChange={handlePick}
           size="lg"
           className="touch-none !grid !h-full w-full grid-cols-4 !gap-0 !bg-transparent !p-1.5 [&_[role=radio]]:!h-full [&_[role=radio]]:!min-w-0 [&_[role=radio]]:!px-0 [&_[role=radio]]:!text-line [&_[role=radio][aria-checked=true]]:!text-coral [&_svg]:!size-[22px]"
           highlightClassName="bg-white/65 shadow-[0_2px_10px_rgba(35,48,42,.08)]" />

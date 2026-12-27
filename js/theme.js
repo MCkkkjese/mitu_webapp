@@ -56,6 +56,27 @@
     }
   }
 
+  /* ---------- iPhone 主畫面 App 底部空白 ----------
+     透明狀態列安裝的 App，iOS 有時把畫面高度少算一個狀態列，position:fixed 的東西畫不到最底，露出一條底色。
+     設定頁這種「內容比螢幕長」的頁面不會有事，所以讓主頁、遊戲頁的網頁高度和地圖也等於整支螢幕（CSS 看 html.is-fullscreen）。
+     只在「主畫面 App＋直向＋佔滿整個螢幕寬＋狀態列在畫面裡（頂部安全區>0）」時啟用，其他情況照舊 */
+  if (window.self === window.top) {
+    const root = document.documentElement;
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top,0px)';
+    root.appendChild(probe);
+    const fit = function () {
+      const app = navigator.standalone === true;
+      const on = app && screen.height > screen.width && Math.abs(innerWidth - screen.width) < 2 && probe.offsetHeight > 0;
+      root.classList.toggle('is-fullscreen', on);
+      if (on) root.style.setProperty('--screen-h', screen.height + 'px');
+    };
+    fit();
+    addEventListener('resize', fit);
+    addEventListener('pageshow', fit);
+    addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+  }
+
   window.addEventListener('storage', function (e) {
     if (e.key === THEME_KEY) applyTheme(getTheme());
   });

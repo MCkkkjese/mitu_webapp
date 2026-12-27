@@ -33,6 +33,8 @@ function AppShell() {
   });
 
   const frames = useRef({});
+  const [warm, setWarm] = useState(null);       // 正在地圖底下先畫一次的分頁
+  const [warmNav, setWarmNav] = useState(null); // 開場動畫後面先滑一輪的導覽列
 
   const switchTab = useCallback((next) => {
     const target = next === 'map' || TAB_PAGES[next] ? next : 'map';
@@ -55,27 +57,52 @@ function AppShell() {
     frames.current[tab]?.contentWindow?.postMessage({ type: 'mitu-tab-show' }, location.origin);
   }, [tab]);
 
-  // 地圖好了之後，在背景一頁一頁把其他分頁載好（一次一頁；手指正在操作時先等），第一次點也是馬上出現
+  // 開場動畫播放時先把一切準備好，進去第一次點就順：
+  //   1. 任務／好友／個人一頁一頁載好  2. 每頁在地圖底下先畫一次（玻璃、3D 小人第一次畫最慢）
+  //   3. 導覽列的玻璃鏡片先滑一輪     4. 通知開場動畫可以收了（src/index.html 會等這個，最多等到第 8 秒）
+  // 開場動畫收了還沒做完的，等手指沒在動才繼續
   useEffect(() => {
-    let stop = false, timer = 0, started = false, lastTouch = 0;
+    let stop = false, lastTouch = -9999;
+    const splash = () => !!document.getElementById('splash');
     const touch = () => { lastTouch = performance.now(); };
-    const order = Object.keys(TAB_PAGES);
-    const next = () => {
-      if (stop) return;
-      if (performance.now() - lastTouch < 1200) { timer = setTimeout(next, 600); return; }
-      const k = order.shift();
-      if (!k) return;
-      setMounted((prev) => (prev[k] ? prev : { ...prev, [k]: true }));
-      timer = setTimeout(next, 1500);
-    };
-    const start = () => { if (!started) { started = true; timer = setTimeout(next, 500); } };
-    const fallback = setTimeout(start, 12000); // 地圖一直載不好（沒網路）也照樣載
-    addEventListener('mitu-map-ready', start);
     addEventListener('pointerdown', touch, { capture: true, passive: true });
     addEventListener('touchmove', touch, { capture: true, passive: true });
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const once = (name, max) => new Promise((r) => { addEventListener(name, r, { once: true }); setTimeout(r, max); });
+    const calm = async () => { while (!stop && !splash() && performance.now() - lastTouch < 1200) await wait(300); };
+    const mapReady = once('mitu-map-ready', 12000);
+    const loaded = async (k) => {
+      for (let i = 0; i < 40 && !stop; i++) {
+        const f = frames.current[k];
+        try { if (f && f.contentWindow.location.href !== 'about:blank' && f.contentDocument.readyState === 'complete') return; } catch (e) { return; }
+        await wait(100);
+      }
+    };
+    (async () => {
+      await mapReady; // 地圖先好：同時載會互相搶，慢的手機反而更久
+      await wait(splash() ? 0 : 500);
+      for (const k of Object.keys(TAB_PAGES)) {
+        await calm();
+        if (stop) return;
+        setMounted((prev) => (prev[k] ? prev : { ...prev, [k]: true }));
+        await loaded(k);
+        await calm();
+        if (stop) return;
+        setWarm(k);
+        await wait(350);
+        setWarm(null);
+      }
+      for (const v of ['mission', 'me', 'map']) {
+        if (stop || !splash() || document.body.classList.contains('tab-away')) break; // 只在開場動畫後面做，看得到時不亂動
+        setWarmNav(v);
+        await wait(320);
+      }
+      setWarmNav(null);
+      window.mituAppReady = true;
+      dispatchEvent(new Event('mitu-app-ready'));
+    })();
     return () => {
-      stop = true; clearTimeout(timer); clearTimeout(fallback);
-      removeEventListener('mitu-map-ready', start);
+      stop = true;
       removeEventListener('pointerdown', touch, { capture: true });
       removeEventListener('touchmove', touch, { capture: true });
     };
@@ -116,14 +143,14 @@ function AppShell() {
             src={TAB_PAGES[k].src}
             title={TAB_PAGES[k].title}
             aria-hidden={!active}
-            className={`fixed inset-0 z-20 h-full w-full border-0 bg-[#F3EEE2] ${active ? 'pointer-events-auto' : 'pointer-events-none'}`}
-            style={{ visibility: active ? 'visible' : 'hidden' }}
+            className={`tab-frame fixed inset-0 z-20 h-full w-full border-0 bg-[#F3EEE2] ${active ? 'pointer-events-auto' : 'pointer-events-none'}`}
+            style={{ visibility: active || warm === k ? 'visible' : 'hidden', zIndex: !active && warm === k ? -1 : undefined }}
           />
         );
       })}
 
       <PlayMenu />
-      <TabBar active={tab} onSwitch={switchTab} />
+      <TabBar active={tab} onSwitch={switchTab} warm={warmNav} />
       <ToastHost />
       <UpdateBanner />
     </>

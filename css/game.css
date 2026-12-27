@@ -673,6 +673,11 @@ body.lobby-open .gm-dock { visibility: hidden; }
   html:has(.gm-page), html:has(.gm-page) body { min-height: 100vh; }
 }
 
+/* iPhone 主畫面 App（js/theme.js 判斷）：網頁和地圖都用整支螢幕的高度，底部才不會露出一條空白。
+   地圖改 absolute：iOS 少算高度時，fixed 的東西畫不進最下面那條，一般網頁內容可以 */
+html.is-fullscreen, html.is-fullscreen body { min-height: var(--screen-h); }
+html.is-fullscreen .gm-map { position: absolute; inset: 0 0 auto; height: var(--screen-h); }
+
 /* ===== 解鎖新獅仔 3D 動畫頁（神秘影子 → 光芒閃耀現身） ===== */
 .gm-unlock {
   position: fixed; inset: 0; z-index: 65; display: flex; align-items: center; justify-content: center; padding: 20px;
