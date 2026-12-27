@@ -10,12 +10,12 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.28-2';
+const VERSION = '2026.12.28-3';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
-  { version: '2026.12.28-2', items: [
+  { version: '2026.12.28-3', items: [
     '獅仔有了身世：牠們是忘了家的守護獅。聽完一個地方的故事、答對題，獅仔才會從霧裡走出來',
     '在牠的家鄉一定先遇到牠：到蘭陽博物館答對題，走出來的就是蘭陽博物館獅',
     '路上的獅仔圖示改成腳印，會帶你去最近一個還沒聽過故事的地方',
@@ -320,6 +320,7 @@ const ASSETS = [
   './js/quests.js',
   './js/old-photos.js',
   './js/place-quiz.js',
+  './js/lion-home.js',
   './js/app.js',
   './css/friends.css',
   './js/avatar.js',
