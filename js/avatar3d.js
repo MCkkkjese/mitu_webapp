@@ -486,7 +486,9 @@ export function createAvatarStage(canvas, opts = {}) {
   let avatar = null, buddies = [];
   let walking = false, heading = 0, mapBearing = 0, pitch = 50, spin = 0;
   let walkT = 0, last = performance.now(), raf = 0, lastDraw = 0, busyUntil = 0;
-  const poke = () => { busyUntil = performance.now() + 600; }; // 有變動 → 接下來 0.6 秒畫滿格
+  // paused：切到別的分頁時不畫；mapMoving：手指拖地圖時把運算讓給地圖（小人每秒 10 張）
+  let paused = false, mapMoving = false, dead = false, timer = 0;
+  const poke = () => { busyUntil = performance.now() + 600; wake(); }; // 有變動 → 接下來 0.6 秒畫滿格
 
   function setLook(look) {
     poke();
@@ -638,12 +640,24 @@ export function createAvatarStage(canvas, opts = {}) {
     poke(actDur + 150);
   }
 
+  const frameHidden = () => { try { return window.frameElement?.style.visibility === 'hidden'; } catch (e) { return false; } };
+  // 下一格什麼時候畫：走路、有動作時每格都畫；站著時用計時器隔一段時間才叫醒瀏覽器一次，
+  // 不要每秒空轉 60 次；暫停時整個停掉，等 setPaused(false) 再開始
+  function wake() {
+    if (dead || paused) return;
+    clearTimeout(timer); timer = 0;
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+  function next(now) {
+    if (dead || paused) return;
+    if (frameHidden()) { timer = setTimeout(wake, 400); return; }
+    const gap = walking || (!mapMoving && now <= busyUntil) ? 0 : mapMoving ? 100 : ROAM && buddies.length ? 33 : 66;
+    if (gap) timer = setTimeout(wake, gap - 8); else wake();
+  }
   function frame(now) {
-    raf = requestAnimationFrame(frame);
-    // 站著不動時只要每秒 15 張（呼吸的小動作看不出差別），把手機的運算留給點擊和地圖
-    // 獅仔在旁邊玩的時候每秒 30 張
-    const minGap = ROAM && buddies.length ? 33 : 66;
-    if (!walking && now > busyUntil && now - lastDraw < minGap) return;
+    raf = 0;
+    next(now);
+    if (paused || frameHidden()) return;
     if (!canvas.clientWidth) return; // 看不到（被隱藏）就不畫
     lastDraw = now;
     const dt = Math.min(0.05, (now - last) / 1000);
@@ -689,21 +703,23 @@ export function createAvatarStage(canvas, opts = {}) {
   resize();
   setLook(opts.look);
   setCompanions(opts.companions || 0);
-  raf = requestAnimationFrame(frame);
+  wake();
   if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
 
   return {
     setLook,
     setCompanions,
     gather,
-    setWalking: (v) => { walking = !!v; },
+    setWalking: (v) => { if (!!v === walking) return; walking = !!v; if (v) wake(); },
+    setPaused: (v) => { paused = !!v; if (paused) { clearTimeout(timer); timer = 0; } else poke(); },
+    setMapMoving: (v) => { mapMoving = !!v; },
     setHeading: (deg) => { if (deg !== heading) poke(); heading = deg; },
     setMapBearing: (deg) => { if (deg !== mapBearing) poke(); mapBearing = deg; },
     setPitch: (deg) => { if (deg !== pitch) poke(); pitch = deg; },
     setSpin: (rad) => { poke(); spin = rad; },
     getSpin: () => spin,
     triggerAction,
-    destroy: () => { cancelAnimationFrame(raf); renderer.dispose(); },
+    destroy: () => { dead = true; clearTimeout(timer); cancelAnimationFrame(raf); renderer.dispose(); },
   };
 }
 

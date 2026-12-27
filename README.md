@@ -6,19 +6,19 @@
 
 ## 網址
 
-| 分支 | 負責人 | 網址 |
+| 分支 | 用途 | 網址 |
 |---|---|---|
-| `探險風` | 陳威中＋何彥緻（整併） | https://mckkkjese.github.io/mitu_webapp/preview/explore/ |
-| `遊戲` | 遊戲開發 | https://mckkkjese.github.io/mitu_webapp/preview/game/ |
-| `main` | 合併後的正式版 | https://mckkkjese.github.io/mitu_webapp/ |
+| `main` | 主分支、正式版 | https://mckkkjese.github.io/mitu_webapp/ |
+| `探險風` | 開發分支（陳威中、何彥緻、遊戲都已合併進來） | https://mckkkjese.github.io/mitu_webapp/preview/explore/ |
+| `遊戲` | 舊分支，已合併，只留作紀錄 | https://mckkkjese.github.io/mitu_webapp/preview/game/ |
 
 - 推送到任何一個分支後，約 1～2 分鐘會自動部署（進度看 GitHub 的 **Actions** 分頁）。
-- `何彥緻` 的網址要等該分支推上 GitHub 後才會出現；推之前請先把 `main` 合併進來。
+- 開發在 `探險風` 上做，確認沒問題再合併到 `main`（正式版）。
 - 各網址的快取互不影響，可以在同一支手機上分別加入主畫面。
 
 ## 發布新版
 
-在 `sw.js` 的 `RELEASES` 最上面新增一筆（版本號＋這次改了什麼），使用者打開 App 就會看到更新提示。
+在 `sw.js` 的 `CHANGES` 最上面新增一筆（版本號＋這次改了什麼），並把 `VERSION` 改成同一個版本號，使用者打開 App 就會看到更新提示。
 
 ## 開發紀錄
 

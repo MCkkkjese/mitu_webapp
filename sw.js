@@ -10,17 +10,25 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.27-1';
+const VERSION = '2026.12.27-3';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
-  { version: '2026.12.27-1', items: [
+  { version: '2026.12.27-3', items: [
     '獅仔大爆發：從 28 款變成 216 款！22 個縣市各有 8～10 隻限定獅仔，九份、大稻埕、高美濕地、阿里山日出、蘭嶼拼板舟…走到當地就有機會遇見',
     '全台灣街上多了 20 隻新夥伴：加油站、鹹酥雞、機車待轉、半導體、電鍋、鐵花窗、鐵皮加蓋、電音三太子…隨時都可能碰到',
     '原本的 28 款也全部重新手刻，已收集的獅仔都還在',
     '獅仔收藏庫可以選縣市、看每個縣市收集了幾隻；跟著你走的會是最新抓到的 12 隻',
     '縣市判斷更準：在九份不會再被當成基隆，在阿里山不會再被當成南投',
+  ] },
+  { version: '2026.12.27-2', items: [
+    '滑動地圖順很多：雲霧、3D 小人和玻璃按鍵的畫法全部改輕',
+    '任務、好友、個人在背景先載好，點了馬上出現，而且每次切過去都是最新數字',
+    '切到其他分頁時地圖會暫停，比較不耗電、不發燙',
+  ] },
+  { version: '2026.12.27-1', items: [
+    '正式版網址換成最新的探險風版本，所有開發內容合併成同一版',
   ] },
   { version: '2026.12.14-2', items: [
     '探索道具（雷達充能器、雙倍經驗香氛、幸運探險羅盤、線索放大鏡）與紀念章徽章全面換上真正手繪鉛筆淡彩透明插畫！',
@@ -371,17 +379,17 @@ const ASSETS = [
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-obIx0zk0.js',
-  './assets/GameScreen-K2MWaL-R.js',
-  './assets/index-P5xuoqzt.js',
-  './assets/missions-oelDAp4X.js',
+  './assets/game-BTVfA76p.js',
+  './assets/GameScreen-k1zbZtQq.js',
+  './assets/index-D6ypIpHv.js',
+  './assets/missions-BLAGLunY.js',
   './assets/mitu-nav.js',
-  './assets/quest-BpDiRL8Q.js',
-  './assets/quest-BWOEy8U2.css',
-  './assets/Quest-uPXElwfX.js',
-  './assets/quest-yeq7OvR5.js',
-  './assets/TabBar-DzDwnu2z.js',
-  './assets/UpdateBanner-BmtgVxuN.js',
+  './assets/quest-CD2lx0CN.css',
+  './assets/Quest-CUozd04j.js',
+  './assets/quest-DCISq_rS.js',
+  './assets/quest-z5fvsNzS.js',
+  './assets/TabBar-B08Pc_ej.js',
+  './assets/UpdateBanner-CVpCi4iR.js',
   // @build-assets-end
 ];
 

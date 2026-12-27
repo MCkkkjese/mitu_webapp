@@ -43,7 +43,9 @@ function readPlayerSummary() {
 function PlayerTopCard({ avatarReady }) {
   const [info, setInfo] = useState(readPlayerSummary);
   useEffect(() => {
-    const sync = () => setInfo(readPlayerSummary());
+    // 內容沒變就沿用舊的，不重畫
+    const sync = () => setInfo((old) => { const next = readPlayerSummary(); return JSON.stringify(old) === JSON.stringify(next) ? old : next; });
+    addEventListener('mitu-tab-change', sync);
     sync();
     const id = setInterval(sync, 2500);
     addEventListener('focus', sync);
@@ -51,6 +53,7 @@ function PlayerTopCard({ avatarReady }) {
     document.addEventListener('visibilitychange', sync);
     return () => {
       clearInterval(id);
+      removeEventListener('mitu-tab-change', sync);
       removeEventListener('focus', sync);
       removeEventListener('storage', sync);
       document.removeEventListener('visibilitychange', sync);
@@ -63,7 +66,7 @@ function PlayerTopCard({ avatarReady }) {
 
   return (
     <a href="profile.html" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('mitu-switch-tab', { detail: 'me' })); }} className="block no-underline" aria-label={`查看 ${info.name} 的個人資料`}>
-      <Card live tint={0.36} className="flex items-center gap-3 px-3.5 py-2.5">
+      <Card css tint={0.62} className="flex items-center gap-3 px-3.5 py-2.5">
         <div className="size-12 shrink-0 overflow-hidden rounded-full border-2 border-white/80 bg-[#E4EFE6] shadow-sm"
           dangerouslySetInnerHTML={{ __html: avatarHtml }} />
         <div className="min-w-0 flex-1">
@@ -200,12 +203,12 @@ export default function GameScreen({ mode = 'game' }) {
       {/* 上方：計分板＋遊戲選單（主頁藏起來） */}
       <header className="gm-top">
         <div className="gm-bar">
-          <GlassButton id="gmScore" material="clear" tint={0.22} aria-label="計分板"
+          <GlassButton css id="gmScore" material="clear" tint={0.22} aria-label="計分板"
             className="gm-score !h-auto flex-1 !justify-between !rounded-[20px] !px-4 !py-2 text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">
             <span className="gm-score-team"><small id="gmTitle">謎途探索</small><b id="gmTeamScore">0</b></span>
             <span className="gm-score-mates" id="gmMates" />
           </GlassButton>
-          <RoundBtn id="gmMenuBtn" label="遊戲選單" className="gm-gear">
+          <RoundBtn css id="gmMenuBtn" label="遊戲選單" className="gm-gear">
             <Svg><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></Svg>
           </RoundBtn>
         </div>
@@ -217,7 +220,7 @@ export default function GameScreen({ mode = 'game' }) {
         <div className="gm-home-top fixed inset-x-4 z-10 flex flex-col items-start gap-2" style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}>
           <div className="w-full"><PlayerTopCard avatarReady={avatarReady} /></div>
           {fogHint && (
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-cream/85 px-3 py-1 text-[11.5px] font-bold text-line shadow-[0_4px_14px_rgba(35,48,42,.12)] backdrop-blur-md">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-cream/90 px-3 py-1 text-[11.5px] font-bold text-line shadow-[0_4px_14px_rgba(35,48,42,.12)]">
               <Svg size={14} sw={2}><path d="M6.5 18h10a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 6.5 11a3.5 3.5 0 0 0 0 7Z" /></Svg>
               <span>迷霧覆蓋中・移動腳步撥開雲霧探索未知地標</span>
               <button type="button" aria-label="關閉迷霧提示"
@@ -232,7 +235,7 @@ export default function GameScreen({ mode = 'game' }) {
 
       {/* 右上角：Google Maps 風格地圖圖層切換鈕（切換經典繪本／荒野雜草／幽秘森林／金字塔風格） */}
       <div className="gm-layer-wrap" id="gmLayerWrap">
-        <RoundBtn id="gmLayerBtn" label="切換地圖風格" className="gm-layer-btn">
+        <RoundBtn css id="gmLayerBtn" label="切換地圖風格" className="gm-layer-btn">
           <Svg size={21}><path d="m12 3 9 4.5-9 4.5-9-4.5Z" /><path d="m3 12 9 4.5 9-4.5" /><path d="m3 16.5 9 4.5 9-4.5" /></Svg>
         </RoundBtn>
         <div className="gm-layer-pop" id="gmLayerPop" role="dialog" aria-label="地圖風格" hidden>
@@ -269,19 +272,19 @@ export default function GameScreen({ mode = 'game' }) {
       {/* 右下：主頁＝遊戲按鍵直排（純淨沉穩外框玻璃，互動時僅內層按鍵跳動）＋回到我的位置 */}
       <div className="gm-side">
         {home && (
-          <GlassCard live swell={false} blur={2.2} tint={0.34} optics={{ tintColor: '#FFFFFF', refraction: 2.0, bendDepth: 0.45, dispersion: 0.05, zoom: 1.05, rimShine: 0, light: 0.85, rim: 0.28, bevel: 0.5, inner: 0.25, reflection: 0.95, fresnel: 0.8, caustic: 0.55, mirror: 0.18 }}
+          <GlassCard css blur={10} tint={0.6} optics={{ tintColor: '#FFFFFF', refraction: 2.0, bendDepth: 0.45, dispersion: 0.05, zoom: 1.05, rimShine: 0, light: 0.85, rim: 0.28, bevel: 0.5, inner: 0.25, reflection: 0.95, fresnel: 0.8, caustic: 0.55, mirror: 0.18 }}
             className="gm-dock gm-dock-v !static !h-auto flex w-[64px] flex-col items-stretch gap-0.5 !rounded-[26px] p-1 text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" aria-label="遊戲動作">
             {dockButtons(true)}
           </GlassCard>
         )}
-        <RoundBtn id="gmLocate" label="回到我的位置" className="gm-locate">
+        <RoundBtn css id="gmLocate" label="回到我的位置" className="gm-locate">
           <Svg><circle cx="12" cy="12" r="3.2" /><circle cx="12" cy="12" r="7.5" /><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" /></Svg>
         </RoundBtn>
       </div>
 
       {/* 遊戲頁：下方一排遊戲按鍵（純淨沉穩外框玻璃，互動時僅內層按鍵跳動） */}
       {!home && (
-        <GlassCard live swell={false} blur={2.2} tint={0.34} optics={{ tintColor: '#FFFFFF', refraction: 2.0, bendDepth: 0.45, dispersion: 0.05, zoom: 1.05, rimShine: 0, light: 0.85, rim: 0.28, bevel: 0.5, inner: 0.25, reflection: 0.95, fresnel: 0.8, caustic: 0.55, mirror: 0.18 }}
+        <GlassCard css blur={10} tint={0.6} optics={{ tintColor: '#FFFFFF', refraction: 2.0, bendDepth: 0.45, dispersion: 0.05, zoom: 1.05, rimShine: 0, light: 0.85, rim: 0.28, bevel: 0.5, inner: 0.25, reflection: 0.95, fresnel: 0.8, caustic: 0.55, mirror: 0.18 }}
           className="gm-dock !fixed inset-x-3 z-20 flex items-end gap-1 px-1.5 py-1.5 !rounded-[28px] text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" aria-label="遊戲動作" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 10px)' }}>
           {dockButtons(false)}
         </GlassCard>

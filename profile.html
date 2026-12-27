@@ -102,6 +102,6 @@
 
   <script src="js/levels.js"></script>
   <script type="module" src="js/profile.js"></script>
-  <script type="module" src="assets/mitu-nav.js"></script><!-- 導覽列換成 React 版（和主頁同一個） -->
+  <script type="module">if (window.self === window.top) import('./assets/mitu-nav.js');</script><!-- 導覽列換成 React 版（和主頁同一個） -->
 </body>
 </html>

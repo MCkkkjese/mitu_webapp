@@ -53,9 +53,9 @@ export function RoundBtn({ tone = 'cream', label, className = '', children, ...r
 
 // 奶油白／鼠尾草／天空藍＝透光玻璃（高透明厚折射，清楚看得到後面）；芥末黃、薰衣草等＝彩色玻璃
 // flat：卡片裡的小格子（淡一點的玻璃、沒有陰影）
-export function Card({ tone = 'cream', flat = false, tint, live = false, className = '', children, ...rest }) {
+export function Card({ tone = 'cream', flat = false, tint, live = false, css = false, className = '', children, ...rest }) {
   if (CLEAR[tone]) return (
-    <GlassCard live={live} blur={1.6} tint={tint ?? (flat ? 0.18 : 0.26)} optics={{ tintColor: CLEAR[tone] }} className={`rounded-[22px] ${clearText} ${flat ? '!shadow-none' : ''} ${className}`} {...rest}>
+    <GlassCard live={live} css={css} blur={css ? 10 : 1.6} tint={tint ?? (flat ? 0.18 : 0.26)} optics={{ tintColor: CLEAR[tone] }} className={`rounded-[22px] ${clearText} ${flat ? '!shadow-none' : ''} ${className}`} {...rest}>
       {children}
     </GlassCard>
   );
