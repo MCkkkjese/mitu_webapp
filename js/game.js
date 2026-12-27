@@ -292,6 +292,7 @@ const map = new maplibregl.Map({
   maxZoom: 19.5,
   pitch: 55,
   maxPitch: 65,
+  pixelRatio: Math.min(window.devicePixelRatio || 1, 2), // iPhone 是 3 倍，畫 2 倍已經清楚，像素少一半多，滑動才順
   attributionControl: { compact: true },
   localIdeographFontFamily: "'Noto Sans TC', 'PingFang TC', 'Heiti TC', sans-serif",
 });
@@ -651,6 +652,7 @@ map.on('load', async () => {
   refreshPois();
   map.on('moveend', updateCount);
   mapReady();
+  map.once('idle', () => dispatchEvent(new Event('mitu-map-ready'))); // 主頁開始在背景載其他分頁（src/main.jsx）
   map.on('idle', () => refreshSpawns());
 
   map.on('click', 'pois-cluster', async (e) => {
@@ -1679,7 +1681,17 @@ function setFollow(v) {
   following = v;
   $('gmLocate').classList.toggle('is-follow', v);
 }
-map.on('dragstart', () => setFollow(false));
+map.on('dragstart', () => { setFollow(false); stage.setMapMoving(true); });
+map.on('zoomstart', (e) => { if (e.originalEvent) stage.setMapMoving(true); });
+map.on('moveend', () => stage.setMapMoving(false));
+// 主頁切到任務／好友／個人（src/main.jsx）：地圖和 3D 小人停下來，並先把進度存好讓那一頁讀到最新數字
+function onTabChange() {
+  const away = document.body.classList.contains('tab-away');
+  stage.setPaused(away);
+  if (away && saveTimer) saveNow();
+}
+addEventListener('mitu-tab-change', onTabChange);
+onTabChange();
 $('gmLocate').addEventListener('click', () => {
   if (!me) { startGps(); return; }
   setFollow(true);
@@ -1877,6 +1889,7 @@ function cellSpawns(cx, cy) {
 }
 const revealed = new Set(); // 探索器找到的隱藏東西
 const visibleSpawn = (s) => !save.taken[s.id] && !(s.t === 'buddy' && save.buddies >= MAX_BUDDIES) && (!s.hidden || revealed.has(s.id));
+let spawnsShown = null;
 function refreshSpawns() {
   if (!me || !map.getSource('spawns') || map.getZoom() < 15) return;
   const cx = Math.floor(me[0] / CELL), cy = Math.floor(me[1] / CELL);
@@ -1885,6 +1898,10 @@ function refreshSpawns() {
     const list = cellSpawns(cx + dx, cy + dy);
     if (list) for (const s of list) if (visibleSpawn(s)) out.push(s);
   }
+  // 內容沒變就不要重放：setData 會讓地圖重畫，畫完又觸發 idle 回到這裡，地圖就永遠停不下來
+  const key = out.map((s) => s.id).join();
+  if (key === spawnsShown) return;
+  spawnsShown = key;
   map.getSource('spawns').setData({ type: 'FeatureCollection', features: out.map((s) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: s.pos }, properties: { id: s.id, t: s.t, pick: s.pick } })) });
 }
 let lastSpawnAt = null;

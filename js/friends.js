@@ -534,3 +534,13 @@ renderRanking();
 renderFeed();
 renderFriends();
 openFromLink();
+
+/* ========== 主頁在背景先載好這一頁：自己的等級、暱稱、造型在別頁改了，趁還沒顯示時重新載入 ========== */
+if (window.self !== window.top) {
+  let timer;
+  addEventListener('storage', (e) => {
+    if (e.key !== 'mitu-profile' && e.key !== 'mitu-level') return;
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (window.frameElement?.style.visibility === 'hidden') location.reload(); }, 800);
+  });
+}

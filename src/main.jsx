@@ -5,7 +5,7 @@
     - 切換「任務」「好友」「個人」時只切換背景頁面層（keep-alive iframe + embed=1），
       導覽列不會重新載入、不會閃爍，切回地圖與已開啟過的分頁皆為 0ms 秒切。
 */
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import './theme.css';
 import GameScreen from './pages/GameScreen';
@@ -32,6 +32,8 @@ function AppShell() {
     return t !== 'map' ? { [t]: true } : {};
   });
 
+  const frames = useRef({});
+
   const switchTab = useCallback((next) => {
     const target = next === 'map' || TAB_PAGES[next] ? next : 'map';
     setTab(target);
@@ -44,6 +46,39 @@ function AppShell() {
         history.replaceState(null, '', location.pathname + location.search + nextHash);
       }
     } catch (e) {}
+  }, []);
+
+  // 切換分頁：地圖那層先停下來（js/game.js、js/fog.js 看 body.tab-away），再通知要顯示的那一頁更新數字
+  useLayoutEffect(() => {
+    document.body.classList.toggle('tab-away', tab !== 'map');
+    window.dispatchEvent(new Event('mitu-tab-change'));
+    frames.current[tab]?.contentWindow?.postMessage({ type: 'mitu-tab-show' }, location.origin);
+  }, [tab]);
+
+  // 地圖好了之後，在背景一頁一頁把其他分頁載好（一次一頁；手指正在操作時先等），第一次點也是馬上出現
+  useEffect(() => {
+    let stop = false, timer = 0, started = false, lastTouch = 0;
+    const touch = () => { lastTouch = performance.now(); };
+    const order = Object.keys(TAB_PAGES);
+    const next = () => {
+      if (stop) return;
+      if (performance.now() - lastTouch < 1200) { timer = setTimeout(next, 600); return; }
+      const k = order.shift();
+      if (!k) return;
+      setMounted((prev) => (prev[k] ? prev : { ...prev, [k]: true }));
+      timer = setTimeout(next, 1500);
+    };
+    const start = () => { if (!started) { started = true; timer = setTimeout(next, 500); } };
+    const fallback = setTimeout(start, 12000); // 地圖一直載不好（沒網路）也照樣載
+    addEventListener('mitu-map-ready', start);
+    addEventListener('pointerdown', touch, { capture: true, passive: true });
+    addEventListener('touchmove', touch, { capture: true, passive: true });
+    return () => {
+      stop = true; clearTimeout(timer); clearTimeout(fallback);
+      removeEventListener('mitu-map-ready', start);
+      removeEventListener('pointerdown', touch, { capture: true });
+      removeEventListener('touchmove', touch, { capture: true });
+    };
   }, []);
 
   useEffect(() => {
@@ -77,10 +112,11 @@ function AppShell() {
         return (
           <iframe
             key={k}
+            ref={(el) => { frames.current[k] = el; }}
             src={TAB_PAGES[k].src}
             title={TAB_PAGES[k].title}
             aria-hidden={!active}
-            className={`fixed inset-0 z-20 h-full w-full border-0 bg-[#F3EEE2] transition-opacity duration-200 ${active ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+            className={`fixed inset-0 z-20 h-full w-full border-0 bg-[#F3EEE2] ${active ? 'pointer-events-auto' : 'pointer-events-none'}`}
             style={{ visibility: active ? 'visible' : 'hidden' }}
           />
         );

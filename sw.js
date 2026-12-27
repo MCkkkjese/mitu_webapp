@@ -10,11 +10,16 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.27-1';
+const VERSION = '2026.12.27-2';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.27-2', items: [
+    '滑動地圖順很多：雲霧、3D 小人和玻璃按鍵的畫法全部改輕',
+    '任務、好友、個人在背景先載好，點了馬上出現，而且每次切過去都是最新數字',
+    '切到其他分頁時地圖會暫停，比較不耗電、不發燙',
+  ] },
   { version: '2026.12.27-1', items: [
     '正式版網址換成最新的探險風版本，所有開發內容合併成同一版',
   ] },
@@ -357,18 +362,18 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-D5JeUx3h.js',
-  './assets/Quest-uPXElwfX.js',
-  './assets/TabBar-DzDwnu2z.js',
-  './assets/UpdateBanner-BmtgVxuN.js',
+  './assets/GameScreen-DKkfGd1u.js',
+  './assets/Quest-CUozd04j.js',
+  './assets/TabBar-B08Pc_ej.js',
+  './assets/UpdateBanner-CVpCi4iR.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/game-CkFBatE6.js',
-  './assets/index-KSBf7fQf.js',
-  './assets/missions-D9dI8s2F.js',
+  './assets/game-BpC35Cum.js',
+  './assets/index-CiRayfhi.js',
+  './assets/missions-D_2fhO_o.js',
   './assets/mitu-nav.js',
-  './assets/quest-BWOEy8U2.css',
-  './assets/quest-BpDiRL8Q.js',
-  './assets/quest-yeq7OvR5.js',
+  './assets/quest-CD2lx0CN.css',
+  './assets/quest-DCISq_rS.js',
+  './assets/quest-z5fvsNzS.js',
   // @build-assets-end
 ];
 

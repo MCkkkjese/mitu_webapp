@@ -91,6 +91,42 @@ function hash2(ix, iy) {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
 }
 
+// 柔邊圓形（擦掉霧用），先畫好一張重複使用，不用每一格都重建漸層
+function makeHole() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 8, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(0,0,0,1)');
+  gr.addColorStop(0.6, 'rgba(0,0,0,.55)');
+  gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  return c;
+}
+function makeSpark() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255, 246, 205, 1)');
+  gr.addColorStop(0.5, 'rgba(217, 160, 74, .45)');
+  gr.addColorStop(1, 'rgba(217, 160, 74, 0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 32, 32);
+  return c;
+}
+
+/*
+  效能重點（2026-12-27）：
+  - 霧本來就是柔焦的，畫布只用螢幕的一半解析度（RES），再由瀏覽器放大，像素量是以前的 1/16
+  - 每朵雲的位置和濃度算一次就記住（cells），只有走動或點亮新地方才重算
+  - 跟著地圖的 render 事件在「同一格」畫，拖曳時霧不會慢半拍
+  - 沒有動作時只用很慢的速度飄；切到其他分頁或 App 在背景時完全停止
+*/
+const RES = 0.5;
+const AMBIENT_MS = 125;
+
 export function addFog(map, getMe) {
   const cv = document.createElement('canvas');
   cv.className = 'mitu-fog';
@@ -99,157 +135,124 @@ export function addFog(map, getMe) {
   host.insertBefore(cv, map.getCanvas().nextSibling);
   const ctx = cv.getContext('2d');
   const sprites = makeCloudSprites();
+  const hole = makeHole(), spark = makeSpark();
 
-  // 低解析度離屏畫布做「連續仙境柔霧紗」（大幅省效能＋天然柔焦）
-  const veil = document.createElement('canvas');
-  const vctx = veil.getContext('2d');
-
-  let raf = 0, lastAmbient = 0;
-  const draw = (now = performance.now()) => {
-    raf = 0;
-    lastAmbient = now;
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+  let w = 0, h = 0, lastDraw = 0;
+  function fit() {
     const mc = map.getCanvas();
-    const w = mc.clientWidth, h = mc.clientHeight;
-    if (!w || !h) return;
-    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
-      cv.width = Math.round(w * dpr);
-      cv.height = Math.round(h * dpr);
-    }
+    w = mc.clientWidth; h = mc.clientHeight;
+    const cw = Math.round(w * RES), ch = Math.round(h * RES);
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
     cv.style.width = w + 'px'; cv.style.height = h + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  fit();
+
+  // 每個格點的雲：位置、大小、濃度（離走過的地方越近越淡）
+  let cells = new Map(), cellsFor = '';
+  function cellAt(ix, iy, cellDeg, me, near) {
+    const id = ix * 4194304 + iy;
+    let c = cells.get(id);
+    if (c) return c;
+    const h1 = hash2(ix, iy), h2 = hash2(ix + 97, iy - 53), h3 = hash2(ix - 31, iy + 131);
+    const p = [(ix + 0.1 + h1 * 0.8) * cellDeg, (iy + 0.1 + h2 * 0.8) * cellDeg];
+    let a = 0.68 + h3 * 0.24;
+    if (me) {
+      const dm = meters(p, me);
+      if (dm < ME_R * 0.72) a = 0;
+      else if (dm < ME_R * 1.5) a *= (dm - ME_R * 0.72) / (ME_R * 0.78);
+    }
+    for (let k = 0; a > 0.02 && k < near.length; k++) {
+      const dp = meters(p, near[k]);
+      if (dp < VISITED_R * 0.72) a = 0;
+      else if (dp < VISITED_R * 1.5) a = Math.min(a, (dp - VISITED_R * 0.72) / (VISITED_R * 0.78));
+    }
+    c = { p, a: Math.min(0.95, a), h1, h3, sp: sprites[Math.floor(h1 * sprites.length) % sprites.length] };
+    cells.set(id, c);
+    return c;
+  }
+
+  const draw = (now = performance.now()) => {
+    if (!w || !h) return;
+    lastDraw = now;
+    ctx.setTransform(RES, 0, 0, RES, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, w, h);
 
-    const z = map.getZoom();
-    const b = map.getBounds();
-    const lat = map.getCenter().lat;
-    const mpp = (40075016.686 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** z);
+    const z = map.getZoom(), b = map.getBounds();
+    const west = b.getWest(), east = b.getEast(), south = b.getSouth(), north = b.getNorth();
+    const mpp = (40075016.686 * Math.cos((map.getCenter().lat * Math.PI) / 180)) / (512 * 2 ** z);
     const me = getMe?.();
+    const near = pts.filter((p) => p[0] >= west - 0.01 && p[0] <= east + 0.01 && p[1] >= south - 0.01 && p[1] <= north + 0.01);
 
-    // 只篩選視窗附近的已探索點
-    const nearPts = [];
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i];
-      if (p[0] >= b.getWest() - 0.01 && p[0] <= b.getEast() + 0.01 && p[1] >= b.getSouth() - 0.01 && p[1] <= b.getNorth() + 0.01) {
-        nearPts.push(p);
-      }
-    }
-
-    // 1. 連續仙境柔霧紗底層（先鋪滿柔和晨霧，再用羽化圓擦除走過的地方）
-    const scale = 6;
-    const vw = Math.max(1, Math.ceil(w / scale)), vh = Math.max(1, Math.ceil(h / scale));
-    if (veil.width !== vw || veil.height !== vh) { veil.width = vw; veil.height = vh; }
-    vctx.globalCompositeOperation = 'source-over';
-    vctx.clearRect(0, 0, vw, vh);
-    const vg = vctx.createLinearGradient(0, 0, 0, vh);
+    // 1. 連續柔霧紗底層，再用柔邊圓擦掉走過的地方
+    const vg = ctx.createLinearGradient(0, 0, 0, h);
     vg.addColorStop(0, 'rgba(232, 238, 236, 0.62)');
     vg.addColorStop(0.5, 'rgba(246, 242, 232, 0.54)');
     vg.addColorStop(1, 'rgba(243, 238, 226, 0.46)');
-    vctx.fillStyle = vg;
-    vctx.fillRect(0, 0, vw, vh);
-
-    vctx.globalCompositeOperation = 'destination-out';
-    const punch = (lngLat, radiusM, strength = 1) => {
-      const q = map.project(lngLat);
-      const px = q.x / scale, py = q.y / scale;
-      const pr = Math.max(4, (radiusM / mpp) / scale);
-      if (px < -pr || py < -pr || px > vw + pr || py > vh + pr) return;
-      const g = vctx.createRadialGradient(px, py, pr * 0.25, px, py, pr);
-      g.addColorStop(0, `rgba(0,0,0,${strength})`);
-      g.addColorStop(0.6, `rgba(0,0,0,${strength * 0.55})`);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      vctx.fillStyle = g;
-      vctx.beginPath(); vctx.arc(px, py, pr, 0, Math.PI * 2); vctx.fill();
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'destination-out';
+    const punch = (p, radiusM, strength) => {
+      const q = map.project(p), r = Math.max(24, radiusM / mpp);
+      if (q.x < -r || q.y < -r || q.x > w + r || q.y > h + r) return;
+      ctx.globalAlpha = strength;
+      ctx.drawImage(hole, q.x - r, q.y - r, r * 2, r * 2);
     };
     if (me) punch(me, ME_R * 1.45, 1);
-    for (let k = 0; k < nearPts.length; k++) punch(nearPts[k], VISITED_R * 1.4, 0.96);
+    for (const p of near) punch(p, VISITED_R * 1.4, 0.96);
+    ctx.globalCompositeOperation = 'source-over';
 
-    ctx.save();
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(veil, 0, 0, w, h);
-    ctx.restore();
-
-    // 2. 釘在地圖世界座標上的「交疊仙境流雲海」
+    // 2. 釘在地圖上的流雲
     const cellDeg = z >= 16.5 ? 0.00042 : z >= 14.5 ? 0.00095 : z >= 12.5 ? 0.0024 : 0.008;
     const pad = cellDeg * 1.8;
-    const ix0 = Math.floor((b.getWest() - pad) / cellDeg);
-    const ix1 = Math.ceil((b.getEast() + pad) / cellDeg);
-    const iy0 = Math.floor((b.getSouth() - pad) / cellDeg);
-    const iy1 = Math.ceil((b.getNorth() + pad) / cellDeg);
+    const ix0 = Math.floor((west - pad) / cellDeg), ix1 = Math.ceil((east + pad) / cellDeg);
+    const iy0 = Math.floor((south - pad) / cellDeg), iy1 = Math.ceil((north + pad) / cellDeg);
+    const total = (ix1 - ix0 + 1) * (iy1 - iy0 + 1);
+    const stride = total > 580 ? Math.ceil(Math.sqrt(total / 460)) : 1;
+    const baseCloudPx = Math.max(84, Math.min(340, (cellDeg * 111320 * 2.85) / mpp));
+    // 走動約 3 公尺、點亮新地方或換縮放層級才重算濃度
+    const key = `${cellDeg}|${pts.length}|${pts[pts.length - 1] || ''}|${me ? `${Math.round(me[0] * 33000)},${Math.round(me[1] * 33000)}` : ''}`;
+    if (key !== cellsFor || cells.size > 6000) { cells = new Map(); cellsFor = key; }
 
-    const totalCells = (ix1 - ix0 + 1) * (iy1 - iy0 + 1);
-    const stride = totalCells > 580 ? Math.ceil(Math.sqrt(totalCells / 460)) : 1;
-    const cellMeters = cellDeg * 111320;
-    const baseCloudPx = Math.max(84, Math.min(340, (cellMeters * 2.85) / mpp));
-
-    for (let iy = iy0; iy <= iy1; iy += stride) {
-      for (let ix = ix0; ix <= ix1; ix += stride) {
-        const h1 = hash2(ix, iy);
-        const h2 = hash2(ix + 97, iy - 53);
-        const h3 = hash2(ix - 31, iy + 131);
-
-        const lng = (ix + 0.1 + h1 * 0.8) * cellDeg;
-        const cLat = (iy + 0.1 + h2 * 0.8) * cellDeg;
-
-        let alpha = 0.68 + h3 * 0.24;
-        if (me) {
-          const dm = meters([lng, cLat], me);
-          if (dm < ME_R * 0.72) continue;
-          if (dm < ME_R * 1.5) alpha *= (dm - ME_R * 0.72) / (ME_R * 0.78);
-        }
-        if (alpha > 0.02 && nearPts.length) {
-          for (let k = 0; k < nearPts.length; k++) {
-            const dp = meters([lng, cLat], nearPts[k]);
-            if (dp < VISITED_R * 0.72) { alpha = 0; break; }
-            if (dp < VISITED_R * 1.5) {
-              alpha = Math.min(alpha, (dp - VISITED_R * 0.72) / (VISITED_R * 0.78));
-            }
-          }
-        }
-        if (alpha <= 0.03) continue;
-
-        const q = map.project([lng, cLat]);
-        // 微風輕緩流動（幅度細微，保有仙境呼吸感又不偏離地理格點）
-        const driftX = Math.sin(now * 0.00045 + h3 * 6.28) * 6;
-        const driftY = Math.cos(now * 0.00032 + h1 * 6.28) * 3;
-        const sz = baseCloudPx * (0.85 + h3 * 0.55);
-        if (q.x + driftX < -sz || q.y + driftY < -sz || q.x + driftX > w + sz || q.y + driftY > h + sz) continue;
-
-        const sp = sprites[Math.floor(h1 * sprites.length) % sprites.length];
-        ctx.globalAlpha = Math.min(0.95, alpha);
-        ctx.drawImage(sp, q.x + driftX - sz * 0.5, q.y + driftY - sz * 0.5, sz, sz);
+    // 抽稀時格點對齊倍數，地圖移動時同一朵雲才不會忽隱忽現
+    for (let iy = Math.ceil(iy0 / stride) * stride; iy <= iy1; iy += stride) {
+      for (let ix = Math.ceil(ix0 / stride) * stride; ix <= ix1; ix += stride) {
+        const c = cellAt(ix, iy, cellDeg, me, near);
+        if (c.a <= 0.03) continue;
+        const q = map.project(c.p);
+        const sz = baseCloudPx * (0.85 + c.h3 * 0.55);
+        const x = q.x + Math.sin(now * 0.00045 + c.h3 * 6.28) * 6 - sz / 2;
+        const y = q.y + Math.cos(now * 0.00032 + c.h1 * 6.28) * 3 - sz / 2;
+        if (x < -sz || y < -sz || x > w || y > h) continue;
+        ctx.globalAlpha = c.a;
+        ctx.drawImage(c.sp, x, y, sz, sz);
       }
     }
 
-    // 3. 撥霧微光粒子（玩家身邊雲海退散的邊緣點綴幾顆淡金色星塵）
+    // 3. 撥霧微光粒子
     if (me) {
       const mq = map.project(me);
       const ringPx = Math.max(36, (ME_R * 1.05) / mpp);
       for (let i = 0; i < 12; i++) {
         const ang = (i / 12) * Math.PI * 2 + now * 0.00018;
         const dist = ringPx * (0.84 + 0.24 * Math.sin(now * 0.0011 + i * 1.9));
-        const px = mq.x + Math.cos(ang) * dist;
-        const py = mq.y + Math.sin(ang) * dist;
-        const twinkle = 0.22 + 0.38 * (0.5 + 0.5 * Math.sin(now * 0.0024 + i * 2.3));
-        const r = 3.5 + (i % 3);
-        const mg = ctx.createRadialGradient(px, py, 0, px, py, r * 2.2);
-        mg.addColorStop(0, `rgba(255, 246, 205, ${twinkle})`);
-        mg.addColorStop(0.5, `rgba(217, 160, 74, ${twinkle * 0.45})`);
-        mg.addColorStop(1, 'rgba(217, 160, 74, 0)');
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = mg;
-        ctx.beginPath(); ctx.arc(px, py, r * 2.2, 0, Math.PI * 2); ctx.fill();
+        const r = (3.5 + (i % 3)) * 2.2;
+        ctx.globalAlpha = 0.22 + 0.38 * (0.5 + 0.5 * Math.sin(now * 0.0024 + i * 2.3));
+        ctx.drawImage(spark, mq.x + Math.cos(ang) * dist - r, mq.y + Math.sin(ang) * dist - r, r * 2, r * 2);
       }
     }
     ctx.globalAlpha = 1;
   };
 
-  redraw = () => { if (!raf) raf = requestAnimationFrame(draw); };
-  map.on('move', redraw); map.on('resize', redraw); map.on('load', redraw);
-  // 輕量仙境微風動畫（約 16 fps，不耗電）
+  const away = () => document.hidden || document.body.classList.contains('tab-away');
+  let raf = 0;
+  redraw = () => { if (!raf) raf = requestAnimationFrame((t) => { raf = 0; if (!away()) draw(t); }); };
+  map.on('render', () => { if (!away()) draw(); });
+  map.on('resize', () => { fit(); redraw(); });
   const ambientTimer = setInterval(() => {
-    if (!document.hidden && performance.now() - lastAmbient >= 55) redraw();
-  }, 60);
+    if (!away() && performance.now() - lastDraw >= AMBIENT_MS - 10) redraw();
+  }, AMBIENT_MS);
   map.on('remove', () => clearInterval(ambientTimer));
   redraw();
   return redraw;

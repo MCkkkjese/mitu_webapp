@@ -69,6 +69,8 @@ export type GlassButtonProps = {
   tint?: number
   /** Hold and drag: the button follows the pointer a little way, stretches along the pull and swings back when let go. Default `true`. */
   pull?: boolean
+  /** 只用 CSS 玻璃（蓋在一直在動的地圖上時用，見 GlassCard 的 css）。 */
+  css?: boolean
   /** Render the glass on the single child element (e.g. a router `<Link>`) instead of a `<button>`. */
   asChild?: boolean
   /** `quick`: a label or an icon that changes comes in over 250 ms instead of about 400 (Emil Kowalski's timings). Default: the page's tempo (`setGlassTempo`), else `default`. */
@@ -102,6 +104,7 @@ export function GlassButton({
   tint,
   pull = true,
   asChild = false,
+  css = false,
   tempo,
   optics,
   className = '',
@@ -114,11 +117,11 @@ export function GlassButton({
   // (the stylesheet's order, not the class order, would otherwise decide which one wins).
   const own = asChild ? `${(Children.only(children) as ReactElement<{ className?: string }>).props.className ?? ''} ${className}` : className
   const corners = /(^|\s)!?rounded-/.test(own) ? '' : 'rounded-full'
-  const classes = `inline-flex shrink-0 cursor-pointer items-center justify-center ${corners} font-semibold whitespace-nowrap select-none outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:shrink-0 ${sizes[size]} ${fallback[material]}`
+  const classes = `inline-flex shrink-0 cursor-pointer items-center justify-center ${corners} font-semibold whitespace-nowrap select-none outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:shrink-0 ${sizes[size]} ${fallback[material]} ${css ? 'transition-transform duration-150 active:scale-95' : ''}`
   // The glass layer must be the host's first child.
   const content = (label: ReactNode) => (
     <>
-      <GlassLayer material={material} tint={effectiveTint} pull={pull} optics={mergedOptics} />
+      <GlassLayer disabled={css} material={material} tint={effectiveTint} pull={pull} optics={mergedOptics} />
       {/* A label or an icon that changes comes in out of a blur, as in every glass button (GlassSwap). */}
       {icon && iconPosition === 'start' && <GlassSwap>{icon}</GlassSwap>}
       <GlassSwap>{label}</GlassSwap>

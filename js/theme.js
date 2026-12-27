@@ -46,7 +46,15 @@
   }
 
   applyTheme(getTheme());
-  if (window.self !== window.top) document.documentElement.classList.add('is-embed');
+  if (window.self !== window.top) {
+    document.documentElement.classList.add('is-embed');
+    // 嵌在主頁裡時：連結（設定、改造型、登入）開在最上層。導覽列主頁已經有了，不用再載 assets/mitu-nav.js
+    if (!document.querySelector('base')) {
+      const base = document.createElement('base');
+      base.target = '_top';
+      document.head.appendChild(base);
+    }
+  }
 
   window.addEventListener('storage', function (e) {
     if (e.key === THEME_KEY) applyTheme(getTheme());

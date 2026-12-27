@@ -29,6 +29,8 @@ export type GlassCardProps = {
   live?: boolean
   /** Liquid swell & fluid wave when touched/hovered. Default `true`. */
   swell?: boolean
+  /** 只用 CSS 玻璃，不開 WebGL：蓋在一直在動的地圖上時用。 */
+  css?: boolean
   /** Fine-tuning of the glass: tint colour, a rim line, frost mix, bend, light and shadow. Merged over the card's own. */
   optics?: GlassOptics
   className?: string
@@ -90,7 +92,11 @@ const fallback: Record<GlassMaterial, string> = {
   tinted: '',
 }
 
-export function GlassCard({ children, material = 'clear', tint, blur = BLUR, live = false, swell = false, optics, className = '', style, ...rest }: GlassCardProps) {
+// css：蓋在「一直在動的地圖」上的玻璃用。WebGL 玻璃每一格都要把整個畫面拍一次照，手機會卡；
+// 改用同一個元件的 CSS 玻璃（瀏覽器直接模糊後面的地圖），加上亮邊
+const CSS_RIM = '!bg-[rgba(247,241,229,.66)] shadow-[inset_0_1px_0_rgba(255,255,255,.85),inset_0_0_0_1px_rgba(255,255,255,.38),inset_0_-10px_18px_-12px_rgba(255,255,255,.7)]'
+
+export function GlassCard({ children, material = 'clear', tint, blur = BLUR, live = false, swell = false, css = false, optics, className = '', style, ...rest }: GlassCardProps) {
   // Rounded unless you bring your own corners: any `rounded-*` class replaces the default
   // (the stylesheet's order, not the class order, would otherwise decide which one wins).
   const corners = /(^|\s)!?rounded-/.test(className) ? '' : 'rounded-[28px]'
@@ -118,9 +124,9 @@ export function GlassCard({ children, material = 'clear', tint, blur = BLUR, liv
     [optics, tint],
   )
   return (
-    <div data-glass-host="" className={`${corners} ${fallback[material]} ${className}`} style={{ ...look, ...style }} {...rest}>
+    <div data-glass-host="" className={`${corners} ${fallback[material]} ${css ? CSS_RIM : ''} ${className}`} style={{ ...look, ...style }} {...rest}>
       {/* The glass layer must be the host's first child. */}
-      <GlassLayer material={material} tint={tint ?? TINT} blur={blur} live={live} swell={swell} optics={glass} />
+      <GlassLayer disabled={css} material={material} tint={tint ?? TINT} blur={blur} live={live} swell={swell} optics={glass} />
       {/* The drop shadow, under the glass: an outer box-shadow never paints inside its own box. */}
       <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{ zIndex: -2, boxShadow: SHADOW }} />
       {children}

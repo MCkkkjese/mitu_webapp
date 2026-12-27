@@ -94,6 +94,8 @@
 
 /* 遊戲地圖畫面（src/pages/GameScreen.jsx） */
 [hidden] { display: none !important; }
+/* 切到任務／好友／個人時，地圖那層整個不畫（已經被蓋住），把運算留給目前這一頁 */
+body.tab-away .gm-map, body.tab-away .gm-side, body.tab-away .gm-home-top, body.tab-away .gm-layer-wrap, body.tab-away .gm-top { visibility: hidden !important; }
 .gm-home:not(.gm-playing) .gm-top { display: none !important; } /* 主頁還沒開始遊戲：上方是「附近探索」卡片 */
 /* 主頁：遊戲按鍵直排在右側（定位鈕上面），整欄在導覽列和「開始」鈕上方 */
 .gm-home .gm-side { bottom: calc(env(safe-area-inset-bottom) + 114px) !important; align-items: flex-end; transition: bottom .25s ease, opacity .2s ease; }

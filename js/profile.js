@@ -16,8 +16,8 @@ const $ = (id) => document.getElementById(id);
 const read = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? fb; } catch (e) { return fb; } };
 const PROFILE_KEY = 'mitu-profile';
 const profile = read(PROFILE_KEY, null) || { name: '偵探' };
-const game = read('mitu-game', {}) || {};
-const history = read('mitu-game-history', []) || [];
+let game = read('mitu-game', {}) || {};
+let history = read('mitu-game-history', []) || [];
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 let toastTimer;
@@ -64,7 +64,12 @@ function renderId() {
   }
 }
 renderId();
-// 若已登入雲端帳號，背景自動拉取最新等級與數值（含管理員後台調整結果）
+// 若已登入雲端帳號，自動拉取最新等級與數值（含管理員後台調整結果）
+// 主頁會在背景先載好這一頁，所以等到真的打開個人頁才連雲端
+let cloudStarted = false;
+function startCloud() {
+if (cloudStarted) return;
+cloudStarted = true;
 import('./firebase-app.js').then((fb) => {
   fb.watchAuth(async (u) => {
     if (!u || u.email === fb.ADMIN_EMAIL) return;
@@ -78,6 +83,7 @@ import('./firebase-app.js').then((fb) => {
     } catch (e) {}
   });
 }).catch(() => {});
+}
 $('pfNick').value = profile.name || '';
 $('pfReal').value = profile.realName || '';
 const dirty = () => {
@@ -99,11 +105,12 @@ $('pfSave').addEventListener('click', () => {
 /* ---------- 累積成績 ---------- */
 const POINTS = { piece: 50, item: 10, clue: 20, puzzle: 100, buddy: 30, stamp: 30, per100m: 5 };
 const count = (o) => Object.keys(o || {}).length;
+const km = (m) => (m >= 1000 ? (m / 1000).toFixed(1) + ' 公里' : Math.round(m) + ' 公尺');
+function renderStats() {
 const stamps = game.stamps || {};
 const total = count(game.pieces) * POINTS.piece + count(game.items) * POINTS.item + (game.clues || 0) * POINTS.clue
   + (game.puzzles || 0) * POINTS.puzzle + (game.buddies || 0) * POINTS.buddy + count(stamps) * POINTS.stamp
   + Math.floor((game.meters || 0) / 100) * POINTS.per100m + (game.bonus || 0);
-const km = (m) => (m >= 1000 ? (m / 1000).toFixed(1) + ' 公里' : Math.round(m) + ' 公尺');
 const stats = [
   ['累積分數', total.toLocaleString()],
   ['遊玩場數', history.length],
@@ -116,6 +123,7 @@ const stats = [
   ['獅仔夥伴', game.buddies || 0],
 ];
 $('pfStats').innerHTML = stats.map(([k, v]) => `<div class="card pf-stat"><b>${esc(v)}</b><span>${k}</span></div>`).join('');
+}
 if ($('pfShareBtn')) {
   $('pfShareBtn').addEventListener('click', async () => {
     playSfx('tap');
@@ -128,7 +136,7 @@ if ($('pfShareBtn')) {
       counties: Object.keys(game.litCounties || {}).length,
       buddies: game.buddies || 0,
       meters: game.meters || 0,
-      stamps: count(stamps),
+      stamps: count(game.stamps),
     });
     if (res?.method === 'download') toast('已產生並下載減碳戰報圖卡！');
   });
@@ -136,12 +144,14 @@ if ($('pfShareBtn')) {
 
 /* ---------- 紀念章冊 ---------- */
 const KIND_COLOR = { heritage: '#7A5437', culture: '#3E6B4F', landmark: '#C08A2E', oldshop: '#2C4F3A' };
-const stampList = Object.values(stamps).sort((a, b) => String(b.d).localeCompare(String(a.d)));
+function renderStamps() {
+const stampList = Object.values(game.stamps || {}).sort((a, b) => String(b.d).localeCompare(String(a.d)));
 $('pfStampN').textContent = stampList.length ? `共 ${stampList.length} 個` : '';
 $('pfStamps').innerHTML = stampList.length
   ? stampList.slice(0, 24).map((s) => `<figure class="pf-stamp"><img alt="" src="${stampIcon(s.n, KIND_COLOR[s.k] || '#3E6B4F', s.d || undefined)}" /><figcaption>${esc(s.n)}</figcaption></figure>`).join('')
     + (stampList.length > 24 ? `<p class="pf-more">還有 ${stampList.length - 24} 個…</p>` : '')
   : '<p class="pf-empty">還沒蓋過章。到古蹟、老店家旁邊按遊戲裡的「蓋章」就能收集。</p>';
+}
 
 /* ---------- 歷史戰績 ---------- */
 const mateName = (id) => ROSTER.find((r) => r.id === id)?.name || id;
@@ -152,6 +162,7 @@ function when(t) {
   return days === 0 ? `今天 ${hm}` : days === 1 ? `昨天 ${hm}` : `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
 }
 const mins = (r) => Math.max(1, Math.round(((r.end || r.t) - r.t) / 60000));
+function renderHistory() {
 $('pfHistory').innerHTML = history.length
   ? history.map((r) => `
     <article class="card pf-match${r.gaveUp ? ' is-gaveup' : ''}">
@@ -161,6 +172,39 @@ $('pfHistory').innerHTML = history.length
       ${r.team?.length ? `<p class="pf-match-team">隊員：${r.team.map((id, i) => `${esc(mateName(id))} ${r.mates?.[i] ?? 0} 分`).join('、')}</p>` : ''}
     </article>`).join('')
   : '<p class="card pf-empty">還沒有戰績。按主頁的「開始遊戲」玩一場，結束後會記在這裡。</p>';
+}
+
+/* ---------- 顯示時重讀 ----------
+  主頁在背景先載好這一頁（一點就出現），每次切過來再讀一次最新進度；內容沒變就不重畫 */
+let shown = '';
+function refresh() {
+  const lookBefore = JSON.stringify([profile.look, game.buddyList]);
+  game = read('mitu-game', {}) || {};
+  history = read('mitu-game-history', []) || [];
+  const p = read(PROFILE_KEY, null) || {};
+  const editing = !$('pfSave').disabled;
+  Object.assign(profile, p);
+  const lv = read('mitu-level', null);
+  if (lv && window.MITU_ME) { MITU_ME.lv = Number(lv.lv) || MITU_ME.lv; MITU_ME.xp = Number(lv.xp) || 0; }
+  const now = JSON.stringify([game, history, profile, lv, localStorage.getItem('mitu-auth-user')]);
+  if (now === shown) return;
+  if (shown && JSON.stringify([profile.look, game.buddyList]) !== lookBefore) {
+    stage.setLook(Object.assign({}, DEFAULT_LOOK, profile.look || {}));
+    stage.setCompanions(Array.isArray(game.buddyList) ? game.buddyList : Math.min(12, game.buddies || 0));
+  }
+  shown = now;
+  renderId();
+  if (!editing) { $('pfNick').value = profile.name || ''; $('pfReal').value = profile.realName || ''; dirty(); }
+  renderStats(); renderStamps(); renderHistory();
+}
+refresh();
+const hiddenTab = () => { try { return window.frameElement?.style.visibility === 'hidden'; } catch (e) { return false; } };
+if (!hiddenTab()) startCloud();
+addEventListener('message', (e) => {
+  if (e.origin !== location.origin || e.data?.type !== 'mitu-tab-show') return;
+  refresh();
+  startCloud();
+});
 
 /* ---------- 底部導覽：還沒做的頁面先提示 ---------- */
 document.querySelectorAll('.tab').forEach((tab) => {

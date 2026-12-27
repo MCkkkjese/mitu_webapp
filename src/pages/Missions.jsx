@@ -5,6 +5,7 @@
   2. 今日每日任務（與 js/game.js 的 mitu-game.daily 同步）
   3. 村里實境解謎關卡（src/data/quest.js）
 */
+import { useEffect, useState } from 'react';
 import TabBar from '../ui/TabBar';
 import { Card, Btn, Tag } from '../ui/book';
 import { QUESTS } from '../data/quest';
@@ -50,7 +51,13 @@ function readGame() {
 const fmtDist = (m) => (m < 1000 ? `${Math.round(m)} 公尺` : `${(m / 1000).toFixed(1)} 公里`);
 
 export default function Missions() {
-  const save = readGame();
+  // 主頁在背景先載好這一頁，每次切過來再重讀一次進度
+  const [save, setSave] = useState(readGame);
+  useEffect(() => {
+    const onShow = (e) => { if (e.origin === location.origin && e.data?.type === 'mitu-tab-show') setSave(readGame()); };
+    addEventListener('message', onShow);
+    return () => removeEventListener('message', onShow);
+  }, []);
   const dd = save.daily?.d === today() ? save.daily : { meters: 0, co2: 0, audio: 0, safenav: 0, items: 0, butts: 0, stamps: 0, pieces: 0, clues: 0, done: {} };
   const missions = todayMissions();
   const meters = save.meters || 0;

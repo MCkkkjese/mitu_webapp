@@ -94,6 +94,7 @@ export default function TabBar({ active, onPlay = openPlayMenu, onSwitch }) {
 
   // 畫面穩定後背景預載其他主分頁 HTML，切換分頁體感更接近原生 App
   useEffect(() => {
+    if (onSwitch) return undefined; // 主頁自己會把其他分頁載好（src/main.jsx）
     const t = setTimeout(() => {
       Object.entries(HREF).forEach(([k, href]) => { if (k !== active) prefetchPage(href); });
     }, 900);
@@ -126,7 +127,7 @@ export default function TabBar({ active, onPlay = openPlayMenu, onSwitch }) {
       </div>
 
       {/* 右側 4 分頁 Liquid Glass 滑動條（flex-1 自適應各種手機寬度，四顆按鈕完全連續順暢滑動） */}
-      <GlassCard live swell={false} blur={2.2} tint={0.34} optics={NAV_GLASS_OPTICS}
+      <GlassCard css blur={10} tint={0.62} optics={NAV_GLASS_OPTICS}
         className="h-[62px] min-w-0 flex-1 !rounded-full text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">
         <GlassTabs aria-label="主導覽分頁" options={TABS} value={TABS.some((o) => o.value === active) ? active : null} onValueChange={handlePick}
           size="lg"
