@@ -34,6 +34,7 @@
 | `js/avatar3d.js` | 3D 小人與獅仔舞台（Three.js），遊戲地圖和做小人頁共用；`BUDDY_STYLES` 是全部 246 款獅仔（前 28 款順序不能動，舊存檔會照順序補），每款有 `county`（縣市代號或 `community` 全台通用）；`countyBuddies(縣市)` 取該縣市的款式、`buddyThumb(id)` 拍一張縮圖 |
 | `js/lions3d.js` | 3D 獅仔總機：集合各區造型、組成可以動的模型、快取與釋放記憶體（`buildLion()`、`dropLion()`） |
 | `js/lions/` | 獅仔造型（一個主題一隻、一隻一個函式，改哪隻就找牠的 ID）：`kit.js` 雕塑工具＋身體臉鬃毛、`props.js` 小道具庫（燈塔、碗、魚、廟頂…）、`first28.js` 最早 28 款、`street.js` 全台街頭 20 款、`north.js` 北北基桃竹、`central.js` 苗中彰投雲、`south.js` 嘉南高屏澎、`east.js` 宜花東金馬、`festival.js` 節日限定 13 隻、`airport.js` 機場限定 17 隻。新增一隻只要在該縣市多加一筆，圖鑑、抓取、總數都會自動更新（頁面上的總數要重新 `npm run build`） |
+| `js/lion-home.js` | 獅仔的家：地點名稱對應哪隻獅仔，答對那裡的題目會先遇到牠 |
 | `js/lion-special.js` | 節日限定、機場限定獅仔的出沒規則：節日日期（農曆用固定對照表 2026～2039，不用瀏覽器內建農曆，2027 年春節會差一天）、17 座機場位置與範圍 |
 | `avatar.html`＋`css/avatar-maker.css`＋`js/avatar-maker.js` | 做我的 3D 小人：用照片分析（MediaPipe Face Landmarker＋多類別人像分割 selfie_multiclass＋CLIP ViT-B/32 判斷髮型，照片只在手機分析不上傳）或手動調整臉型、髮型、顏色、眼鏡、帽子，存進 `mitu-profile.look` |
 | `profile.html`＋`css/profile.css`＋`js/profile.js` | 個人頁（底部導覽「個人」）：3D 小人（點「改造型」到 avatar.html）、暱稱、名字（只存手機）、段位、累積成績、紀念章冊、歷史戰績（讀 `mitu-game-history`） |
@@ -241,3 +242,5 @@
 | 2026-12-28 | 何彥緻＋Claude | 老照片疊圖、獅仔介紹、後台（2026.12.28-1 發布）：① `src/ui/Viewfinder.jsx` 即時鏡頭＋老照片半透明疊圖（拖移、縮放、透明度），30 張來自國家文化記憶庫，存在 `img/old/`；② `js/lions/stories.js` 246 隻獅仔的介紹，抓到時顯示並朗讀，收藏庫可重聽；③ 玻璃效果只在同一層視窗內融合（修按鈕缺角）；④ `admin.html` 改成儀表板：總覽圖表、玩家停用、老照片上傳、謎題修改、店家下架、家長同意紀錄；⑤ 新增 `merchant.html` 商家後台與地圖上的合作店家、打卡、優惠券；⑥ 資安：拿掉寫在程式裡的管理員預設密碼和自動建立、太弱的密碼登入後強制更換、閒置 20 分鐘登出、後台加 CSP；修掉商家照片夾帶程式、假連結、登入頁 `next` 導到外站的漏洞；優惠碼手機和雲端各做一次 SHA-256，資料庫沒有原文；`firestore.rules` 新增 content／shops／shop_secrets／visits／redemptions／consents／events。**`firestore.rules` 要部署後，後台上傳、店家、打卡、數據才會動**；規則還沒在 Firebase 模擬器跑過 |
 | 2026-12-28 | 何彥緻＋Claude | 「抵達縣市」彈窗的獅仔圖示和紀念章變清楚：`js/game-icons.js` 的 `iconUrl()` 改用 6 倍解析度畫（432px）、`stampIcon()` 改成 448px；地圖上的小圖示大小不變 |
 | 2026-12-28 | 何彥緻＋Claude | 發布 2026.12.28-1。**`firestore.rules` 還沒部署到 Firebase，也還沒用模擬器測過**：部署前，後台上傳、店家、打卡、優惠券、同意紀錄、數據都不會動；部署後要在 `sw.js` 的 CHANGES 補上合作店家和商家後台兩句 |
+| 2026-12-28 | 何彥緻＋Claude | 設定頁新增「店家」欄位（`settings.html` #groupShop、`js/settings.js` renderShop／refreshShop）：依身份顯示店家登入、申請合作、審核進度、補件或商家後台；未核准的商家打開設定時會向雲端更新一次審核狀態。版本 2026.12.28-2 |
+| 2026-12-28 | 何彥緻＋Claude | 獅仔改成「迷路的守護獅」（使用者：獅仔像憑空生出來，跟企劃書接不上）：① 路上不再直接撿到獅仔，改成聽完故事、答對題後現身（`js/game.js` meetLion；沒有題目的地方是蓋章後，地標任務是回地圖後，用 `save.lionsWait` 排隊）；② 新增 `js/lion-home.js`，在牠的家鄉地點答對一定先遇到牠，否則 70% 是當地縣市款；③ 路上的獅仔圖示改成腳印 `sp-paw`，指向最近一個還沒玩過的地點；④ 5 根煙蒂仍可換一隻，說法改成清出回家的路；⑤ 收藏庫、解鎖、抵達縣市的文字一起改。版本 2026.12.28-2 |

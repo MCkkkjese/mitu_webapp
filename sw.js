@@ -10,11 +10,18 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.28-1';
+const VERSION = '2026.12.28-2';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.28-2', items: [
+    '獅仔有了身世：牠們是忘了家的守護獅。聽完一個地方的故事、答對題，獅仔才會從霧裡走出來',
+    '在牠的家鄉一定先遇到牠：到蘭陽博物館答對題，走出來的就是蘭陽博物館獅',
+    '路上的獅仔圖示改成腳印，會帶你去最近一個還沒聽過故事的地方',
+    '解完地標任務，也會有一隻獅仔跟你回家',
+    '設定頁多了「店家」欄位：可以登入商家後台、申請成為合作店家、查看審核進度',
+  ] },
   { version: '2026.12.28-1', items: [
     '開始遊戲分成兩種玩法：「平常探索」一個人也能玩；「地標任務」和家人朋友組隊解謎',
     '地標任務「埤塘暗號」四關全部可以玩：每個人看到的線索不一樣，找到地方後拍照過關，拿碎片、聽故事',
@@ -415,16 +422,16 @@ const ASSETS = [
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/announce-Bgi2X_K2.js',
-  './assets/firebase-app-Dqe_8zjN.js',
-  './assets/game-BDRjF3aU.js',
-  './assets/GameScreen-CJKDaXeV.js',
-  './assets/index-DCHN-UON.js',
-  './assets/missions-C8BQf0Qf.js',
+  './assets/firebase-app-fKwnguk9.js',
+  './assets/game-xaulX-Gn.js',
+  './assets/GameScreen-BC-glCPI.js',
+  './assets/index-CcYzdZX2.js',
+  './assets/missions-DyMQJNYY.js',
   './assets/mitu-nav.js',
   './assets/PhotoCheck-CVEjBXFM.js',
-  './assets/quest-BJfrhXYB.js',
+  './assets/quest-Drin0a6v.js',
   './assets/quests-6xQyNWaD.js',
-  './assets/TabBar-CsCQcNfF.js',
+  './assets/TabBar-DIbuOZ99.js',
   './assets/theme-CtPFXyix.js',
   './assets/theme-Iu5GgJCM.css',
   './assets/UpdateBanner-0rkzEVpt.js',

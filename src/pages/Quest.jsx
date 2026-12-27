@@ -470,7 +470,7 @@ function Result({ q, run, update, story, restart }) {
 function reward(q, run) {
   const sc = scoreRun(q, run), list = read(REWARD_KEY, []);
   if (list.some((x) => x.t === run.t)) return;
-  write(REWARD_KEY, [...list, { t: run.t, puzzles: sc.passed, bonus: sc.total - sc.passed * 100, walk: Math.round(run.m.walk), transit: Math.round(run.m.transit), transitCo2: Math.max(0, run.m.co2 - (run.m.walk / 1000) * CAR_KG_PER_KM) }]);
+  write(REWARD_KEY, [...list, { t: run.t, n: q.name, at: q.stops[0].at, puzzles: sc.passed, bonus: sc.total - sc.passed * 100, walk: Math.round(run.m.walk), transit: Math.round(run.m.transit), transitCo2: Math.max(0, run.m.co2 - (run.m.walk / 1000) * CAR_KG_PER_KM) }]);
   const h = read('mitu-game-history', []);
   if (!h.some((x) => x.t === run.t)) write('mitu-game-history', [{ t: run.t, end: run.end, mode: 'quest', title: `地標任務・${q.name}`, team: [], score: sc.total, m: Math.round(run.m.walk + run.m.transit), st: 0, pc: q.stops.length, pz: sc.passed + (run.final.ok ? 1 : 0), mates: [], gaveUp: false }, ...h].slice(0, 60));
 }

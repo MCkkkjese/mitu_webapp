@@ -14,7 +14,7 @@ import { runSummary } from '../data/quest';
 const RESUME = { title: '繼續任務', primary: true, href: 'quest.html#puzzle', dot: 'bg-mustard',
   icon: <><circle cx="12" cy="12" r="9" /><path d="M10 8.5v7l5.5-3.5Z" /></> };
 const OPTIONS = [
-  { title: '平常探索', sub: '一個人也能玩。邊走邊聽故事、答題、收集獅仔', href: 'index.html?start=team', dot: 'bg-mustard',
+  { title: '平常探索', sub: '一個人也能玩。聽故事、答題，幫迷路的獅仔找到家', href: 'index.html?start=team', dot: 'bg-mustard',
     icon: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></> },
   { title: '地標任務', sub: '和家人朋友組隊，分頭找線索，最後會合', href: 'quest.html#team', dot: 'bg-[#F4C9BF]',
     icon: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M19 8v6M16 11h6" /></> },

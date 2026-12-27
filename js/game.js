@@ -32,6 +32,7 @@ import { shareOrDownloadCard } from './share-card.js';
 import { openArPhotoModal } from './ar-photo.js';
 import { QUESTS, REWARD_KEY, PHOTO_M, runSummary } from './quests.js';
 import { buildQuiz, storyText } from './place-quiz.js';
+import { isHome } from './lion-home.js';
 import { loadOldPhotos, overlayFor } from './old-photos.js';
 loadOldPhotos();
 
@@ -156,17 +157,20 @@ function lionDay() {
 }
 // 這隻獅仔的分類名稱：春節限定／機場限定／台北市限定／全台通用
 const buddyGroup = (st) => (st.county === 'festival' ? `${FESTIVALS[st.id].name}限定` : st.county === 'airport' ? '機場限定' : st.county === 'community' ? '全台通用' : `${COUNTY_NAMES[st.county]}限定`);
-function addBuddyFromPool(allowLocal) {
-  const have = new Set(save.buddyList);
+// f：玩家聽完故事、答對題的地點，獅仔在這裡想起自己的家；沒給就是煙蒂兌換，只會來全台通用款
+function addBuddyFromPool(f = null) {
+  const have = new Set(save.buddyList), at = f ? f.geometry.coordinates : me || DEFAULT_CENTER, allowLocal = !!f;
   const missing = (list) => list.filter((st) => !have.has(st.id));
-  const local = missing(countyBuddies(nearestCounty(me || DEFAULT_CENTER))); // 這個縣市還沒收集到的限定款
+  const local = missing(countyBuddies(nearestCounty(at))); // 這個縣市還沒收集到的限定款
   const comm = missing(countyBuddies('community'));                          // 還沒收集到的全台通用款
-  // 35% 機率遇見所在縣市的限定獅仔，其他時候是全台通用款；其中一邊收集完了就只出另一邊
-  let pool = allowLocal && local.length && (Math.random() < 0.35 || !comm.length) ? local : comm.length ? comm : local;
+  // 70% 機率遇見所在縣市的限定獅仔，其他時候是全台通用款；其中一邊收集完了就只出另一邊
+  let pool = allowLocal && local.length && (Math.random() < 0.7 || !comm.length) ? local : comm.length ? comm : local;
   // 限定款優先：人在機場附近 50% 遇見機場獅仔；節日期間全台灣 40% 遇見節日獅仔（煙蒂兌換也算）
-  const air = missing([buddyStyle(allowLocal && airportAt(me || DEFAULT_CENTER))].filter(Boolean));
+  const air = missing([buddyStyle(allowLocal && airportAt(at))].filter(Boolean));
   const fest = missing(festivalsOn(lionDay()).map(buddyStyle));
-  if (air.length && Math.random() < 0.5) pool = air;
+  const home = f ? local.filter((st) => isHome(st.id, f.properties.n)) : []; // 這裡就是牠的家（js/lion-home.js）：一定先遇到牠
+  if (home.length) pool = home;
+  else if (air.length && Math.random() < 0.5) pool = air;
   else if (fest.length && Math.random() < 0.4) pool = fest;
   else if (!pool.length) pool = air.length ? air : fest;
   if (!pool.length) pool = countyBuddies('community'); // 這裡能遇見的都收集完了：老朋友來打招呼
@@ -212,6 +216,7 @@ function takeQuestReward() {
   if (!fresh.length) return;
   for (const x of fresh) {
     save.questDone[x.t] = 1;
+    if (x.at) (save.lionsWait ||= []).push({ n: x.n || '', at: x.at }); // 任務解開了：回到地圖時獅仔現身
     save.puzzles += x.puzzles || 0;
     save.bonus = (save.bonus || 0) + (x.bonus || 0);
     save.meters += x.walk || 0;
@@ -721,7 +726,7 @@ map.on('load', async () => {
   map.addLayer({ id: 'spawn-glow', type: 'circle', source: 'spawns', paint: { 'circle-color': ['match', ['get', 't'], 'clue', GREEN, 'butt', '#BF5B46', GOLD], 'circle-opacity': 0.22, 'circle-radius': 18, 'circle-pitch-alignment': 'map' } });
   map.addLayer({
     id: 'spawns', type: 'symbol', source: 'spawns',
-    layout: { 'icon-image': ['concat', 'sp-', ['get', 't']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.45, 18, 0.9], 'icon-allow-overlap': true, 'icon-anchor': 'bottom' },
+    layout: { 'icon-image': ['match', ['get', 't'], 'buddy', 'sp-paw', ['concat', 'sp-', ['get', 't']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.45, 18, 0.9], 'icon-allow-overlap': true, 'icon-anchor': 'bottom' },
   });
   // 光暈不再做呼吸動畫：每 0.12 秒改一次會讓整張地圖一直重畫，iPhone 點按鈕會變慢
 
@@ -892,7 +897,7 @@ function renderSteps() {
   const set = (el, done, sub, ready) => { el.classList.toggle('is-done', done); el.classList.toggle('is-ready', !done && ready); el.querySelector('small').textContent = sub; };
   const heard = !!save.heard[id], q = save.quiz[id], st = !!save.stamps[id];
   set($('gmStepStory'), heard, heard ? '再聽一次' : '約 20 秒', true);
-  set($('gmStepQuiz'), !!q, q === 2 ? '這裡沒有題目' : q ? '答對了' : left(QUIZ_M) || (heard ? '可以答題了' : '先聽故事'), heard && d <= QUIZ_M);
+  set($('gmStepQuiz'), !!q, q === 2 ? '沒有題目' : q ? '答對了' : left(QUIZ_M) || (heard ? '可以答題了' : '先聽故事'), heard && d <= QUIZ_M);
   set($('gmStepStamp'), st, st ? '蓋好了' : left(STAMP_M) || '可以蓋章了', d <= STAMP_M);
 }
 /* ---------- 合作店家的優惠：蓋過章 → 請店員給優惠碼 → 輸入（雲端比對，一人一次） ---------- */
@@ -933,10 +938,10 @@ function openQuiz() {
   if (d > QUIZ_M) { toast(`走到 ${QUIZ_M} 公尺內就能答題${d === Infinity ? '' : `，還有 ${fmtDist(d)}`}`); return; }
   if (!save.heard[p.id]) { toast('先聽故事，答案就在故事裡'); return; }
   quiz = quizFor(f);
-  if (!quiz) { save.quiz[p.id] = 2; persist(); renderSteps(); toast('這裡資料不夠，沒有題目，直接去蓋章吧'); return; }
+  if (!quiz) { save.quiz[p.id] = 2; persist(); renderSteps(); if (save.stamps[p.id]) meetLion(f); else toast('這裡沒有題目，去蓋章，獅仔就會現身'); return; }
   stopSpeech();
   $('gmQuizQ').textContent = quiz.q;
-  $('gmQuizMsg').textContent = '答對可以拿一張線索卡';
+  $('gmQuizMsg').textContent = '答對了，迷路的獅仔就會現身';
   $('gmQuizOpts').replaceChildren(...quiz.options.map((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'gm-quiz-opt'; b.dataset.i = i; b.textContent = t; return b; }));
   $('gmQuiz').hidden = false;
   $('gmSheet').classList.add('is-quiz'); // 答題時先把故事收起來
@@ -958,8 +963,19 @@ $('gmQuizOpts').addEventListener('click', (e) => {
   if (realPlay()) track('quiz', p.id);
   addClue('答對了');
   renderStats(); persist(); renderSteps();
-  setTimeout(closeQuiz, 1900);
+  const f = sheetFeature;
+  setTimeout(() => { closeQuiz(); meetLion(f); }, 1900);
 });
+/* ---------- 迷路的守護獅：聽完故事、答對題（沒有題目的地方是蓋章），獅仔才想起自己的家 ---------- */
+let lionFrom = null; // 看完獅仔後回到這張地點卡片，才能接著蓋章
+function meetLion(f) {
+  if (save.buddies >= MAX_BUDDIES) return;
+  const { st, isLocal, isNew } = addBuddyFromPool(f);
+  if (isNew) { showUnlockLion(st, isLocal, false, f.properties.n); lionFrom = isPlace(f.properties) ? f : null; }
+  else pop('老朋友來了', st.name, '這一帶的獅仔都找到家了，到別的縣市看看', iconUrl('sp-buddy'));
+  renderStats(); persist();
+}
+
 $('gmQuizBack').addEventListener('click', closeQuiz);
 $('gmStepQuiz').addEventListener('click', openQuiz);
 $('gmStepStamp').addEventListener('click', () => { if (sheetFeature) stamp(STAMP_M, sheetFeature); });
@@ -1106,7 +1122,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeShe
 const REDEEM_ITEMS = [
   { id: 'cooldown', name: '探索器＆獅仔立刻充能', cost: 2, desc: '清除冷卻時間，馬上再用一次' },
   { id: 'clue', name: '謎題線索卡 ×1', cost: 3, desc: `集滿 ${CLUES_PER_PUZZLE} 張可解開一道謎題` },
-  { id: 'buddy', name: '召喚小夥伴獅仔', cost: 5, desc: `多收集 1 隻獅仔（共 ${MAX_BUDDIES} 款，最新的 ${MAX_PARTY} 隻會跟著你走）` },
+  { id: 'buddy', name: '幫獅仔清出回家的路', cost: 5, desc: `街道乾淨了，迷路的獅仔會自己走出來（共 ${MAX_BUDDIES} 款，最新的 ${MAX_PARTY} 隻跟著你走）` },
   { id: 'drink', name: '古早味冬瓜茶（台灣好禮）', cost: 6, desc: '街角環保獎勵・額外 +50 環保分', gift: '古早味冬瓜茶', bonus: 50, icon: 'icons/game/tea.png' },
   { id: 'bag', name: '台味茄芷袋（台灣好禮）', cost: 10, desc: '經典紅綠藍編織袋・額外 +100 環保分', gift: '台味茄芷袋', bonus: 100, icon: 'icons/game/bag.png' },
 ];
@@ -1129,9 +1145,9 @@ function redeemButt(id) {
     if (save.clues % CLUES_PER_PUZZLE === 0) { save.puzzles++; pop('兌換線索卡', `解開第 ${save.puzzles} 道謎題！`, `集滿 ${CLUES_PER_PUZZLE} 張線索卡`, iconUrl('sp-clue')); }
     else pop('兌換線索卡', `第 ${save.clues} 張`, `再 ${left} 張就能解開一道謎題`, iconUrl('sp-clue'));
   } else if (item.id === 'buddy') {
-    const { st, isLocal, isNew } = addBuddyFromPool(false);
+    const { st, isLocal, isNew } = addBuddyFromPool();
     if (isNew) showUnlockLion(st, isLocal);
-    else pop('召喚成功', `${st.name}加入了！`, isLocal ? `${buddyGroup(st)}夥伴！` : `全台通用夥伴・共有 ${save.buddies} 隻獅仔`, iconUrl('sp-buddy'));
+    else pop('獅仔走出來了', `${st.name}加入了！`, isLocal ? `${buddyGroup(st)}夥伴！` : `全台通用夥伴・共有 ${save.buddies} 隻獅仔`, iconUrl('sp-buddy'));
   } else if (item.gift) {
     save.redeemed ||= {};
     save.redeemed[item.gift] = (save.redeemed[item.gift] || 0) + 1;
@@ -1188,7 +1204,7 @@ function openBag() {
     `<p class="gm-bag-rule">計分：每日任務 ${POINTS.mission}、記憶碎片 ${POINTS.piece}、紀念章 ${POINTS.stamp}、謎題 ${POINTS.puzzle}、獅仔 ${POINTS.buddy}、線索卡 ${POINTS.clue}、煙蒂 ${POINTS.butt}、老物件 ${POINTS.item}、每走 100 公尺 ${POINTS.per100m} 分｜減碳換算：以同距離改開汽車（0.21 kg CO₂e／公里）為參考基準</p>`;
   $('bagBuddies').textContent = save.buddyList.length
     ? save.buddyList.map((id) => buddyStyle(id)?.name || id).join('、')
-    : '還沒撿到獅仔，走在社區或各縣市街道留意金色獅仔圖示！';
+    : '獅仔還躲在霧裡。走近一個地方、聽完故事、答對題目，牠就會想起自己的家！';
   $('bagRedeemed').textContent = redeemed.length ? redeemed.map(([n, c]) => `${n} ×${c}`).join('、') : '走在路上撿起煙蒂，就能在上面兌換台灣好禮！';
   const st = Object.values(save.stamps);
   $('bagStamps').textContent = st.length ? st.slice(-30).reverse().map((x) => x.n).join('、') : '走到古蹟、老店 40 公尺內，按下方金色「蓋章」。';
@@ -1566,9 +1582,9 @@ $('gmDexGrid')?.addEventListener('click', (e) => {
   if (save.buddyList.includes(st.id)) showUnlockLion(st, st.county !== 'community', true);
   else if (st.county === 'festival') {
     const day = lionDay(), [a, b] = nextFestival(st.id, day);
-    toast(a <= day ? `${FESTIVALS[st.id].name}限定獅仔正在全台灣出沒，到 ${fmtDay(b)} 為止，快出門找找！` : `${FESTIVALS[st.id].name}限定，${fmtDay(a)}～${fmtDay(b)} 在全台灣都有機會遇見！`);
-  } else if (st.county === 'airport') toast(`牠只在${AIRPORTS[st.id][0]}附近出沒，搭飛機或接機時記得找找！`);
-  else toast(st.county === 'community' ? '這隻獅仔還沒遇見，全台灣的街道都有機會碰到牠！' : `牠只在${COUNTY_NAMES[st.county]}出沒，走到當地街道就有機會遇見！`);
+    toast(a <= day ? `${FESTIVALS[st.id].name}限定獅仔出沒到 ${fmtDay(b)} 為止，在任何地方聽故事、答對題都有機會遇見！` : `${FESTIVALS[st.id].name}限定，${fmtDay(a)}～${fmtDay(b)} 在全台灣都有機會遇見！`);
+  } else if (st.county === 'airport') toast(`牠只在${AIRPORTS[st.id][0]}附近出沒，到那裡聽故事、答對題就有機會遇見！`);
+  else toast(st.county === 'community' ? '牠還沒想起自己的家。到任何地方聽故事、答對題，都有機會遇見！' : `牠的家在${COUNTY_NAMES[st.county]}，去當地聽故事、答對題就有機會遇見！`);
 });
 
 /* ========== 解鎖新獅仔 3D 動畫頁 ========== */
@@ -1597,15 +1613,17 @@ $('gmUnlockSay')?.addEventListener('click', () => {
   else if (!tellStory()) toast('這支手機沒有內建語音，請看文字介紹');
 });
 // again：從收藏庫點開已經有的獅仔，再聽一次介紹
-function showUnlockLion(st, isLocal, again = false) {
+// from：在哪個地方聽完故事遇到牠
+function showUnlockLion(st, isLocal, again = false, from = '') {
   const el = $('gmUnlock'), cv = $('gmUnlockCv');
   if (!el || !cv) return;
   closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex();
+  lionFrom = null;
   const tag = $('gmUnlockTag');
-  tag.textContent = '發現新夥伴…';
+  tag.textContent = again ? '再聽一次' : '迷霧散開了…';
   tag.className = 'gm-unlock-tag';
-  $('gmUnlockName').textContent = '發現新夥伴…';
-  $('gmUnlockBio').textContent = '神秘的影子正在靠近…';
+  $('gmUnlockName').textContent = again ? st.name : '牠好像想起了什麼…';
+  $('gmUnlockBio').textContent = from ? `「${from}」的故事有人聽了，迷路的守護獅正從霧裡走出來…` : '迷路的守護獅正從霧裡走出來…';
   $('gmUnlockFact').hidden = true;
   el.classList.toggle('is-again', again);
   $('gmUnlockCount').textContent = `${save.buddyList.length} / ${BUDDY_STYLES.length}`;
@@ -1620,10 +1638,10 @@ function showUnlockLion(st, isLocal, again = false) {
     tag.classList.toggle('is-local', isLocal);
     $('gmUnlockName').textContent = st.name;
     const [fact, story] = STORIES[st.id] || ['', st.bio];
-    $('gmUnlockBio').textContent = story;
+    $('gmUnlockBio').textContent = (again ? '' : '我想起來了！') + story;
     $('gmUnlockFactText').textContent = fact;
     $('gmUnlockFact').hidden = !fact;
-    lionLine = `我是${st.name.split('・').pop()}。${fact}。${story}`;
+    lionLine = `${again ? '' : '我想起來了！'}我是${st.name.split('・').pop()}。${fact}。${story}`;
     if (!again) playUnlockChime();
     if (isSoundOn()) setTimeout(() => { if (el.classList.contains('is-revealed') && !el.hidden) tellStory(); }, again ? 200 : 700);
     navigator.vibrate?.([30, 40, 60]);
@@ -1633,6 +1651,7 @@ $('gmUnlockOk')?.addEventListener('click', () => {
   const again = $('gmUnlock').classList.contains('is-again');
   closeUnlockLion();
   if (again) openDex(); // 從收藏庫來的，回收藏庫
+  else if (lionFrom) openSheet(lionFrom);
 });
 $('gmUnlockDex')?.addEventListener('click', () => { closeUnlockLion(); openDex(); });
 
@@ -1644,7 +1663,14 @@ function closeCelebrate() {
   el.classList.remove('is-show', 'is-revealed', 'is-slam', 'is-box');
   setTimeout(() => { if (!el.classList.contains('is-show')) el.hidden = true; }, 260);
 }
-$('gmCelOk')?.addEventListener('click', closeCelebrate);
+$('gmCelOk')?.addEventListener('click', () => { closeCelebrate(); setTimeout(meetWaiting, 350); });
+// 在別的畫面賺到的獅仔（地標任務、沒有題目的地方蓋章），等畫面空下來再現身，一次一隻
+function meetWaiting() {
+  const w = save.lionsWait?.[0];
+  if (!w || !$('gmUnlock').hidden || !$('gmCelebrate').hidden) return;
+  save.lionsWait.shift();
+  meetLion({ geometry: { type: 'Point', coordinates: w.at }, properties: { id: 'quest-', quest: 1, n: w.n } });
+}
 
 function openCelebrate({ tag, isLocal, title, sub, imgSrc, mode, stars, statsHtml }) {
   const el = $('gmCelebrate');
@@ -1722,7 +1748,7 @@ function celebrateCounty(countyId) {
     tag: '點亮台灣新縣市',
     isLocal: true,
     title: `抵達「${cName}」！`,
-    sub: `${names}…這裡有 ${list.length} 隻限定獅仔出沒，快在街道上找找牠們！`,
+    sub: `${names}…這裡有 ${list.length} 隻獅仔忘了自己的家，去聽聽這裡的故事，幫牠們想起來！`,
     imgSrc: iconUrl('sp-buddy'),
     mode: 'slam',
   });
@@ -2247,10 +2273,15 @@ function collect(s) {
     const left = CLUES_PER_PUZZLE - (save.clues % CLUES_PER_PUZZLE);
     if (save.clues % CLUES_PER_PUZZLE === 0) { save.puzzles++; pop('謎題線索卡', `集滿 ${CLUES_PER_PUZZLE} 張！`, `解開第 ${save.puzzles} 道謎題`, iconUrl('sp-clue')); }
     else pop('謎題線索卡', `第 ${save.clues} 張`, `再 ${left} 張就能解開一道謎題`, iconUrl('sp-clue'));
-  } else {
-    const { st, isLocal, isNew } = addBuddyFromPool(true);
-    if (isNew) showUnlockLion(st, isLocal);
-    else pop(isLocal ? `${buddyGroup(st)}夥伴` : '社區新夥伴', `${st.name}加入了！`, `現在有 ${save.buddies} 隻獅仔跟著你走`, iconUrl('sp-buddy'));
+  } else { // 獅仔的腳印：帶玩家去最近一個還沒聽過故事的地方
+    let to = null, bd = Infinity;
+    for (const f of allPoints) {
+      const p = f.properties;
+      if (!isPlace(p) || save.quiz[p.id] || save.stamps[p.id]) continue;
+      const d = meters(me, f.geometry.coordinates);
+      if (d < bd) { bd = d; to = f; }
+    }
+    if (to) pop('獅仔的腳印', `往${dirOf(me, to.geometry.coordinates)}方 ${fmtDist(bd)}`, `去「${to.properties.n}」聽故事、答題，獅仔就會現身`, iconUrl('sp-paw'));
   }
   renderStats();
   refreshSpawns();
@@ -2490,7 +2521,7 @@ function startCool(id, sec) {
 const coolLeft = (id) => Math.ceil(((cooling[id] || 0) - Date.now()) / 1000);
 const DIRS = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'];
 const dirOf = (from, to) => DIRS[Math.round((((bearingOf(from, to) % 360) + 360) % 360) / 45) % 8];
-const SP_NAME = { item: '老物件', clue: '線索卡', buddy: '獅仔', butt: '煙蒂' };
+const SP_NAME = { item: '老物件', clue: '線索卡', buddy: '獅仔腳印', butt: '煙蒂' };
 
 // 探索器：掃描方圓 200 公尺，找出藏起來的東西
 function scan() {
@@ -2534,7 +2565,7 @@ function scan() {
 // 派獅仔：獅仔跑去把 150 公尺內最近的東西叼回來
 function sendBuddy() {
   if (!me || checkSpeedLock()) return;
-  if (!save.buddies) { toast('還沒有獅仔！路邊撿到獅仔才能派牠出去'); return; }
+  if (!save.buddies) { toast('還沒有獅仔！先到附近的地方聽故事、答對題，牠才會現身'); return; }
   if (cooling.gmSend) { toast(`獅仔在休息，${coolLeft('gmSend')} 秒後再派`); return; }
   let best = null, bd = Infinity;
   for (const list of spawnCache.values()) for (const s of list) {
@@ -2584,6 +2615,7 @@ function stamp(maxM = STAMP_M, only = null) {
     toast(`「${p.n}」已經蓋過章了`); return;
   }
   save.stamps[p.id] = { n: p.n, k: p.k, d: today() };
+  if (save.quiz[p.id] === 2) (save.lionsWait ||= []).push({ n: p.n, at: n.f.geometry.coordinates }); // 沒有題目的地方：蓋章後獅仔現身
   if (realPlay()) { track('stamp', p.id); if (p.k === 'shop') checkIn(p.id.slice(5)); }
   celebrateStamp(p);
   speakStory(p.n, p.d || `${p.n}，完成在地打卡！`, true);
@@ -2718,3 +2750,4 @@ export function beginGame(team) {
 }
 export { lobbyLoad };
 takeQuestReward();
+if (save.lionsWait?.length) lobbyDoneP.then(() => setTimeout(meetWaiting, 5500)); // 還有獅仔在等：抵達新縣市的畫面關掉後也會叫牠出來

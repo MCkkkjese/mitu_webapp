@@ -328,6 +328,35 @@ function renderAccountSummary() {
   if (outLabel) outLabel.textContent = '登出帳號';
 }
 
+// 店家欄位：沒登入、玩家、審查中、需補件、已核准，看到的入口都不一樣
+function renderShop() {
+  const u = getAuthCached(), st = u?.role === 'merchant' ? u.merchantStatus || 'pending' : '';
+  const row = (href, name, sub, value = '') => `
+    <a class="st-row" href="${href}" style="text-decoration:none;color:inherit">
+      <span class="st-grow"><strong>${name}</strong><span>${sub}</span></span>
+      <span class="st-value">${value}</span><svg class="fr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </a>`;
+  const demo = row('merchant.html?demo=1', '看商家後台示範', '示範資料，不用登入');
+  $('groupShop').innerHTML = st === 'approved' ? row('merchant.html', '商家後台', '店家介紹、優惠券、每天打卡人數', '已核准')
+    : st === 'rejected' ? row('login.html?status=1', '補件後重新送審', '看管理員的備註，修改後再送一次', '需補件') + demo
+    : st ? row('login.html?status=1', '查看審核進度', '通過之後就能使用商家後台', '審查中') + demo
+    : u ? row('login.html?role=merchant', '申請成為合作店家', '填店家資料、上傳證明，等管理員審核') + demo
+    : row('login.html?role=merchant&next=merchant.html', '店家登入', '已經是合作店家，從這裡進商家後台')
+      + row('login.html?role=merchant&mode=register', '申請成為合作店家', '填店家資料、上傳證明，等管理員審核') + demo;
+}
+// 還沒核准的商家，打開設定時問一次雲端，審核結果才會是最新的
+async function refreshShop() {
+  const u = getAuthCached();
+  if (u?.role !== 'merchant' || u.merchantStatus === 'approved') return;
+  try {
+    const fb = await import('./firebase-app.js'), user = await fb.readyUser();
+    const d = user?.uid === u.uid && await fb.getUserDoc(user.uid);
+    if (!d || d.merchantStatus === u.merchantStatus) return;
+    fb.setCachedAuthUser({ ...u, role: d.role, merchantStatus: d.merchantStatus, merchantNote: d.merchantNote || '' });
+    renderAccountSummary(); renderShop();
+  } catch (e) { console.warn('refreshShop', e); }
+}
+
 function renderAccountPanel() {
   const u = getAuthCached();
   const card = $('accountCard');
@@ -378,7 +407,7 @@ function doLogoutFlow(title, text) {
       } catch (e2) {}
     }
     try { sessionStorage.removeItem('mitu-guest'); } catch (e) {}
-    renderAccountSummary();
+    renderAccountSummary(); renderShop();
     toast('已登出帳號');
     setTimeout(() => { location.href = 'login.html'; }, 450);
   });
@@ -389,7 +418,7 @@ $('logoutBtn').addEventListener('click', () => {
   if (!u) { location.href = 'login.html'; return; }
   doLogoutFlow('要登出嗎？', `目前登入：${u.email || u.displayName || '會員'}。登出後將清除自動登入 Cookie。`);
 });
-renderAccountSummary();
+renderAccountSummary(); renderShop(); refreshShop();
 
 // ===== 隱藏管理員後台入口：關於謎途 → 「版本」連續按 5 下 =====
 (function setupAdminEasterEgg() {

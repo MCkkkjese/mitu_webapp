@@ -397,7 +397,7 @@ export default function GameScreen({ mode = 'game' }) {
             <h2 id="gmDexTitle">獅仔收藏庫</h2>
             <span className="gm-dex-count" id="gmDexCount">0</span>
           </div>
-          <p className="gm-meta">每個縣市、每座機場都有限定獅仔，走到當地才遇得到；節日獅仔只在節日期間出沒</p>
+          <p className="gm-meta">牠們原本守護著各地，因為故事沒人聽，在霧裡忘了自己的家。到當地聽完故事、答對題，獅仔就會想起來，跟你一起走</p>
           <div className="gm-dex-tabs" id="gmDexTabs" role="tablist" aria-label="獅仔分類" />
           <div className="gm-dex-grid" id="gmDexGrid" />
         </div>
@@ -434,7 +434,7 @@ export default function GameScreen({ mode = 'game' }) {
       {/* 解鎖新獅仔 3D 動畫頁（神秘影子 → 光芒閃耀現身） */}
       <div className="gm-unlock" id="gmUnlock" data-glass-skip="" role="dialog" aria-modal="true" aria-labelledby="gmUnlockName" hidden>
         <div className="gm-unlock-card">
-          <span className="gm-unlock-tag" id="gmUnlockTag">發現新夥伴…</span>
+          <span className="gm-unlock-tag" id="gmUnlockTag">迷霧散開了…</span>
           <div className="gm-unlock-stage">
             <div className="gm-unlock-glow" aria-hidden="true" />
             <div className="gm-unlock-stars" aria-hidden="true">
@@ -442,7 +442,7 @@ export default function GameScreen({ mode = 'game' }) {
             </div>
             <canvas className="gm-unlock-cv" id="gmUnlockCv" aria-label="3D 新獅仔" />
           </div>
-          <h2 className="gm-unlock-name" id="gmUnlockName">發現新夥伴…</h2>
+          <h2 className="gm-unlock-name" id="gmUnlockName">牠好像想起了什麼…</h2>
           <div className="gm-unlock-fact" id="gmUnlockFact" hidden>
             <b id="gmUnlockFactText" />
             <button type="button" id="gmUnlockSay" aria-label="聽牠介紹">
