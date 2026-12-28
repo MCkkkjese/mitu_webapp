@@ -667,7 +667,7 @@ export function createAvatarStage(canvas, opts = {}) {
       return;
     }
     // 跟地圖傾斜角度一致：pitch 0 = 從正上方看，60 = 斜斜看
-    const tilt = THREE.MathUtils.degToRad(Math.max(25, Math.min(70, pitch)));
+    const tilt = THREE.MathUtils.degToRad(Math.max(20, Math.min(84, pitch)));
     const dist = 7.5;
     camera.position.set(0, 0.6 + Math.cos(tilt) * dist, Math.sin(tilt) * dist);
     camera.lookAt(0, 0.55, 0);

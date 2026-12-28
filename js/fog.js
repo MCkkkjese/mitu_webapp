@@ -5,6 +5,7 @@
   - 第二層「水彩流雲」綁定地理經緯度格點並大幅交疊，拖曳／縮放時緊扣地圖並隨微風輕緩飄動。
   - 第三層「撥霧微光」在腳步撥開雲海的邊緣閃爍細緻淡金光點，營造踏入仙境的氛圍。
 */
+import { viewOf } from './look.js';
 const KEY = 'mitu-fog';
 const STEP_M = 20, MAX = 4000;
 const VISITED_R = 44, ME_R = 76; // 雲海退散半徑（公尺）
@@ -179,9 +180,15 @@ export function addFog(map, getMe, getPeeks) {
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, w, h);
 
-    const z = map.getZoom(), b = map.getBounds();
-    const west = b.getWest(), east = b.getEast(), south = b.getSouth(), north = b.getNorth();
-    const mpp = (40075016.686 * Math.cos((map.getCenter().lat * Math.PI) / 180)) / (512 * 2 ** z);
+    const z = map.getZoom(), b = map.getBounds(), v = viewOf(map), low = v.t, mpp = v.mpp;
+    let west = b.getWest(), east = b.getEast(), south = b.getSouth(), north = b.getNorth();
+    if (low > 0) { // 視角壓低時看得到地平線：只畫附近的雲，遠方交給地平線的霧
+      const r = (v.d * mpp * 5) / 111320, [cx, cy] = v.center;
+      west = cx - r * 1.1; east = cx + r * 1.1; south = cy - r; north = cy + r; // 壓低時 getBounds() 不準，自己算
+    }
+    // 遠近倍率：平常的斜角維持原本的畫法，越壓低越照真實遠近
+    const near1 = (p) => { if (!low) return 1; const s = v.scale(p); return s && 1 + (Math.min(s, 3) - 1) * low; };
+    const flat = 1 - low * (1 - Math.max(0.3, v.cos)); // 地上的圓看起來變扁
     const me = getMe?.();
     const near = pts.filter((p) => p[0] >= west - 0.01 && p[0] <= east + 0.01 && p[1] >= south - 0.01 && p[1] <= north + 0.01);
 
@@ -194,10 +201,12 @@ export function addFog(map, getMe, getPeeks) {
     ctx.fillRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'destination-out';
     const punch = (p, radiusM, strength) => {
-      const q = map.project(p), r = Math.max(24, radiusM / mpp);
+      const s = near1(p);
+      if (!s) return; // 在鏡頭後面
+      const q = map.project(p), r = Math.max(24, (radiusM / mpp) * s), ry = r * flat;
       if (q.x < -r || q.y < -r || q.x > w + r || q.y > h + r) return;
       ctx.globalAlpha = strength;
-      ctx.drawImage(hole, q.x - r, q.y - r, r * 2, r * 2);
+      ctx.drawImage(hole, q.x - r, q.y - ry, r * 2, ry * 2);
     };
     if (me) punch(me, ME_R * 1.45, 1);
     for (const p of near) punch(p, VISITED_R * 1.4, 0.96);
@@ -209,8 +218,8 @@ export function addFog(map, getMe, getPeeks) {
     const ix0 = Math.floor((west - pad) / cellDeg), ix1 = Math.ceil((east + pad) / cellDeg);
     const iy0 = Math.floor((south - pad) / cellDeg), iy1 = Math.ceil((north + pad) / cellDeg);
     const total = (ix1 - ix0 + 1) * (iy1 - iy0 + 1);
-    const stride = total > 580 ? Math.ceil(Math.sqrt(total / 460)) : 1;
-    const baseCloudPx = Math.max(84, Math.min(340, (cellDeg * 111320 * 2.85) / mpp));
+    const stride = total > 580 + low * 500 ? Math.ceil(Math.sqrt(total / 460)) : 1;
+    const baseCloudPx = Math.max(84, Math.min(340 * (1 + low * 2.4), (cellDeg * 111320 * 2.85) / mpp)) // 壓低時會靠近，雲跟著變大才接得起來;
     // 走動約 3 公尺、點亮新地方或換縮放層級才重算濃度
     const key = `${cellDeg}|${pts.length}|${pts[pts.length - 1] || ''}|${me ? `${Math.round(me[0] * 33000)},${Math.round(me[1] * 33000)}` : ''}`;
     if (key !== cellsFor || cells.size > 6000) { cells = new Map(); cellsFor = key; }
@@ -220,8 +229,10 @@ export function addFog(map, getMe, getPeeks) {
       for (let ix = Math.ceil(ix0 / stride) * stride; ix <= ix1; ix += stride) {
         const c = cellAt(ix, iy, cellDeg, me, near);
         if (c.a <= 0.03) continue;
+        const s = near1(c.p);
+        if (!s) continue;
         const q = map.project(c.p);
-        const sz = baseCloudPx * (0.85 + c.h3 * 0.55);
+        const sz = Math.min(1300, baseCloudPx * (0.85 + c.h3 * 0.55) * s);
         const x = q.x + Math.sin(now * 0.00045 + c.h3 * 6.28) * 6 - sz / 2;
         const y = q.y + Math.cos(now * 0.00032 + c.h1 * 6.28) * 3 - sz / 2;
         if (x < -sz || y < -sz || x > w || y > h) continue;
@@ -239,14 +250,30 @@ export function addFog(map, getMe, getPeeks) {
         const dist = ringPx * (0.84 + 0.24 * Math.sin(now * 0.0011 + i * 1.9));
         const r = (3.5 + (i % 3)) * 2.2;
         ctx.globalAlpha = 0.22 + 0.38 * (0.5 + 0.5 * Math.sin(now * 0.0024 + i * 2.3));
-        ctx.drawImage(spark, mq.x + Math.cos(ang) * dist - r, mq.y + Math.sin(ang) * dist - r, r * 2, r * 2);
+        ctx.drawImage(spark, mq.x + Math.cos(ang) * dist - r, mq.y + Math.sin(ang) * dist * flat - r, r * 2, r * 2);
       }
+    }
+    // 地平線的霧：把遠方收進雲海，天空留乾淨
+    if (low > 0) {
+      const y = v.horizon, sky = Math.max(1, y);
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.globalAlpha = 0.95 * low;
+      const cut = ctx.createLinearGradient(0, 0, 0, sky);
+      cut.addColorStop(0, 'rgba(0,0,0,1)'); cut.addColorStop(0.6, 'rgba(0,0,0,.7)'); cut.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = cut; ctx.fillRect(0, 0, w, sky);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = low;
+      const band = ctx.createLinearGradient(0, y - h * 0.09, 0, y + h * 0.17);
+      band.addColorStop(0, 'rgba(250,247,238,0)'); band.addColorStop(0.36, 'rgba(250,247,238,.95)'); band.addColorStop(1, 'rgba(250,247,238,0)');
+      ctx.fillStyle = band; ctx.fillRect(0, y - h * 0.09, w, h * 0.26);
     }
     // 4. 立體地圖的地標從霧裡露出來：吸引玩家走過去
     const tilt = Math.sin((map.getPitch() * Math.PI) / 180);
     ctx.globalCompositeOperation = 'destination-out';
     for (const o of getPeeks?.() || []) {
-      const q = map.project(o.p), up = (o.tall / mpp) * tilt, rx = Math.max(26, (o.half / mpp) * 1.5), ry = Math.max(26, up * 0.72 + rx * 0.35);
+      const s = near1(o.p);
+      if (!s) continue;
+      const q = map.project(o.p), up = (o.tall / mpp) * tilt * s, rx = Math.max(26, (o.half / mpp) * 1.5 * s), ry = Math.max(26, up * 0.72 + rx * 0.35);
       ctx.globalAlpha = 0.88;
       ctx.drawImage(hole, q.x - rx, q.y - up / 2 - ry, rx * 2, ry * 2);
     }

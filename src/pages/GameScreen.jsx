@@ -330,6 +330,12 @@ export default function GameScreen({ mode = 'game' }) {
             </SideGroup>
           </>
         )}
+        {/* 單指手勢：環視（上下調仰角、左右轉方向）或移動地圖（js/look.js） */}
+        <RoundBtn css id="gmLook" label="改成拖動地圖" className="gm-look">
+          <span className="is-eye"><Svg size={22}><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="2.8" /></Svg></span>
+          <span className="is-hand"><Svg size={22}><path d="M12 3v18M3 12h18M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5" /></Svg></span>
+          <small id="gmLookText">環視</small>
+        </RoundBtn>
         <RoundBtn css id="gmLocate" label="回到我的位置" className="gm-locate">
           <Svg><circle cx="12" cy="12" r="3.2" /><circle cx="12" cy="12" r="7.5" /><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" /></Svg>
         </RoundBtn>

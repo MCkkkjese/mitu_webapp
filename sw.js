@@ -10,18 +10,23 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-3';
+const VERSION = '2026.12.29-4';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
-  { version: '2026.12.29-3', items: [
+  { version: '2026.12.29-4', items: [
     '導覽列的「任務」改成「活動」，裡面分成任務、活動、通知三頁',
     '今日成果：步數、派獅仔收集、撿菸蒂、解謎數量，還有今天走的路線，點一下可以看地圖',
     '官方活動：和全台灣、或同一個縣市的玩家一起累積步數、撿菸蒂、蓋章',
     '通知：新活動、每日提醒和總結、好友超越你、好友達成成就，有新的會亮紅點，設定頁可以關',
     '好友連線了：掃新的條碼加好友，就看得到彼此的每週步數、獅仔和動態（兩個人都要登入並更新）',
     '好友資料可以解除好友；設定頁可以關掉「讓好友看到我的動態」',
+  ] },
+  { version: '2026.12.29-3', items: [
+    '主頁地圖可以環視：單指左右拖轉方向，上下拖調高低，往下拖到底就像站在街上看',
+    '壓低視角時看得到天空、地平線和遠方的迷霧，選「立體」地圖更有感覺',
+    '右側新增「環視／移動」鈕，想拖動地圖看別的地方就按一下',
   ] },
   { version: '2026.12.29-2', items: [
     '好友頁全新改版：上面分成「好友」和「好友動態」兩頁',
@@ -391,6 +396,7 @@ const ASSETS = [
   './css/game.css',
   './js/game.js',
   './js/fog.js',
+  './js/look.js',
   './js/map-scenery3d.js',
   './js/city3d.js',
   './js/game-lobby.js',
@@ -474,7 +480,7 @@ const ASSETS = [
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/BookMap-Dd3UFD1H.js',
-  './assets/GameScreen-hDJRILOg.js',
+  './assets/GameScreen-pRhv6383.js',
   './assets/PhotoCheck-CG9sHA7d.js',
   './assets/TabBar-BdlojUOq.js',
   './assets/UpdateBanner-BEZmIqSo.js',
@@ -482,18 +488,18 @@ const ASSETS = [
   './assets/cloud-content-0kuDS0Al.js',
   './assets/firebase-app-C4p9yMtO.js',
   './assets/friend-parts-t2bcdiNz.js',
-  './assets/friends-19T-6z50.js',
-  './assets/game-D5eGp9If.js',
-  './assets/index-Cy-ZFCc6.js',
+  './assets/friends-BE-zeLA2.js',
+  './assets/game-CYfr2uPO.js',
+  './assets/index-CQC9qVwm.js',
   './assets/lion-rank-XVg9l_0Q.js',
   './assets/lion-rarity-uRvGwuLv.js',
-  './assets/missions-DtvVnExa.js',
+  './assets/missions-DqMvTOPW.js',
   './assets/mitu-nav.js',
-  './assets/quest-COK3DnXk.js',
+  './assets/quest-C75snd-9.js',
   './assets/quests-6xQyNWaD.js',
   './assets/social-xlcvM-mb.js',
-  './assets/theme-BHmLTe3o.css',
-  './assets/theme-LcZ0P-Fc.js',
+  './assets/theme-BMC9FXbP.css',
+  './assets/theme-DtWzPNqc.js',
   // @build-assets-end
 ];
 

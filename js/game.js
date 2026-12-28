@@ -34,6 +34,7 @@ import { QUESTS, REWARD_KEY, PHOTO_M, runSummary } from './quests.js';
 import { addWalk, addNews, addDay, addRoute } from './week.js';
 import { buildQuiz, storyText } from './place-quiz.js';
 import { isHome } from './lion-home.js';
+import { addLook, closeness, PITCH } from './look.js';
 import { RARITIES, rarityOf, rarityName, teamOnly, pickByRarity, partyNow, endParty } from './lion-rarity.js';
 import { createMyLions, fixSave, FOODS, foodOf, petLv, petSize } from './my-lions.js';
 import { loadOldPhotos, overlayFor } from './old-photos.js';
@@ -374,9 +375,9 @@ const map = new maplibregl.Map({
   center: DEFAULT_CENTER,
   zoom: 18.3,
   minZoom: 6,
-  maxZoom: 19.5,
-  pitch: 55,
-  maxPitch: 65,
+  maxZoom: 21.2,
+  pitch: PITCH.home,
+  maxPitch: PITCH.max,
   pixelRatio: Math.min(window.devicePixelRatio || 1, 2), // iPhone 是 3 倍，畫 2 倍已經清楚，像素少一半多，滑動才順
   attributionControl: { compact: true },
   localIdeographFontFamily: "'Noto Sans TC', 'PingFang TC', 'Heiti TC', sans-serif",
@@ -609,6 +610,11 @@ async function setMap3d(next, quiet = false) {
   }
 }
 
+// 壓低視角時看得到的天空和地平線；地面顏色跟著地圖風格
+function setSky() {
+  const cfg = MAP_STYLES[currentMapStyle] || MAP_STYLES.classic;
+  map.setSky({ 'sky-color': '#9CC8D8', 'horizon-color': '#F6EFDC', 'fog-color': cfg.bg, 'sky-horizon-blend': 0.45, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.55, 'atmosphere-blend': 0 });
+}
 function applyMapStyle(styleId, quiet = false) {
   const normalized = styleId === 'pyramid' ? 'desert' : styleId;
   const cfg = MAP_STYLES[normalized] || MAP_STYLES.classic;
@@ -654,6 +660,7 @@ function applyMapStyle(styleId, quiet = false) {
     }
   }
   if (map3d) city3d?.set(true, cfg); // 樓房跟著換顏色
+  setSky();
   scenery3d?.setStyle('classic'); // 改採低飽和高級水彩地圖質感，不疊加擋路 3D 雜物
   if (!quiet) toast(`地圖已切換為「${cfg.name}」`);
 }
@@ -692,6 +699,7 @@ map.on('load', async () => {
   registerMapPatterns(map);
   scenery3d = attach3DScenery(map, maplibregl, () => me);
   applyMapStyle(currentMapStyle, true);
+  setSky();
   if (map3d) setMap3d(true, true); // 上次選立體的話，打開就是立體
   // YouBike 2.0 即時站點圖層（方圓 2.5 公里內）
   addFog(map, () => me, () => city3d?.peeks()); // 迷霧（js/fog.js）
@@ -1929,7 +1937,10 @@ pets = $('gmPets') && createMyLions({
 // 小人腳底大約在畫布高度 62% 的地方，往上移一點讓腳踩在定位點
 const meMarker = new maplibregl.Marker({ element: meEl, offset: [0, -24], pitchAlignment: 'viewport', rotationAlignment: 'viewport' });
 map.on('rotate', () => stage.setMapBearing(map.getBearing()));
-map.on('pitch', () => stage.setPitch(map.getPitch()));
+map.on('pitch', () => {
+  stage.setPitch(map.getPitch());
+  meCanvas.style.transform = `scale(${(1 + closeness(map.getPitch()) * 0.35).toFixed(3)})`; // 壓低時鏡頭靠近小人
+});
 stage.setPitch(55);
 
 let me = null;            // 小人現在的位置
@@ -2087,6 +2098,21 @@ function setFollow(v) {
   following = v;
   $('gmLocate').classList.toggle('is-follow', v);
 }
+// 視角：單指上下拖調仰角、左右拖轉方向（js/look.js）；右側按鈕可換成拖動地圖
+const look = addLook(map, {
+  onChange: (on) => {
+    const b = $('gmLook');
+    b.classList.toggle('is-pan', !on);
+    b.setAttribute('aria-pressed', String(!on));
+    b.setAttribute('aria-label', on ? '改成拖動地圖' : '改成環視');
+    $('gmLookText').textContent = on ? '環視' : '移動';
+  },
+});
+look.set(true);
+$('gmLook').addEventListener('click', () => {
+  look.set(!look.isOn());
+  toast(look.isOn() ? '環視：上下拖調高低，左右拖轉方向' : '移動地圖：單指拖動，看看別的地方', 2600);
+});
 map.on('dragstart', () => { setFollow(false); stage.setMapMoving(true); });
 map.on('zoomstart', (e) => { if (e.originalEvent) stage.setMapMoving(true); });
 map.on('moveend', () => stage.setMapMoving(false));
@@ -2101,7 +2127,9 @@ onTabChange();
 $('gmLocate').addEventListener('click', () => {
   if (!me) { startGps(); return; }
   setFollow(true);
-  map.easeTo({ center: me, zoom: Math.max(map.getZoom(), 16.5), pitch: 55, duration: 700 });
+  look.set(true);
+  const v = look.home();
+  map.easeTo({ ...v, center: me, zoom: Math.max(v.zoom, 16.5), duration: 700 });
 });
 
 // 小人移動（每次位置更新都從這裡進來）

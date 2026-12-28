@@ -104,7 +104,9 @@ body.tab-away .gm-map, body.tab-away .gm-side, body.tab-away .gm-home-top, body.
 /* 展開時往下推，圓鈕本身不動；定位鈕固定在最下面 */
 .gm-home .gm-side { height: min(384px, calc(100dvh - 290px)); min-height: 366px; pointer-events: none; }
 .gm-home .gm-side > * { pointer-events: auto; }
-.gm-home .gm-side .gm-locate { margin-top: auto; }
+.gm-home .gm-side .gm-look { margin: auto 9px 8px 0; } /* 環視鈕貼在定位鈕上面；展開獅仔、背包時先收起來讓位 */
+.gm-home .gm-side:has(.gm-group-btn.is-open) .gm-look { display: none; }
+.gm-home .gm-side:has(.gm-group-btn.is-open) .gm-locate { margin-top: auto; }
 .gm-group { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 66px; }
 .gm-home .gm-side .gm-locate { margin-right: 9px; }
 .gm-group-btn.is-open { background: #fbf8f0; box-shadow: 0 0 0 2px #2f5a43, 0 6px 18px rgba(35, 48, 42, .2); }

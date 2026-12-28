@@ -55,6 +55,14 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 .gm-locate.is-off { color: var(--muted); }
 .gm-locate.is-follow { background: var(--green); color: #FBF8F0; }
 
+/* 環視／移動地圖（js/look.js）：環視時手勢自己處理，瀏覽器不要拿去捲動 */
+.maplibregl-canvas-container.is-look, .maplibregl-canvas-container.is-look .maplibregl-canvas { touch-action: none !important; }
+.gm-me3d canvas { transform-origin: 50% 62%; }
+.gm-look { flex-direction: column; gap: 1px; }
+.gm-look small { font: 700 11px/1 var(--sans); }
+.gm-look .is-hand, .gm-look.is-pan .is-eye { display: none; }
+.gm-look.is-pan .is-hand { display: block; }
+
 /* ===== 收藏按鈕（右上） ===== */
 .gm-bar .gm-title { flex: 1; min-width: 0; }
 .gm-bag-btn {

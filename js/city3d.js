@@ -7,6 +7,7 @@
   - 地標會從迷霧裡露出來：js/fog.js 用 peeks() 知道要擦掉哪裡
 */
 import * as THREE from './vendor/three/three.module.js';
+import { viewOf, closeness } from './look.js';
 
 /* ---------- 做模型的小工具 ---------- */
 const C = { red: '#A8412F', tile: '#C96A3C', brick: '#B8694A', cream: '#F0E4C8', white: '#F6F1E4', stone: '#CFC4AC', grey: '#A9A79C', dark: '#4A4A44', green: '#2F5A43', jade: '#5FA08D', deep: '#3F7566', gold: '#D9A04A', blue: '#6E9FB8', glass: '#8FBBC4', sand: '#C9A673', wood: '#8A5A3A', bronze: '#5E4C3A' };
@@ -142,8 +143,10 @@ export function addCity3d(map, maplibregl) {
       const P = new THREE.Matrix4().fromArray(a.defaultProjectionData.mainMatrix), g = grow(map.getZoom());
       for (const o of items) if (o.mesh) o.mesh.visible = false;
       // 遠的先畫；每個都先清掉深度，地標才不會被埋在同一塊地的真實樓房裡
-      for (const o of list) o.y = map.project([o.lng, o.lat]).y;
+      const v = viewOf(map);
+      for (const o of list) o.y = v.scale([o.lng, o.lat]); // 0 = 在鏡頭後面
       for (const o of list.sort((x, y) => x.y - y.y)) {
+        if (!o.y) continue;
         if (!o.mesh) { o.mesh = new THREE.Mesh(landmarkGeometry(o.id), mat); o.mesh.frustumCulled = false; scene.add(o.mesh); }
         const s = o.at.meterInMercatorCoordinateUnits() * g * o.big;
         cam.projectionMatrix.copy(P).multiply(new THREE.Matrix4().makeTranslation(o.at.x, o.at.y, o.at.z).scale(new THREE.Vector3(s, -s, s)).multiply(rotX));
@@ -154,6 +157,16 @@ export function addCity3d(map, maplibregl) {
     },
   };
   const ids = ['b3-wall', 'b3-roof', 'b3-landmarks'];
+  // 視角壓低時鏡頭會跑到別的樓房後面：樓房變半透明，才看得到小人和街道
+  let see = 1;
+  const fade = () => {
+    const o = 1 - Math.round(closeness(map.getPitch()) * 8) / 8 * 0.62;
+    if (o === see || !map.getLayer('b3-wall')) return;
+    see = o;
+    map.setPaintProperty('b3-wall', 'fill-extrusion-opacity', o);
+    map.setPaintProperty('b3-roof', 'fill-extrusion-opacity', o);
+  };
+  map.on('pitch', fade);
 
   return {
     set(next, style) {
@@ -168,6 +181,7 @@ export function addCity3d(map, maplibregl) {
       if (!map.getLayer('b3-wall')) return;
       for (const id of ids) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
       if (on) map.setPaintProperty('b3-roof', 'fill-extrusion-color', roofs());
+      fade();
       map.triggerRepaint();
     },
     // 給迷霧用：哪些地方要讓地標露出來
