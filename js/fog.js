@@ -3,12 +3,15 @@
   迷霧：仙境雲海版（柔霧紗底層 ＋ 羽化水彩流雲）
   - 第一層「柔霧紗」先鋪出連綿的暖白仙境薄霧，再於玩家與走過軌跡處羽化擦除，消除單顆貼紙感。
   - 第二層「水彩流雲」綁定地理經緯度格點並大幅交疊，拖曳／縮放時緊扣地圖並隨微風輕緩飄動。
-  - 以前第三層的發光小點已拿掉（每秒只畫 8 張，看起來一頓一頓），改成飛過的小鳥（js/birds.js）
+  - 剛打開、放得很近時沒有霧；縮小地圖後霧才出現（CLEAR、FULL），霧裡的鳥群在 js/birds.js
 */
 import { viewOf } from './look.js';
 const KEY = 'mitu-fog';
 const STEP_M = 20, MAX = 4000;
 const VISITED_R = 44, ME_R = 76; // 雲海退散半徑（公尺）
+// 一打開（很近）沒有霧；縮小到 CLEAR 以下霧慢慢出現，到 FULL 整片都是
+const CLEAR = 17.7, FULL = 16.7;
+export const fogLevel = (map) => { const t = Math.max(0, Math.min(1, (CLEAR - map.getZoom()) / (CLEAR - FULL))); return t * t * (3 - 2 * t); };
 
 let pts = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } })();
 let saveTimer, redraw = null;
@@ -125,7 +128,7 @@ export function addFog(map, getMe, getPeeks) {
   const sprites = makeCloudSprites();
   const hole = makeHole();
 
-  let w = 0, h = 0, lastDraw = 0;
+  let w = 0, h = 0, lastDraw = 0, thick = false;
   function fit() {
     const mc = map.getCanvas();
     w = mc.clientWidth; h = mc.clientHeight;
@@ -162,6 +165,10 @@ export function addFog(map, getMe, getPeeks) {
   const draw = (now = performance.now()) => {
     if (!w || !h) return;
     lastDraw = now;
+    const lv = fogLevel(map);
+    if (lv > 0.5 !== thick) { thick = lv > 0.5; document.body.classList.toggle('fog-on', thick); dispatchEvent(new Event('mitu-fog')); } // 主頁的提示（GameScreen.jsx）
+    cv.style.opacity = lv;
+    if (!lv) return; // 放大時沒有霧，不用畫
     ctx.setTransform(RES, 0, 0, RES, 0, 0);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';

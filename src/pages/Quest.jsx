@@ -174,11 +174,11 @@ function Puzzle({ q, run, update, track, back, next }) {
         )}
         <Card className="p-4">
           <div className="flex items-baseline justify-between">
-            <h2 className="m-0 text-base font-bold">{solo ? '記憶碎片' : '隊友進度'}</h2>
-            <span className="text-xs text-line-soft">碎片 {run.stage}／{q.stops.length}</span>
+            <h2 className="m-0 text-base font-bold">{!solo ? '隊友進度' : q.final ? '記憶碎片' : '進度'}</h2>
+            <span className="text-xs text-line-soft">{q.final ? '碎片' : '已過關'} {run.stage}／{q.stops.length}</span>
           </div>
           {!solo && <div className="mt-3 flex flex-col gap-2 text-sm">{run.team.map((x, i) => <div key={i} className="flex justify-between gap-2"><span>{x.name}・{x.clues.map((k) => CLUES[k].label).join('、')}</span><b className={`shrink-0 ${readBy[i] ? 'text-forest' : 'text-line-soft'}`}>{readBy[i] ? '看過線索了' : '還沒看線索'}</b></div>)}</div>}
-          <div className="mt-3 flex gap-2">{q.stops.map((x, i) => <Piece key={x.n} i={i} piece={i < run.stage ? x.piece : null} />)}</div>
+          {q.final && <div className="mt-3 flex gap-2">{q.stops.map((x, i) => <Piece key={x.n} i={i} piece={i < run.stage ? x.piece : null} />)}</div>}
         </Card>
       </div>
       <Footer>
@@ -200,7 +200,7 @@ function PhotoStep({ q, run, update, track, back, next }) {
       const ok = distM(pos.current, s.at) <= PHOTO_M;
       return { ok, text: ok ? (run.demo ? '通過（示範位置）' : '通過') : '還沒走到' };
     };
-    return <PhotoCheck demo={run.demo} onFail={() => !run.demo && logEvent('retake', `${q.id}-${s.n}`)} back={back} gps={gps} overlay={overlayFor(`${q.id}-${s.n}`)} passLabel="收下碎片" tip="拍下你們猜的地方。走到任務點附近，把目標整個拍進去。" onPass={(p) => settle('pass', p)} onReport={(p) => settle('report', p)} />;
+    return <PhotoCheck demo={run.demo} onFail={() => !run.demo && logEvent('retake', `${q.id}-${s.n}`)} back={back} gps={gps} overlay={overlayFor(`${q.id}-${s.n}`) || (s.img ? { src: `${s.img}?mitu=1`, label: '古蹟照片', credit: '文化部文化資產局' } : null)} passLabel={s.piece ? '收下碎片' : '過關'} tip="拍下你們猜的地方。走到任務點附近，把目標整個拍進去。" onPass={(p) => settle('pass', p)} onReport={(p) => settle('report', p)} />;
   }
   const last = run.stage === q.stops.length - 1, ok = got.status === 'pass';
   return (
@@ -208,9 +208,9 @@ function PhotoStep({ q, run, update, track, back, next }) {
       <Header eyebrow={ok ? 'FOUND IT' : 'REPORTED'} title={ok ? '過關！' : '已回報'} demo={run.demo} sub={<p className="m-0 mt-0.5 text-sm text-line-soft">{s.name}</p>} />
       <div className="mx-auto flex max-w-[520px] flex-col gap-4 px-4 pt-3">
         <Card className="flex items-center gap-4 p-4">
-          <Piece piece={s.piece} i={run.stage} size={68} />
+          {s.piece && <Piece piece={s.piece} i={run.stage} size={68} />}
           <div>
-            <p className="m-0 text-lg font-bold text-forest">拿到碎片 {run.stage + 1}／{q.stops.length}</p>
+            <p className="m-0 text-lg font-bold text-forest">{s.piece ? '拿到碎片' : '找到了'} {run.stage + 1}／{q.stops.length}</p>
             <p className="m-0 mt-0.5 text-sm leading-relaxed text-line-soft">{ok ? '解謎 +100 分' : '這一關先不計分。回報記在這支手機上，之後可以拿給工作人員看。'}</p>
           </div>
         </Card>
@@ -261,6 +261,7 @@ function Result({ q, run, update, story, restart }) {
     if (q.final.answers.includes(a)) finish(true);
     else { update((r) => ({ ...r, final: { ...r.final, tries: r.final.tries + 1 } })); setAns(''); toast('不是這兩個字，再拼拼看'); }
   };
+  useEffect(() => { if (here && !run.done && !q.final) finish(false); }, [here, run.done]); // 範例路線沒有最終謎題，到齊就結算
   const live = useMemo(() => ({ trail: run.trail, pins: q.stops.map((s) => ({ at: s.at, label: String(s.n), kind: 'num' })), fit: 'trail' }), [q, run.trail]);
   if (!here) return (
     <>
@@ -274,10 +275,11 @@ function Result({ q, run, update, story, restart }) {
               : <Btn tone="mustard" size="md" onClick={() => update((r) => ({ ...r, arrived: { ...r.arrived, [i]: 1 } }))}>我到了</Btn>}
           </Card>
         ))}
-        <p className="m-0 px-1 text-sm leading-relaxed text-line-soft">每個人到了就按一下。全員到齊，才能一起解開最後的謎題。</p>
+        <p className="m-0 px-1 text-sm leading-relaxed text-line-soft">每個人到了就按一下。全員到齊就能結算。</p>
       </div>
     </>
   );
+  if (!run.done && !q.final) return null;
   if (!run.done) return (
     <>
       <Header eyebrow="ALL TOGETHER" title="最終謎題" demo={run.demo} sub={<p className="m-0 mt-0.5 text-sm text-line-soft">大家都到齊了，把碎片拼起來</p>} />
@@ -302,14 +304,14 @@ function Result({ q, run, update, story, restart }) {
         <Card className="p-2">
           <div className="relative"><BookMap quest={q} live={live} padding={26} className={`h-40 ${MAP_BOX}`} /><Tag tone="cream" className="absolute bottom-2 right-2">{run.demo ? '示範的足跡' : '今天的足跡'}</Tag></div>
         </Card>
-        <Card className="p-4"><Assemble q={q} solved /><p className="m-0 mt-3 text-center text-sm leading-relaxed text-line-soft">{run.final.ok ? `答對了！以前的人挖埤塘存水，就是為了「${q.final.word}」農田。` : `答案是「${q.final.word}」。以前的人挖埤塘存水，就是為了這件事。`}</p></Card>
+        {q.final && <Card className="p-4"><Assemble q={q} solved /><p className="m-0 mt-3 text-center text-sm leading-relaxed text-line-soft">{run.final.ok ? `答對了！以前的人挖埤塘存水，就是為了「${q.final.word}」農田。` : `答案是「${q.final.word}」。以前的人挖埤塘存水，就是為了這件事。`}</p></Card>}
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <div className="flex gap-1" role="img" aria-label={`${sc.stars} 顆星`}>{[1, 2, 3].map((n) => <IconStar key={n} lit={n <= sc.stars} />)}</div>
             <div className="text-3xl font-bold text-forest">{sc.total} <span className="text-xs text-line">分</span></div>
           </div>
           <dl className="m-0 mt-3 grid grid-cols-4 gap-1 text-center text-xs text-line-soft">
-            {[['解謎', sc.solve], ['提示', sc.hint ? `−${sc.hint}` : 0], ['低碳', `+${sc.carbon}`], ['最終', `+${sc.final}`]].map(([a, b]) => <div key={a}><dt>{a}</dt><dd className="m-0 text-base font-bold text-line">{b}</dd></div>)}
+            {[['解謎', sc.solve], ['提示', sc.hint ? `−${sc.hint}` : 0], ['低碳', `+${sc.carbon}`], ...(q.final ? [['最終', `+${sc.final}`]] : [])].map(([a, b]) => <div key={a}><dt>{a}</dt><dd className="m-0 text-base font-bold text-line">{b}</dd></div>)}
           </dl>
           {sc.reported > 0 && <p className="m-0 mt-2 text-xs text-line-soft">有 {sc.reported} 關是回報通過，沒有計分。</p>}
         </Card>
@@ -339,6 +341,7 @@ function reward(q, run) {
 
 /* ---------- 完整在地故事 ---------- */
 function Story({ q, run, back }) {
+  const full = q.full || q.stops.map((x) => ({ t: `${x.name}：${x.story}`, s: x.src[0].n, u: x.src[0].u }));
   const { speaking, speak, stop } = useSpeech();
   const shots = run.results.map((r, i) => ({ ...r, name: q.stops[i].name })).filter((r) => r.photo);
   return (
@@ -346,8 +349,8 @@ function Story({ q, run, back }) {
       <Header title="在地故事" onBack={back} demo={run.demo} sub={<p className="m-0 mt-0.5 text-sm text-line-soft">{q.name}・{q.area}</p>} />
       <div className="mx-auto flex max-w-[520px] flex-col gap-4 px-4 pt-3">
         <Card className="p-5">
-          <Btn tone="mustard" size="md" className="w-full" onClick={() => (speaking ? stop() : speak('full', q.full.map((x) => x.t).join('')) || toast('這台裝置沒有中文語音，請用看的'))}><IconSound on={!!speaking} />{speaking ? '停止' : '聽完整故事'}</Btn>
-          {q.full.map((x, i) => (
+          <Btn tone="mustard" size="md" className="w-full" onClick={() => (speaking ? stop() : speak('full', full.map((x) => x.t).join('')) || toast('這台裝置沒有中文語音，請用看的'))}><IconSound on={!!speaking} />{speaking ? '停止' : '聽完整故事'}</Btn>
+          {full.map((x, i) => (
             <div key={i} className="mt-4">
               <p className="m-0 text-[18px] leading-relaxed">{x.t}</p>
               <p className="m-0 mt-0.5 text-xs text-line-soft">{x.u ? <a href={x.u} target="_blank" rel="noopener" className="text-forest underline">{x.s}</a> : x.s}</p>

@@ -9,12 +9,15 @@
     還沒開始遊戲：上方「附近探索」卡片；從組隊頁出發（index.html?start=team）：先跑載入畫面，之後上方是計分板和遊戲選單（遊戲中，sessionStorage mitu-playing）。
   mode="game"：遊戲頁。大廳（載入畫面）→ 計分板＋下方遊戲按鍵，中間是「拍照驗證」（原本的蓋章）。
 */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { GlassButton, GlassCard } from '../components/liquid-glass';
 import { Card, Btn, RoundBtn } from '../ui/book';
 import MissionBanner from '../ui/MissionBanner';
 import NextStop from '../ui/NextStop';
 import { getNow } from '../../js/daily.js';
+import { dayStats, co2Of } from '../../js/week.js';
+import { IconPawPrint, IconPuzzle, IconStampMark, IconButt, IconLandmark } from '../ui/icons';
+import QuestList from '../ui/QuestList';
 import PhotoCheck from './PhotoCheck';
 
 const TIER_NAMES = ['見習偵探', '巷弄偵探', '社區偵探', '街區偵探', '城鎮偵探', '城市偵探', '山海偵探', '環島偵探', '傳說偵探', '謎途大師'];
@@ -40,6 +43,7 @@ function readPlayerSummary() {
     puzzles,
     stamps,
     butts,
+    today: dayStats(game),
   };
 }
 
@@ -64,29 +68,28 @@ function PlayerTopCard({ avatarReady }) {
   }, [avatarReady]);
 
   const avatarHtml = typeof window !== 'undefined' && window.mituAvatar
-    ? window.mituAvatar(Object.assign({}, info.look, { size: 48, label: info.name }))
+    ? window.mituAvatar(Object.assign({}, info.look, { size: 54, label: info.name }))
     : '';
 
+  const d = info.today;
   return (
-    <a href="profile.html" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('mitu-switch-tab', { detail: 'me' })); }} className="block no-underline" aria-label={`查看 ${info.name} 的個人資料`}>
-      <Card css tint={0.62} className="flex items-center gap-3 px-3.5 py-2.5">
-        <div className="size-12 shrink-0 overflow-hidden rounded-full border-2 border-white/80 bg-[#E4EFE6] shadow-sm"
-          dangerouslySetInnerHTML={{ __html: avatarHtml }} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <strong className="truncate text-[16px] font-black leading-tight text-line">{info.name}</strong>
-            <span className="shrink-0 rounded-full bg-mustard/25 px-2 py-0.5 text-[11px] font-bold text-[#7A4E2D]">{info.rank}</span>
+    <a href="profile.html" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('mitu-switch-tab', { detail: 'me' })); }} className="block no-underline" aria-label={`${info.name}，今天走了 ${d.steps} 步，獅仔 ${info.buddies} 隻。查看個人資料`}>
+      <Card css tint={0.66} className="grid grid-cols-[1.12fr_1fr] gap-3 p-3.5 text-line">
+        {/* 左半：自己和今天累積的 */}
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5">
+            <div className="size-[54px] shrink-0 overflow-hidden rounded-full border-2 border-white/80 bg-[#E4EFE6]" dangerouslySetInnerHTML={{ __html: avatarHtml }} />
+            <div className="min-w-0"><strong className="block truncate text-[17px] leading-tight font-black">{info.name}</strong><span className="block truncate text-[13px] font-bold text-[#7A4E2D]">{info.rank}</span></div>
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11.5px] font-bold text-line-soft">
-            <span>獅仔 <b className="text-forest">{info.buddies}/{__LION_TOTAL__}</b></span>
-            <span>解謎 <b className="text-forest">{info.puzzles}</b></span>
-            <span>蓋章 <b className="text-forest">{info.stamps}</b></span>
-            <span>菸蒂 <b className="text-forest">{info.butts}</b></span>
-          </div>
+          <div className="mt-2 flex items-baseline gap-1.5"><span className="text-[13px] font-bold">今天</span><b className="text-[25px] leading-none font-black text-forest tabular-nums">{d.steps.toLocaleString('en-US')}</b><span className="text-[13px] font-bold">步</span></div>
+          <span className="mt-1 block truncate text-[13px] text-line-soft">{(d.m / 1000).toFixed(1)} 公里・省 {co2Of(d.m).toFixed(2)} 公斤碳</span>
         </div>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-line-soft/70" aria-hidden="true">
-          <path d="M9 6l6 6-6 6" />
-        </svg>
+        {/* 右半：擁有的 */}
+        <div className="grid grid-cols-2 gap-1.5">
+          {[[IconPawPrint, '獅仔', info.buddies], [IconPuzzle, '解謎', info.puzzles], [IconStampMark, '蓋章', info.stamps], [IconButt, '菸蒂', info.butts]].map(([Icon, t, v]) => (
+            <span key={t} className="flex min-w-0 items-center gap-1.5 rounded-2xl bg-white/50 px-2 py-1.5"><span className="shrink-0 text-forest"><Icon size={21} /></span><span className="min-w-0 leading-none"><b className="block text-[18px] leading-tight font-black tabular-nums">{v}</b><small className="text-[12px] text-line-soft">{t}</small></span></span>
+          ))}
+        </div>
       </Card>
     </a>
   );
@@ -172,11 +175,22 @@ export default function GameScreen({ mode = 'game' }) {
   const [avatarReady, setAvatarReady] = useState(false);
   const [fogHint, setFogHint] = useState(() => sessionStorage.getItem('mitu-fog-hint-off') !== '1');
   const home = mode === 'home';
+  const [fog, setFog] = useState(false); // 縮小地圖、迷霧出現後才提示（js/fog.js）
+  useEffect(() => { const on = () => setFog(document.body.classList.contains('fog-on')); addEventListener('mitu-fog', on); return () => removeEventListener('mitu-fog', on); }, []);
+  const [quests, setQuests] = useState(null); // 地標任務清單；開著時是目前位置
+  useEffect(() => { const k = (e) => e.key === 'Escape' && setQuests(null); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   const [mission, setMission] = useState(() => !!getNow()); // 有任務提示時，迷霧提示先讓位
   useEffect(() => { const on = () => setMission(!!getNow()); addEventListener('mitu-now-mission', on); return () => removeEventListener('mitu-now-mission', on); }, []);
   const playing = home && sessionStorage.getItem('mitu-playing') === '1';
   // 主頁右下：獅仔、背包兩顆圓鈕，點開往上展開（一次只開一組，點地圖收起來）
   const [group, setGroup] = useState(null);
+  const cardBox = useRef(null);
+  useEffect(() => { // 右上角的按鈕排在玩家卡下面
+    if (!cardBox.current) return undefined;
+    const ro = new ResizeObserver(() => document.body.style.setProperty('--next-h', `${cardBox.current?.offsetHeight || 0}px`));
+    ro.observe(cardBox.current);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     if (!group) return undefined;
     const shut = (e) => { if (!e.target.closest?.('.gm-side')) setGroup(null); };
@@ -265,10 +279,10 @@ export default function GameScreen({ mode = 'game' }) {
 
       {/* 主頁上方：顯示玩家頭像、暱稱、等級段位、持有獅仔／解謎／蓋章／菸蒂等即時資料（點卡片進個人頁） */}
       {home && !playing && (
-        <div className="gm-home-top fixed inset-x-4 z-10 flex flex-col items-start gap-2" style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}>
-          <div className="w-full"><PlayerTopCard avatarReady={avatarReady} /></div>
+        <div className="gm-home-top fixed inset-x-3 z-10 flex flex-col items-start gap-2" style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}>
+          <div className="w-full" ref={cardBox}><PlayerTopCard avatarReady={avatarReady} /></div>
           <MissionBanner className="w-[calc(100%-62px)]" />
-          {fogHint && !mission && (
+          {fogHint && fog && !mission && (
             <div className="inline-flex items-center gap-1.5 rounded-full bg-cream/90 px-3 py-1 text-[11.5px] font-bold text-line shadow-[0_4px_14px_rgba(35,48,42,.12)]">
               <Svg size={14} sw={2}><path d="M6.5 18h10a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 6.5 11a3.5 3.5 0 0 0 0 7Z" /></Svg>
               <span>迷霧覆蓋中・移動腳步撥開雲霧探索未知地標</span>
@@ -336,6 +350,7 @@ export default function GameScreen({ mode = 'game' }) {
       <div className="gm-side">
         {home && (
           <>
+            {!playing && <div className="gm-group"><RoundBtn css label="附近的地標任務" onClick={() => { setGroup(null); setQuests(window.mituMe?.() || true); }} className="gm-group-btn gm-quest-btn"><IconLandmark size={34} /><small>任務</small></RoundBtn></div>}
             <SideGroup id="gmGroupLion" label="獅仔" open={group === 'lion'} onToggle={() => setGroup((g) => (g === 'lion' ? null : 'lion'))}
               icon={<IconLion size={34} />} badge={<b className="gm-badge" id="gmBuddyN">0</b>}>
               <span onClick={() => setGroup(null)}><DockBtn v id="gmPetsBtn" act="pets" label="我的獅仔" extra={<b className="gm-badge" id="gmPetNew" hidden>新</b>}><IconMyLion size={26} /></DockBtn></span>
@@ -585,6 +600,16 @@ export default function GameScreen({ mode = 'game' }) {
           </div>
         </div>
       </div>
+
+      {/* 附近的地標任務 */}
+      {quests && (
+        <div className="fixed inset-0 z-[60] flex items-end bg-black/40" onClick={() => setQuests(null)}>
+          <div role="dialog" aria-modal="true" aria-label="附近的地標任務" onClick={(e) => e.stopPropagation()} className="mx-auto max-h-[86%] w-full max-w-[520px] overflow-y-auto rounded-t-[28px] bg-sage px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+20px)] text-line">
+            <div className="mb-3 flex items-center justify-between"><div><h2 className="m-0 font-serif text-xl font-black">附近的地標任務</h2><p className="m-0 text-sm text-line-soft">挑一條路線，一個人或約朋友一起玩</p></div><CloseBtn onClick={() => setQuests(null)} className="grid size-11 place-items-center rounded-full border-0 bg-cream text-line" /></div>
+            <QuestList at={Array.isArray(quests) ? quests : null} onPick={(q) => { location.href = `quest.html?id=${q.id}#team`; }} onMap={(q) => { setQuests(null); window.mituShowQuest?.(q.id); }} />
+          </div>
+        </div>
+      )}
 
       {/* 拍照驗證（照繪本風原型 05）：通過後在附近地點蓋章 */}
       {photo && (

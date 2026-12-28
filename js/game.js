@@ -19,9 +19,10 @@
 import * as maplibregl from './vendor/maplibre/maplibre-gl.mjs';
 import { FESTIVALS, twDay, festivalsOn, nextFestival, fmtDay, AIRPORTS, airportAt } from './lion-special.js';
 import { createAvatarStage, BUDDY_STYLES, COUNTY_NAMES, MAX_PARTY, buddyStyle, countyBuddies, buddyThumb, createBuddyUnlockStage } from './avatar3d.js';
-import { addFog, markVisited } from './fog.js';
+import { addFog, markVisited, fogLevel } from './fog.js';
 import { addBirds } from './birds.js';
 import { createTrip } from './trip-play.js';
+import { kindOf, poiIcon } from './poi3d.js';
 import { attach3DScenery } from './map-scenery3d.js';
 import { ROSTER } from './game-lobby.js';
 import { ICONS, iconUrl, stampIcon, GOLD, GREEN, CREAM } from './game-icons.js';
@@ -417,7 +418,7 @@ async function loadPoints() {
   const feat = (x, k, t) => ({
     type: 'Feature',
     geometry: { type: 'Point', coordinates: [x.lng, x.lat] },
-    properties: { id: x.id, k, n: x.n, a: x.a || '', img: x.img || '', url: x.url || '', d: x.d || '', t, c: save.pieces[x.id] ? 1 : 0 },
+    properties: { id: x.id, k, n: x.n, a: x.a || '', img: x.img || '', url: x.url || '', d: x.d || '', t, c: save.pieces[x.id] ? 1 : 0, m: kindOf({ n: x.n, k, t }) },
   });
   allPoints = [
     ...heritage.items.map((x) => feat(x, 'heritage', [x.c, x.t].filter(Boolean).join('・'))),
@@ -715,20 +716,25 @@ map.on('load', async () => {
   if (map3d) setMap3d(true, true); // 上次選立體的話，打開就是立體
   // YouBike 2.0 即時站點圖層（方圓 2.5 公里內）
   addFog(map, () => me, () => city3d?.peeks()); // 迷霧（js/fog.js）
-  addBirds(); // 天上飛過的麻雀、鴿子（js/birds.js）
+  addBirds(map, () => fogLevel(map)); // 霧裡的麻雀、鴿子（js/birds.js）
   for (const [name, make] of Object.entries(ICONS)) map.addImage(name, make(), { pixelRatio: 2 });
+  // 每種地點一個模型標（js/poi3d.js 的公版拍成圖）：要用到才畫
+  map.on('styleimagemissing', (e) => {
+    const [, kind, k, got] = /^poi\|(\w+)\|(\w+)\|(\d)$/.exec(e.id) || [];
+    if (kind && !map.hasImage(e.id)) map.addImage(e.id, poiIcon(kind, got === '1' ? GOLD : ({ ybok: GREEN, yblow: GOLD, ybempty: '#8A8A86' }[k] || KINDS[k]?.color || GREEN)), { pixelRatio: 2 });
+  });
   map.addSource('youbike', { type: 'geojson', data: emptyFC() });
   map.addLayer({
     id: 'youbike-pt', type: 'symbol', source: 'youbike', minzoom: 13.5,
     layout: {
-      'icon-image': ['case', ['==', ['get', 'bikes'], 0], 'yb-empty', ['<=', ['get', 'bikes'], 3], 'yb-low', 'yb-ok'],
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 13.5, 0.52, 16.5, 0.85],
+      'icon-image': ['case', ['==', ['get', 'bikes'], 0], 'poi|youbike|ybempty|0', ['<=', ['get', 'bikes'], 3], 'poi|youbike|yblow|0', 'poi|youbike|ybok|0'],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 13.5, 0.5, 16.5, 0.8],
       'icon-allow-overlap': true,
     },
   });
   map.addLayer({
     id: 'youbike-lbl', type: 'symbol', source: 'youbike', minzoom: 15,
-    layout: { 'text-field': ['concat', 'YB ', ['to-string', ['get', 'bikes']]], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, 1.55], 'text-optional': true },
+    layout: { 'text-field': ['concat', 'YB ', ['to-string', ['get', 'bikes']]], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, 1.9], 'text-optional': true },
     paint: { 'text-color': '#24342A', 'text-halo-color': '#F8F4EA', 'text-halo-width': 1.5 },
   });
   // 用手繪去背菸蒂圖示替換預設 sp-butt，讓地圖上的菸蒂像直接躺在路面上
@@ -760,8 +766,6 @@ map.on('load', async () => {
   map.addSource('pois', { type: 'geojson', data: emptyFC(), promoteId: 'id', cluster: true, clusterRadius: 44, clusterMaxZoom: 14 });
   const flat = (v) => ['case', ['boolean', ['feature-state', 'm'], false], 0, v]; // 有立體模型就不畫圓點
   map.addSource('sel', { type: 'geojson', data: emptyFC() });
-  const color = ['match', ['get', 'k'], ...Object.entries(KINDS).flatMap(([k, v]) => [k, v.color]), GREEN];
-  const glyph = ['match', ['get', 'k'], ...Object.entries(KINDS).flatMap(([k, v]) => [k, v.glyph]), ''];
   map.addLayer({
     id: 'pois-cluster', type: 'circle', source: 'pois', filter: ['has', 'point_count'],
     paint: { 'circle-color': '#24342A', 'circle-opacity': .88, 'circle-radius': ['step', ['get', 'point_count'], 17, 20, 21, 100, 26], 'circle-stroke-width': 3, 'circle-stroke-color': GOLD },
@@ -773,26 +777,16 @@ map.on('load', async () => {
   });
   map.addLayer({ id: 'sel-ring', type: 'circle', source: 'sel', paint: { 'circle-radius': 21, 'circle-color': 'rgba(217,160,74,.28)', 'circle-stroke-width': 2.5, 'circle-stroke-color': GOLD } });
   map.addLayer({
-    id: 'pois-pt', type: 'circle', source: 'pois', filter: ['!', ['has', 'point_count']],
-    paint: {
-      'circle-color': color, 'circle-opacity': flat(1), 'circle-stroke-opacity': flat(1),
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 9, 16, 14],
-      // 已經拿到記憶碎片的地點：金色外框
-      'circle-stroke-width': ['case', ['==', ['get', 'c'], 1], 4, 2.5],
-      'circle-stroke-color': ['case', ['==', ['get', 'c'], 1], GOLD, CREAM],
-    },
-  });
-  map.addLayer({
-    id: 'pois-glyph', type: 'symbol', source: 'pois', filter: ['!', ['has', 'point_count']], minzoom: 13,
-    layout: { 'text-field': glyph, 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true, 'text-ignore-placement': true },
-    paint: { 'text-color': CREAM, 'text-opacity': flat(1) },
+    id: 'pois-pt', type: 'symbol', source: 'pois', filter: ['!', ['has', 'point_count']],
+    layout: { 'icon-image': ['concat', 'poi|', ['get', 'm'], '|', ['get', 'k'], '|', ['to-string', ['get', 'c']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 14, 0.66, 17, 0.9], 'icon-allow-overlap': true, 'icon-ignore-placement': true },
+    paint: { 'icon-opacity': flat(1) },
   });
   // 看不見的點按範圍：點模型的屋身也算點到這個地點
   map.addLayer({ id: 'pois-body', type: 'circle', source: 'pois', filter: ['!', ['has', 'point_count']], minzoom: 15,
     paint: { 'circle-opacity': 0, 'circle-translate': [0, -30], 'circle-radius': ['case', ['boolean', ['feature-state', 'm'], false], 30, 0] } });
   map.addLayer({
     id: 'pois-label', type: 'symbol', source: 'pois', filter: ['!', ['has', 'point_count']], minzoom: 15.5,
-    layout: { 'text-field': ['case', ['==', ['get', 'c'], 1], ['concat', '★ ', ['get', 'n']], ['get', 'n']], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 1.3], 'text-max-width': 8, 'text-optional': true },
+    layout: { 'text-field': ['case', ['==', ['get', 'c'], 1], ['concat', '★ ', ['get', 'n']], ['get', 'n']], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 1.9], 'text-max-width': 8, 'text-optional': true },
     paint: { 'text-color': '#24342A', 'text-halo-color': '#F8F4EA', 'text-halo-width': 1.6 },
   });
 
@@ -1070,23 +1064,44 @@ function addClue(label) {
 
 /* ========== 地標任務入口：地圖上的旗子、任務面板 ========== */
 const questFeature = (q) => ({ geometry: { type: 'Point', coordinates: q.stops[0].at }, properties: {
-  id: `quest-${q.id}`, quest: q.id, ready: q.ready, k: 'landmark', n: q.name, t: q.ready ? `${q.stops.length} 關・${q.km} 公里` : '製作中', a: q.area, img: '', url: '',
-  d: q.ready ? '找家人朋友一起來，一個人也可以玩。每個人看到的線索不一樣，說出來合在一起，才找得到地方。走完全部關卡，再到會合點解開最後的謎題。' : '路線排好了，謎題還在製作中。',
+  id: `quest-${q.id}`, quest: q.id, ready: q.ready, k: 'landmark', n: q.name, t: q.ready ? `${q.stops.length} 關・${q.km} 公里` : '製作中', a: q.area, img: q.stops[0].img || '', url: '',
+  d: q.ready ? '找家人朋友一起來，一個人也可以玩。每個人看到的線索不一樣，說出來合在一起，才找得到地方。走完全部關卡就完成任務。' : '路線排好了，謎題還在製作中。',
 } });
 function addQuestPins() {
-  const pins = QUESTS.map((q) => {
+  // 磚紅色大標：遠看是圓牌，靠近才多出名字。只放畫面附近的，全台灣幾十個才不會拖慢地圖
+  const pins = new Map();
+  const make = (q) => {
     const el = document.createElement('button');
-    el.type = 'button';
-    el.className = `gm-quest-pin${q.ready ? '' : ' is-soon'}`;
-    el.innerHTML = `<b>${q.name}</b><small>${q.ready ? `地標任務・${q.stops.length} 關` : '製作中'}</small>`;
-    el.addEventListener('click', (e) => { e.stopPropagation(); openSheet(questFeature(q)); });
-    new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -10] }).setLngLat(q.stops[0].at).addTo(map);
-    return [el, q.ready ? 10 : 14];
-  });
-  const sync = () => { const z = map.getZoom(); for (const [el, min] of pins) el.hidden = z < min; };
-  map.on('zoomend', sync);
+    el.type = 'button'; el.className = 'gm-quest-pin'; el.setAttribute('aria-label', `地標任務：${q.name}`);
+    el.innerHTML = `<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5M5 10v8M10 10v8M14 10v8M19 10v8M3 20.5h18"/></svg></i><span><small>地標任務</small><b>${q.name}</b></span>`;
+    el.addEventListener('click', (e) => { e.stopPropagation(); playSfx('tap'); openSheet(questFeature(q)); });
+    return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(q.stops[0].at);
+  };
+  const sync = () => {
+    const z = map.getZoom(), b = map.getBounds(), px = (b.getEast() - b.getWest()) * 0.2, py = (b.getNorth() - b.getSouth()) * 0.2;
+    document.body.classList.toggle('quest-far', z < 13);
+    for (const q of QUESTS) {
+      if (!q.ready) continue;
+      const [x, y] = q.stops[0].at, on = x > b.getWest() - px && x < b.getEast() + px && y > b.getSouth() - py && y < b.getNorth() + py, m = pins.get(q.id);
+      if (on && !m) pins.set(q.id, make(q).addTo(map)); else if (!on && m) { m.remove(); pins.delete(q.id); }
+    }
+    // 名字會蓋到別的標、或和別的名字疊在一起，就先不顯示名字
+    const all = [...pins.values()].map((m) => ({ el: m.getElement(), p: map.project(m.getLngLat()), named: false }));
+    for (const x of all) {
+      x.named = !all.some((o) => o !== x && Math.abs(o.p.y - x.p.y) < 66 && o.p.x > x.p.x - (o.named ? 230 : 40) && o.p.x < x.p.x + 230);
+      x.el.classList.toggle('is-crowded', !x.named);
+    }
+  };
+  map.on('moveend', sync);
   sync();
 }
+window.mituMe = () => (sim || !firstFix ? me : null);
+window.mituShowQuest = (id) => { // 任務清單按「看地圖」
+  const q = QUESTS.find((x) => x.id === id);
+  setFollow(false);
+  map.easeTo({ center: q.stops[0].at, zoom: 15.6, duration: 1200 });
+  setTimeout(() => openSheet(questFeature(q)), 1300);
+};
 const nearestQuest = () => QUESTS.filter((q) => q.ready).map((q) => [me ? meters(me, q.stops[0].at) : Infinity, q]).sort((a, b) => a[0] - b[0])[0];
 let questTold = false;
 function tellQuestNearby() {
@@ -1094,7 +1109,7 @@ function tellQuestNearby() {
   const [d, q] = nearestQuest() || [Infinity];
   if (d < 400) { questTold = true; feed(`附近有地標任務「${q.name}」，點地圖上的旗子看看`); }
 }
-$('gmQuestGo').addEventListener('click', () => { const id = sheetFeature?.properties.quest; if (id) { saveNow(); location.href = `quest.html?id=${id}`; } });
+$('gmQuestGo').addEventListener('click', () => { const id = sheetFeature?.properties.quest; if (id) { saveNow(); location.href = `quest.html?id=${id}#team`; } });
 $('gmLandQuest').addEventListener('click', (e) => {
   const b = e.target.closest('[data-land]');
   if (!b) return;

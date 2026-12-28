@@ -150,6 +150,37 @@ export const POI = {
   tribe(k) { k.box('#CDB98C', 26, 0.4, 18); const hut = (x, z, s) => { for (const a of [-1, 1]) for (const b of [-1, 1]) k.cyl(C.wood, 0.3, 0.3, 2.4 * s, x + a * 3 * s, 0.4, z + b * 2.2 * s, 6); k.box('#B08A5E', 8 * s, 3.4 * s, 6 * s, x, 0.4 + 2.2 * s, z); k.slab('#8A6B45', [[-4.6 * s, 0], [4.6 * s, 0], [0, 5 * s]], 9.6 * s, x, 0.4 + 5.4 * s, z, Math.PI / 2); }; hut(-5, -3, 1.1); hut(8, 0, 0.8); for (let i = 0; i < 3; i++) { k.cyl(C.wood, 0.7, 0.7, 6 + i, -11 + i * 1.8, 0.4, 7, 8); k.box(C.red, 1.5, 0.8, 1.5, -11 + i * 1.8, 3, 7); } k.cyl('#6B4A35', 1.5, 0.8, 0.8, 2, 0.4, 7, 7); k.cyl('#E08A3C', 1, 0.1, 2.4, 2, 1.2, 7, 6); tree(k, 12, -7, 0.9); },
 };
 
+// YouBike 站：一排腳踏車（只當標記用，不會擺在地圖上）
+POI.youbike = (k) => {
+  k.box('#D8CFBC', 24, 0.6, 12); k.box(C.dark, 22, 0.5, 0.8, 0, 0.6, -4); k.box(C.gold, 3, 9, 1.4, -10, 0.6, -4); k.box(C.white, 2, 2.4, 0.3, -10, 6, -3.1);
+  for (let i = 0; i < 3; i++) { const x = -4 + i * 6.4; for (const z of [-2.6, 3.6]) k.add(new THREE.TorusGeometry(2.1, 0.35, 6, 14), C.dark, x, 2.8, z, Math.PI / 2); k.add(new THREE.BoxGeometry(0.6, 0.6, 6.4), '#F0B429', x, 4.2, 0.4, 0, 0.12); k.box('#F0B429', 0.6, 3.4, 0.6, x, 2.6, -1); k.box(C.dark, 1.2, 0.5, 2, x, 6, -1.2); k.box('#F0B429', 0.5, 3.6, 0.5, x, 3.4, 3); k.box(C.dark, 3.2, 0.4, 0.4, x, 7, 3); k.box(C.white, 1.8, 1.4, 1.6, x, 5.4, 4.4); }
+};
+
+/* ---------- 把模型拍成地圖上的標記 ---------- */
+let studio = null, rest = 0;
+export function poiIcon(kind, color) { // 奶油白圓底、分類顏色的邊，模型站在上面
+  const S = 128;
+  if (!studio) {
+    const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffecc8, 2.2);
+    r.setSize(S, S, false); sun.position.set(-0.6, 1, 0.8); scene.add(new THREE.HemisphereLight(0xfff6e2, 0x8a7a5c, 1.9), sun);
+    studio = { r, scene, cam: new THREE.PerspectiveCamera(26, 1, 1, 900), mat: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, side: THREE.DoubleSide }) };
+  }
+  clearTimeout(rest);
+  rest = setTimeout(() => { studio?.r.dispose(); studio?.r.forceContextLoss(); studio = null; }, 6000);
+  const { r, scene, cam, mat } = studio, geo = poiGeometry(kind), m = new THREE.Mesh(geo, mat), cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true });
+  geo.computeBoundingSphere();
+  const c = geo.boundingSphere, d = c.radius * 4.5;
+  cam.position.set(c.center.x + d * 0.36, c.center.y + d * 0.46, c.center.z + d * 0.81); cam.lookAt(c.center);
+  scene.add(m); r.render(scene, cam); scene.remove(m);
+  cv.width = cv.height = S;
+  g.shadowColor = 'rgba(35,48,42,.35)'; g.shadowBlur = 7; g.shadowOffsetY = 3;
+  g.fillStyle = color; g.beginPath(); g.arc(64, 64, 55, 0, 7); g.fill();
+  g.shadowColor = 'transparent'; g.fillStyle = '#FBF8F0'; g.beginPath(); g.arc(64, 64, 48, 0, 7); g.fill();
+  g.drawImage(r.domElement, 2, -2, 124, 124);
+  geo.dispose();
+  return g.getImageData(0, 0, S, S);
+}
+
 /* ---------- 地點 → 模型 ---------- */
 // 由上往下比對，先中先贏；名稱比類別準（「某某車站宿舍」要算宿舍）
 const BY_NAME = [

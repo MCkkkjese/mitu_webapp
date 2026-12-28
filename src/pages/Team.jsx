@@ -10,6 +10,7 @@ import BookMap from '../ui/BookMap';
 import { Card, Btn, Tag } from '../ui/book';
 import { Header, Footer } from '../ui/quest-parts';
 import { QrImage } from '../ui/QrScan';
+import QuestList from '../ui/QuestList';
 import { toast } from '../ui/Toast';
 import { recordConsent, track as logEvent } from '../../js/cloud-content.js';
 import { startParty, endParty, ODDS } from '../../js/lion-rarity.js';
@@ -83,7 +84,7 @@ function Invite({ code }) {
 export default function Team({ q, setQ, startDemo }) {
   const [room, setRoom] = useState(null), [code, setCode] = useState(() => JOIN || myRoom()?.code || '');
   const [way, setWay] = useState(code ? 'team' : 'solo'), [me, setMe] = useState(meNow);
-  const [busy, setBusy] = useState(''), [err, setErr] = useState(''), [consent, setConsent] = useState(false), [far, setFar] = useState('');
+  const [busy, setBusy] = useState(''), [err, setErr] = useState(''), [consent, setConsent] = useState(false), [far, setFar] = useState(''), [swap, setSwap] = useState(() => !JOIN && !params.get('id') && params.get('for') !== 'explore' && params.get('demo') !== '1' && !myRoom());
   const quest = room ? room.mode === 'quest' : params.get('for') !== 'explore', login = !account();
   const left = useRef(false);
   useEffect(() => write('mitu-team-me', { age: me.age, role: me.role }), [me.age, me.role]);
@@ -148,6 +149,12 @@ export default function Team({ q, setQ, startDemo }) {
   const guest = room && !room.isHost;
   const rows = useMemo(() => ({ solo: [['普通', pct('solo', 'common'), true], ['稀有', `${pct('solo', 'rare')}，只有一半的款式`, true], ['非常稀有', '遇不到', false]], team: [['普通', pct('team', 'common'), true], ['稀有', `${pct('team', 'rare')}，全部款式`, true], ['非常稀有', `${pct('team', 'very')}，只有組隊才有`, true]] }), []);
 
+  if (swap) return ( // 還沒選路線：先挑一條
+    <>
+      <Header title="選地標任務" sub={<p className="m-0 mt-0.5 text-sm text-line-soft">離你近的排前面</p>} onBack={() => { if (params.get('id')) setSwap(false); else location.href = 'index.html'; }} />
+      <div className="mx-auto max-w-[520px] px-4 pt-3"><QuestList onPick={(x) => { setQ(x); setSwap(false); const u = new URL(location.href); u.searchParams.set('id', x.id); history.replaceState(null, '', u); }} /></div>
+    </>
+  );
   return (
     <>
       <Header title={guest || JOIN ? '加入遊戲' : '遊玩模式'} sub={<p className="m-0 mt-0.5 text-sm text-line-soft">{quest ? '地標任務' : '平常探索'}</p>} onBack={() => { location.href = 'index.html'; }} />
@@ -155,11 +162,8 @@ export default function Team({ q, setQ, startDemo }) {
         {err && <Card css tone="mustard" className="p-3.5 text-base font-bold">{err}</Card>}
         {quest && !JOIN && !guest && (
           <>
-            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="group" aria-label="選擇任務">
-              {QUESTS.map((x) => <button key={x.id} type="button" aria-pressed={x === theQuest} disabled={!!room} onClick={() => (x.ready ? setQ(x) : toast(`「${x.name}」的謎題還在製作中`))}
-                className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-bold ${x === theQuest ? 'border-forest bg-forest text-cream' : 'border-line/15 bg-white/60 text-line'}`}>{x.name}{!x.ready && <small className="ml-1 font-normal">製作中</small>}</button>)}
-            </div>
-            <Card className="p-3"><BookMap quest={theQuest} padding={26} className={`h-36 ${MAP_BOX}`} /><h2 className="m-0 mt-2.5 text-lg font-bold">{theQuest.name}・{theQuest.area}</h2><p className="m-0 mt-0.5 text-sm text-line-soft">{theQuest.stops.length} 站・步行 {theQuest.km} 公里，加上找線索和拍照約 1 到 2 小時</p></Card>
+            <Card className="p-3"><BookMap quest={theQuest} padding={26} className={`h-36 ${MAP_BOX}`} /><h2 className="m-0 mt-2.5 text-lg font-bold">{theQuest.name}・{theQuest.area}</h2><p className="m-0 mt-0.5 text-sm text-line-soft">{theQuest.stops.length} 站・步行 {theQuest.km} 公里，加上找線索和拍照約 1 到 2 小時</p>
+              {!room && <Btn css tone="cream" size="md" className="mt-2.5 w-full" onClick={() => setSwap(true)}>換一條路線</Btn>}</Card>
           </>
         )}
         {!JOIN && !guest && (

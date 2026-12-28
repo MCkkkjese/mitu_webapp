@@ -1,58 +1,85 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
-  MiTu 謎途 — 地圖上空飛過的小鳥：麻雀（成群、拍得快）和鴿子（一兩隻、拍得慢、會滑翔）
-  以前是在迷霧上畫發光的小點，每秒只畫十幾張，看起來一頓一頓。現在每隻鳥是一張圖，
-  只用 transform 和 opacity 動畫，由手機的顯示晶片直接移動，不用每一格重畫地圖，所以不會掉幀
-  - 拍翅膀：三張翅膀位置不同的圖輪流顯示   - 影子：地上淡淡一個跟著走
-  - 切到其他分頁、開面板時停下來；手機設定「減少動態效果」就不飛
+  MiTu 謎途 — 迷霧裡的鳥群：麻雀和鴿子混著飛，整片霧裡都有；霧散掉（放大地圖）就看不到
+  - 畫在迷霧上面自己的一張畫布，每一格都更新，不跟著迷霧每秒 8 張的節奏，所以不會一頓一頓
+  - 鳥跟著地圖走：拖動時一起移動；飛出範圍就從另一邊進來，所以隨時都有鳥
+  - 翅膀的每個姿勢先畫好存起來，飛的時候只貼圖；切到其他分頁、霧沒出現時完全停止
 */
-const KINDS = {
-  sparrow: { body: '#A9774A', back: '#6E4A2E', wing: '#7E5535', belly: '#F0E2C8', beak: '#4A3A2C', size: 40, flap: 210, speed: 92, band: 0 },
-  pigeon:  { body: '#93A2AC', back: '#6F7E89', wing: '#A9B6BE', belly: '#C9D1D4', beak: '#D98B6A', size: 52, flap: 460, speed: 74, band: 1 },
-};
-// 側面的鳥，頭朝右；up：翅膀往上 1、平 0、往下 -1
-function svg(k, up) {
-  const y = 30 - up * 21, tip = 22 - Math.abs(up) * 4;
-  const wing = (c, dx, o) => `<path d="M${37 + dx} 31C${33 + dx} ${31 - up * 12} ${28 + dx} ${y + 2} ${tip + dx} ${y}C${22 + dx} ${y + up * 7 + 4} ${22 + dx} ${33 - up * 2} ${29 + dx} 35Z" fill="${c}" opacity="${o}"/>`;
-  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 60">${wing(k.back, 5, 0.85)}
-    <path d="M18 33 5 29l2 5-3 4 14 0Z" fill="${k.back}"/><path d="M15 34c4-7 15-10 26-8 3-5 12-5 14 1 1 4-2 7-5 9-7 6-25 8-35-2Z" fill="${k.body}"/>
-    <path d="M20 37c8 5 22 4 29-1-2 7-20 10-29 1Z" fill="${k.belly}"/>${k.band ? '<path d="M41 27c1 4 1 7-1 11l5-2c2-3 2-6 1-9Z" fill="#6E9A8C" opacity=".8"/>' : `<path d="M44 22c4-1 8 0 10 3-3 1-8 0-11-1Z" fill="${k.back}"/><circle cx="47.5" cy="30" r="1.8" fill="${k.back}"/>`}
-    <circle cx="50.5" cy="26.5" r="1.7" fill="#23302A"/><path d="m55 27 6 1.5-6 2Z" fill="${k.beak}"/>${wing(k.wing, 0, 1)}</svg>`)}`;
+const KINDS = [
+  { body: '#A9774A', back: '#6E4A2E', wing: '#7E5535', belly: '#F0E2C8', beak: '#4A3A2C', size: 34, flap: 5.2, speed: 62, n: 46 },            // 麻雀
+  { body: '#93A2AC', back: '#6F7E89', wing: '#A9B6BE', belly: '#C9D1D4', beak: '#D98B6A', size: 46, flap: 2.4, speed: 48, n: 28, ring: true }, // 鴿子
+];
+const POSES = 8, PX = 128;
+// 側面的鳥，頭朝右；up：翅膀 1 往上、-1 往下
+function draw(k, up) {
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = c.height = PX; g.scale(PX / 64, PX / 64);
+  const p = (d, f, o = 1) => { g.globalAlpha = o; g.fillStyle = f; g.fill(new Path2D(d)); }, y = 30 - up * 21, tip = 22 - Math.abs(up) * 4;
+  const wing = (f, dx, o) => p(`M${37 + dx} 31C${33 + dx} ${31 - up * 12} ${28 + dx} ${y + 2} ${tip + dx} ${y}C${22 + dx} ${y + up * 7 + 4} ${22 + dx} ${33 - up * 2} ${29 + dx} 35Z`, f, o);
+  wing(k.back, 5, 0.85);
+  p('M18 33 5 29l2 5-3 4 14 0Z', k.back); p('M15 34c4-7 15-10 26-8 3-5 12-5 14 1 1 4-2 7-5 9-7 6-25 8-35-2Z', k.body); p('M20 37c8 5 22 4 29-1-2 7-20 10-29 1Z', k.belly);
+  if (k.ring) p('M41 27c1 4 1 7-1 11l5-2c2-3 2-6 1-9Z', '#6E9A8C', 0.8); else { p('M44 22c4-1 8 0 10 3-3 1-8 0-11-1Z', k.back); g.beginPath(); g.arc(47.5, 30, 1.8, 0, 7); g.fill(); }
+  g.globalAlpha = 1; g.fillStyle = '#23302A'; g.beginPath(); g.arc(50.5, 26.5, 1.7, 0, 7); g.fill();
+  p('m55 27 6 1.5-6 2Z', k.beak); wing(k.wing, 0, 1);
+  return c;
 }
-const CSS = `.gm-birds{position:fixed;inset:0;z-index:4;overflow:hidden;pointer-events:none;contain:strict}
-.gm-bird{position:absolute;left:0;top:0;will-change:transform}
-.gm-bird span{position:absolute;inset:0;animation:gm-bob var(--bob) ease-in-out infinite alternate}
-.gm-bird img{position:absolute;inset:0;width:100%;height:100%;opacity:0;animation:gm-flap var(--flap) steps(1) infinite;will-change:opacity}
-.gm-bird img:nth-child(2){animation-delay:calc(var(--flap) * -.66)}.gm-bird img:nth-child(3){animation-delay:calc(var(--flap) * -.33)}
-.gm-bird i{position:absolute;left:18%;width:60%;height:18%;border-radius:50%;background:#23302A;opacity:.13;filter:blur(1px)}
-@keyframes gm-flap{0%{opacity:1}33.4%{opacity:0}100%{opacity:0}}@keyframes gm-bob{from{transform:translateY(-3px)}to{transform:translateY(4px)}}
-body.tab-away .gm-birds,body.lobby-open .gm-birds{display:none}`;
 
-export function addBirds(host = document.body) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const st = document.createElement('style'), box = document.createElement('div'), art = {};
-  st.textContent = CSS; document.head.append(st);
-  box.className = 'gm-birds'; box.setAttribute('aria-hidden', 'true'); host.append(box);
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  function fly(name, x0, y0, right, tilt, late) {
-    const k = KINDS[name], w = innerWidth, far = rnd(0.72, 1.12), s = k.size * far, el = document.createElement('div');
-    art[name] ||= [1, 0, -1].map((u) => svg(k, u));
-    el.className = 'gm-bird';
-    el.style.cssText = `width:${s}px;height:${s * 0.94}px;opacity:0;--flap:${Math.round(k.flap * rnd(0.88, 1.15))}ms;--bob:${Math.round(rnd(900, 1500))}ms`;
-    el.innerHTML = `<i style="top:${Math.round(150 * far)}%"></i><span>${art[name].map((u) => `<img src="${u}" alt="">`).join('')}</span>`;
-    box.append(el);
-    // 一條微微起伏的弧線，從畫面一邊飛到另一邊
-    const len = w + 160, from = right ? -80 + x0 : w + 80 - x0, dir = right ? 1 : -1, bend = rnd(-46, 46), pts = [];
-    for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push({ opacity: 1, transform: `translate3d(${from + dir * len * t}px,${y0 + tilt * t + Math.sin(t * Math.PI) * bend}px,0) scaleX(${dir}) rotate(${(tilt / len) * 40 - Math.cos(t * Math.PI) * bend * 0.12}deg)` }); }
-    const a = el.animate(pts, { duration: (len / (k.speed * far)) * 1000, delay: late, easing: 'linear', fill: 'none' });
-    a.onfinish = a.oncancel = () => el.remove();
+// level()：迷霧現在多濃 0～1
+export function addBirds(map, level) {
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'), box = map.getCanvasContainer(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cv.className = 'mitu-birds'; cv.setAttribute('aria-hidden', 'true');
+  cv.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
+  box.querySelector('.mitu-fog')?.after(cv);
+  const rnd = (a, b) => a + Math.random() * (b - a), dpr = Math.min(devicePixelRatio || 1, 2);
+  let w = 0, h = 0, art = null, birds = [], raf = 0, last = 0, pin = null, was = null, shown = 0;
+  const M = 0.25; // 畫面外面再多留四分之一，拖動時才不會突然冒出來
+  const fit = () => { const c = map.getCanvas(); w = c.clientWidth; h = c.clientHeight; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = `${w}px`; cv.style.height = `${h}px`; };
+  function fill() { // 三五隻一群，麻雀和鴿子混在一起
+    birds = [];
+    const bag = KINDS.flatMap((k, i) => Array(k.n).fill(i)).sort(() => Math.random() - 0.5);
+    let cell = 0; // 分成 4×6 格輪流放，整片霧才會平均都有鳥
+    while (bag.length) {
+      const n = Math.min(bag.length, 2 + Math.floor(Math.random() * 4)), c = (cell++ * 7) % 24, x = (((c % 4) + Math.random()) / 4 * (1 + 2 * M) - M) * w, y = ((Math.floor(c / 4) + Math.random()) / 6 * (1 + 2 * M) - M) * h, dir = Math.random() < 0.5 ? 1 : -1, tilt = rnd(-0.35, 0.35), far = rnd(0.62, 1.15);
+      for (let i = 0; i < n; i++) { const kind = bag.pop(), k = KINDS[kind]; birds.push({ kind, x: x - dir * i * rnd(20, 38), y: y + rnd(-34, 34), dir, tilt, far: far * rnd(0.9, 1.1), v: k.speed * rnd(0.85, 1.15), t: rnd(0, 9), f: k.flap * rnd(0.85, 1.15), sway: rnd(0, 6.28) }); }
+    }
   }
-  function flock() {
-    const name = Math.random() < 0.62 ? 'sparrow' : 'pigeon', n = name === 'sparrow' ? 3 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 2);
-    const right = Math.random() < 0.5, y = innerHeight * rnd(0.22, 0.62), tilt = rnd(-120, 60);
-    for (let i = 0; i < n; i++) fly(name, -rnd(0, 26) * i, y + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * rnd(16, 28), right, tilt + rnd(-14, 14), i * rnd(140, 340));
+  const off = () => level() < 0.05 || document.hidden || document.body.matches('.tab-away, .lobby-open');
+  function frame(now) {
+    raf = 0;
+    const L = level();
+    shown += ((off() ? 0 : L) - shown) * 0.12;
+    if (off() && shown < 0.02) { g.clearRect(0, 0, cv.width, cv.height); shown = 0; pin = null; return; }
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+    last = now;
+    if (!birds.length) fill();
+    // 跟著地圖移動：看同一個地點在畫面上跑到哪裡
+    if (pin) {
+      const p = map.project(pin), dx = p.x - was.x, dy = p.y - was.y;
+      if (Math.abs(dx) + Math.abs(dy) > 0.01) for (const b of birds) { b.x += dx; b.y += dy; } // 縮放時不跟著擠到中間
+    }
+    pin = map.getCenter(); was = map.project(pin);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    const W = w * (1 + 2 * M), H = h * (1 + 2 * M), wrap = (v, lo, size) => ((((v - lo) % size) + size) % size) + lo;
+    for (const b of birds) {
+      const k = KINDS[b.kind];
+      b.t += dt;
+      const s = Math.sin(b.t * 0.7 + b.sway);
+      b.x = wrap(b.x + b.dir * b.v * b.far * dt, -M * w, W); b.y = wrap(b.y + (b.tilt * b.v * 0.6 + s * 9) * dt, -M * h, H);
+      const size = k.size * b.far, glide = k.ring && Math.sin(b.t * 0.55 + b.sway) > 0.55; // 鴿子偶爾滑翔
+      const pose = still || glide ? 2 : Math.floor(((b.t * b.f) % 1) * POSES);
+      g.save(); g.translate(b.x, b.y);
+      g.globalAlpha = 0.1 * shown; g.fillStyle = '#23302A'; g.beginPath(); g.ellipse(0, size * 1.1, size * 0.3, size * 0.08, 0, 0, 7); g.fill();
+      g.globalAlpha = Math.min(1, shown) * (0.62 + b.far * 0.33);
+      g.scale(b.dir, 1); g.rotate((b.tilt + s * 0.16) * 0.7);
+      g.drawImage(art[b.kind][pose], -size / 2, -size / 2, size, size);
+      g.restore();
+    }
+    if (!still) raf = requestAnimationFrame(frame);
   }
-  let timer = 0;
-  const next = (ms) => { clearTimeout(timer); timer = setTimeout(() => { if (!document.hidden && !document.body.matches('.tab-away, .lobby-open, .sheet-open') && box.childElementCount < 7) flock(); next(rnd(6000, 12000)); }, ms); };
-  next(2500);
+  const wake = () => { if (raf || off()) return; art ||= KINDS.map((k) => Array.from({ length: POSES }, (_, i) => draw(k, Math.cos((i / POSES) * Math.PI * 2)))); last = performance.now(); raf = requestAnimationFrame(frame); };
+  fit();
+  map.on('resize', () => { fit(); birds = []; });
+  map.on('zoom', wake); map.on('moveend', wake);
+  addEventListener('mitu-tab-change', wake); document.addEventListener('visibilitychange', wake);
+  wake();
 }

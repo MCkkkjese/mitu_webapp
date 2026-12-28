@@ -6,6 +6,7 @@
   - 故事只寫查得到出處的內容，每一則都要附 src；查不到就直說還在查證，不要編
   - ready: false 的關卡只有路線，內容還沒做
 */
+import routes from './quest-routes.js';
 export const QUESTS = [
   {
     id: 'pitang', ready: true,
@@ -94,6 +95,7 @@ export const QUESTS = [
   },
 ];
 
+QUESTS.push(...routes); // 全台範例路線（scripts/build-quest-routes.mjs 產生）
 export const questById = (id) => QUESTS.find((q) => q.id === id) || null;
 
 /* ---------- 後台改過的謎題（js/admin-content.js 存、js/cloud-content.js 讀） ----------
@@ -102,7 +104,7 @@ export const PATCH_MAX = { title: 20, near: 120, story: 400, clue: 200, q: 60, h
 const text = (v, max) => (typeof v === 'string' && v.trim() && v.length <= max ? v.trim() : null);
 export function applyQuestPatch(id, p) {
   const q = questById(id);
-  if (!q?.ready || !p) return q;
+  if (!q?.ready || q.auto || !p) return q;
   q.stops.forEach((s, i) => {
     const x = p.stops?.[i] || {};
     for (const k of ['title', 'near', 'story']) s[k] = text(x[k], PATCH_MAX[k]) ?? s[k];
@@ -178,7 +180,7 @@ export function scoreRun(q, run) {
   const carbon = ratio === null ? 0 : Math.round(ratio * LOW_CARBON_PTS);
   const final = run.final?.ok ? FINAL_PTS : 0;
   const total = Math.max(0, solve - hint + carbon + final);
-  const max = q.stops.length * STAGE_PTS + LOW_CARBON_PTS + FINAL_PTS;
+  const max = q.stops.length * STAGE_PTS + LOW_CARBON_PTS + (q.final ? FINAL_PTS : 0); // 範例路線沒有最終謎題
   return { passed, reported, solve, hint, ratio, carbon, final, total, max, km: low / 1000, co2: run.m.co2 || 0,
     stars: total >= max * 0.8 ? 3 : total >= max * 0.5 ? 2 : 1 };
 }
