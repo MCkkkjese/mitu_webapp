@@ -129,6 +129,7 @@ function AppShell() {
     const onMsg = (e) => {
       if (e.origin !== location.origin) return;
       if (e.data?.type === 'mitu-switch-tab' && e.data.tab) switchTab(e.data.tab);
+      if (e.data?.type === 'mitu-show-quest' && e.data.id) { switchTab('map'); setTimeout(() => window.mituShowQuest?.(String(e.data.id)), 250); } // 活動頁的地標任務總覽按「看地圖」
       if (e.data?.type === 'mitu-do-mission') { switchTab('map'); window.dispatchEvent(new Event('mitu-now-mission')); } // 活動頁按「去地圖解」
     };
     const onCustom = (e) => {

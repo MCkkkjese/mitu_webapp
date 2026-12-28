@@ -5,7 +5,7 @@
   - 「移動地圖」鈕可切回以前的拖曳平移；兩指的縮放和仰角兩種模式都能用
   - 迷霧（js/fog.js）、地標（js/city3d.js）用 viewOf() 算遠近，畫面外和鏡頭後面的東西才不會亂跑
 */
-export const PITCH = { min: 20, home: 55, max: 82 };
+export const PITCH = { min: 20, home: 75, max: 82 };
 const CLOSE_FROM = 60, CLOSE_ZOOM = 1.9, FAR_ZOOM = 15; // 拉太遠時不能壓低，不然要載入整個縣市
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // 0 = 平常的斜角，1 = 最接近第一人稱
@@ -102,6 +102,7 @@ export function addLook(map, { onChange } = {}) {
   // 滑鼠右鍵也能改角度：放手後把小人的位置補正
   map.on('pitchend', (e) => { if (e.originalEvent) { const p = padFor(map.getPitch()); if (Math.abs(p.top - (map.getPadding().top || 0)) > 2) map.easeTo({ padding: p, duration: 250 }); } });
 
+  if (map.getPitch() > CLOSE_FROM) map.jumpTo({ padding: padFor(map.getPitch()) }); // 一打開就壓低：小人放在畫面下面一點
   return {
     isOn: () => on,
     // true = 環視（鏡頭繞著小人轉），false = 拖動地圖
@@ -114,6 +115,7 @@ export function addLook(map, { onChange } = {}) {
       onChange?.(on);
     },
     // 回到平常的斜角（zoom 沒給就把靠近的距離還回去）
-    home: () => { dx = dy = 0; const c = camera(PITCH.home, 0); return { pitch: c.pitch, bearing: 0, padding: c.padding, zoom: c.zoom }; },
+    // near：縮小看完地圖後要回來走路，直接用一打開時的遠近（不然太遠，鏡頭也壓不低）
+    home: (near) => { dx = dy = 0; const c = camera(PITCH.home, 0); return { pitch: near ? PITCH.home : c.pitch, bearing: 0, padding: near ? padFor(PITCH.home) : c.padding, zoom: near ? 19.3 : c.zoom }; },
   };
 }

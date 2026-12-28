@@ -16,8 +16,7 @@ import MissionBanner from '../ui/MissionBanner';
 import NextStop from '../ui/NextStop';
 import { getNow } from '../../js/daily.js';
 import { dayStats, co2Of } from '../../js/week.js';
-import { IconPawPrint, IconPuzzle, IconStampMark, IconButt, IconLandmark } from '../ui/icons';
-import QuestList from '../ui/QuestList';
+import { IconPawPrint, IconPuzzle, IconStampMark, IconButt, IconMission } from '../ui/icons';
 import PhotoCheck from './PhotoCheck';
 import Keep from './Keep';
 
@@ -178,8 +177,6 @@ export default function GameScreen({ mode = 'game' }) {
   const home = mode === 'home';
   const [fog, setFog] = useState(false); // 縮小地圖、迷霧出現後才提示（js/fog.js）
   useEffect(() => { const on = () => setFog(document.body.classList.contains('fog-on')); addEventListener('mitu-fog', on); return () => removeEventListener('mitu-fog', on); }, []);
-  const [quests, setQuests] = useState(null); // 地標任務清單；開著時是目前位置
-  useEffect(() => { const k = (e) => e.key === 'Escape' && setQuests(null); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   const [mission, setMission] = useState(() => !!getNow()); // 有任務提示時，迷霧提示先讓位
   useEffect(() => { const on = () => setMission(!!getNow()); addEventListener('mitu-now-mission', on); return () => removeEventListener('mitu-now-mission', on); }, []);
   const playing = home && sessionStorage.getItem('mitu-playing') === '1';
@@ -258,6 +255,12 @@ export default function GameScreen({ mode = 'game' }) {
     document.head.appendChild(sc);
   }, [mode]);
 
+  // 設定（遊戲選單）：遊戲頁在計分板右邊；主頁遊戲中放在右邊直排最下面，上方的「現在要做」才能用滿整個寬度
+  const menuBtn = (
+    <RoundBtn css id="gmMenuBtn" label="遊戲設定" className={`gm-gear ${home && !playing ? '!hidden' : ''}`}>
+      <Svg size={22}><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></Svg>{home && <small>設定</small>}
+    </RoundBtn>
+  );
   return (
     <>
       <div id="gmMap" className="gm-map" aria-label="遊戲地圖" />
@@ -271,11 +274,9 @@ export default function GameScreen({ mode = 'game' }) {
             <span className="gm-score-team"><small id="gmTitle">謎途探索</small><b id="gmTeamScore">0</b></span>
             <span className="gm-score-mates" id="gmMates" />
           </GlassButton>
-          <RoundBtn css id="gmMenuBtn" label="遊戲選單" className="gm-gear">
-            <Svg><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></Svg>
-          </RoundBtn>
+          {!home && menuBtn}
         </div>
-        {home && playing && <MissionBanner className="mt-2 mr-[62px]" />}
+        {home && playing && <MissionBanner className="mt-2" />}
         <div className="gm-feed" id="gmFeed" aria-live="polite" />
       </header>
 
@@ -312,6 +313,7 @@ export default function GameScreen({ mode = 'game' }) {
         <RoundBtn css id="gmLocate" label="回到我的位置" className="gm-locate">
           <Svg><circle cx="12" cy="12" r="3.2" /><circle cx="12" cy="12" r="7.5" /><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" /></Svg>
         </RoundBtn>
+        {home && menuBtn}
         <div className="gm-layer-pop" id="gmLayerPop" role="dialog" aria-label="地圖模式與風格" hidden>
           <div className="gm-layer-title">地圖模式</div>
           <div className="gm-layer-dim" id="gmLayerDim">
@@ -352,7 +354,7 @@ export default function GameScreen({ mode = 'game' }) {
       <div className="gm-side">
         {home && (
           <>
-            {!playing && <div className="gm-group"><RoundBtn css label="附近的地標任務" onClick={() => { setGroup(null); setQuests(window.mituMe?.() || true); }} className="gm-group-btn gm-quest-btn"><IconLandmark size={32} /><small>地標任務</small></RoundBtn></div>}
+            {playing && <div className="gm-group"><RoundBtn css label="任務：我現在要做什麼" onClick={() => { setGroup(null); dispatchEvent(new Event('mitu-tasks-open')); }} className="gm-group-btn gm-quest-btn"><IconMission size={32} /><small>任務</small></RoundBtn></div>}
             <SideGroup id="gmGroupLion" label="獅仔" open={group === 'lion'} onToggle={() => setGroup((g) => (g === 'lion' ? null : 'lion'))}
               icon={<IconLion size={34} />} badge={<b className="gm-badge" id="gmBuddyN">0</b>}>
               <span onClick={() => setGroup(null)}><DockBtn v id="gmPetsBtn" act="pets" label="我的獅仔" extra={<b className="gm-badge" id="gmPetNew" hidden>新</b>}><IconMyLion size={26} /></DockBtn></span>
@@ -526,16 +528,6 @@ export default function GameScreen({ mode = 'game' }) {
           </div>
         </div>
       </div>
-
-      {/* 附近的地標任務 */}
-      {quests && (
-        <div className="fixed inset-0 z-[60] flex items-end bg-black/40" onClick={() => setQuests(null)}>
-          <div role="dialog" aria-modal="true" aria-label="附近的地標任務" onClick={(e) => e.stopPropagation()} className="mx-auto max-h-[86%] w-full max-w-[520px] overflow-y-auto rounded-t-[28px] bg-sage px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+20px)] text-line">
-            <div className="mb-3 flex items-center justify-between"><div><h2 className="m-0 font-serif text-xl font-black">附近的地標任務</h2><p className="m-0 text-sm text-line-soft">挑一條路線，一個人或約朋友一起玩</p></div><CloseBtn onClick={() => setQuests(null)} className="grid size-11 place-items-center rounded-full border-0 bg-cream text-line" /></div>
-            <QuestList at={Array.isArray(quests) ? quests : null} onPick={(q) => { location.href = `quest.html?id=${q.id}`; }} onMap={(q) => { setQuests(null); window.mituShowQuest?.(q.id); }} />
-          </div>
-        </div>
-      )}
 
       {/* 拍照驗證（照繪本風原型 05）：通過後在附近地點蓋章 */}
       {photo && (

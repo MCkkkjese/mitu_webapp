@@ -69,7 +69,11 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
     view() {
       if (!on) return null;
       const me = getMe(), kind = playMode(), q = trip?.q ? questById(trip.q) : null, s = current(trip), old = s && trip.q ? oldOf(s.id) : null;
-      const base = { kind, room: room ? room.members.length : 0, title: q ? q.name : '平常探索', story };
+      const list = trip ? trip.stops.map((x, i) => { // 主線：每一站走到哪了；還沒到的，任務只說線索標題，難度變高後先不說地名
+        const r = trip.log.find((l) => l.id === x.id)?.r, done = i < trip.idx;
+        return { no: i + 1, st: done ? (r === 'skip' ? 'skip' : 'done') : i === trip.idx ? 'now' : 'next', name: done ? x.n : i === trip.idx ? nameOf(trip) : trip.q ? x.t : trip.level ? '走到了才知道' : x.n };
+      }) : [];
+      const base = { kind, room: room ? room.members.length : 0, title: q ? q.name : '平常探索', story, list };
       if (state !== 'on') return { ...base, state };
       if (!s) return { ...base, state: 'end', score: scoreOf(trip), log: trip.log, final: q?.final && !trip.final ? { ...q.final, pieces: trip.stops.map((x) => x.piece) } : null };
       return { ...base, state: 'on', no: trip.idx + 1, total: trip.stops.length, level: trip.level, name: nameOf(trip), known: trip.q ? !!trip.hint : !trip.level || !!trip.hint,

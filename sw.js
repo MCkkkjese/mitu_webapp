@@ -10,11 +10,19 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-10';
+const VERSION = '2026.12.29-11';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-11', items: [
+    '遊戲中上方卡片直接告訴你「現在要做什麼」：往哪走、走多遠、到了要拍什麼，走到附近會提醒你拍照',
+    '帶我去、看線索、整條路線、找不到，四顆按鈕都放在外面；設定移到右邊直排',
+    '遊戲中按右下角「任務」，看得到主線走到哪、支線有哪些店、現在這一步要做什麼',
+    '活動頁新增「地標任務」總覽，全台灣的任務由近到遠排好，挑一條就能玩',
+    '地圖一打開更像走在路上，開始每一站時鏡頭會自動面向下一站',
+    '小鳥變少，擠在一起的標記也收起來，地圖更乾淨',
+  ] },
   { version: '2026.12.29-10', items: [
     '獅仔有家了：住在頂樓的鴿舍，點一隻就能照顧。吃飽、健康、裝備三條都滿才升級，你走路省下的碳會讓牠們更健康',
     '新增兌換所：用撿到的菸蒂換點心、鈴鐺、領巾和披風；背包改成方格，圖鑑改成看得到所有能收集的東西',
@@ -547,26 +555,27 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-lO4JnelR.js',
-  './assets/QuestList-CyfRNY4Y.js',
-  './assets/TabBar-DW2jmsaU.js',
-  './assets/UpdateBanner-BGiKxv5Z.js',
+  './assets/GameScreen-D1d3j_CJ.js',
+  './assets/QuestList-BcFeTt-F.js',
+  './assets/TabBar-jjYXi8Cx.js',
+  './assets/UpdateBanner-Bkh-llD2.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/daily-CPBeOSIQ.js',
-  './assets/firebase-app-DN8LoKx8.js',
-  './assets/friends-BKt7pvUW.js',
-  './assets/friends-D5Z-wy_G.js',
-  './assets/game-g5kkjGU-.js',
-  './assets/index-c-Fmp3y5.js',
+  './assets/daily-B-6bZE9S.js',
+  './assets/firebase-app-Euj9c8po.js',
+  './assets/friends-BbvuDUi7.js',
+  './assets/friends-Fpj7NaN8.js',
+  './assets/game-DsbGk5om.js',
+  './assets/index-BX0ba-qh.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-CskaXBkS.js',
+  './assets/missions-BJQG9Lp5.js',
   './assets/mitu-nav.js',
-  './assets/profile-CQmLYdWm.js',
-  './assets/quest-BgP2AC8f.js',
-  './assets/room-DJCXiBNy.js',
-  './assets/theme-BDuLBjcH.js',
-  './assets/theme-C7jRlsi-.css',
+  './assets/profile-Bi6is4Cj.js',
+  './assets/quest-CQcUCdca.js',
+  './assets/quest-parts-D-JjRGZp.js',
+  './assets/room-XSa_bBt_.js',
+  './assets/theme-CFChBg38.css',
+  './assets/theme-DXLuyZ1u.js',
   // @build-assets-end
 ];
 

@@ -6,8 +6,8 @@
   - 翅膀的每個姿勢先畫好存起來，飛的時候只貼圖；切到其他分頁、霧沒出現時完全停止
 */
 const KINDS = [
-  { body: '#A9774A', back: '#6E4A2E', wing: '#7E5535', belly: '#F0E2C8', beak: '#4A3A2C', size: 34, flap: 5.2, speed: 62, n: 46 },            // 麻雀
-  { body: '#93A2AC', back: '#6F7E89', wing: '#A9B6BE', belly: '#C9D1D4', beak: '#D98B6A', size: 46, flap: 2.4, speed: 48, n: 28, ring: true }, // 鴿子
+  { body: '#A9774A', back: '#6E4A2E', wing: '#7E5535', belly: '#F0E2C8', beak: '#4A3A2C', size: 34, flap: 5.2, speed: 62, n: 9 },            // 麻雀
+  { body: '#93A2AC', back: '#6F7E89', wing: '#A9B6BE', belly: '#C9D1D4', beak: '#D98B6A', size: 46, flap: 2.4, speed: 48, n: 6, ring: true }, // 鴿子
 ];
 const POSES = 8, PX = 128;
 // 側面的鳥，頭朝右；up：翅膀 1 往上、-1 往下
@@ -28,7 +28,7 @@ function draw(k, up) {
 // 鳥住在地圖上：位置是經緯度、大小照地圖縮放，地圖縮小鳥就跟著變小，轉方向、壓低時也一起動
 const TILE = 330;              // 公尺：一格地圖養一群鳥（KINDS 的 n 加起來那麼多），往四面八方重複
 const Z0 = 17, MIN = 0.24;     // 縮放 17 時是原本大小；最小縮到約四分之一，再小就看不見了
-const CAP = 120;               // 畫面上大約最多幾隻：縮得很遠時只畫一部分
+const CAP = 18;                // 畫面上大約最多幾隻（太多會讓地圖很亂）：縮得很遠時只畫一部分
 export function addBirds(map, level) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'), box = map.getCanvasContainer(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   cv.className = 'mitu-birds'; cv.setAttribute('aria-hidden', 'true');

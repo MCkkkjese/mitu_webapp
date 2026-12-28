@@ -284,3 +284,11 @@ html.is-fullscreen body.gm-home { touch-action: none; } /* 只有面板裡面可
 /* 手機上只能上下滑：頁面不會被左右拖動（可以左右滑的卡片列、玻璃分頁自己另外處理） */
 html, body { overflow-x: clip; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .paper-dots { touch-action: pan-y; overscroll-behavior-x: none; }
+/* 走到這一站附近：左下角「拍照」鈕一直輕輕放大，提醒可以拍了 */
+.gm-can-shoot nav[aria-label="主導覽"] > button:first-of-type { animation: mitu-shoot 1.3s ease-in-out infinite; }
+@keyframes mitu-shoot { 50% { transform: scale(1.1); box-shadow: 0 0 0 9px rgba(216, 112, 63, .35); } }
+@media (prefers-reduced-motion: reduce) { .gm-can-shoot nav[aria-label="主導覽"] > button:first-of-type { animation: none; box-shadow: 0 0 0 5px rgba(216, 112, 63, .5); } }
+/* 主頁遊戲中：設定放在右邊直排，和環視一樣是圖示加字 */
+.gm-layer-wrap .gm-gear > span, .gm-layer-wrap .gm-gear { flex-direction: column; gap: 2px; }
+.gm-layer-wrap .gm-gear small { font-size: 12px; font-weight: 700; line-height: 1; }
+.gm-home .gm-speed-warn { top: calc(env(safe-area-inset-top) + var(--next-h, 130px) + 20px) !important; }

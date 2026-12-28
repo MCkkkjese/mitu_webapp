@@ -7,7 +7,7 @@
   - 地標會從迷霧裡露出來：js/fog.js 用 peeks() 知道要擦掉哪裡
 */
 import * as THREE from './vendor/three/three.module.js';
-import { viewOf, closeness } from './look.js';
+import { viewOf } from './look.js';
 import { maker, archHole, C } from './city3d-kit.js';
 import { poiLayer } from './poi3d.js';
 
@@ -139,10 +139,10 @@ export function addCity3d(map, maplibregl, pois = null) {
     },
   };
   const ids = ['b3-wall', 'b3-roof', 'b3-landmarks'];
-  // 視角壓低時鏡頭會跑到別的樓房後面：樓房變半透明，才看得到小人和街道
+  // 視角壓到最低時鏡頭會跑到別的樓房後面：樓房變半透明，才看得到小人和街道
   let see = 1;
   const fade = () => {
-    const o = 1 - Math.round(closeness(map.getPitch()) * 8) / 8 * 0.62;
+    const o = 1 - Math.round(Math.max(0, Math.min(1, (map.getPitch() - 76) / 4)) * 8) / 8 * 0.62; // 平常走路的視角（75 度）樓房是實心的，街道才分明
     if (o === see || !map.getLayer('b3-wall')) return;
     see = o;
     map.setPaintProperty('b3-wall', 'fill-extrusion-opacity', o);

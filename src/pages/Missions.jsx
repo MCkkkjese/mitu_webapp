@@ -1,7 +1,8 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
-  任務與活動頁（底部導覽「活動」分頁），上面三顆切換：
-    任務：今日成果（步數、碳排、派獅仔、菸蒂、解謎、地標任務）→ 今日任務（每項都能「去地圖解」）。今天走的路線在個人頁
+  任務與活動頁（底部導覽「活動」分頁），上面四顆切換：
+    地標任務：全台灣地標任務的總覽，由近到遠；選一條去玩，或在地圖上看位置
+    今日：今日成果（步數、碳排、派獅仔、菸蒂、解謎、地標任務）→ 今日任務（每項都能「去地圖解」）。今天走的路線在個人頁
     活動：官方在後台設計的活動，全部玩家一起累積；顯示全台灣的，和你所在縣市的
     通知：每日提醒與總結、新活動、好友超越你、好友的好消息（規則在 js/notices.js）
   今日成果讀 js/week.js 的每天紀錄；活動和通知由 js/social.js 同步
@@ -9,6 +10,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GlassTabs } from '../components/liquid-glass';
 import TabBar from '../ui/TabBar';
+import QuestList from '../ui/QuestList';
+import { QUESTS } from '../data/quest';
 import { Card, Btn, Tag } from '../ui/book';
 import { IconMission, IconMap, IconFriends, IconActivity, IconBell, IconSteps, IconLeaf, IconPawPrint, IconButt, IconPuzzle, IconLandmark, MISSION_ICON } from '../ui/icons';
 import { dayStats, co2Of } from '../../js/week.js';
@@ -112,6 +115,19 @@ function Activities({ list, county }) {
   );
 }
 
+/* ---------- 地標任務總覽 ---------- */
+function Quests() {
+  const go = (url) => { (window.top || window).location.href = url; }, n = QUESTS.filter((q) => q.ready).length;
+  const see = (q) => { if (window.self !== window.top) window.parent.postMessage({ type: 'mitu-show-quest', id: q.id }, location.origin); else location.href = 'index.html'; };
+  return (
+    <>
+      <Card className="flex items-center gap-3.5 p-4"><span className="grid size-13 shrink-0 place-items-center rounded-full bg-[#B5482E] text-cream"><IconLandmark size={28} /></span>
+        <span className="min-w-0 flex-1"><b className="block font-serif text-lg leading-tight font-black">全台灣 {n} 條地標任務</b><span className="block text-sm leading-snug text-line-soft">挑一條，走到起點就能開始。一個人或約朋友都可以</span></span></Card>
+      <QuestList onPick={(q) => go(`quest.html?id=${q.id}`)} onMap={see} />
+    </>
+  );
+}
+
 /* ---------- 通知 ---------- */
 const N_ICON = { walk: IconMap, sum: IconMission, act: IconActivity, goal: IconActivity, rank: IconFriends, pair: IconFriends, friend: IconFriends };
 function when(t) {
@@ -183,7 +199,7 @@ export default function Missions() {
   const pick = (t) => { if (tab === 'note') setFresh(new Set()); setTab(t); };
   const go = (to) => { if (to === 'feed') { try { sessionStorage.setItem('mitu-friends-tab', 'feed'); } catch (e) {} } if (to === 'act') pick('act'); else if (to === 'today') pick('task'); else toTab(to === 'feed' ? 'friends' : to); };
 
-  const tabs = [{ value: 'task', label: '任務' }, { value: 'act', label: '活動' },
+  const tabs = [{ value: 'task', label: '今日' }, { value: 'quest', label: '地標任務' }, { value: 'act', label: '活動' },
     { value: 'note', 'aria-label': badge ? `通知，${badge} 則新的` : '通知', label: <span className="flex items-center gap-1.5">通知{badge > 0 && <i className="grid h-5 min-w-5 place-items-center rounded-full bg-[#C0492F] px-1 text-[12px] leading-none font-black text-white not-italic">{badge > 9 ? '9+' : badge}</i>}</span> }];
   return (
     <>
@@ -193,8 +209,8 @@ export default function Missions() {
         </header>
         <main className="mx-auto flex max-w-[520px] flex-col gap-4 px-4 pt-2">
           <GlassTabs aria-label="任務與活動分頁" value={tab} onValueChange={pick} options={tabs} size="lg"
-            className="!grid w-full grid-cols-3 !bg-white/55 [&_[role=radio]]:!px-1 [&_[role=radio]]:!text-base [&_[role=radio]]:!text-line [&_[role=radio][aria-checked=true]]:!text-coral" highlightClassName="bg-white shadow-[0_2px_10px_rgba(35,48,42,.1)]" />
-          {tab === 'task' ? <Tasks save={save} /> : tab === 'act' ? <Activities list={acts} county={county} /> : <Notices list={notes} fresh={fresh} onGo={go} />}
+            className="!grid w-full grid-cols-[1fr_1.35fr_1fr_1fr] !bg-white/55 [&_[role=radio]]:!px-1 [&_[role=radio]]:!text-base [&_[role=radio]]:!text-line [&_[role=radio][aria-checked=true]]:!text-coral" highlightClassName="bg-white shadow-[0_2px_10px_rgba(35,48,42,.1)]" />
+          {tab === 'task' ? <Tasks save={save} /> : tab === 'quest' ? <Quests /> : tab === 'act' ? <Activities list={acts} county={county} /> : <Notices list={notes} fresh={fresh} onGo={go} />}
         </main>
         <TabBar active="mission" />
       </div>
