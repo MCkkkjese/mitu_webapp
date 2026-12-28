@@ -6,6 +6,7 @@ import { BUDDY_STYLES } from './avatar3d.js';
 import { esc, safeImg, safeUrl, localDay, weakPassword } from './safe.js';
 import { renderDash, bindDash } from './admin-dash.js';
 import { initContent } from './admin-content.js';
+import { initActivities } from './admin-activities.js';
 
 if (window.top !== window.self) { document.body.textContent = ''; throw new Error('後台不能放在別的網頁裡'); } // 防止被別的網站框起來騙點擊
 
@@ -54,7 +55,7 @@ function ask(title, text, yes) {
     d.oncancel = (e) => { e.preventDefault(); done(false); };
   });
 }
-const content = initContent(api, { toast, ask });
+const content = initContent(api, { toast, ask }), acts = initActivities(api, { toast, ask });
 
 /* ---------- 登入 ---------- */
 async function enter() {
@@ -127,6 +128,7 @@ function switchTab(name) {
   document.querySelectorAll('.ad-panel').forEach((p) => { p.hidden = p.id !== `tab-${name}`; });
   document.querySelector(`.ad-tabs [data-ad-tab="${name}"]`).scrollIntoView({ inline: 'center', block: 'nearest' });
   if (name === 'consents') content.loadConsents();
+  if (name === 'acts') acts.load();
 }
 $('viewAdminApp').addEventListener('click', (e) => { const b = e.target.closest('[data-ad-tab]'); if (b) switchTab(b.dataset.adTab); });
 

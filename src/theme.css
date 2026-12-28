@@ -119,7 +119,8 @@ body.tab-away .gm-map, body.tab-away .gm-side, body.tab-away .gm-home-top, body.
 @media (prefers-reduced-motion: reduce) { .gm-group-box { animation: none; } }
 /* 今天的任務還沒做完：主導覽列「任務」右上角的小點 */
 .mission-dot { display: none; position: absolute; top: -2px; right: -5px; width: 9px; height: 9px; border-radius: 50%; background: #d9a04a; border: 1.5px solid #fbf8f0; }
-body.quest-todo .mission-dot { display: block; }
+body.quest-todo .mission-dot, body.has-notice .mission-dot { display: block; }
+body.has-notice .mission-dot { background: #c0492f; }
 /* 彈出面板、大廳、或開始遊戲選單開啟時，暫時淡出導覽列與右側按鈕，避免重疊與液態玻璃破圖 */
 body.lobby-open nav[aria-label="主導覽"], body.lobby-open .gm-side { visibility: hidden; }
 body.sheet-open nav[aria-label="主導覽"], body.playmenu-open nav[aria-label="主導覽"] { opacity: 0 !important; pointer-events: none !important; }

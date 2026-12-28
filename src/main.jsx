@@ -13,9 +13,10 @@ import TabBar from './ui/TabBar';
 import PlayMenu from './ui/PlayMenu';
 import ToastHost from './ui/Toast';
 import UpdateBanner from './ui/UpdateBanner';
+import { startSocial, unreadCount } from '../js/social.js';
 
 const TAB_PAGES = {
-  mission: { src: 'missions.html?embed=1', title: '任務' },
+  mission: { src: 'missions.html?embed=1', title: '任務與活動' },
   friends: { src: 'friends.html?embed=1', title: '好友' },
   me:      { src: 'profile.html?embed=1', title: '個人' },
 };
@@ -106,6 +107,22 @@ function AppShell() {
       removeEventListener('pointerdown', touch, { capture: true });
       removeEventListener('touchmove', touch, { capture: true });
     };
+  }, []);
+
+  // 好友、官方活動、通知：地圖和各分頁都準備好才開始同步，不搶開場的時間
+  useEffect(() => {
+    const badge = () => document.body.classList.toggle('has-notice', unreadCount() > 0);
+    const onMsg = (e) => {
+      if (e.origin !== location.origin || e.data?.type !== 'mitu-social') return;
+      badge();
+      for (const f of Object.values(frames.current)) if (f && e.source !== f.contentWindow) f.contentWindow?.postMessage({ type: 'mitu-social' }, location.origin);
+    };
+    badge();
+    addEventListener('message', onMsg);
+    let on = true;
+    const start = () => { if (on) { on = false; startSocial(); } };
+    if (window.mituAppReady) start(); else addEventListener('mitu-app-ready', start, { once: true });
+    return () => { on = false; removeEventListener('message', onMsg); removeEventListener('mitu-app-ready', start); };
   }, []);
 
   useEffect(() => {

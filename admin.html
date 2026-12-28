@@ -77,6 +77,7 @@
         <button type="button" class="" data-ad-tab="users" role="tab" aria-selected="false">玩家</button>
         <button type="button" class="" data-ad-tab="values" role="tab" aria-selected="false">遊戲數值</button>
         <button type="button" class="" data-ad-tab="merchants" role="tab" aria-selected="false">商家審核 <em class="ad-dot" id="adPendingCount" hidden>0</em></button>
+        <button type="button" class="" data-ad-tab="acts" role="tab" aria-selected="false">活動</button>
         <button type="button" class="" data-ad-tab="shops" role="tab" aria-selected="false">合作店家</button>
         <button type="button" class="" data-ad-tab="photos" role="tab" aria-selected="false">老照片</button>
         <button type="button" class="" data-ad-tab="puzzles" role="tab" aria-selected="false">謎題</button>
@@ -221,6 +222,26 @@
         <div class="ad-list" id="adUserList">
           <p class="ad-empty">載入中…</p>
         </div>
+      </div>
+
+      <!-- 官方活動 -->
+      <div class="ad-panel" id="tab-acts" hidden>
+        <form class="card ad-card ad-form" id="acForm" novalidate>
+          <h3 id="acHead">設計新活動</h3>
+          <p class="ad-muted">全部玩家的數字會加在一起。選了縣市，就只算在那個縣市裡走的、撿的、蓋的。上架後，玩家會收到「新活動」通知。</p>
+          <label class="ad-field"><span>活動名稱</span><input type="text" id="acTitle" maxlength="30" placeholder="例如 桃園人一起走 100 萬步" /></label>
+          <label class="ad-field"><span>說明（可不填）</span><textarea id="acDesc" rows="3" maxlength="200"></textarea></label>
+          <div class="ad-grid2">
+            <label class="ad-field"><span>地區</span><select class="ad-select" id="acArea"></select></label>
+            <label class="ad-field"><span>一起做什麼</span><select class="ad-select" id="acMetric"></select></label>
+            <label class="ad-field"><span>開始日期</span><input type="date" id="acFrom" /></label>
+            <label class="ad-field"><span>結束日期</span><input type="date" id="acTo" /></label>
+          </div>
+          <label class="ad-field"><span>大家的目標（<b id="acUnit">步</b>）</span><input type="number" id="acTarget" min="1" max="1000000000" step="1" inputmode="numeric" /></label>
+          <p class="ad-muted" id="acHint"></p>
+          <div class="ad-bottom-btns"><button class="fr-btn fr-btn-line" type="button" id="acCancel" hidden>取消修改</button><button class="fr-cta ad-save-inline" type="submit" id="acSave">上架活動</button></div>
+        </form>
+        <div class="ad-list" id="acList"></div>
       </div>
 
       <!-- 合作店家 -->

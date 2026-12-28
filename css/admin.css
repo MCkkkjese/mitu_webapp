@@ -207,3 +207,6 @@ button.ch-tile { cursor: pointer; } .ch-tile.is-alert { border-color: #B5643C; }
   .ad-two, .ad-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ch-cols { height: 220px; }
 }
+
+/* 官方活動的進度條 */
+.ad-progress { width: 100%; height: 10px; accent-color: var(--green); }

@@ -14,7 +14,7 @@ const DEFAULTS = {
   difficulty: 'auto',
   bike: true, sound: true,
   loc: true, kid: true, photo: true,
-  nInvite: true, nSos: true, nRank: true, nNew: false, quiet: true,
+  tDaily: true, tAct: true, tRank: true, tFriend: true, quiet: true, showNews: true,
 };
 const DEFAULT_PROFILE = { name: '偵探', look: { skin: '#F2C9A0', hair: '#4A2E18', shirt: '#3E6B4F', hat: true } };
 
@@ -31,12 +31,13 @@ const SWITCHES = {
            ['sound', '繪本風音效', '按鈕、撿菸蒂、蓋章與解鎖時播放輕快音效']],
   safety: [['loc', '和隊友分享位置', '只有同隊成員看得到'],
            ['kid', '兒童安全模式', '小孩不能單獨分頭，避開大馬路'],
-           ['photo', '照片自動模糊路人', '上傳前用 AI 模糊陌生人的臉']],
-  notify: [['nInvite', '隊友邀請出發', '有人約你一起解謎時'],
-           ['nSos', '好友求救', '隊友卡關想要提示時'],
-           ['nRank', '每週排行榜結算', '週日晚上公布低碳排行'],
-           ['nNew', '新謎題上架', '附近有新的謎題路線時']],
-  quiet:  [['quiet', '晚上 10 點到早上 8 點不打擾', '這段時間只會收到好友求救']],
+           ['photo', '照片自動模糊路人', '上傳前用 AI 模糊陌生人的臉'],
+           ['showNews', '讓好友看到我的動態', '完成的任務、蓋章的地點和成就']],
+  notify: [['tDaily', '每日提醒和總結', '還沒出門走走時提醒你，晚上幫你總結'],
+           ['tAct', '官方活動', '有新活動，或大家一起達標時'],
+           ['tRank', '好友超越你', '這週的步數被好友追過時'],
+           ['tFriend', '好友的好消息', '好友達成成就、和你成為好友時']],
+  quiet:  [['quiet', '晚上 10 點到早上 8 點不打擾', '這段時間不會提醒你走路']],
 };
 
 // 卡通小人可以選的顏色

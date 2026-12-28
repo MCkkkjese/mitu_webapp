@@ -15,7 +15,8 @@ import { IconChevron, IconMission, IconMap } from '../ui/icons';
 import { Head, Scene, Panel, useLions } from '../ui/friend-parts';
 import AddFriend from '../ui/AddFriend';
 import { stepsOf, co2Of, CAR_KG_PER_KM, STEPS_PER_KM } from '../../js/week.js';
-import { loadFriends, loadMe, loadPosts, postText, ago, achievements, sharedIds, share, parseFriendCode, read, write, LIKES_KEY } from '../data/friends';
+import { sync, syncAgain, account, removeFriend } from '../../js/social.js';
+import { dropAdded, loadFriends, loadMe, loadPosts, postText, ago, achievements, sharedIds, share, parseFriendCode, read, write, LIKES_KEY } from '../data/friends';
 
 const steps = (m) => stepsOf(m).toLocaleString();
 const km = (m) => (m / 1000).toFixed(1);
@@ -132,7 +133,7 @@ function Feed({ posts, people, onShare }) {
               </div>
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sky text-forest"><Icon size={22} /></span>
             </div>
-            {!f.me && (
+            {f.demo && (
               <button type="button" aria-pressed={on} aria-label={`按讚，${n} 個讚`} onClick={() => like(p.id)}
                 className={`-mb-2 ml-[48px] inline-flex min-h-11 items-center gap-1.5 border-0 bg-transparent px-2 text-sm font-bold ${on ? 'text-[#B5643C]' : 'text-line-soft'}`}>
                 <svg viewBox="0 0 24 24" width="20" height="20" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.600A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>{n}
@@ -148,7 +149,7 @@ function ShareSheet({ me, onShared }) {
   const { done, next } = achievements(me.save), had = sharedIds();
   return (
     <>
-      <p className="m-0 text-sm text-line-soft">挑一個成就貼到動態。目前只會出現在你自己的手機上，還不會傳給好友。</p>
+      <p className="m-0 text-sm text-line-soft">{account() ? '挑一個成就貼到動態，好友都看得到。' : '挑一個成就貼到動態。登入之後，好友才看得到。'}</p>
       {done.length ? done.map((a) => (
         <Card key={a.id} css className="flex items-center gap-3 p-3.5">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-mustard"><IconTrophy /></span>
@@ -181,19 +182,35 @@ function AllFriends({ friends, onPick, onAdd }) {
     </>
   );
 }
-function Detail({ f, lib, onInvite }) {
+const WAIT = { old: '這是舊條碼加的好友。請對方登入並更新，再掃一次新條碼，就看得到步數和動態。', login: '登入之後，就看得到彼此的步數和動態。', net: '正在連線，有網路時會自動完成。', bad: '連不上這位好友，請對方打開新的條碼再掃一次。' };
+function Remove({ f, onRemoved }) { // 按兩次才解除
+  const [sure, setSure] = useState(false), [busy, setBusy] = useState(false);
+  const go = async () => {
+    if (!sure) { setSure(true); return; }
+    setBusy(true);
+    try { if (f.cloud) await removeFriend(f.id); else dropAdded(f.id); onRemoved(); } catch (e) { toast('沒有解除成功，請檢查網路'); setBusy(false); setSure(false); }
+  };
+  return (
+    <div className="flex flex-col items-center gap-1 pt-2 text-center">
+      {sure && <p className="m-0 text-sm">解除後，你們就看不到彼此的步數和動態。</p>}
+      <div className="flex gap-2">{sure && <Btn tone="cream" size="md" disabled={busy} onClick={() => setSure(false)}>取消</Btn>}
+        <button type="button" disabled={busy} onClick={go} className="min-h-11 border-0 bg-transparent px-4 text-sm font-bold text-[#A33A22]">{busy ? '解除中…' : sure ? `確定解除${f.name}` : '解除好友'}</button></div>
+    </div>
+  );
+}
+function Detail({ f, lib, onInvite, onRemoved }) {
   const lions = lib ? lib.topLions(f.lions, f.pets).map(lib.lionInfo) : [];
   return (
     <>
       <Card css className="flex items-center gap-4 p-2">
         <Scene friend={f} className="w-[46%] shrink-0" />
         <div className="min-w-0"><b className="block truncate font-serif text-xl font-black">{f.name}</b><span className="block text-sm">{rankName(f.lv)}</span>
-          <span className="block text-sm text-line-soft">{f.days == null ? '用 QR Code 加的好友' : f.days < 1 ? '今天成為好友' : `好友 ${f.days} 天`}</span></div>
+          <span className="block text-sm text-line-soft">{f.days == null ? '剛加的好友' : f.days < 1 ? '今天成為好友' : `好友 ${f.days} 天`}</span></div>
       </Card>
       <Btn className="w-full" onClick={onInvite}>邀請一起出發</Btn>
       <Card className="p-4">
         <h3 className="m-0 mb-2.5 text-base font-bold">本週低碳</h3>
-        {f.weekM == null ? <p className="m-0 text-sm text-line-soft">還看不到{f.name}的步數，好友連線功能還在做。</p> : <Nums m={f.weekM} />}
+        {f.weekM == null ? <p className="m-0 text-sm text-line-soft">{WAIT[f.waiting]}</p> : <Nums m={f.weekM} />}
       </Card>
       <Card className="p-4">
         <h3 className="m-0 text-base font-bold">最稀有的獅仔</h3>
@@ -208,6 +225,7 @@ function Detail({ f, lib, onInvite }) {
           <div className="flex flex-wrap justify-center gap-2">{f.cities.map((c) => <Tag key={c} tone="forest">{c}</Tag>)}</div>
         </Card>
       )}
+      {!f.demo && <Remove f={f} onRemoved={onRemoved} />}
     </>
   );
 }
@@ -256,12 +274,14 @@ export default function Friends() {
   const [tab, setTab] = useState('friends');
   const [stack, setStack] = useState(() => (scanned && scanned !== 'bad' ? [{ name: 'qr', first: scanned }] : [])); // 打開中的子頁，最後一個在最上面
   const lib = useLions();
-  const me = useMemo(loadMe, [ver]), friends = useMemo(loadFriends, [ver]), posts = useMemo(() => loadPosts(me), [me]);
+  const me = useMemo(loadMe, [ver]), friends = useMemo(loadFriends, [ver]), posts = useMemo(() => loadPosts(me, friends), [me, friends]);
   const people = useMemo(() => Object.fromEntries([me, ...friends].map((f) => [f.id, f])), [me, friends]);
 
   useEffect(() => { // 主頁在背景先載好這一頁，每次切過來再重讀
     if (scanned === 'bad') setTimeout(() => toast('這不是謎途的好友條碼'), 300); // 等提示元件先掛好
-    const onShow = (e) => { if (e.origin === location.origin && e.data?.type === 'mitu-tab-show') refresh(); };
+    const sub = () => { try { if (sessionStorage.getItem('mitu-friends-tab') === 'feed') { sessionStorage.removeItem('mitu-friends-tab'); setTab('feed'); setStack([]); } } catch (e) {} }; // 從通知點過來
+    const onShow = (e) => { if (e.origin !== location.origin) return; if (e.data?.type === 'mitu-tab-show') { sub(); refresh(); } else if (e.data?.type === 'mitu-social') refresh(); };
+    if (window.self === window.top) sync().then(refresh).catch(() => {}); // 單獨打開這一頁（例如掃條碼進來）時自己同步
     const onBack = () => { if (!document.hidden) refresh(); };
     addEventListener('message', onShow); document.addEventListener('visibilitychange', onBack);
     return () => { removeEventListener('message', onShow); document.removeEventListener('visibilitychange', onBack); };
@@ -299,16 +319,16 @@ export default function Friends() {
               </section>
             </>
           ) : <Feed posts={posts} people={people} onShare={() => open('share')} />}
-          <p className="m-0 text-center text-[13px] text-line-soft">小美、阿凱和家人是示範好友，數字不是真的。</p>
+          {friends[0].demo && <Card css className="flex items-center gap-3 p-4"><p className="m-0 flex-1 text-sm">現在看到的是示範好友。加了真的好友，這裡就會換成他們。</p><Btn size="sm" onClick={() => open('qr')}>加好友</Btn></Card>}
         </main>
         <TabBar active="friends" />
       </div>
 
       <Panel title={`所有好友（${friends.length}）`} open={isOpen('all')} onClose={back}><AllFriends friends={friends} onPick={pick} onAdd={() => open('qr')} /></Panel>
-      <Panel title="好友資料" open={isOpen('detail')} onClose={back}>{who && <Detail key={who.id} f={who} lib={lib} onInvite={() => open('invite', { id: who.id })} />}</Panel>
+      <Panel title="好友資料" open={isOpen('detail')} onClose={back}>{who && <Detail key={who.id} f={who} lib={lib} onInvite={() => open('invite', { id: who.id })} onRemoved={() => { back(); setTimeout(refresh, 320); toast(`已解除${who.name}`); }} />}</Panel>
       <Panel title="邀請一起出發" open={isOpen('invite')} onClose={back}><Invite key={info('invite').id} friends={friends} first={info('invite').id} onSent={back} /></Panel>
-      <Panel title="分享我的成就" open={isOpen('share')} onClose={back}><ShareSheet me={me} onShared={(a) => { refresh(); back(); toast(`已分享「${a.name}」`); }} /></Panel>
-      <Panel title="加好友" open={isOpen('qr')} onClose={back}><AddFriend me={me} friends={friends} first={info('qr').first || null} onAdded={(f) => { refresh(); back(); toast(`已加「${f.name}」為好友`); }} /></Panel>
+      <Panel title="分享我的成就" open={isOpen('share')} onClose={back}><ShareSheet me={me} onShared={(a) => { refresh(); back(); toast(`已分享「${a.name}」`); syncAgain().catch(() => {}); }} /></Panel>
+      <Panel title="加好友" open={isOpen('qr')} onClose={back}><AddFriend me={me} friends={friends} first={info('qr').first || null} onAdded={(f) => { refresh(); back(); toast(`已加「${f.name}」為好友`); syncAgain().then(refresh).catch(() => {}); }} /></Panel>
     </>
   );
 }
