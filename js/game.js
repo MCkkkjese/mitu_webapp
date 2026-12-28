@@ -33,6 +33,7 @@ import { openArPhotoModal } from './ar-photo.js';
 import { QUESTS, REWARD_KEY, PHOTO_M, runSummary } from './quests.js';
 import { buildQuiz, storyText } from './place-quiz.js';
 import { isHome } from './lion-home.js';
+import { RARITIES, rarityOf, rarityName, teamOnly, pickByRarity, partyNow, endParty } from './lion-rarity.js';
 import { createMyLions, fixSave, FOODS, foodOf, petLv, petSize } from './my-lions.js';
 import { loadOldPhotos, overlayFor } from './old-photos.js';
 loadOldPhotos();
@@ -161,10 +162,13 @@ function lionDay() {
 }
 // 這隻獅仔的分類名稱：春節限定／機場限定／台北市限定／全台通用
 const buddyGroup = (st) => (st.county === 'festival' ? `${FESTIVALS[st.id].name}限定` : st.county === 'airport' ? '機場限定' : st.county === 'community' ? '全台通用' : `${COUNTY_NAMES[st.county]}限定`);
+// 有沒有組隊：f 是地標任務的獎勵時看那次任務有幾個人，其他看現在的探索隊伍（js/lion-rarity.js）
+const inTeam = (f) => f?.properties.team ?? partyNow().length > 1;
 // f：玩家聽完故事、答對題的地點，獅仔在這裡想起自己的家；沒給就是菸蒂兌換，只會來全台通用款
+// 單人只遇得到普通和一半的稀有；另一半稀有和非常稀有要組隊
 function addBuddyFromPool(f = null) {
-  const have = new Set(save.buddyList), at = f ? f.geometry.coordinates : me || DEFAULT_CENTER, allowLocal = !!f;
-  const missing = (list) => list.filter((st) => !have.has(st.id));
+  const have = new Set(save.buddyList), at = f ? f.geometry.coordinates : me || DEFAULT_CENTER, allowLocal = !!f, team = inTeam(f);
+  const missing = (list) => list.filter((st) => !have.has(st.id) && (team || !teamOnly(st.id)));
   const local = missing(countyBuddies(nearestCounty(at))); // 這個縣市還沒收集到的限定款
   const comm = missing(countyBuddies('community'));                          // 還沒收集到的全台通用款
   // 70% 機率遇見所在縣市的限定獅仔，其他時候是全台通用款；其中一邊收集完了就只出另一邊
@@ -177,13 +181,15 @@ function addBuddyFromPool(f = null) {
   else if (air.length && Math.random() < 0.5) pool = air;
   else if (fest.length && Math.random() < 0.4) pool = fest;
   else if (!pool.length) pool = air.length ? air : fest;
-  if (!pool.length) pool = countyBuddies('community'); // 這裡能遇見的都收集完了：老朋友來打招呼
-  const st = pool[Math.floor(Math.random() * pool.length)];
+  if (!pool.length) pool = countyBuddies('community').filter((st) => have.has(st.id)); // 這裡能遇見的都收集完了：老朋友來打招呼
+  const st = pickByRarity(pool, true) || pool[0] || buddyStyle('classic');
   const isNew = !have.has(st.id);
   if (isNew) { save.buddyList.push(st.id); save.newLions.push(st.id); pets?.badge(); }
   save.buddies = save.buddyList.length;
   stage.setCompanions(save.buddyList);
-  return { st, isLocal: st.county !== 'community', isNew };
+  // 單人時，家就在這裡、但要組隊才肯出來的獅仔
+  const hidden = f && !team ? countyBuddies(nearestCounty(at)).filter((x) => !have.has(x.id) && teamOnly(x.id) && isHome(x.id, f.properties.n)) : [];
+  return { st, isLocal: st.county !== 'community', isNew, hidden, team };
 }
 let trail = (() => { try { return JSON.parse(localStorage.getItem(TRAIL_KEY) || '[]'); } catch (e) { return []; } })();
 let saveTimer;
@@ -220,7 +226,7 @@ function takeQuestReward() {
   if (!fresh.length) return;
   for (const x of fresh) {
     save.questDone[x.t] = 1;
-    if (x.at) (save.lionsWait ||= []).push({ n: x.n || '', at: x.at }); // 任務解開了：回到地圖時獅仔現身
+    if (x.at) (save.lionsWait ||= []).push({ n: x.n || '', at: x.at, team: x.team > 1 }); // 任務解開了：回到地圖時獅仔現身
     save.puzzles += x.puzzles || 0;
     save.bonus = (save.bonus || 0) + (x.bonus || 0);
     save.meters += x.walk || 0;
@@ -349,7 +355,7 @@ function renderStats() {
   if ($('gmBuddyN')) $('gmBuddyN').textContent = save.buddies;
   renderBackpackBadge();
 }
-$('gmTitle').textContent = '平常探索・隊伍分數';
+$('gmTitle').textContent = partyNow().length ? `組隊探索・${partyNow().length} 人` : '平常探索・隊伍分數';
 renderStats();
 
 /* ========== 地圖 ========== */
@@ -1008,9 +1014,10 @@ $('gmQuizOpts').addEventListener('click', (e) => {
 let lionFrom = null; // 看完獅仔後回到這張地點卡片，才能接著蓋章
 function meetLion(f) {
   if (save.buddies >= MAX_BUDDIES) return;
-  const { st, isLocal, isNew } = addBuddyFromPool(f);
+  const { st, isLocal, isNew, hidden, team } = addBuddyFromPool(f);
   if (isNew) { showUnlockLion(st, isLocal, false, f.properties.n); lionFrom = isPlace(f.properties) ? f : null; }
-  else pop('老朋友來了', st.name, '這一帶的獅仔都找到家了，到別的縣市看看', iconUrl('sp-buddy'));
+  else pop('老朋友來了', st.name, team ? '這一帶的獅仔都找到家了，到別的縣市看看' : '一個人遇得到的都找到了，組隊再來，還有更稀有的', iconUrl('sp-buddy'));
+  if (hidden.length) pop('霧裡還有動靜', `還躲著一隻${rarityName(hidden[0].id)}獅仔`, '組隊在這個縣市聽故事，牠才肯出來', iconUrl('sp-buddy'));
   renderStats(); persist();
 }
 
@@ -1538,6 +1545,7 @@ document.querySelectorAll('[data-bp-nav]').forEach((btn) => {
 });
 
 /* ========== 獅仔收藏庫（未解鎖縣市先用影子剪影代替） ========== */
+let dexRar = ''; // 收藏庫：只看哪一種稀有度（空的＝全部）
 let dexTab = 'here'; // all 全部／community 全台通用／festival 節日限定／airport 機場限定／here 我在的縣市／其他是縣市代號
 // 縮圖捲到才拍，每一格畫面只拍幾毫秒，捲動才不會卡
 let dexQueue = [], dexRaf = 0;
@@ -1558,6 +1566,7 @@ function pumpDexThumbs() {
   }
   dexRaf = dexQueue.length ? requestAnimationFrame(pumpDexThumbs) : 0;
 }
+const rarTag = (id) => `<i class="gm-rar is-${rarityOf(id)}">${rarityName(id)}</i>`;
 // 還沒收集到的獅仔要去哪裡、什麼時候找
 function dexHint(st, day) {
   if (st.county === 'community') return '街上就可能遇見';
@@ -1577,18 +1586,26 @@ function renderDex() {
       const l = countyBuddies(id);
       return `<option value="${id}" ${dexTab === id ? 'selected' : ''}>${n}（${got(l)}/${l.length}）</option>`;
     }).join('')}</select>`;
+  const party = partyNow();
+  $('gmDexParty').innerHTML = party.length ? `<b>組隊中・${party.length} 人</b><span>三種稀有度都遇得到</span>` : '<b>單人探索</b><span>遇得到普通和一半的稀有，其他要組隊</span><a href="quest.html?for=explore#team">去組隊</a>';
+  $('gmDexRar').innerHTML = [{ id: '', name: '全部' }, ...RARITIES].map((r) => {
+    const l = BUDDY_STYLES.filter((st) => !r.id || rarityOf(st.id) === r.id);
+    return `<button type="button" class="gm-rar-pick is-${r.id || 'all'} ${dexRar === r.id ? 'is-active' : ''}" data-dex-rar="${r.id}" aria-pressed="${dexRar === r.id}"><b>${r.name}</b><small>${got(l)}/${l.length}</small></button>`;
+  }).join('');
   const groups = dexTab === 'all' ? ['community', 'festival', 'airport', ...Object.keys(COUNTY_NAMES)] : [dexTab === 'here' ? here : dexTab];
   const day = lionDay();
   dexQueue = [];
   dexIO?.disconnect();
   $('gmDexGrid').innerHTML = groups.map((g) => {
-    const list = countyBuddies(g), title = g === 'community' ? '全台通用' : g === 'festival' ? '節日限定' : g === 'airport' ? '機場限定' : `${COUNTY_NAMES[g]}限定`;
+    const list = countyBuddies(g).filter((st) => !dexRar || rarityOf(st.id) === dexRar), title = g === 'community' ? '全台通用' : g === 'festival' ? '節日限定' : g === 'airport' ? '機場限定' : `${COUNTY_NAMES[g]}限定`;
+    if (!list.length) return '';
     return `<h3 class="gm-dex-sec">${title}<span>${got(list)} / ${list.length}</span></h3>` + list.map((st) => {
       const unlocked = have.has(st.id);
       return `<button type="button" class="gm-dex-card ${unlocked ? '' : 'is-locked'}" data-dex-id="${st.id}">
+      ${rarTag(st.id)}
       <div class="gm-dex-img-wrap"><img class="gm-dex-img" data-thumb="${st.id}" alt="" hidden>${unlocked ? '' : '<i class="gm-dex-q">?</i>'}</div>
       <b>${unlocked ? st.name.replace(/^[^・]+・/, '') : '？？？'}</b>
-      <small>${unlocked ? '已收集' : dexHint(st, day)}</small>
+      <small>${unlocked ? '已收集' : dexHint(st, day)}</small>${!unlocked && teamOnly(st.id) ? '<small class="gm-dex-team">要組隊</small>' : ''}
     </button>`;
     }).join('');
   }).join('');
@@ -1613,6 +1630,12 @@ $('gmDexTabs')?.addEventListener('click', (e) => {
   dexTab = b.dataset.dexTab;
   renderDex();
 });
+$('gmDexRar')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-dex-rar]');
+  if (!b) return;
+  dexRar = b.dataset.dexRar;
+  renderDex();
+});
 $('gmDexTabs')?.addEventListener('change', (e) => {
   if (e.target.id !== 'gmDexCounty') return;
   dexTab = e.target.value || 'all';
@@ -1624,6 +1647,7 @@ $('gmDexGrid')?.addEventListener('click', (e) => {
   const st = buddyStyle(c.dataset.dexId);
   if (!st) return;
   if (save.buddyList.includes(st.id)) showUnlockLion(st, st.county !== 'community', true);
+  else if (teamOnly(st.id)) toast(`這隻是${rarityName(st.id)}，要組隊才遇得到。${dexHint(st, lionDay())}`, 3600);
   else if (st.county === 'festival') {
     const day = lionDay(), [a, b] = nextFestival(st.id, day);
     toast(a <= day ? `${FESTIVALS[st.id].name}限定獅仔出沒到 ${fmtDay(b)} 為止，在任何地方聽故事、答對題都有機會遇見！` : `${FESTIVALS[st.id].name}限定，${fmtDay(a)}～${fmtDay(b)} 在全台灣都有機會遇見！`);
@@ -1671,6 +1695,8 @@ function showUnlockLion(st, isLocal, again = false, from = '') {
   $('gmUnlockBio').textContent = from ? `「${from}」的故事有人聽了，迷路的守護獅正從霧裡走出來…` : '迷路的守護獅正從霧裡走出來…';
   $('gmUnlockFact').hidden = true;
   el.classList.toggle('is-again', again);
+  el.dataset.rar = rarityOf(st.id); // 光芒顏色
+  $('gmUnlockRar').hidden = true;
   $('gmUnlockCount').textContent = `${save.buddyList.length} / ${BUDDY_STYLES.length}`;
   $('gmUnlockBar').style.width = `${(save.buddyList.length / BUDDY_STYLES.length) * 100}%`;
   el.classList.remove('is-revealed');
@@ -1682,6 +1708,9 @@ function showUnlockLion(st, isLocal, again = false, from = '') {
     tag.textContent = isLocal ? `【${buddyGroup(st)}】` : '【全台通用夥伴】';
     tag.classList.toggle('is-local', isLocal);
     $('gmUnlockName').textContent = st.name;
+    $('gmUnlockRar').textContent = rarityName(st.id);
+    $('gmUnlockRar').className = `gm-rar is-${rarityOf(st.id)}`;
+    $('gmUnlockRar').hidden = false;
     const [fact, story] = STORIES[st.id] || ['', st.bio];
     $('gmUnlockBio').textContent = (again ? '' : '我想起來了！') + story;
     $('gmUnlockFactText').textContent = fact;
@@ -1714,7 +1743,7 @@ function meetWaiting() {
   const w = save.lionsWait?.[0];
   if (!w || !$('gmUnlock').hidden || !$('gmCelebrate').hidden) return;
   save.lionsWait.shift();
-  meetLion({ geometry: { type: 'Point', coordinates: w.at }, properties: { id: 'quest-', quest: 1, n: w.n } });
+  meetLion({ geometry: { type: 'Point', coordinates: w.at }, properties: { id: 'quest-', quest: 1, n: w.n, team: w.team } });
 }
 
 function openCelebrate({ tag, isLocal, title, sub, imgSrc, mode, stars, statsHtml }) {
@@ -1871,6 +1900,7 @@ $('gmMenu').addEventListener('click', (e) => {
   }
   saveNow();
   sessionStorage.removeItem('mitu-playing'); // 主頁回到「還沒開始遊戲」
+  endParty(); // 隊伍也解散
   location.href = 'index.html';
 });
 
@@ -1881,7 +1911,7 @@ const meCanvas = document.createElement('canvas');
 meEl.appendChild(meCanvas);
 const stage = createAvatarStage(meCanvas, { look: myLook(), companions: save.buddyList, roam: true, sizeOf: (id) => petSize(save.pets[id]) });
 pets = $('gmPets') && createMyLions({
-  $, save, buddyStyle, groupName: buddyGroup, party: () => save.buddyList.slice(-MAX_PARTY), makeStage: createBuddyUnlockStage,
+  $, save, buddyStyle, groupName: buddyGroup, rarityTag: rarTag, rarityName, party: () => save.buddyList.slice(-MAX_PARTY), makeStage: createBuddyUnlockStage,
   watchThumbs: (imgs) => { dexQueue = []; dexIO?.disconnect(); imgs.forEach((img) => (dexIO ? dexIO.observe(img.parentNode) : queueDexThumb(img))); },
   showSheet, syncSheetOpen, toast, sfx: playSfx,
   closeOthers: () => { closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex(); closeBackpack(); },

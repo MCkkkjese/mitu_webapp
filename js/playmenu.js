@@ -10,6 +10,8 @@
   const OPTIONS = [
     { title: '平常探索', sub: '一個人也能玩，邊走邊聽故事、答題、收集獅仔', primary: true, href: 'index.html?start=team',
       icon: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><path d="M12 7v6M9 10h6" />' },
+    { title: '組隊探索', sub: '兩個人以上一起走，才遇得到非常稀有的獅仔', href: 'quest.html?for=explore#team',
+      icon: '<circle cx="8.5" cy="8.5" r="3" /><circle cx="16.5" cy="9.5" r="2.5" /><path d="M3 19c0-3.2 2.4-5.3 5.5-5.3S14 15.8 14 19M15.5 14.3c3 0 5.5 1.7 5.5 4.7" />' },
     { title: '地標任務', sub: '和家人朋友組隊，分頭找線索', href: 'quest.html#team',
       icon: '<circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M19 8v6M16 11h6" />' },
     { title: '附近的謎題', sub: '找出你身邊的關卡和 YouBike', href: 'nearby.html',

@@ -10,11 +10,17 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.28-6';
+const VERSION = '2026.12.29-1';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-1', items: [
+    '獅仔分成普通、稀有、非常稀有，收藏庫可以只看其中一種',
+    '新增「組隊探索」：兩個人以上一起走，才遇得到另一半的稀有和非常稀有的獅仔',
+    '一個人玩會遇到普通和一半的稀有；已經收集到的獅仔都會留著',
+    '新登場 6 隻傳說獅仔：祥獅獻瑞、台灣藍鵲、台灣雲豹、高山帝雉、遶境神轎、紫斑蝶谷',
+  ] },
   { version: '2026.12.28-6', items: [
     '新增「我的獅仔」：點右側獅仔按鈕，看現在有哪些獅仔、餵點心讓牠升等，最高 Lv.10',
     '點心有雞蛋糕、烤香腸、紅龜粿：走路、撿老物件、答對題、完成今日任務都會拿到，也能用菸蒂換',
@@ -338,6 +344,7 @@ const ASSETS = [
   './js/place-quiz.js',
   './js/lion-home.js',
   './js/my-lions.js',
+  './js/lion-rarity.js',
   './js/app.js',
   './css/friends.css',
   './js/avatar.js',
@@ -389,6 +396,7 @@ const ASSETS = [
   './js/lions/south.js',
   './js/lions/east.js',
   './js/lions/festival.js',
+  './js/lions/legend.js',
   './js/lions/airport.js',
   './js/lions/stories.js',
   './js/speech.js',
@@ -444,16 +452,16 @@ const ASSETS = [
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/announce-Bgi2X_K2.js',
-  './assets/firebase-app-Bijua8-Y.js',
-  './assets/game-DLEsZk9D.js',
-  './assets/GameScreen-CinqSueU.js',
-  './assets/index-CV7wggSa.js',
-  './assets/missions-DVdXr0Dd.js',
+  './assets/firebase-app-Dc9KHYNB.js',
+  './assets/game-DGWsWkkD.js',
+  './assets/GameScreen-6cLFbVSG.js',
+  './assets/index-xH-O86Y4.js',
+  './assets/missions-Buz4jvyu.js',
   './assets/mitu-nav.js',
   './assets/PhotoCheck-CVEjBXFM.js',
-  './assets/quest-DeEnaoAV.js',
+  './assets/quest-Dn_uPFfZ.js',
   './assets/quests-6xQyNWaD.js',
-  './assets/TabBar-uJ93OBcH.js',
+  './assets/TabBar-DUEV23c7.js',
   './assets/theme-D6gMAiSj.css',
   './assets/theme-DYz3aqn0.js',
   './assets/UpdateBanner-0rkzEVpt.js',

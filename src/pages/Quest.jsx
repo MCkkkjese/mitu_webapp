@@ -23,9 +23,11 @@ loadOldPhotos();
 flush();
 import { toast } from '../ui/Toast';
 import { classifyMovement, startMotionSensor } from '../../js/transit.js';
+import { startParty } from '../../js/lion-rarity.js';
 import { QUESTS, questById, AGES, CLUES, MAX_TEAM, HINTS, PHOTO_M, CAR_KG_PER_KM, REWARD_KEY, dealClues, teamProblem, distM, dirName, fmtM, scoreRun, loadRun, saveRun, newRun } from '../data/quest';
 
 const params = new URLSearchParams(location.search);
+const EXPLORE = params.get('for') === 'explore'; // 平常探索的組隊：選好隊員就回地圖，不走任務關卡
 const INVITED = CLUES[params.get('clue')] ? params.get('clue') : null; // 隊友傳來的連結：只看這一種線索
 const read = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? fb; } catch (e) { return fb; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -84,7 +86,7 @@ function TeamUp({ q, setQ, run, start, resume }) {
   const deal = useMemo(() => (INVITED ? [[INVITED]] : dealClues(team)), [team]);
   useEffect(() => { if (!INVITED) write('mitu-quest-team', team); }, [team]);
   const minors = team.some((m) => m.age === 'kid' || m.age === 'teen');
-  const problem = INVITED ? '' : teamProblem(team, consent);
+  const problem = INVITED ? '' : EXPLORE && team.length < 2 ? '再加一位隊員，才算組隊' : teamProblem(team, consent);
   const add = () => {
     const n = name.trim().slice(0, 8);
     if (!n) { toast('先輸入隊員的稱呼'); return; }
@@ -96,6 +98,12 @@ function TeamUp({ q, setQ, run, start, resume }) {
   };
   const depart = () => {
     if (problem) { toast(problem); return; }
+    if (EXPLORE) {
+      if (minors) recordConsent('explore', team);
+      if (!startParty(team)) { toast('這支手機存不下隊伍，請關掉無痕模式再試'); return; }
+      location.href = 'index.html?start=team&with=party';
+      return;
+    }
     if (params.get('demo') === '1') { go(true); return; }
     if (!navigator.geolocation) { setFar('這台裝置不支援定位。'); return; }
     setBusy(true);
@@ -115,21 +123,31 @@ function TeamUp({ q, setQ, run, start, resume }) {
   };
   return (
     <>
-      <Header title={<span className="tracking-[6px]">TEAM UP</span>} sub={<p className="m-0 mt-0.5 text-xs text-line-soft">{INVITED ? `你負責${CLUES[INVITED].label}` : '邀請家人，一起出發'}</p>} onBack={() => { location.href = 'index.html'; }} />
+      <Header title={<span className="tracking-[6px]">TEAM UP</span>} sub={<p className="m-0 mt-0.5 text-xs text-line-soft">{INVITED ? `你負責${CLUES[INVITED].label}` : EXPLORE ? '一起走，找更稀有的獅仔' : '邀請家人，一起出發'}</p>} onBack={() => { location.href = 'index.html'; }} />
       <div className="mx-auto flex max-w-[520px] flex-col gap-4 px-4 pt-3">
-        {run && !run.done && (
+        {EXPLORE && (
+          <Card className="p-4">
+            <h2 className="m-0 text-lg font-bold">組隊探索</h2>
+            <p className="m-0 mt-1 text-base leading-relaxed">大家一起走，用這支手機聽故事、答題。</p>
+            <div className="mt-3 grid grid-cols-2 gap-2 text-center">
+              <div className="rounded-2xl bg-white/60 p-3"><b className="block text-base">一個人</b><span className="text-sm leading-relaxed text-line-soft">普通、<br />一半的稀有</span></div>
+              <div className="rounded-2xl bg-sage/75 p-3"><b className="block text-base">組隊</b><span className="text-sm leading-relaxed">普通、全部稀有、<br /><strong>非常稀有</strong></span></div>
+            </div>
+          </Card>
+        )}
+        {!EXPLORE && run && !run.done && (
           <Card tone="mustard" className="flex items-center gap-3 p-4">
             <span className="flex-1"><b className="block text-base">上次玩到一半</b><small className="text-xs">{questById(run.id).name}・{run.stage < questById(run.id).stops.length ? `第 ${run.stage + 1} 關` : '等會合結算'}{run.demo ? '・示範' : ''}</small></span>
             <Btn tone="coral" size="md" onClick={resume}>繼續</Btn>
           </Card>
         )}
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="選擇任務">
+        {!EXPLORE && <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="選擇任務">
           {QUESTS.map((x) => (
             <button key={x.id} type="button" aria-pressed={x === q} onClick={() => (x.ready ? setQ(x) : toast(`「${x.name}」的謎題還在製作中`))}
               className={`shrink-0 rounded-full border px-4 py-2 text-sm font-bold ${x === q ? 'border-forest bg-forest text-cream' : 'border-line/15 bg-white/60 text-line'}`}>{x.name}{!x.ready && <small className="ml-1 font-normal text-line-soft">製作中</small>}</button>
           ))}
-        </div>
-        <Card className="p-3">
+        </div>}
+        {!EXPLORE && <Card className="p-3">
           <BookMap quest={q} padding={26} className={`h-44 ${MAP_BOX}`} />
           <h2 className="m-0 mt-3 text-lg font-bold">{q.name}・{q.area}</h2>
           <div className="mt-3 grid grid-cols-3 gap-2">
@@ -138,9 +156,9 @@ function TeamUp({ q, setQ, run, start, resume }) {
             ))}
           </div>
           <p className="m-0 mt-3 text-sm leading-relaxed text-line-soft">加上找線索、拍照和聽故事，大約玩 1 到 2 小時。</p>
-        </Card>
+        </Card>}
         <div className="flex items-baseline justify-between px-1">
-          <h2 className="m-0 text-lg font-bold">隊員與角色</h2>
+          <h2 className="m-0 text-lg font-bold">{EXPLORE ? '隊員' : '隊員與角色'}</h2>
           <span className="text-xs text-line-soft">未滿 12 歲需與大人同組</span>
         </div>
         <div className="flex flex-col gap-2.5">
@@ -149,7 +167,7 @@ function TeamUp({ q, setQ, run, start, resume }) {
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/70 font-serif text-lg font-black text-forest">{m.name[0]}</span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <strong className="truncate text-base">{m.name}</strong>
-                <small className="text-xs text-line-soft">{deal[i].map((k) => CLUES[k].label).join('、')}{m.age === 'kid' ? '・用字比較簡單' : m.age === 'elder' ? '・字比較大' : ''}</small>
+                {!EXPLORE && <small className="text-xs text-line-soft">{deal[i].map((k) => CLUES[k].label).join('、')}{m.age === 'kid' ? '・用字比較簡單' : m.age === 'elder' ? '・字比較大' : ''}</small>}
               </span>
               <Tag tone={AGES[m.age].tone}>{AGES[m.age].label}</Tag>
               {team.length > 1 && <button type="button" aria-label={`移除${m.name}`} onClick={() => setTeam(team.filter((_, k) => k !== i))} className="grid size-9 shrink-0 place-items-center rounded-full text-xl text-line-soft">×</button>}
@@ -167,7 +185,7 @@ function TeamUp({ q, setQ, run, start, resume }) {
               </div>
             </Card>
           )}
-          {!INVITED && <p className="m-0 px-1 text-sm leading-relaxed text-line-soft">{team.length === 1 ? '一個人也能玩，三種線索都由你看。' : '每個人看到的線索不一樣，要說出來一起想。'}</p>}
+          {!INVITED && <p className="m-0 px-1 text-sm leading-relaxed text-line-soft">{EXPLORE ? '隊伍會維持到退出遊戲，最長 12 小時。' : team.length === 1 ? '一個人也能玩，三種線索都由你看。' : '每個人看到的線索不一樣，要說出來一起想。'}</p>}
           {!INVITED && minors && (
             <label className="flex items-start gap-3 rounded-2xl bg-white/60 p-3 text-sm leading-relaxed">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 size-5 shrink-0 accent-[var(--color-forest)]" />
@@ -204,7 +222,7 @@ function TeamUp({ q, setQ, run, start, resume }) {
         </div>
       )}
       {!invite && !far && <Footer>
-        {!INVITED && <Btn tone="cream" className="flex-1" onClick={() => setInvite(true)}><IconInvite />邀請</Btn>}
+        {!INVITED && !EXPLORE && <Btn tone="cream" className="flex-1" onClick={() => setInvite(true)}><IconInvite />邀請</Btn>}
         <Btn tone="coral" className="flex-[2]" onClick={depart}>{busy ? '確認位置…' : '出發！'}</Btn>
       </Footer>}
     </>
@@ -470,7 +488,7 @@ function Result({ q, run, update, story, restart }) {
 function reward(q, run) {
   const sc = scoreRun(q, run), list = read(REWARD_KEY, []);
   if (list.some((x) => x.t === run.t)) return;
-  write(REWARD_KEY, [...list, { t: run.t, n: q.name, at: q.stops[0].at, puzzles: sc.passed, bonus: sc.total - sc.passed * 100, walk: Math.round(run.m.walk), transit: Math.round(run.m.transit), transitCo2: Math.max(0, run.m.co2 - (run.m.walk / 1000) * CAR_KG_PER_KM) }]);
+  write(REWARD_KEY, [...list, { t: run.t, n: q.name, at: q.stops[0].at, team: run.invited ? 2 : run.team.length, puzzles: sc.passed, bonus: sc.total - sc.passed * 100, walk: Math.round(run.m.walk), transit: Math.round(run.m.transit), transitCo2: Math.max(0, run.m.co2 - (run.m.walk / 1000) * CAR_KG_PER_KM) }]);
   const h = read('mitu-game-history', []);
   if (!h.some((x) => x.t === run.t)) write('mitu-game-history', [{ t: run.t, end: run.end, mode: 'quest', title: `地標任務・${q.name}`, team: [], score: sc.total, m: Math.round(run.m.walk + run.m.transit), st: 0, pc: q.stops.length, pz: sc.passed + (run.final.ok ? 1 : 0), mates: [], gaveUp: false }, ...h].slice(0, 60));
 }
@@ -539,7 +557,7 @@ export default function Quest() {
   const page = useRef(null);
   useEffect(() => { page.current?.scrollTo(0, 0); }, [step, run?.stage, run?.done]);
   const go = (s) => { location.hash = s; };
-  const start = (team, demo) => { setRun(newRun(pick, team, demo)); go('puzzle'); };
+  const start = (team, demo) => { setRun({ ...newRun(pick, team, demo), invited: !!INVITED }); go('puzzle'); };
   return (
     // 整頁 fixed 貼滿螢幕、裡面自己捲動（不靠 dvh／innerHeight，iPhone 底部才不會空白）
     <div ref={page} data-glass-backdrop="" className="paper-dots fixed inset-0 overflow-y-auto overscroll-contain bg-sage pb-[calc(env(safe-area-inset-bottom)+120px)] text-line" onScroll={(e) => { if (e.currentTarget.scrollLeft) e.currentTarget.scrollLeft = 0; }}>

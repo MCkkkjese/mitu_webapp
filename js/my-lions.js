@@ -34,7 +34,7 @@ export function fixSave(save) {
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function createMyLions({ $, save, party, buddyStyle, groupName, makeStage, watchThumbs, showSheet, syncSheetOpen, closeOthers, toast, sfx, onChange }) {
+export function createMyLions({ $, save, party, buddyStyle, groupName, rarityTag, rarityName, makeStage, watchThumbs, showSheet, syncSheetOpen, closeOthers, toast, sfx, onChange }) {
   const sheet = $('gmPets');
   let stage = null, sel = '', burstTimer = 0;
   const has = (id) => save.buddyList.includes(id);
@@ -68,7 +68,7 @@ export function createMyLions({ $, save, party, buddyStyle, groupName, makeStage
     const p = petInfo(save.pets[sel]);
     $('gmPetName').textContent = shortName(st);
     $('gmPetLv').textContent = `Lv.${p.lv}`;
-    $('gmPetTag').textContent = groupName(st) + (party().includes(sel) ? '・跟著你走' : '');
+    $('gmPetTag').textContent = `${rarityName(sel)}・${groupName(st)}` + (party().includes(sel) ? '・跟著你走' : '');
     $('gmPetXp').style.width = `${(p.cur / p.need) * 100}%`;
     $('gmPetXpText').textContent = p.max ? '滿級了' : `再 ${p.need - p.cur} 點升級`;
   }
@@ -86,7 +86,7 @@ export function createMyLions({ $, save, party, buddyStyle, groupName, makeStage
     $('gmPetGrid').innerHTML = list.map((id, i) => {
       const st = buddyStyle(id);
       return `<button type="button" class="gm-dex-card gm-pet-card ${id === sel ? 'is-on' : ''} ${isNew(id) ? 'is-new' : ''}" style="--i:${Math.min(i, 11)}" data-pet="${id}" aria-pressed="${id === sel}">
-        <div class="gm-dex-img-wrap"><img class="gm-dex-img" data-thumb="${id}" alt="" hidden></div>
+        ${rarityTag(id)}<div class="gm-dex-img-wrap"><img class="gm-dex-img" data-thumb="${id}" alt="" hidden></div>
         <b>${shortName(st)}</b><small><em>Lv.${petLv(save.pets[id])}</em>${walk.has(id) ? '同行中' : ''}</small></button>`;
     }).join('');
     watchThumbs($('gmPetGrid').querySelectorAll('[data-thumb]'));

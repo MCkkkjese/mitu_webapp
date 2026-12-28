@@ -10,12 +10,14 @@ import { IconClose, Logo } from './icons';
 import { toast } from './Toast';
 import { runSummary } from '../data/quest';
 
-// 企劃書的兩種玩法：平常探索（一個人也能玩）、地標任務（組隊每一關）。任務玩到一半時，最上面多一個「繼續任務」
+// 企劃書的兩種玩法：平常探索（一個人也能玩，也可以組隊）、地標任務（組隊每一關）。任務玩到一半時，最上面多一個「繼續任務」
 const RESUME = { title: '繼續任務', primary: true, href: 'quest.html#puzzle', dot: 'bg-mustard',
   icon: <><circle cx="12" cy="12" r="9" /><path d="M10 8.5v7l5.5-3.5Z" /></> };
 const OPTIONS = [
   { title: '平常探索', sub: '一個人也能玩。聽故事、答題，幫迷路的獅仔找到家', href: 'index.html?start=team', dot: 'bg-mustard',
     icon: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></> },
+  { title: '組隊探索', sub: '兩個人以上一起走，才遇得到非常稀有的獅仔', href: 'quest.html?for=explore#team', dot: 'bg-lavender',
+    icon: <><circle cx="8.5" cy="8.5" r="3" /><circle cx="16.5" cy="9.5" r="2.5" /><path d="M3 19c0-3.2 2.4-5.3 5.5-5.3S14 15.8 14 19M15.5 14.3c3 0 5.5 1.7 5.5 4.7" /></> },
   { title: '地標任務', sub: '和家人朋友組隊，分頭找線索，最後會合', href: 'quest.html#team', dot: 'bg-[#F4C9BF]',
     icon: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M19 8v6M16 11h6" /></> },
   { title: '玩家登入 / 商家註冊', sub: '切換身份、雲端同步等級或申請合作商家', href: 'login.html', dot: 'bg-[#F5E6CC]',
