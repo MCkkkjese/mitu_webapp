@@ -49,36 +49,36 @@
     }
     .splash.is-skip { animation: splash-out .3s ease forwards; }
     .splash-box { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-    .splash-jump { display: flex; flex-direction: column; align-items: center; animation: splash-jump .6s cubic-bezier(.3,0,.3,1) 3.75s; }
-    .splash-logo { width: min(62vw, 300px); height: auto; overflow: visible; }
-    .splash-fp { fill: #23302A; opacity: 0; animation: splash-in .22s ease-out forwards, splash-fade .4s ease forwards; }
-    .splash-m {
-      fill: none; stroke: #3E6B4F; stroke-width: 50; stroke-linecap: round; stroke-linejoin: round;
-      stroke-dasharray: 1; stroke-dashoffset: 1;
-      animation: splash-draw .7s cubic-bezier(.6,0,.3,1) 2.4s forwards;
-    }
-    .splash-ring { fill: none; stroke: #23302A; stroke-width: 13; }
-    .splash-dot, .splash-mag { transform-box: fill-box; transform-origin: center; scale: 0; }
-    .splash-dot { fill: #D9A04A; animation: splash-pop .35s cubic-bezier(.3,1.6,.5,1) 3.45s forwards; }
-    .splash-mag { transform-origin: 35% 35%; animation: splash-pop .35s cubic-bezier(.3,1.6,.5,1) 2.45s forwards, splash-shrink .25s ease-in 3.25s forwards; }
-    .splash-peek { transform-box: fill-box; transform-origin: 35% 35%; animation: splash-peek .7s ease-in-out 2.8s; }
+    /* ⚠️ 只能動 transform 和 opacity，而且要動 HTML 元素（不能動 SVG 裡面的東西）：
+       這樣動畫由手機的顯示晶片自己跑，後面同時在載入地圖也不會卡 */
+    .splash-jump { display: flex; flex-direction: column; align-items: center; animation: splash-jump .6s cubic-bezier(.3,0,.3,1) 3.75s; will-change: transform; }
+    .splash-logo { position: relative; width: min(62vw, 300px); aspect-ratio: 684 / 600; }
+    .splash-logo > *, .splash-logo svg { position: absolute; display: block; }
+    .splash-feet, .splash-wipe, .splash-wipe > div, .splash-ring, .splash-wipe svg { inset: 0; width: 100%; height: 100%; }
+    .splash-feet { animation: splash-fade .4s ease 2.5s forwards; will-change: opacity; }
+    .splash-feet i { position: absolute; width: 4.97%; height: 7.93%; margin: -3.97% 0 0 -2.49%; opacity: 0; will-change: opacity; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -7 10 14' fill='%2323302A'%3E%3Cpath d='M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z'/%3E%3Ccircle cx='-1.1' cy='-4.6' r='1.25'/%3E%3Ccircle cx='.8' cy='-5.1' r='.85'/%3E%3Ccircle cx='2.2' cy='-4.5' r='.72'/%3E%3Ccircle cx='3.1' cy='-3.3' r='.6'/%3E%3C/svg%3E") center / contain no-repeat; animation: splash-in .22s ease-out forwards; }
+    .splash-wipe { overflow: hidden; transform: translateX(-101%); animation: splash-wipe .7s cubic-bezier(.6,0,.3,1) 2.4s forwards; will-change: transform; }
+    .splash-wipe > div { position: absolute; transform: translateX(101%); animation: splash-wipe .7s cubic-bezier(.6,0,.3,1) 2.4s forwards; will-change: transform; }
+    .splash-dot { left: 90.21%; top: 83.67%; width: 7.31%; aspect-ratio: 1; border-radius: 50%; background: #D9A04A; transform: scale(0); animation: splash-pop .35s cubic-bezier(.3,1.6,.5,1) 3.45s forwards; will-change: transform; }
+    .splash-mag { left: 86.84%; top: 79.83%; width: 18.13%; aspect-ratio: 1; transform-origin: 38.7% 38.7%; transform: scale(0); animation: splash-mag 1.05s linear 2.45s forwards; will-change: transform; }
+    .splash-mag > div, .splash-mag svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .splash-mag > div { transform-origin: 38.7% 38.7%; animation: splash-peek .7s ease-in-out 2.8s; will-change: transform; }
     .splash-word, .splash-tag { margin: 0; opacity: 0; animation: splash-rise .5s ease-out forwards; }
     .splash-word { font-family: 'Noto Serif TC', serif; font-weight: 700; font-size: 38px; color: #3E6B4F; letter-spacing: .5px; animation-delay: 3.55s; }
     .splash-word span { font-family: 'Noto Serif TC', serif; font-weight: 900; font-size: 30px; color: #23302A; letter-spacing: 4px; margin-left: 10px; }
     .splash-tag { font-family: 'Noto Serif TC', serif; font-weight: 700; font-size: 16px; color: #23302A; letter-spacing: 2px; margin-top: 14px; animation-delay: 4.15s; }
     @keyframes splash-in    { to { opacity: 1; } }
     @keyframes splash-fade  { to { opacity: 0; } }
-    @keyframes splash-draw  { to { stroke-dashoffset: 0; } }
-    @keyframes splash-pop   { to { scale: 1; } }
-    @keyframes splash-shrink { from { scale: 1; } to { scale: 0; } }
-    @keyframes splash-peek  { 0%, 100% { rotate: 0deg; } 30% { rotate: -14deg; } 65% { rotate: 12deg; } }
-    @keyframes splash-jump  { 0%, 100% { translate: 0 0; } 35% { translate: 0 -26px; } 60% { translate: 0 0; scale: 1 .96; } 80% { translate: 0 -6px; } }
-    @keyframes splash-rise  { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+    @keyframes splash-wipe  { to { transform: translateX(0); } }
+    @keyframes splash-pop   { to { transform: scale(1); } }
+    @keyframes splash-mag   { 0% { transform: scale(0); animation-timing-function: cubic-bezier(.3,1.6,.5,1); } 33%, 76% { transform: scale(1); animation-timing-function: ease-in; } 100% { transform: scale(0); } }
+    @keyframes splash-peek  { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(-14deg); } 65% { transform: rotate(12deg); } }
+    @keyframes splash-jump  { 0%, 100% { transform: none; } 35% { transform: translateY(-26px); } 60% { transform: scale(1, .96); } 80% { transform: translateY(-6px); } }
+    @keyframes splash-rise  { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     @keyframes splash-out   { to { opacity: 0; visibility: hidden; } }
     @media (prefers-reduced-motion: reduce) {
-      .splash-fp, .splash-mag { display: none; }
-      .splash-m { stroke-dashoffset: 0; animation: none; }
-      .splash-dot { scale: 1; animation: none; }
+      .splash-feet, .splash-mag { display: none; }
+      .splash-wipe, .splash-wipe > div, .splash-dot { transform: none; animation: none; }
       .splash-jump { animation: none; }
       .splash-word, .splash-tag { opacity: 1; animation: none; }
     }
@@ -91,46 +91,13 @@
   <div class="splash" id="splash" aria-hidden="true">
     <div class="splash-box">
       <div class="splash-jump">
-        <svg class="splash-logo" viewBox="170 230 684 600">
-      <g class="splash-fp" style="animation-delay:0.30s,2.5s" transform="translate(197 601) rotate(0) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:0.36s,2.5s" transform="translate(227 545) rotate(0) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:0.43s,2.5s" transform="translate(197 489) rotate(0) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:0.49s,2.5s" transform="translate(227 433) rotate(0) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:0.56s,2.5s" transform="translate(197 377) rotate(0) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:0.62s,2.5s" transform="translate(236 329) rotate(26) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:0.69s,2.5s" transform="translate(252 269) rotate(58) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:0.76s,2.5s" transform="translate(313 282) rotate(90) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:0.82s,2.5s" transform="translate(374 270) rotate(122) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:0.89s,2.5s" transform="translate(389 331) rotate(154) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:0.95s,2.5s" transform="translate(427 379) rotate(180) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:1.02s,2.5s" transform="translate(397 435) rotate(180) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:1.08s,2.5s" transform="translate(429 487) rotate(167) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:1.15s,2.5s" transform="translate(432 549) rotate(134) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:1.21s,2.5s" transform="translate(494 550) rotate(102) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:1.28s,2.5s" transform="translate(551 575) rotate(70) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:1.34s,2.5s" transform="translate(579 519) rotate(38) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:1.41s,2.5s" transform="translate(626 479) rotate(6) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:1.47s,2.5s" transform="translate(597 421) rotate(0) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:1.54s,2.5s" transform="translate(627 365) rotate(1) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:1.60s,2.5s" transform="translate(616 304) rotate(33) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:1.67s,2.5s" transform="translate(677 290) rotate(65) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:1.73s,2.5s" transform="translate(727 253) rotate(97) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:1.80s,2.5s" transform="translate(766 302) rotate(129) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:1.86s,2.5s" transform="translate(821 331) rotate(161) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:1.93s,2.5s" transform="translate(797 391) rotate(180) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:1.99s,2.5s" transform="translate(827 447) rotate(180) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:2.06s,2.5s" transform="translate(797 503) rotate(180) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:2.12s,2.5s" transform="translate(827 559) rotate(180) scale(3.4) scale(-1 1)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-      <g class="splash-fp" style="animation-delay:2.19s,2.5s" transform="translate(797 615) rotate(180) scale(3.4)"><path d="M0 -2.6C2.4 -2.6 3 .2 2.5 2.6C2.1 4.8 1.5 6.6 0 6.6C-1.6 6.6 -2.1 4.8 -2.2 2.6C-2.4 -.2 -2.2 -2.6 0 -2.6Z"/><circle cx="-1.1" cy="-4.6" r="1.25"/><circle cx=".8" cy="-5.1" r=".85"/><circle cx="2.2" cy="-4.5" r=".72"/><circle cx="3.1" cy="-3.3" r=".6"/></g>
-          <path class="splash-m" pathLength="1" d="M212 657 V367 A100 100 0 0 1 412 367 V467 A100 100 0 0 0 612 467 V367 A100 100 0 0 1 812 367 V657" />
-          <circle class="splash-ring" cx="212" cy="757" r="20" />
-          <g class="splash-mag"><g class="splash-peek">
-            <path d="M842 787 L878 823" stroke="#23302A" stroke-width="20" stroke-linecap="round" />
-            <circle cx="812" cy="757" r="38" fill="#FBF8F0" stroke="#D9A04A" stroke-width="15" />
-            <path d="M792 745 A22 22 0 0 1 806 731" fill="none" stroke="#D9A04A" stroke-width="6" stroke-linecap="round" opacity=".7" />
-          </g></g>
-          <circle class="splash-dot" cx="812" cy="757" r="25" />
-        </svg>
+        <div class="splash-logo">
+          <div class="splash-feet"><i style="left:3.95%;top:61.83%;transform:rotate(0deg) scaleX(-1);animation-delay:0.30s"></i><i style="left:8.33%;top:52.50%;transform:rotate(0deg);animation-delay:0.36s"></i><i style="left:3.95%;top:43.17%;transform:rotate(0deg) scaleX(-1);animation-delay:0.43s"></i><i style="left:8.33%;top:33.83%;transform:rotate(0deg);animation-delay:0.49s"></i><i style="left:3.95%;top:24.50%;transform:rotate(0deg) scaleX(-1);animation-delay:0.56s"></i><i style="left:9.65%;top:16.50%;transform:rotate(26deg);animation-delay:0.62s"></i><i style="left:11.99%;top:6.50%;transform:rotate(58deg) scaleX(-1);animation-delay:0.69s"></i><i style="left:20.91%;top:8.67%;transform:rotate(90deg);animation-delay:0.76s"></i><i style="left:29.82%;top:6.67%;transform:rotate(122deg) scaleX(-1);animation-delay:0.82s"></i><i style="left:32.02%;top:16.83%;transform:rotate(154deg);animation-delay:0.89s"></i><i style="left:37.57%;top:24.83%;transform:rotate(180deg) scaleX(-1);animation-delay:0.95s"></i><i style="left:33.19%;top:34.17%;transform:rotate(180deg);animation-delay:1.02s"></i><i style="left:37.87%;top:42.83%;transform:rotate(167deg) scaleX(-1);animation-delay:1.08s"></i><i style="left:38.30%;top:53.17%;transform:rotate(134deg);animation-delay:1.15s"></i><i style="left:47.37%;top:53.33%;transform:rotate(102deg) scaleX(-1);animation-delay:1.21s"></i><i style="left:55.70%;top:57.50%;transform:rotate(70deg);animation-delay:1.28s"></i><i style="left:59.80%;top:48.17%;transform:rotate(38deg) scaleX(-1);animation-delay:1.34s"></i><i style="left:66.67%;top:41.50%;transform:rotate(6deg);animation-delay:1.41s"></i><i style="left:62.43%;top:31.83%;transform:rotate(0deg) scaleX(-1);animation-delay:1.47s"></i><i style="left:66.81%;top:22.50%;transform:rotate(1deg);animation-delay:1.54s"></i><i style="left:65.20%;top:12.33%;transform:rotate(33deg) scaleX(-1);animation-delay:1.60s"></i><i style="left:74.12%;top:10.00%;transform:rotate(65deg);animation-delay:1.67s"></i><i style="left:81.43%;top:3.83%;transform:rotate(97deg) scaleX(-1);animation-delay:1.73s"></i><i style="left:87.13%;top:12.00%;transform:rotate(129deg);animation-delay:1.80s"></i><i style="left:95.18%;top:16.83%;transform:rotate(161deg) scaleX(-1);animation-delay:1.86s"></i><i style="left:91.67%;top:26.83%;transform:rotate(180deg);animation-delay:1.93s"></i><i style="left:96.05%;top:36.17%;transform:rotate(180deg) scaleX(-1);animation-delay:1.99s"></i><i style="left:91.67%;top:45.50%;transform:rotate(180deg);animation-delay:2.06s"></i><i style="left:96.05%;top:54.83%;transform:rotate(180deg) scaleX(-1);animation-delay:2.12s"></i><i style="left:91.67%;top:64.17%;transform:rotate(180deg);animation-delay:2.19s"></i></div>
+          <div class="splash-wipe"><div><svg viewBox="170 230 684 600"><path d="M212 657 V367 A100 100 0 0 1 412 367 V467 A100 100 0 0 0 612 467 V367 A100 100 0 0 1 812 367 V657" fill="none" stroke="#3E6B4F" stroke-width="50" stroke-linecap="round" stroke-linejoin="round" /></svg></div></div>
+          <svg class="splash-ring" viewBox="170 230 684 600"><circle cx="212" cy="757" r="20" fill="none" stroke="#23302A" stroke-width="13" /></svg>
+          <div class="splash-mag"><div><svg viewBox="764 709 124 124"><path d="M842 787 L878 823" stroke="#23302A" stroke-width="20" stroke-linecap="round" /><circle cx="812" cy="757" r="38" fill="#FBF8F0" stroke="#D9A04A" stroke-width="15" /><path d="M792 745 A22 22 0 0 1 806 731" fill="none" stroke="#D9A04A" stroke-width="6" stroke-linecap="round" opacity=".7" /></svg></div></div>
+          <div class="splash-dot"></div>
+        </div>
         <p class="splash-word">MiTu<span>謎途</span></p>
       </div>
       <p class="splash-tag">讓迷路，成為一種樂趣。</p>

@@ -6,6 +6,7 @@
   - 只畫鏡頭附近最近的幾個，太擠的先跳過（還是看得到原本的圓點）；同一種模型一次畫完（InstancedMesh）
   單位是公尺（示意大小），+z 朝南＝正面
 */
+import { shopGroup } from './shop-quiz.js';
 import * as THREE from './vendor/three/three.module.js';
 import { maker, archHole, C } from './city3d-kit.js';
 
@@ -156,9 +157,27 @@ POI.youbike = (k) => {
   for (let i = 0; i < 3; i++) { const x = -4 + i * 6.4; for (const z of [-2.6, 3.6]) k.add(new THREE.TorusGeometry(2.1, 0.35, 6, 14), C.dark, x, 2.8, z, Math.PI / 2); k.add(new THREE.BoxGeometry(0.6, 0.6, 6.4), '#F0B429', x, 4.2, 0.4, 0, 0.12); k.box('#F0B429', 0.6, 3.4, 0.6, x, 2.6, -1); k.box(C.dark, 1.2, 0.5, 2, x, 6, -1.2); k.box('#F0B429', 0.5, 3.6, 0.5, x, 3.4, 3); k.box(C.dark, 3.2, 0.4, 0.4, x, 7, 3); k.box(C.white, 1.8, 1.4, 1.6, x, 5.4, 4.4); }
 };
 
+// 小店：同一間店面，屋頂上放一個大招牌，看一眼就知道賣什麼（分組在 js/shop-quiz.js）
+const SIGN = {
+  noodle: (k) => { k.cyl('#D9503F', 3, 5, 3.6, 0, 9.6, 0, 16); k.cyl('#F6DFA6', 4.7, 4.7, 0.5, 0, 12.9, 0, 16); for (let i = 0; i < 5; i++) k.arc('#EBC36B', 1.3, 0.3, -2.4 + i * 1.2, 13.2, (i % 2) - 0.5, 0.5); for (const x of [1.2, 2.4]) k.add(new THREE.BoxGeometry(0.35, 9, 0.35), C.wood, x, 16, -1, 0, 0.3, -0.5); },
+  tea: (k) => { k.cyl('#F6F1E4', 2.7, 3.8, 8, 0, 9.4, 0, 16); k.cyl('#B5763A', 3.2, 3.7, 4.4, 0, 11.4, 0.12, 16); k.cyl('#D9503F', 4.1, 4.1, 0.8, 0, 17.4, 0, 16); k.add(new THREE.CylinderGeometry(0.45, 0.45, 6, 8), '#3E6B4F', 1, 20, 0, 0, 0, -0.2); },
+  cake: (k) => { k.cyl('#E9B870', 5, 5, 3, 0, 9.4, 0, 18); k.cyl('#FFF3E0', 5.1, 5.1, 1.1, 0, 12.4, 0, 18); k.cyl('#F0A0A8', 4, 4, 2.2, 0, 13.5, 0, 18); k.ball('#D13B35', 1.3, 0, 16.8); for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.28; k.ball('#FFF3E0', 0.8, Math.cos(a) * 3, 15.9, Math.sin(a) * 3); } },
+  herb: (k) => { k.cyl('#7A5437', 3, 4.4, 5, 0, 9.4, 0, 14); k.cyl('#5B3D28', 3.7, 3.7, 0.4, 0, 14.1, 0, 14); k.add(new THREE.CylinderGeometry(0.7, 1.1, 8, 8), '#C9A56A', 1.4, 16.6, 0, 0, 0, -0.4); k.ball(LEAF, 1.5, -2, 14.8, 1); k.ball('#77AD6B', 1.2, -0.4, 15, 1.6); },
+  book: (k) => { k.box('#3F7F9E', 8, 1.9, 6, 0, 9.4); k.box('#F6F1E4', 7.6, 1.3, 5.6, 0.4, 9.7, 0.3); k.box('#D9503F', 7.4, 1.9, 5.6, 0.5, 11.3, 0, 0.25); k.box('#F6F1E4', 7, 1.3, 5.2, 0.9, 11.6, 0.3, 0.25); k.box('#E0982B', 6.6, 1.9, 5.2, -0.3, 13.2, 0, -0.2); },
+  flower: (k) => { k.cyl('#C96A3C', 2.4, 3.4, 4, 0, 9.4, 0, 14); for (const [x, y, z, c] of [[-2.2, 15.2, 0, '#F0A0A8'], [2.2, 15.4, 0, '#F3D990'], [0, 17, 0, '#D13B35'], [0, 14.8, 2, '#FFF3E0']]) { k.ball(c, 1.7, x, y, z); k.ball(C.gold, 0.6, x, y, z + 1.4); } k.ball(LEAF, 2.4, 0, 14, -1); },
+  fruit: (k) => { k.cyl('#C9A56A', 5, 4, 3, 0, 9.4, 0, 14); for (const [x, z, c] of [[-2.4, 0, '#D13B35'], [0, 1.8, '#F0A030'], [2.4, 0, '#7FB05C'], [0, -1.8, '#8A4FB0']]) k.ball(c, 1.9, x, 13.4, z); k.ball('#F0A030', 1.8, 0, 15.6, 0); },
+  craft: (k) => { k.cyl('#D9A04A', 3.4, 2, 3, 0, 9.4, 0, 14); k.cyl('#C98A3A', 2, 3.8, 4, 0, 12.4, 0, 14); k.cyl('#E9C77D', 3.8, 2.2, 2.4, 0, 16.4, 0, 14); k.cyl('#3F7F9E', 3.5, 3.9, 0.9, 0, 13.6, 0, 14); },
+};
+for (const [id, make] of Object.entries(SIGN)) POI[`s_${id}`] = (k) => {
+  k.box(C.cream, 12, 9, 9); k.box('#6B4A35', 9.6, 4.4, 0.4, 0, 0, 4.5); for (const x of [-3.2, 3.2]) k.box('#F3D990', 2.6, 2.6, 0.3, x, 1.2, 4.7); k.box('#8A5D19', 12.8, 0.7, 9.8, 0, 9);
+  for (let i = 0; i < 9; i++) k.add(new THREE.BoxGeometry(1.4, 0.3, 3.4), i % 2 ? C.white : '#E0982B', -5.6 + i * 1.4, 6, 6, 0, 0.42);
+  make(k);
+};
+
 /* ---------- 把模型拍成地圖上的標記 ---------- */
 let studio = null, rest = 0;
-export function poiIcon(kind, color) { // 奶油白圓底、分類顏色的邊，模型站在上面
+// 奶油白底、分類顏色的邊，模型站在上面。景點是圓的；小店（shop）是有條紋遮雨棚的方招牌，有優惠券的（shop='coupon'）多一個紅色「券」
+export function poiIcon(kind, color, shop = '') {
   const S = 128;
   if (!studio) {
     const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffecc8, 2.2);
@@ -174,9 +193,18 @@ export function poiIcon(kind, color) { // 奶油白圓底、分類顏色的邊�
   scene.add(m); r.render(scene, cam); scene.remove(m);
   cv.width = cv.height = S;
   g.shadowColor = 'rgba(35,48,42,.35)'; g.shadowBlur = 7; g.shadowOffsetY = 3;
-  g.fillStyle = color; g.beginPath(); g.arc(64, 64, 55, 0, 7); g.fill();
-  g.shadowColor = 'transparent'; g.fillStyle = '#FBF8F0'; g.beginPath(); g.arc(64, 64, 48, 0, 7); g.fill();
-  g.drawImage(r.domElement, 2, -2, 124, 124);
+  if (shop) {
+    g.fillStyle = color; g.beginPath(); g.roundRect(14, 20, 100, 90, 20); g.moveTo(52, 108); g.lineTo(64, 123); g.lineTo(76, 108); g.fill();
+    g.shadowColor = 'transparent'; g.fillStyle = '#FBF8F0'; g.beginPath(); g.roundRect(21, 27, 86, 76, 14); g.fill();
+    g.drawImage(r.domElement, 17, 18, 94, 94);
+    for (let i = 0; i < 7; i++) { const x = 8 + i * 16; g.fillStyle = i % 2 ? '#FBF8F0' : color; g.beginPath(); g.moveTo(x + 1, 12); g.lineTo(x + 15, 12); g.lineTo(x + 16, 28); g.arc(x + 8, 28, 8, 0, Math.PI); g.closePath(); g.fill(); }
+    g.strokeStyle = 'rgba(110,70,15,.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(8, 12); g.lineTo(120, 12); g.stroke();
+    if (shop === 'coupon') { g.fillStyle = '#C8402F'; g.beginPath(); g.arc(103, 96, 21, 0, 7); g.fill(); g.strokeStyle = '#FBF8F0'; g.lineWidth = 4; g.stroke(); g.fillStyle = '#fff'; g.font = '900 25px "Noto Sans TC", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('券', 103, 98); }
+  } else {
+    g.fillStyle = color; g.beginPath(); g.arc(64, 64, 55, 0, 7); g.fill();
+    g.shadowColor = 'transparent'; g.fillStyle = '#FBF8F0'; g.beginPath(); g.arc(64, 64, 48, 0, 7); g.fill();
+    g.drawImage(r.domElement, 2, -2, 124, 124);
+  }
   geo.dispose();
   return g.getImageData(0, 0, S, S);
 }
@@ -194,7 +222,7 @@ const BY_NAME = [
 const BY_TYPE = [[/寺廟/, 'temple'], [/教堂/, 'church'], [/祠堂|書院/, 'hall'], [/宅第/, 'courtyard'], [/車站/, 'station'], [/牌坊/, 'gate'], [/城郭|關塞|古戰場/, 'fort'], [/學校/, 'school'], [/產業/, 'factory'], [/墓葬/, 'tomb'], [/碑碣|災難/, 'monument'], [/橋樑/, 'bridge'],
   [/燈塔/, 'lighthouse'], [/堤閘/, 'lake'], [/商店/, 'shophouse'], [/市場/, 'market'], [/戲劇院|集會堂/, 'theater'], [/博物館/, 'museum'], [/衙署|機關|銀行|辦公|官邸|醫院/, 'mansion']];
 export function kindOf({ n = '', k = '', t = '' }) {
-  if (k === 'oldshop' || k === 'shop') return 'shop';
+  if (k === 'oldshop' || k === 'shop') return `s_${shopGroup(t)}`;
   const name = String(n).replace(/\s/g, '').replace(/[(（][^)）]*[)）]/g, ''), hit = BY_NAME.find(([re]) => re.test(name)) || (k === 'heritage' && BY_TYPE.find(([re]) => re.test(t)));
   return hit ? hit[1] : k === 'heritage' ? 'mansion' : k === 'culture' ? 'museum' : 'park';
 }

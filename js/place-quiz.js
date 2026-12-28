@@ -67,5 +67,5 @@ export function buildQuiz(p, others, rand = Math.random) {
 export function storyText(p) {
   if (p.d) return p.d;
   const where = district(p.a);
-  return `${p.n}是${where ? `${where}的` : '這附近的'}老店${p.t && !p.t.startsWith('店家') ? `，類別是${p.t.split(/・(?=\d)/)[0]}` : ''}。它的故事還沒有人寫下來，進去坐坐，可以問問老闆。`;
+  return `${p.n}是${where ? `${where}的` : '這附近的'}${p.o ? '老店' : '在地小店'}${p.t && !p.t.startsWith('店家') ? `，類別是${p.t.split(/・(?=\d)/)[0]}` : ''}。它的故事還沒有人寫下來，進去坐坐，可以問問老闆。`;
 }

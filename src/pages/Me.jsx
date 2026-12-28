@@ -153,7 +153,7 @@ function Collection({ g }) {
       <Card className="p-4">
         <div className="flex items-baseline justify-between"><h2 className="m-0 font-serif text-lg font-black">紀念章冊</h2><span className="text-[13px] text-line-soft">{stamps.length} 個</span></div>
         {stamps.length ? <div className="mt-3 grid grid-cols-4 gap-x-1.5 gap-y-2.5">{stamps.slice(0, 40).map((s, i) => <figure key={i} className="m-0 text-center">{icon && <img src={icon(s.n, KIND_COLOR[s.k] || '#3E6B4F', s.d || undefined)} alt="" className="mx-auto block aspect-square w-full max-w-[68px]" />}<figcaption className="line-clamp-2 text-[12px] leading-tight">{s.n}</figcaption></figure>)}</div>
-          : <p className="m-0 mt-2 text-sm text-line-soft">還沒蓋過章。走到古蹟、老店旁邊，點開它按「蓋章」就能收集。</p>}
+          : <p className="m-0 mt-2 text-sm text-line-soft">還沒蓋過章。走到古蹟、老店旁邊，點開它拍一張照就能收集。</p>}
         {stamps.length > 40 && <p className="m-0 mt-2 text-center text-[13px] text-line-soft">還有 {stamps.length - 40} 個</p>}
       </Card>
       <Card className="p-4">

@@ -5,7 +5,7 @@
   ⚠️ 遊戲引擎是用 id 找元素（gmScore、gmStamp、gmSheet…），這裡的 id／class／data-act 不能隨便改。
     React 畫好之後（useEffect）才載入 js/game-boot.js，引擎才找得到這些元素。
 
-  mode="home"：主頁＝遊戲畫面。右下角兩顆大圓鈕：獅仔（我的獅仔、派獅仔、集合）、背包（背包、圖鑑），點開往上展開；右上角是圖層、環視、定位。任務在主導覽列的「活動」，按「去地圖解」過來時上方會有任務提示（MissionBanner）。
+  mode="home"：主頁＝遊戲畫面。右下角兩顆大圓鈕：獅仔（我的獅仔、派獅仔、集合）、背包（背包、兌換所、圖鑑），點開往上展開；右上角是圖層、環視、定位。任務在主導覽列的「活動」，按「去地圖解」過來時上方會有任務提示（MissionBanner）。
     還沒開始遊戲：上方「附近探索」卡片；從組隊頁出發（index.html?start=team）：先跑載入畫面，之後上方是計分板和遊戲選單（遊戲中，sessionStorage mitu-playing）。
   mode="game"：遊戲頁。大廳（載入畫面）→ 計分板＋下方遊戲按鍵，中間是「拍照驗證」（原本的蓋章）。
 */
@@ -19,6 +19,7 @@ import { dayStats, co2Of } from '../../js/week.js';
 import { IconPawPrint, IconPuzzle, IconStampMark, IconButt, IconLandmark } from '../ui/icons';
 import QuestList from '../ui/QuestList';
 import PhotoCheck from './PhotoCheck';
+import Keep from './Keep';
 
 const TIER_NAMES = ['見習偵探', '巷弄偵探', '社區偵探', '街區偵探', '城鎮偵探', '城市偵探', '山海偵探', '環島偵探', '傳說偵探', '謎途大師'];
 const rankOf = (lv) => `Lv.${lv} ${TIER_NAMES[Math.min(TIER_NAMES.length - 1, Math.floor((Math.max(1, lv) - 1) / 5))]}`;
@@ -171,7 +172,7 @@ if (START) {
 
 export default function GameScreen({ mode = 'game' }) {
   const [photo, setPhoto] = useState(false);
-  const next = useMemo(() => { const v = photo && window.mituTrip?.view(); return v?.kind === 'explore' && v.state === 'on' ? v : null; }, [photo]); // 正在找下一站：拍的是那一站
+  const next = useMemo(() => { const v = photo === true && window.mituTrip?.view(); return v?.state === 'on' ? v : null; }, [photo]); // 正在找下一站：拍的是那一站
   const [avatarReady, setAvatarReady] = useState(false);
   const [fogHint, setFogHint] = useState(() => sessionStorage.getItem('mitu-fog-hint-off') !== '1');
   const home = mode === 'home';
@@ -214,6 +215,7 @@ export default function GameScreen({ mode = 'game' }) {
         <DockBtn v={v} id="gmBackpackBtn" act="backpack" label="背包" extra={<b className="gm-badge" id="gmBagCount" hidden />}>
           <Svg><path d="M6 10a6 6 0 0 1 12 0v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" /><path d="M9 10V7a3 3 0 0 1 6 0v3" /><path d="M6 14h12" /><path d="M10 14v2.5h4V14" /></Svg>
         </DockBtn>
+        <DockBtn v={v} id="gmPetsBtn" act="pets" label="獅仔" extra={<b className="gm-badge" id="gmPetNew" hidden>新</b>}><IconMyLion size={24} /></DockBtn>
         <DockBtn v={v} id="gmBook" act="book" label="圖鑑">
           <Svg><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z" /><path d="M12 6v13.5" /></Svg>
         </DockBtn>
@@ -224,7 +226,7 @@ export default function GameScreen({ mode = 'game' }) {
   );
 
   useEffect(() => {
-    const onOpenPhoto = () => { if (window.mituTrip?.view()?.kind === 'quest') location.href = 'quest.html#photo'; else setPhoto(true); }; // 地標任務在任務頁拍
+    const onOpenPhoto = (e) => setPhoto(e.detail?.place ? e.detail : true); // 有 place：地點卡片按的「拍照，開始解謎」
     addEventListener('mitu-open-photo', onOpenPhoto);
     return () => removeEventListener('mitu-open-photo', onOpenPhoto);
   }, []);
@@ -350,7 +352,7 @@ export default function GameScreen({ mode = 'game' }) {
       <div className="gm-side">
         {home && (
           <>
-            {!playing && <div className="gm-group"><RoundBtn css label="附近的地標任務" onClick={() => { setGroup(null); setQuests(window.mituMe?.() || true); }} className="gm-group-btn gm-quest-btn"><IconLandmark size={34} /><small>任務</small></RoundBtn></div>}
+            {!playing && <div className="gm-group"><RoundBtn css label="附近的地標任務" onClick={() => { setGroup(null); setQuests(window.mituMe?.() || true); }} className="gm-group-btn gm-quest-btn"><IconLandmark size={32} /><small>地標任務</small></RoundBtn></div>}
             <SideGroup id="gmGroupLion" label="獅仔" open={group === 'lion'} onToggle={() => setGroup((g) => (g === 'lion' ? null : 'lion'))}
               icon={<IconLion size={34} />} badge={<b className="gm-badge" id="gmBuddyN">0</b>}>
               <span onClick={() => setGroup(null)}><DockBtn v id="gmPetsBtn" act="pets" label="我的獅仔" extra={<b className="gm-badge" id="gmPetNew" hidden>新</b>}><IconMyLion size={26} /></DockBtn></span>
@@ -360,6 +362,7 @@ export default function GameScreen({ mode = 'game' }) {
             <SideGroup id="gmGroupBag" label="背包" open={group === 'bag'} onToggle={() => setGroup((g) => (g === 'bag' ? null : 'bag'))}
               icon={<IconBackpack size={32} />} badge={<b className="gm-badge" id="gmBagCount" hidden />}>
               <span onClick={() => setGroup(null)}><DockBtn v id="gmBackpackBtn" act="backpack" label="背包"><IconBackpack size={25} /></DockBtn></span>
+              <span onClick={() => setGroup(null)}><DockBtn v id="gmShop" act="shop" label="兌換所"><IconButt size={26} /></DockBtn></span>
               <span onClick={() => setGroup(null)}><DockBtn v id="gmBook" act="book" label="圖鑑"><IconBook size={25} /></DockBtn></span>
             </SideGroup>
           </>
@@ -405,12 +408,15 @@ export default function GameScreen({ mode = 'game' }) {
           <p className="gm-kind" id="gmKind" />
           <h2 id="gmName" />
           <p className="gm-meta" id="gmMeta" />
+          <button type="button" className="gm-hear" id="gmStepStory"><Svg size={18}><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /></Svg><span id="gmAudio">聽介紹</span></button>
           <p className="gm-desc" id="gmDesc" />
-          {/* 平常探索三步驟：聽故事 → 答題 → 蓋章（js/game.js 的 renderSteps） */}
-          <div className="gm-steps" id="gmSteps">
-            <button type="button" className="gm-step" id="gmStepStory"><i>1</i><b id="gmAudio">聽故事</b><small /></button>
-            <button type="button" className="gm-step" id="gmStepQuiz"><i>2</i><b>答題</b><small /></button>
-            <button type="button" className="gm-step" id="gmStepStamp"><i>3</i><b>蓋章</b><small /></button>
+          {/* 小解謎：一顆大按鈕（帶路 → 拍照 → 答題），下面寫清楚可以得到什麼（js/game.js 的 renderSteps） */}
+          <div id="gmPlayBox" className="gm-play">
+            <ol className="gm-steps" id="gmSteps" />
+            <button type="button" id="gmPlay" className="gm-btn gm-btn-primary gm-play-btn">開始解謎</button>
+            <p id="gmPlayTip" className="gm-play-tip" />
+            <h3>可以得到</h3>
+            <ul id="gmGains" className="gm-gains" />
           </div>
           {/* 合作店家的優惠券（js/game.js 的 renderCoupon） */}
           <div className="gm-coupon" id="gmCoupon" hidden>
@@ -426,98 +432,18 @@ export default function GameScreen({ mode = 'game' }) {
             <h3 id="gmQuizQ" />
             <div className="gm-quiz-opts" id="gmQuizOpts" />
             <p id="gmQuizMsg" role="status" />
-            <button type="button" className="gm-quiz-back" id="gmQuizBack">先回去看故事</button>
+            <button type="button" className="gm-quiz-back" id="gmQuizBack">回去看介紹</button>
           </div>
           <div className="gm-actions">
             <button type="button" id="gmQuestGo" className="gm-btn gm-btn-primary" hidden>進入地標任務</button>
             <button type="button" id="gmGo" className="gm-btn gm-btn-primary">走路過去</button>
-            <button type="button" id="gmArBtn" className="gm-btn">AR 合照</button>
-            <a id="gmMore" target="_blank" rel="noopener" className="gm-btn">詳細資料</a>
           </div>
-          <p className="gm-source" id="gmSource" />
+          <p className="gm-source" id="gmSource"><span />{' '}<a id="gmMore" target="_blank" rel="noopener">詳細資料</a></p>
         </div>
       </GlassCard>
 
-      {/* 探險背包（道具使用、老物件鑑定、裝備好禮、收藏章冊） */}
-      <GlassCard data-glass-skip="" tint={0.9} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-backpack !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmBackpackSheet" role="dialog" aria-labelledby="gmBackpackTitle" hidden>
-        <CloseBtn data-close-backpack="" />
-        <div className="gm-body">
-          <div className="gm-bp-head">
-            <h2 id="gmBackpackTitle">探險背包</h2>
-            <span className="gm-dex-count" id="gmBpTotal">0 件</span>
-          </div>
-          <div className="gm-bp-buff" id="gmBpBuff" hidden />
-          <div className="gm-bp-tabs" id="gmBpTabs" role="tablist" aria-label="背包分類">
-            <button type="button" className="gm-bp-tab is-active" data-bp-tab="items">道具</button>
-            <button type="button" className="gm-bp-tab" data-bp-tab="relics">老物件</button>
-            <button type="button" className="gm-bp-tab" data-bp-tab="gifts">裝備好禮</button>
-            <button type="button" className="gm-bp-tab" data-bp-tab="keepsakes">章冊碎片</button>
-          </div>
-          <div className="gm-bp-content" id="gmBpContent" />
-          <div className="gm-bp-foot">
-            <button type="button" className="gm-btn" data-bp-nav="dex">獅仔收藏庫</button>
-            <button type="button" className="gm-btn gm-btn-primary" data-bp-nav="score">計分板／菸蒂兌換</button>
-          </div>
-        </div>
-      </GlassCard>
-
-      {/* 計分板詳細 */}
-      <GlassCard data-glass-skip="" tint={0.88} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-bag !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmBag" role="dialog" aria-labelledby="gmBagTitle" hidden>
-        <CloseBtn data-close-bag="" />
-        <div className="gm-body">
-          <h2 id="gmBagTitle">計分板</h2>
-          <ol className="gm-board" id="gmBoard" />
-          <div className="gm-bag-grid" id="gmBagGrid" />
-          <div id="gmBagList" />
-        </div>
-      </GlassCard>
-
-      {/* 獅仔收藏庫（未解鎖縣市／社區款先以影子剪影顯示） */}
-      <GlassCard data-glass-skip="" tint={0.88} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-dex !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmLionDex" role="dialog" aria-labelledby="gmDexTitle" hidden>
-        <CloseBtn data-close-dex="" />
-        <div className="gm-body">
-          <div className="gm-dex-head">
-            <h2 id="gmDexTitle">獅仔收藏庫</h2>
-            <span className="gm-dex-count" id="gmDexCount">0</span>
-          </div>
-          <p className="gm-meta">牠們原本守護著各地，因為故事沒人聽，在霧裡忘了自己的家。到當地聽完故事、答對題，獅仔就會想起來，跟你一起走</p>
-          <div className="gm-dex-party" id="gmDexParty" />
-          <div className="gm-dex-rar" id="gmDexRar" role="group" aria-label="稀有度" />
-          <div className="gm-dex-tabs" id="gmDexTabs" role="tablist" aria-label="獅仔分類" />
-          <div className="gm-dex-grid" id="gmDexGrid" />
-        </div>
-      </GlassCard>
-
-      {/* 我的獅仔：看現在的獅仔、餵點心升等（js/my-lions.js） */}
-      <GlassCard data-glass-skip="" tint={0.94} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-pets !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmPets" role="dialog" aria-labelledby="gmPetsTitle" hidden>
-        <CloseBtn data-close-pets="" />
-        <div className="gm-body">
-          <div className="gm-dex-head">
-            <h2 id="gmPetsTitle">我的獅仔</h2>
-            <span className="gm-dex-count" id="gmPetCount">0 隻</span>
-          </div>
-          <div className="gm-pet-main" id="gmPetMain">
-            <div className="gm-pet-top">
-              <div className="gm-pet-stage" id="gmPetStage">
-                <div className="gm-unlock-glow" aria-hidden="true" />
-                <div className="gm-unlock-stars" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
-                <canvas className="gm-unlock-cv" id="gmPetCv" aria-label="3D 獅仔，可以左右拖著看" />
-                <div className="gm-pet-fog" aria-hidden="true"><i /><i /><i /><i /></div>
-              </div>
-              <div className="gm-pet-info" aria-live="polite">
-                <span className="gm-pet-lv" id="gmPetLv">Lv.1</span>
-                <h3 id="gmPetName" />
-                <p id="gmPetTag" />
-                <div className="gm-pet-bar"><i id="gmPetXp" /></div>
-                <small id="gmPetXpText" />
-              </div>
-            </div>
-            <div className="gm-pet-foods" id="gmPetFoods" />
-            <div className="gm-dex-grid gm-pet-grid" id="gmPetGrid" />
-          </div>
-          <div className="gm-bp-empty" id="gmPetEmpty" hidden>還沒有獅仔。<br />走近一個地方、聽完故事、答對題，迷路的獅仔就會從霧裡走出來！</div>
-        </div>
-      </GlassCard>
+      {/* 獅仔的家、兌換所、背包、圖鑑 */}
+      <Keep />
 
       {/* 遊戲選單 */}
       <GlassCard data-glass-skip="" tint={0.88} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-menu !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmMenu" role="dialog" aria-modal="true" aria-labelledby="gmMenuTitle" hidden>
@@ -568,12 +494,12 @@ export default function GameScreen({ mode = 'game' }) {
           </div>
           <p className="gm-unlock-bio" id="gmUnlockBio">準備好迎接新的旅行小夥伴了嗎？</p>
           <div className="gm-unlock-prog-wrap">
-            <div className="gm-unlock-prog-head"><span>獅仔收藏庫</span><b id="gmUnlockCount">0</b></div>
+            <div className="gm-unlock-prog-head"><span>獅仔圖鑑</span><b id="gmUnlockCount">0</b></div>
             <div className="gm-unlock-prog"><i id="gmUnlockBar" /></div>
           </div>
           <div className="gm-unlock-actions">
-            <Btn tone="coral" size="md" id="gmUnlockOk" className="flex-1"><span className="gm-when-new">收進隊伍</span><span className="gm-when-again">回收藏庫</span></Btn>
-            <GlassButton material="clear" tint={0.75} size="md" id="gmUnlockDex" className="!rounded-[18px] font-bold text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">打開收藏庫</GlassButton>
+            <Btn tone="coral" size="md" id="gmUnlockOk" className="flex-1"><span className="gm-when-new">收進隊伍</span><span className="gm-when-again">好</span></Btn>
+            <GlassButton material="clear" tint={0.75} size="md" id="gmUnlockDex" className="!rounded-[18px] font-bold text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">打開圖鑑</GlassButton>
           </div>
         </div>
       </div>
@@ -606,16 +532,18 @@ export default function GameScreen({ mode = 'game' }) {
         <div className="fixed inset-0 z-[60] flex items-end bg-black/40" onClick={() => setQuests(null)}>
           <div role="dialog" aria-modal="true" aria-label="附近的地標任務" onClick={(e) => e.stopPropagation()} className="mx-auto max-h-[86%] w-full max-w-[520px] overflow-y-auto rounded-t-[28px] bg-sage px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+20px)] text-line">
             <div className="mb-3 flex items-center justify-between"><div><h2 className="m-0 font-serif text-xl font-black">附近的地標任務</h2><p className="m-0 text-sm text-line-soft">挑一條路線，一個人或約朋友一起玩</p></div><CloseBtn onClick={() => setQuests(null)} className="grid size-11 place-items-center rounded-full border-0 bg-cream text-line" /></div>
-            <QuestList at={Array.isArray(quests) ? quests : null} onPick={(q) => { location.href = `quest.html?id=${q.id}#team`; }} onMap={(q) => { setQuests(null); window.mituShowQuest?.(q.id); }} />
+            <QuestList at={Array.isArray(quests) ? quests : null} onPick={(q) => { location.href = `quest.html?id=${q.id}`; }} onMap={(q) => { setQuests(null); window.mituShowQuest?.(q.id); }} />
           </div>
         </div>
       )}
 
       {/* 拍照驗證（照繪本風原型 05）：通過後在附近地點蓋章 */}
       {photo && (
-        <div data-glass-backdrop="" data-glass-skip="" className="paper-dots fixed inset-0 z-[60] overflow-y-auto bg-sage pb-[calc(env(safe-area-inset-bottom)+110px)]">
-          {next ? <PhotoCheck key={next.stop.id} demo={!!window.mituIsSim?.()} back={() => setPhoto(false)} title={next.name} passLabel="過關" tip="站到和照片一樣的角度，讓輪廓重疊再拍。"
-            overlay={{ src: next.stop.img.startsWith('http') ? `${next.stop.img}?mitu=1` : next.stop.img, label: next.stop.label, credit: next.stop.credit }}
+        <div data-glass-backdrop="" data-glass-skip="" className="paper-dots fixed inset-0 z-[60] overflow-x-hidden overflow-y-auto bg-sage pb-[calc(env(safe-area-inset-bottom)+110px)]">
+          {photo.place ? <PhotoCheck demo={!!window.mituIsSim?.()} back={() => setPhoto(false)} title={photo.place} passLabel="答題去" tip="把店面或招牌、建築的正面拍進去。" overlay={photo.overlay || null}
+            gps={() => window.mituPlaceGps?.() || { ok: false, text: '地圖還沒載好' }} onPass={() => { setPhoto(false); dispatchEvent(new Event('mitu-place-photo')); }} />
+          : next ? <PhotoCheck key={next.stop.id} demo={!!window.mituIsSim?.()} back={() => setPhoto(false)} title={next.name} passLabel="過關" tip={next.stop.img ? '站到和照片一樣的角度，讓輪廓重疊再拍。' : next.clues.find((c) => c.k === 'observe')?.text || '走到這一站，把它拍下來。'}
+            overlay={next.stop.img ? { src: next.stop.img.startsWith('http') ? `${next.stop.img}?mitu=1` : next.stop.img, label: next.stop.label, credit: next.stop.credit } : null}
             gps={() => window.mituTripGps?.() || { ok: false, text: '地圖還沒載好' }}
             onPass={() => { setPhoto(false); window.mituTrip.pass('pass'); }} onReport={() => { setPhoto(false); window.mituTrip.pass('report'); }} />
           : <PhotoCheck demo={!!window.mituIsSim?.()} back={() => setPhoto(false)} passLabel="蓋紀念章" tip="走到古蹟、老店或景點附近，把它拍下來就能蓋紀念章。"

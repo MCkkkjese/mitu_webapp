@@ -263,7 +263,7 @@ export function addFog(map, getMe, getPeeks) {
     ctx.globalAlpha = 1;
   };
 
-  const away = () => document.hidden || document.body.classList.contains('tab-away');
+  const away = () => document.hidden || document.body.matches('.tab-away, .page-open');
   let raf = 0;
   redraw = () => { if (!raf) raf = requestAnimationFrame((t) => { raf = 0; if (!away()) draw(t); }); };
   map.on('render', () => { if (!away()) draw(); });

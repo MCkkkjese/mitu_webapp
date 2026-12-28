@@ -1,7 +1,7 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   按「開始」先在按鈕上面跳出兩個小框，選了才進去：
-    開始遊戲：顯示現在的模式（平常走路就是平常探索），可以切換到地標任務；選了模式就到組隊頁（quest.html）選一個人或組隊
+    開始遊戲：顯示現在的模式（平常走路就是平常探索），可以切換到地標任務；選了模式就到 quest.html 選一個人或組隊
     加入遊戲：直接開相機掃朋友的 QR Code，下面可以改成輸入 6 碼代碼（js/room.js）
   別的元件要打開選單：import { openPlayMenu } from './PlayMenu'
 */
@@ -9,13 +9,13 @@ import { useEffect, useState } from 'react';
 import { Card, Btn, RoundBtn } from './book';
 import { IconClose } from './icons';
 import QrScan from './QrScan';
-import { runSummary } from '../data/quest';
+import { runSummary, RESUME_URL } from '../data/quest';
 import { cleanRoomCode, codeFrom } from '../../js/room.js';
 
 const MODES = [
-  { id: 'explore', title: '平常探索', sub: '跟著老照片找附近的古蹟，一站一站拍照過關', href: 'quest.html?for=explore#team',
+  { id: 'explore', title: '平常探索', sub: '跟著老照片找附近的古蹟，一站一站拍照過關', href: 'quest.html?for=explore',
     icon: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></> },
-  { id: 'quest', title: '地標任務', sub: '設計好的解謎路線，每個人看到的線索不一樣', href: 'quest.html#team',
+  { id: 'quest', title: '地標任務', sub: '設計好的解謎路線，每個人看到的線索不一樣', href: 'quest.html',
     icon: <path d="M3 9.5 12 4l9 5.5M5 10v8M10 10v8M14 10v8M19 10v8M3 20.5h18" /> },
 ];
 
@@ -104,7 +104,7 @@ export default function PlayMenu() {
                     );
                   })}
                 </div>
-                {mode === 'quest' && run && <Btn css tone="mustard" className="w-full" onClick={() => go('quest.html#puzzle')}>繼續「{run.name}」（{run.text}）</Btn>}
+                {mode === 'quest' && run && <Btn css tone="mustard" className="w-full" onClick={() => go(RESUME_URL)}>繼續「{run.name}」（{run.text}）</Btn>}
                 <Btn css className="w-full" onClick={() => go(now.href)}>{mode === 'quest' && run ? '重新選任務' : '下一步'}</Btn>
               </>
             )}

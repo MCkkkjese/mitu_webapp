@@ -12,6 +12,9 @@
 import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
 import {
   getAuth,
+  initializeAuth,
+  indexedDBLocalPersistence,
+  browserPopupRedirectResolver,
   GoogleAuthProvider,
   setPersistence,
   browserLocalPersistence,
@@ -65,9 +68,13 @@ export const ADMIN_ALIAS = 'admin';
 export const ADMIN_EMAIL = 'admin@mitu.app';
 
 const app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
-export const auth = getAuth(app);
+// 登入狀態固定放在 localStorage 一個地方。以前先用預設（IndexedDB）再搬到 localStorage，每開一頁就搬一次；
+// 主頁同時載好幾頁時，剛好在搬的那一刻會讀成「沒登入」，已登入的人就被要求再登入一次。
+// 舊的登入（存在 IndexedDB）第一次打開會自動搬過來
+export const auth = (() => {
+  try { return initializeAuth(app, { persistence: [browserLocalPersistence, indexedDBLocalPersistence, browserSessionPersistence], popupRedirectResolver: browserPopupRedirectResolver }); } catch (e) { return getAuth(app); }
+})();
 export const db = getFirestore(app);
-setPersistence(auth, browserLocalPersistence).catch(() => {});
 
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });

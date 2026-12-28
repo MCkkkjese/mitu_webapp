@@ -4,6 +4,17 @@
   預設使用新配色「京都抹茶漸變（Kyoto Matcha）」，同時完整保留「香檳金屬漸變（Champagne Slate）」
   與原始「經典繪本探險風（classic）」，可隨時在「設定 → 外觀配色」一鍵切換。
 */
+/* 每一支手機看到的版面比例都一樣：不管螢幕多寬，一律用 402 點寬來排版，再由瀏覽器等比例放大縮小。平板、電腦不變 */
+(function () {
+  var W = 402, meta = document.querySelector('meta[name="viewport"]');
+  if (!meta || Math.min(screen.width, screen.height) >= 600) return;
+  var base = meta.content, fit = function () {
+    var wide = matchMedia('(orientation: landscape)').matches, v = wide ? base : 'width=' + W + ', viewport-fit=cover, user-scalable=no';
+    if (meta.content !== v) meta.content = v;
+  };
+  fit();
+  addEventListener('orientationchange', function () { setTimeout(fit, 60); });
+})();
 (function () {
   const THEME_KEY = 'mitu-theme';
   const DEFAULT_THEME = 'classic';

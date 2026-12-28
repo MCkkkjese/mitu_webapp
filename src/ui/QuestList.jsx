@@ -5,7 +5,7 @@
 */
 import { useMemo, useState } from 'react';
 import { Card, Btn, Tag } from './book';
-import { QUESTS, distM, fmtM, runSummary } from '../data/quest';
+import { QUESTS, distM, fmtM, runSummary, RESUME_URL } from '../data/quest';
 
 const last = () => { try { const t = JSON.parse(localStorage.getItem('mitu-trail') || '[]').at(-1); return t ? [t[0], t[1]] : null; } catch (e) { return null; } };
 export const nearQuests = (at) => QUESTS.filter((q) => q.ready).map((q) => ({ q, d: at ? distM(at, q.stops[0].at) : null })).sort((a, b) => a.d - b.d);
@@ -16,7 +16,7 @@ export default function QuestList({ at, onPick, onMap }) {
   const list = key ? all.filter(({ q }) => `${q.name}${q.area}`.replaceAll('臺', '台').includes(key)) : all;
   return (
     <div className="flex flex-col gap-3">
-      {run && <Btn css tone="mustard" className="w-full" onClick={() => { location.href = 'quest.html#puzzle'; }}>繼續「{run.name}」（{run.text}）</Btn>}
+      {run && <Btn css tone="mustard" className="w-full" onClick={() => { location.href = RESUME_URL; }}>繼續「{run.name}」（{run.text}）</Btn>}
       <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="找縣市或任務名稱" aria-label="找地標任務" className="h-12 w-full min-w-0 rounded-2xl border border-line/15 bg-white/85 px-4 text-base text-line" />
       {list.slice(0, n).map(({ q, d }) => (
         <Card key={q.id} css className="flex gap-3 p-3">

@@ -3,12 +3,13 @@
   MiTu 謎途 — 平常探索的「下一站」：從附近的古蹟挑出一條路線，一站一站走過去拍照（規則，不碰畫面，可以在 node 測試）
   - 只挑有照片、而且照片能在手機上比對輪廓的地點：有收老照片的優先，再來是文化資產局的古蹟照片
   - 放棄一站：難度 +1，後面改挑更遠的，而且多走一站；難度 1 以上先不說地名，要看提示才知道
+  - 地標任務也用同一套：路線固定（questTrip），名字先不說，靠線索找；跳過一站不會換路線
   - 進度存在這支手機（mitu-trip），12 小時內有效；組隊時整條路線放在房間裡，大家一樣（js/room.js）
 */
-import { distM, dirName } from './quests.js';
+import { distM, dirName, questById, CLUES } from './quests.js';
 
 export const TRIP_KEY = 'mitu-trip', TRIP_MS = 12 * 3600e3;
-export const PTS = { pass: 100, report: 40 }; // 拍照過關／比對不過但人在現場
+export const PTS = { pass: 100, hint: 80, report: 40 }; // 拍照過關／比對不過但人在現場
 const FIRST = 4, MAX_STOPS = 8;
 const OPEN = /^https:\/\/data\.boch\.gov\.tw\//; // 允許網頁讀取像素的照片來源
 
@@ -44,6 +45,20 @@ export function newTrip(places, from, opt = {}) {
   const stops = pickStops(places, from, opt);
   return stops.length ? { t: Date.now(), level: 0, idx: 0, stops, log: [], hint: 0 } : null;
 }
+/* ---------- 地標任務 ---------- */
+const questStops = (q) => q.stops.map((s) => ({ id: `${q.id}-${s.n}`, n: s.name, at: s.at, a: s.area || '', d: s.story, t: s.title, img: s.img || '', old: false, label: '古蹟照片', credit: '文化部文化資產局', near: s.near, clues: s.clues, src: s.src, piece: s.piece }));
+export const questTrip = (q) => ({ t: Date.now(), q: q.id, level: 0, idx: 0, stops: questStops(q), log: [], hint: 0, final: '' });
+// 存檔、傳給隊友時，任務只留代號和進度，內容每支手機自己有
+export const slim = (t) => (t?.q ? { t: t.t, q: t.q, idx: t.idx, log: t.log, hint: t.hint, final: t.final || '' } : t);
+// 自己分到哪幾種線索（組隊時每個人不一樣），只存在這支手機
+const MINE_KEY = 'mitu-trip-mine';
+export function saveMine(clues, kid) { try { localStorage.setItem(MINE_KEY, JSON.stringify({ clues, kid: !!kid })); } catch (e) {} }
+export function cluesOf(s) {
+  let m = null;
+  try { m = JSON.parse(localStorage.getItem(MINE_KEY) || 'null'); } catch (e) {}
+  const keys = (Array.isArray(m?.clues) ? m.clues : []).filter((k) => CLUES[k]);
+  return s?.clues ? (keys.length ? keys : Object.keys(CLUES)).map((k) => ({ k, label: CLUES[k].label, text: s.clues[k][m?.kid ? 'kid' : 't'] })) : [];
+}
 export const current = (trip) => (trip && trip.idx < trip.stops.length ? trip.stops[trip.idx] : null);
 export function pass(trip, how = 'pass') {
   const s = current(trip);
@@ -53,25 +68,33 @@ export function pass(trip, how = 'pass') {
 export function giveUp(trip, places, from, opt = {}) {
   const s = current(trip);
   if (!s) return trip;
+  if (trip.q) return pass(trip, 'skip'); // 任務的路線是設計好的，跳過就往下一站
   const level = Math.min(4, trip.level + 1), left = trip.stops.length - trip.idx - 1, n = Math.max(1, Math.min(MAX_STOPS - trip.idx - 1, left + 1));
   const next = pickStops(places, from, { ...opt, level, n, used: trip.stops.slice(0, trip.idx + 1).map((x) => x.id) });
   return { ...trip, level, hint: 0, stops: [...trip.stops.slice(0, trip.idx + 1), ...(next.length ? next : trip.stops.slice(trip.idx + 1))], idx: trip.idx + 1, log: [...trip.log, { id: s.id, r: 'skip' }] };
 }
 export const scoreOf = (trip) => (trip?.log || []).reduce((a, x) => a + (PTS[x.r] || 0), 0);
 // 難度 0 直接說地名；難度 1 以上要先看提示
-export const nameOf = (trip) => { const s = current(trip); return !s ? '' : trip.level && !trip.hint ? '這是哪裡？' : s.n; };
+export const nameOf = (trip) => { const s = current(trip); return !s ? '' : trip.q ? (trip.hint ? s.n : s.t) : trip.level && !trip.hint ? '這是哪裡？' : s.n; };
 export function wayTo(from, s) { const d = distM(from, s.at); return { d, dir: dirName(from, s.at) }; }
 export function hints(trip) {
   const s = current(trip);
   if (!s) return [];
+  if (trip.q) return [s.near];
   const first = s.d.split('。')[0], blind = first.replaceAll(s.n, '這裡').replaceAll(`「${s.n}」`, '這裡');
   return [`${trip.level ? `它叫「${s.n}」。` : ''}在${s.a.replace(/\d.*$/, '') || '附近'}一帶${s.t ? `，是${s.t.replaceAll('・', '、')}` : ''}。`, first ? `${trip.level ? first : blind}。` : '對照照片裡的屋頂和門窗，找找看。', '按「帶我去」，地圖會畫出走過去的路。'];
 }
 
 const okStop = (s) => s && typeof s.n === 'string' && Array.isArray(s.at) && s.at.every(Number.isFinite) && (OPEN.test(s.img) || /^img\/old\/[\w.]+$/.test(s.img) || /^data:image\/(jpeg|png|webp);base64,/.test(s.img));
 export function clean(t) { // 房間裡的路線是別人寫的，要檢查
+  if (t?.q) {
+    const q = questById(String(t.q));
+    if (!q?.ready || !(t.t > 0) || Date.now() - t.t > TRIP_MS) return null;
+    const log = (Array.isArray(t.log) ? t.log : []).slice(0, q.stops.length).filter((x) => x && ['pass', 'hint', 'report', 'skip'].includes(x.r)).map((x) => ({ id: String(x.id).slice(0, 60), r: x.r }));
+    return { ...questTrip(q), t: t.t, idx: Math.max(0, Math.min(q.stops.length, t.idx | 0)), hint: t.hint ? 1 : 0, log, final: ['ok', 'skip'].includes(t.final) ? t.final : '' };
+  }
   if (!t || !Array.isArray(t.stops) || !t.stops.length || !t.stops.every(okStop) || !(t.idx >= 0) || !(t.t > 0) || Date.now() - t.t > TRIP_MS) return null;
   return { t: t.t, level: Math.max(0, Math.min(4, t.level | 0)), idx: Math.min(t.stops.length, t.idx | 0), hint: t.hint ? 1 : 0, stops: t.stops.slice(0, MAX_STOPS), log: Array.isArray(t.log) ? t.log.slice(0, MAX_STOPS) : [] };
 }
 export function loadTrip() { try { return clean(JSON.parse(localStorage.getItem(TRIP_KEY) || 'null')); } catch (e) { return null; } }
-export function saveTrip(t) { try { if (t) localStorage.setItem(TRIP_KEY, JSON.stringify(t)); else localStorage.removeItem(TRIP_KEY); } catch (e) {} }
+export function saveTrip(t) { try { if (t) localStorage.setItem(TRIP_KEY, JSON.stringify(slim(t))); else localStorage.removeItem(TRIP_KEY); } catch (e) {} }

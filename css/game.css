@@ -294,20 +294,33 @@ body.is-safe-nav .gm-nav-text span { font-size: 15px; }
 .gm-source { margin: 12px 0 0; font-size: 11px; color: var(--muted); }
 
 /* 平常探索三步驟：聽故事 → 答題 → 蓋章 */
-.gm-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; }
+/* 地點卡片的小解謎：進度、大按鈕、可以得到什麼 */
+.gm-play h3 { margin: 14px 0 8px; font-size: 16px; font-weight: 900; color: var(--ink); }
+.gm-steps { display: flex; margin: 12px 0 10px; padding: 0; list-style: none; }
+.gm-steps li { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.gm-steps li + li::before { content: ""; position: absolute; top: 14px; right: calc(50% + 20px); width: calc(100% - 40px); height: 3px; border-radius: 3px; background: rgba(60, 50, 30, .14); }
+.gm-steps i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(60, 50, 30, .12); font: 900 15px var(--sans); color: var(--ink); }
+.gm-steps .is-done { color: var(--green); }
+.gm-steps .is-done i { background: var(--green); }
+.gm-steps .is-done i::before { content: ""; width: 6px; height: 12px; margin-top: -3px; border: solid #FBF8F0; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.gm-steps li.is-done + li.is-done::before { background: var(--green); }
+.gm-play-btn { background: var(--green) !important; color: #FBF8F0 !important; width: 100%; min-height: 58px; border: 0; border-radius: 20px; font-size: 19px !important; font-weight: 900; cursor: pointer; }
+.gm-play-btn:disabled { background: rgba(60, 50, 30, .12) !important; color: var(--muted) !important; cursor: default; }
+.gm-play-tip { margin: 7px 0 0 !important; text-align: center; font-size: 14px; color: var(--muted); }
+.gm-gains { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.gm-gains li { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 9px 10px; border-radius: 16px; background: rgba(255, 255, 255, .6); }
+.gm-gains img { width: 36px; height: 36px; object-fit: contain; flex: none; }
+.gm-gains em { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #C8402F; color: #fff; font: 900 18px var(--sans); }
+.gm-gains span { min-width: 0; }
+.gm-gains b { display: block; font-size: 14.5px; line-height: 1.25; overflow-wrap: anywhere; }
+.gm-gains small { font-size: 12.5px; color: var(--muted); }
+.gm-gains .is-done { opacity: .6; }
+.gm-hear { display: inline-flex; align-items: center; gap: 5px; min-height: 38px; margin: 2px 0 0; padding: 0 13px; border: 0; border-radius: 999px; background: rgba(62, 107, 79, .13); color: var(--green); font: 700 14px var(--sans); cursor: pointer; }
+.gm-hear[hidden], .gm-play[hidden], .gm-actions [hidden] { display: none !important; }
+.gm-source a { color: var(--green); }
+.gm-sheet.is-quiz .gm-play, .gm-sheet.is-quiz .gm-hear { display: none; }
+.gm-side-pin { padding: 3px 10px; border: 2px solid #FBF8F0; border-radius: 999px; background: #E0982B; color: #3A2606; font: 900 13px var(--sans); box-shadow: 0 3px 8px rgba(35, 48, 42, .3); cursor: pointer; z-index: 3; }
 .gm-steps[hidden], .gm-quiz[hidden], .gm-sheet.is-quiz .gm-desc, .gm-sheet.is-quiz .gm-meta, .gm-sheet.is-quiz .gm-steps, .gm-sheet.is-quiz .gm-actions, .gm-sheet.is-quiz .gm-photo { display: none; }
-.gm-step {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 10px 4px 9px; cursor: pointer;
-  border: 1.5px solid transparent; border-radius: 16px; background: var(--green-soft); color: var(--ink); font-family: var(--sans);
-}
-.gm-step i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 255, 255, .8); font: 800 13px var(--sans); }
-.gm-step b { font-size: 15.5px; }
-.gm-step small { font-size: 12px; color: var(--muted); white-space: nowrap; }
-.gm-step.is-ready { border-color: var(--green); }
-.gm-step.is-ready i, .gm-step.is-done i { background: var(--green); color: #FBF8F0; }
-.gm-step.is-done i { font-size: 0; }
-.gm-step.is-done i::before { content: ""; width: 5px; height: 10px; margin-top: -2px; border: solid #FBF8F0; border-width: 0 2.4px 2.4px 0; transform: rotate(42deg); }
-.gm-step:active { transform: scale(.97); }
 .gm-quiz h3 { margin: 10px 0 10px; font: 900 18px/1.45 var(--serif); color: var(--ink); }
 .gm-quiz-opts { display: grid; gap: 8px; }
 .gm-quiz-opt {
@@ -328,6 +341,16 @@ body.is-safe-nav .gm-nav-text span { font-size: 15px; }
 .gm-quest-pin span { display: flex; flex-direction: column; align-items: flex-start; margin: 0 0 12px -8px; padding: 6px 14px 7px 16px; border-radius: 0 16px 16px 0; background: #B5482E; color: #FBF8F0; white-space: nowrap; }
 .gm-quest-pin small { font: 700 12px/1.2 var(--sans); opacity: .95; }
 .gm-quest-pin b { font: 900 16px/1.25 var(--serif); }
+.gm-playing .gm-quest-pin { display: none; } /* 遊戲中只看自己這一趟的路線 */
+/* 這一趟每一站的號碼 */
+.gm-stop-pin { display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; cursor: pointer; z-index: 3; font-family: var(--sans); }
+.gm-stop-pin b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #FBF8F0; border: 3px solid #D8703F; color: #8A3D18; font-size: 17px; font-weight: 900; box-shadow: 0 3px 8px rgba(35, 48, 42, .3); }
+.gm-stop-pin.is-next { z-index: 4; }
+.gm-stop-pin.is-next b { width: 48px; height: 48px; border-color: #FBF8F0; background: #D8703F; color: #fff; font-size: 23px; }
+.gm-stop-pin.is-next span { order: -1; margin-bottom: 4px; padding: 4px 11px; border-radius: 999px; background: #D8703F; color: #fff; font-size: 14px; font-weight: 800; box-shadow: 0 3px 8px rgba(35, 48, 42, .3); }
+.gm-stop-pin.is-done b { border-color: #FBF8F0; background: #3E6B4F; }
+.gm-stop-pin.is-done svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.gm-stop-pin.is-skip b { border-color: #A9A79C; color: #6f6d64; opacity: .85; }
 .quest-far .gm-quest-pin span, .gm-quest-pin.is-crowded span { display: none; }
 .quest-far .gm-quest-pin i { width: 42px; height: 42px; border-width: 3px; }
 .quest-far .gm-quest-pin i svg { width: 22px; height: 22px; }

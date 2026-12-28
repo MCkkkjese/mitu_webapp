@@ -268,8 +268,8 @@ html.is-fullscreen body.gm-home { touch-action: none; } /* 只有面板裡面可
 .gm-layer-wrap > button svg { width: 26px; height: 26px; }
 .gm-layer-wrap .gm-look small { font-size: 12px; }
 .gm-home .gm-layer-wrap { top: calc(env(safe-area-inset-top) + var(--next-h, 130px) + 26px) !important; }
-/* 任務按鈕：和地圖上的任務標同一個磚紅色 */
-.gm-quest-btn { background: #b5482e !important; color: #fbf8f0 !important; }
+.gm-quest-btn { color: #b5482e !important; }
+.gm-quest-btn small { color: var(--color-line); letter-spacing: -.3px; }
 /* 按「開始」先跳出來的兩個小框 */
 .mitu-ask { left: max(12px, calc(50% - 238px)); bottom: calc(env(safe-area-inset-bottom) + 94px); }
 .mitu-ask > * { animation: mitu-pop .3s cubic-bezier(.22, 1.4, .36, 1) backwards; transform-origin: 20% 100%; }
@@ -277,3 +277,10 @@ html.is-fullscreen body.gm-home { touch-action: none; } /* 只有面板裡面可
 @keyframes mitu-pop { from { opacity: 0; transform: translateY(22px) scale(.7); } }
 @media (prefers-reduced-motion: reduce) { .mitu-ask > * { animation: none; } }
 .playask-open .gm-quest-btn { visibility: hidden; }
+/* 獅仔的家：+10、升級的浮字（src/pages/Keep.jsx） */
+.keep-float { animation: keep-float 1.3s ease-out both; }
+@keyframes keep-float { 0% { opacity: 0; transform: translate(-50%, 14px) scale(.6); } 22% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } 75% { opacity: 1; transform: translate(-50%, -8px); } 100% { opacity: 0; transform: translate(-50%, -20px); } }
+@media (prefers-reduced-motion: reduce) { .keep-float { animation: none; transform: translate(-50%, 0); } }
+/* 手機上只能上下滑：頁面不會被左右拖動（可以左右滑的卡片列、玻璃分頁自己另外處理） */
+html, body { overflow-x: clip; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.paper-dots { touch-action: pan-y; overscroll-behavior-x: none; }

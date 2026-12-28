@@ -185,22 +185,12 @@ export function scoreRun(q, run) {
     stars: total >= max * 0.8 ? 3 : total >= max * 0.5 ? 2 : 1 };
 }
 
-/* ---------- 進度存檔（只存在這支手機） ---------- */
-export const RUN_KEY = 'mitu-quest', REWARD_KEY = 'mitu-quest-reward';
-export function loadRun() {
-  try { const r = JSON.parse(localStorage.getItem(RUN_KEY) || 'null'); return r && questById(r.id)?.ready ? r : null; } catch (e) { return null; }
-}
-export function saveRun(run) {
-  try { if (run) localStorage.setItem(RUN_KEY, JSON.stringify(run)); else localStorage.removeItem(RUN_KEY); return true; } catch (e) { return false; }
-}
-export function newRun(q, team, demo) {
-  return { id: q.id, t: Date.now(), demo, team, stage: 0, hints: q.stops.map(() => 0), results: q.stops.map(() => null), read: {},
-    m: { walk: 0, transit: 0, car: 0, co2: 0 }, trail: [], arrived: {}, final: { ok: false, tries: 0, skip: false }, done: false };
-}
-// 進行中的任務（選單「繼續冒險」、任務頁用）
+/* ---------- 進行中的任務（進度在 js/trip.js 的 mitu-trip，選單「繼續」、任務清單用） ---------- */
+export const RESUME_URL = 'index.html?start=team&mode=quest';
 export function runSummary() {
-  const run = loadRun();
-  if (!run || run.done) return null;
-  const q = questById(run.id);
-  return { id: q.id, name: q.name, demo: run.demo, text: run.stage < q.stops.length ? `第 ${run.stage + 1} 關` : '等你們會合結算' };
+  let t = null;
+  try { t = JSON.parse(localStorage.getItem('mitu-trip') || 'null'); } catch (e) {}
+  const q = t?.q && Date.now() - t.t < 12 * 3600e3 ? questById(t.q) : null;
+  return q?.ready && t.idx < q.stops.length ? { id: q.id, name: q.name, text: `第 ${t.idx + 1} 站` } : null;
 }
+export const REWARD_KEY = 'mitu-quest-reward'; // 舊版關卡頁玩完、還沒領的分數（js/game.js 會收）

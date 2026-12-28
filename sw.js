@@ -10,11 +10,21 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-9';
+const VERSION = '2026.12.29-10';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-10', items: [
+    '獅仔有家了：住在頂樓的鴿舍，點一隻就能照顧。吃飽、健康、裝備三條都滿才升級，你走路省下的碳會讓牠們更健康',
+    '新增兌換所：用撿到的菸蒂換點心、鈴鐺、領巾和披風；背包改成方格，圖鑑改成看得到所有能收集的東西',
+    '地標任務直接在主頁地圖上玩：上方是下一站的照片和線索，地圖畫出整條路線，找不到可以跳過，也能隨時退出',
+    '沿途店家變成支線任務，三間都認識就送紅龜粿',
+    '路邊多了九千多間在地小店，芥末黃的招牌就是；拍照、答一題就有獎勵',
+    '選玩法的頁面改版，看得到會遇到哪些獅仔；選組隊會直接出現 QR Code',
+    '修好明明登入了，組隊時卻要你再登入一次的問題',
+    '開場動畫更順、小鳥會跟著地圖放大縮小、每支手機看到的比例都一樣，頁面也不會再左右滑動',
+  ] },
   { version: '2026.12.29-9', items: [
     '全台灣都有地標任務了：21 個縣市五十多條範例路線，赤崁樓附近就有 4 條，一個人或約朋友都能玩',
     '地圖上看到磚紅色的大標就是地標任務，點了就能開始；主頁的「任務」按鈕會列出離你最近的',
@@ -381,6 +391,7 @@ const HEAVY_STATIC_ASSETS = [
   './data/game/heritage.json',
   './data/game/places.json',
   './data/game/oldshops.json',
+  './data/game/localshops.json',
   './data/game/book-style.json',
   './data/game/map-style.json',
   'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap',
@@ -409,6 +420,8 @@ const ASSETS = [
   './js/week.js',
   './js/friend-scene.js',
   './js/lion-rank.js',
+  './js/lion-loft.js',
+  './js/shop-quiz.js',
   './js/social.js',
   './js/notices.js',
   './js/push.js',
@@ -499,6 +512,18 @@ const ASSETS = [
   './icons/icon-512.png',
   './icons/game/butt.png',
   './icons/game/tea.png',
+  './icons/game/gear/bell.svg',
+  './icons/game/gear/cape.svg',
+  './icons/game/gear/scarf.svg',
+  './icons/game/lions/kh_umbrella.webp',
+  './icons/game/lions/kinmen.webp',
+  './icons/game/lions/lg_dance.webp',
+  './icons/game/lions/nu_sunmoon.webp',
+  './icons/game/lions/pingtung.webp',
+  './icons/game/lions/pt_kingboat.webp',
+  './icons/game/lions/tainan.webp',
+  './icons/game/lions/taipei.webp',
+  './icons/game/lions/tn_chihkan.webp',
   './icons/game/food/cake.png',
   './icons/game/food/sausage.png',
   './icons/game/food/kueh.png',
@@ -522,26 +547,26 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-DDTApmrs.js',
-  './assets/PhotoCheck-j1gFwhZ_.js',
-  './assets/TabBar-ZyggNr5T.js',
-  './assets/UpdateBanner-HSkyDmpO.js',
+  './assets/GameScreen-lO4JnelR.js',
+  './assets/QuestList-CyfRNY4Y.js',
+  './assets/TabBar-DW2jmsaU.js',
+  './assets/UpdateBanner-BGiKxv5Z.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/daily-Dmp7RS8l.js',
-  './assets/firebase-app-DS-_Q47_.js',
-  './assets/friends-C6AeFiCR.js',
-  './assets/friends-CMz_G3Ce.js',
-  './assets/game-B2niqZF7.js',
-  './assets/index-CM7c2pOi.js',
-  './assets/lion-rank-DtDA17T8.js',
+  './assets/daily-CPBeOSIQ.js',
+  './assets/firebase-app-DN8LoKx8.js',
+  './assets/friends-BKt7pvUW.js',
+  './assets/friends-D5Z-wy_G.js',
+  './assets/game-g5kkjGU-.js',
+  './assets/index-c-Fmp3y5.js',
+  './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-BegPXFPp.js',
+  './assets/missions-CskaXBkS.js',
   './assets/mitu-nav.js',
-  './assets/profile-2miZmL64.js',
-  './assets/quest-CKjFDreo.js',
-  './assets/room-DKH3nllA.js',
-  './assets/theme-Db2qItsx.css',
-  './assets/theme-RfEfyMzm.js',
+  './assets/profile-CQmLYdWm.js',
+  './assets/quest-BgP2AC8f.js',
+  './assets/room-DJCXiBNy.js',
+  './assets/theme-BDuLBjcH.js',
+  './assets/theme-C7jRlsi-.css',
   // @build-assets-end
 ];
 
