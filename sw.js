@@ -10,11 +10,15 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-12';
+const VERSION = '2026.12.29-13';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-13', items: [
+    '地標任務有了專屬標誌：地圖上紅色、寫著「地標」的就是，活動頁和選模式也用同一個',
+    '地圖先不顯示迷霧，畫面更清楚',
+  ] },
   { version: '2026.12.29-12', items: [
     '地圖一打開拉遠了一點，看得到更多街道',
     '主頁的卡片和按鈕縮小，留更多空間給地圖',
@@ -435,6 +439,7 @@ const ASSETS = [
   './js/lion-rank.js',
   './js/lion-loft.js',
   './js/shop-quiz.js',
+  './js/quest-mark.js',
   './js/social.js',
   './js/notices.js',
   './js/push.js',
@@ -560,27 +565,27 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-CFel8EDj.js',
-  './assets/QuestList-BcFeTt-F.js',
-  './assets/TabBar-Bl1bkk9A.js',
-  './assets/UpdateBanner-Bkh-llD2.js',
+  './assets/GameScreen-n0zxVgkD.js',
+  './assets/QuestList-mPpZCz8X.js',
+  './assets/TabBar-Cj3Ji7im.js',
+  './assets/UpdateBanner-BBrf30vB.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/daily-B-6bZE9S.js',
-  './assets/firebase-app-Euj9c8po.js',
-  './assets/friends-BbvuDUi7.js',
-  './assets/friends-eZPU8XEA.js',
-  './assets/game-DRvWhcrd.js',
-  './assets/index-HCLjaUQt.js',
+  './assets/daily-gMlXXvNa.js',
+  './assets/firebase-app-BeC0JZ1S.js',
+  './assets/friends-Ccnt80KW.js',
+  './assets/friends-Rr13dBtE.js',
+  './assets/game-B3kRvdIy.js',
+  './assets/index-Ntl-lZMv.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-TbLbS7Je.js',
+  './assets/missions-BHgZbe3u.js',
   './assets/mitu-nav.js',
-  './assets/profile-tlo5hiDY.js',
-  './assets/quest-CgG3jkdK.js',
-  './assets/quest-parts-D-JjRGZp.js',
-  './assets/room-XSa_bBt_.js',
-  './assets/theme-C69lG7Hf.css',
-  './assets/theme-DDHvdmRq.js',
+  './assets/profile-DvbywlfA.js',
+  './assets/quest-CV51XdO3.js',
+  './assets/quest-parts-Ve1jTKwA.js',
+  './assets/room-BwZKw-wF.js',
+  './assets/theme-B-YJWW3C.css',
+  './assets/theme-C4wRIWn2.js',
   // @build-assets-end
 ];
 

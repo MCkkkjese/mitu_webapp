@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Card, Btn } from './book';
+import { QuestMark } from './icons';
 import { StoryPanel, FinalPanel } from './QuestEnd';
 
 const fmt = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} 公尺` : `${(m / 1000).toFixed(1)} 公里`);
@@ -63,7 +64,7 @@ function TaskPanel({ v, onClose, onClue }) {
   const side = v?.side || [], left = side.filter((x) => !x.done);
   return (
     <Sheet label="任務" onClose={onClose}>
-      <div className="mb-3 flex items-center justify-between gap-3"><h2 className="m-0 min-w-0 truncate font-serif text-[22px] font-black">{v?.title || '任務'}</h2><button type="button" aria-label="關閉" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-full border-0 bg-sage text-line"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
+      <div className="mb-3 flex items-center justify-between gap-3"><h2 className="m-0 flex min-w-0 items-center gap-2 font-serif text-[22px] font-black">{quest && <QuestMark size={34} />}<span className="truncate">{v?.title || '任務'}</span></h2><button type="button" aria-label="關閉" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-full border-0 bg-sage text-line"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
       <section className="rounded-[22px] bg-[#D8703F]/14 p-4">
         <b className="text-[15px] text-[#A3441A]">現在要做的事</b>
         <p className="m-0 mt-0.5 font-serif text-[21px] leading-snug font-black">{on ? st.title : v?.state === 'end' ? (v.final ? '每一站都走完了，解最後一題' : '這一趟走完了，做得好！') : '等路線準備好'}</p>

@@ -13,7 +13,7 @@ import TabBar from '../ui/TabBar';
 import QuestList from '../ui/QuestList';
 import { QUESTS } from '../data/quest';
 import { Card, Btn, Tag } from '../ui/book';
-import { IconMission, IconMap, IconFriends, IconActivity, IconBell, IconSteps, IconLeaf, IconPawPrint, IconButt, IconPuzzle, IconLandmark, MISSION_ICON } from '../ui/icons';
+import { IconMission, IconMap, IconFriends, IconActivity, IconBell, IconSteps, IconLeaf, IconPawPrint, IconButt, IconPuzzle, IconLandmark, MISSION_ICON, QuestMark } from '../ui/icons';
 import { dayStats, co2Of } from '../../js/week.js';
 import { todayMissions, progressOf, setNow, MISSION_POINTS } from '../../js/daily.js';
 import { SAMPLE_NOTICES } from '../data/samples';
@@ -121,8 +121,8 @@ function Quests() {
   const see = (q) => { if (window.self !== window.top) window.parent.postMessage({ type: 'mitu-show-quest', id: q.id }, location.origin); else location.href = 'index.html'; };
   return (
     <>
-      <Card className="flex items-center gap-3.5 p-4"><span className="grid size-13 shrink-0 place-items-center rounded-full bg-[#B5482E] text-cream"><IconLandmark size={28} /></span>
-        <span className="min-w-0 flex-1"><b className="block font-serif text-lg leading-tight font-black">全台灣 {n} 條地標任務</b><span className="block text-sm leading-snug text-line-soft">挑一條，走到起點就能開始。一個人或約朋友都可以</span></span></Card>
+      <Card className="flex items-center gap-3.5 p-4"><QuestMark size={52} />
+        <span className="min-w-0 flex-1"><b className="block font-serif text-lg leading-tight font-black">全台灣 {n} 條地標任務</b><span className="block text-sm leading-snug text-line-soft">地圖上看到這個紅色標誌就是。走到起點就能開始</span></span></Card>
       <QuestList onPick={(q) => go(`quest.html?id=${q.id}`)} onMap={see} />
     </>
   );

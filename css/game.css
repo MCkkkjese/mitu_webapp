@@ -334,13 +334,9 @@ body.is-safe-nav .gm-nav-text span { font-size: 15px; }
 
 /* 地標任務：地圖上的旗子、任務面板裡的入口 */
 #gmQuestGo { background: var(--green) !important; color: #FBF8F0 !important; }
-.gm-quest-pin { display: flex; align-items: center; gap: 0; padding: 0; border: 0; background: none; cursor: pointer; z-index: 3; font-family: var(--sans); filter: drop-shadow(0 5px 10px rgba(80, 25, 10, .4)); }
-.gm-quest-pin i { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 9px; border-radius: 50% 50% 50% 6px; transform: rotate(-45deg); background: #B5482E; border: 3px solid #FBF8F0; }
-.gm-quest-pin i svg { width: 23px; height: 23px; transform: rotate(45deg); fill: none; stroke: #FBF8F0; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.gm-quest-pin i::after { content: ""; position: absolute; inset: -11px; border-radius: inherit; border: 3px solid #B5482E; animation: gm-qpulse 2.2s ease-out infinite; }
-.gm-quest-pin span { display: flex; flex-direction: column; align-items: flex-start; margin: 0 0 9px -7px; padding: 4px 11px 5px 13px; border-radius: 0 16px 16px 0; background: #B5482E; color: #FBF8F0; white-space: nowrap; }
-.gm-quest-pin small { font: 700 11px/1.2 var(--sans); opacity: .95; }
-.gm-quest-pin b { font: 900 14px/1.25 var(--serif); }
+.gm-quest-pin { display: block; padding: 0; border: 0; background: none; cursor: pointer; z-index: 3; filter: drop-shadow(0 4px 7px rgba(80, 25, 10, .35)); }
+.gm-quest-pin svg { display: block; transform-origin: 50% 100%; transition: transform .2s ease; }
+.quest-far .gm-quest-pin svg { transform: scale(.78); }
 .gm-playing .gm-quest-pin { display: none; } /* 遊戲中只看自己這一趟的路線 */
 /* 這一趟每一站的號碼 */
 .gm-stop-pin { display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; cursor: pointer; z-index: 3; font-family: var(--sans); }
@@ -351,11 +347,6 @@ body.is-safe-nav .gm-nav-text span { font-size: 15px; }
 .gm-stop-pin.is-done b { border-color: #FBF8F0; background: #3E6B4F; }
 .gm-stop-pin.is-done svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .gm-stop-pin.is-skip b { border-color: #A9A79C; color: #6f6d64; opacity: .85; }
-.quest-far .gm-quest-pin span, .gm-quest-pin.is-crowded span { display: none; }
-.quest-far .gm-quest-pin i { width: 34px; height: 34px; border-width: 3px; }
-.quest-far .gm-quest-pin i svg { width: 18px; height: 18px; }
-@keyframes gm-qpulse { from { opacity: .75; transform: scale(.82); } to { opacity: 0; transform: scale(1.22); } }
-@media (prefers-reduced-motion: reduce) { .gm-quest-pin i::after { animation: none; opacity: .4; } }
 .gm-land-title { margin: 18px 0 8px; font: 900 17px var(--serif); color: var(--ink); }
 .gm-land { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--green-soft); }
 .gm-land div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

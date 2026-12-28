@@ -5,6 +5,7 @@
 */
 import { useMemo, useState } from 'react';
 import { Card, Btn, Tag } from './book';
+import { QuestMark } from './icons';
 import { QUESTS, distM, fmtM, runSummary, RESUME_URL } from '../data/quest';
 
 const last = () => { try { const a = JSON.parse(localStorage.getItem('mitu-at') || 'null'); if (Array.isArray(a) && a.every(Number.isFinite)) return a; const t = JSON.parse(localStorage.getItem('mitu-trail') || '[]').at(-1); return t ? [t[0], t[1]] : null; } catch (e) { return null; } };
@@ -23,7 +24,7 @@ export default function QuestList({ at, onPick, onMap }) {
       <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="找縣市或任務名稱" aria-label="找地標任務" className="h-12 w-full min-w-0 rounded-2xl border border-line/15 bg-white/85 px-4 text-base text-line" />
       {list.slice(0, n).map(({ q, d }) => (
         <Card key={q.id} css className="flex gap-3 p-3">
-          {q.stops[0].img ? <img src={q.stops[0].img} alt="" loading="lazy" className="size-[92px] shrink-0 rounded-2xl bg-sage object-cover" /> : <span className="grid size-[92px] shrink-0 place-items-center rounded-2xl bg-forest text-cream"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5M5 10v8M10 10v8M14 10v8M19 10v8M3 20.5h18" /></svg></span>}
+          {q.stops[0].img ? <img src={q.stops[0].img} alt="" loading="lazy" className="size-[92px] shrink-0 rounded-2xl bg-sage object-cover" /> : <span className="grid size-[92px] shrink-0 place-items-center rounded-2xl bg-sage"><QuestMark size={56} /></span>}
           <div className="flex min-w-0 flex-1 flex-col">
             <b className="truncate font-serif text-lg leading-tight font-black">{q.name}{done[q.id] && <Tag tone="forest" className="ml-1.5 align-middle font-sans">完成過</Tag>}</b>
             <span className="truncate text-sm text-line-soft">{q.area}</span>

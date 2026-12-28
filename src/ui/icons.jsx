@@ -2,6 +2,8 @@
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   共用圖示（線條圖示：stroke 畫線，跟著文字顏色）
 */
+import { questMarkSvg } from '../../js/quest-mark.js';
+
 const Line = ({ children, size = 24, className = '', strokeWidth = 2 }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} className={className} fill="none" stroke="currentColor"
     strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -54,3 +56,5 @@ export const IconStampMark = (p) => <Line {...p}><path d="M9.5 14c1-3-1.5-4-1.5-
 export const IconPiece = (p) => <Line {...p}><path d="M5 4h14v11.500l-3-1.5-3.5 3-3-2.500L5 17ZM5 20.500h14M9 8.500h6" /></Line>;
 export const IconClue = (p) => <Line {...p}><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M9 9.200c.2-1 .9-1.5 1.7-1.5 1 0 1.7.6 1.7 1.5 0 1.2-1.7 1.3-1.7 2.500M10.7 13.600v.1" /></Line>;
 export const MISSION_ICON = { walk: IconSteps, leaf: IconLeaf, sound: IconSound, nav: IconNavigate, item: IconJar, butt: IconButt, stamp: IconStampMark, piece: IconPiece, clue: IconClue };
+// 地標任務的標誌（和地圖上的一樣）
+export const QuestMark = ({ size = 48, className = '' }) => <span className={`inline-block shrink-0 leading-none ${className}`} dangerouslySetInnerHTML={{ __html: questMarkSvg(size) }} />;

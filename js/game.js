@@ -38,6 +38,7 @@ import { addWalk, addNews, addDay, addRoute, dayKey, dayStats, co2Of } from './w
 import { todayMissions, progressOf } from './daily.js';
 import { buildQuiz, storyText } from './place-quiz.js';
 import { shopQuiz } from './shop-quiz.js';
+import { questMarkSvg } from './quest-mark.js';
 import { isHome } from './lion-home.js';
 import { addLook, closeness, PITCH } from './look.js';
 import { RARITIES, rarityOf, rarityName, teamOnly, pickByRarity, partyNow, endParty } from './lion-rarity.js';
@@ -777,17 +778,17 @@ map.on('load', async () => {
   try { await loadPoints(); }
   catch (e) { toast('地點資料讀取失敗，請稍後再試'); console.error(e); }
 
-  map.addSource('pois', { type: 'geojson', data: emptyFC(), promoteId: 'id', cluster: true, clusterRadius: 44, clusterMaxZoom: 14 });
+  map.addSource('pois', { type: 'geojson', data: emptyFC(), promoteId: 'id', cluster: true, clusterRadius: 70, clusterMaxZoom: 14 });
   const flat = (v) => ['case', ['boolean', ['feature-state', 'm'], false], 0, v]; // 有立體模型就不畫圓點
   map.addSource('sel', { type: 'geojson', data: emptyFC() });
   map.addLayer({
     id: 'pois-cluster', type: 'circle', source: 'pois', filter: ['has', 'point_count'],
-    paint: { 'circle-color': '#24342A', 'circle-opacity': .88, 'circle-radius': ['step', ['get', 'point_count'], 17, 20, 21, 100, 26], 'circle-stroke-width': 3, 'circle-stroke-color': GOLD },
+    paint: { 'circle-color': CREAM, 'circle-opacity': .92, 'circle-radius': ['step', ['get', 'point_count'], 11, 20, 14, 100, 18], 'circle-stroke-width': 1.5, 'circle-stroke-color': '#C9A56A' } // 淡一點、小一點，紅色地標才是主角
   });
   map.addLayer({
     id: 'pois-count', type: 'symbol', source: 'pois', filter: ['has', 'point_count'],
-    layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true },
-    paint: { 'text-color': CREAM },
+    layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true },
+    paint: { 'text-color': '#5C4A2E' },
   });
   map.addLayer({ id: 'sel-ring', type: 'circle', source: 'sel', paint: { 'circle-radius': 21, 'circle-color': 'rgba(217,160,74,.28)', 'circle-stroke-width': 2.5, 'circle-stroke-color': GOLD } });
   map.addLayer({
@@ -1103,12 +1104,12 @@ const questFeature = (q) => ({ geometry: { type: 'Point', coordinates: q.stops[0
   d: q.ready ? '找家人朋友一起來，一個人也可以玩。每個人看到的線索不一樣，說出來合在一起，才找得到地方。走完全部關卡就完成任務。' : '路線排好了，謎題還在製作中。',
 } });
 function addQuestPins() {
-  // 磚紅色大標：遠看是圓牌，靠近才多出名字。只放畫面附近的，全台灣幾十個才不會拖慢地圖
+  // 磚紅色大標（js/quest-mark.js），名字點開才看得到。只放畫面附近的，全台灣幾十個才不會拖慢地圖
   const pins = new Map();
   const make = (q) => {
     const el = document.createElement('button');
     el.type = 'button'; el.className = 'gm-quest-pin'; el.setAttribute('aria-label', `地標任務：${q.name}`);
-    el.innerHTML = `<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5M5 10v8M10 10v8M14 10v8M19 10v8M3 20.5h18"/></svg></i><span><small>地標任務</small><b>${q.name}</b></span>`;
+    el.innerHTML = questMarkSvg();
     el.addEventListener('click', (e) => { e.stopPropagation(); playSfx('tap'); openSheet(questFeature(q)); });
     return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(q.stops[0].at);
   };
@@ -1119,12 +1120,6 @@ function addQuestPins() {
       if (!q.ready) continue;
       const [x, y] = q.stops[0].at, on = x > b.getWest() - px && x < b.getEast() + px && y > b.getSouth() - py && y < b.getNorth() + py, m = pins.get(q.id);
       if (on && !m) pins.set(q.id, make(q).addTo(map)); else if (!on && m) { m.remove(); pins.delete(q.id); }
-    }
-    // 名字會蓋到別的標、或和別的名字疊在一起，就先不顯示名字
-    const all = [...pins.values()].map((m) => ({ el: m.getElement(), p: map.project(m.getLngLat()), named: false }));
-    for (const x of all) {
-      x.named = !all.some((o) => o !== x && Math.abs(o.p.y - x.p.y) < 66 && o.p.x > x.p.x - (o.named ? 230 : 40) && o.p.x < x.p.x + 230);
-      x.el.classList.toggle('is-crowded', !x.named);
     }
   };
   map.on('moveend', sync);
@@ -1142,7 +1137,7 @@ let questTold = false;
 function tellQuestNearby() {
   if (questTold) return;
   const [d, q] = nearestQuest() || [Infinity];
-  if (d < 400) { questTold = true; feed(`附近有地標任務「${q.name}」，點地圖上的旗子看看`); }
+  if (d < 400) { questTold = true; feed(`附近有地標任務「${q.name}」，點地圖上紅色的「地標」看看`); }
 }
 $('gmQuestGo').addEventListener('click', () => { const id = sheetFeature?.properties.quest; if (id) { saveNow(); location.href = `quest.html?id=${id}`; } });
 $('gmLandQuest').addEventListener('click', (e) => {

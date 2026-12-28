@@ -13,6 +13,7 @@ import { Header, Footer, IconCheck } from '../ui/quest-parts';
 import { QrImage } from '../ui/QrScan';
 import QuestList from '../ui/QuestList';
 import { toast } from '../ui/Toast';
+import { QuestMark } from '../ui/icons';
 import { recordConsent, track as logEvent } from '../../js/cloud-content.js';
 import { startParty, endParty, ODDS } from '../../js/lion-rarity.js';
 import { saveTrip, saveMine, questTrip } from '../../js/trip.js';
@@ -193,7 +194,7 @@ export default function Team({ q, setQ }) {
             {quest && (
               <Card css tint={0.7} className="flex items-center gap-3 p-3">
                 {theQuest.stops[0].img ? <img src={theQuest.stops[0].img} alt="" className="size-[84px] shrink-0 rounded-2xl bg-sage object-cover" /> : <span className="w-[84px] shrink-0"><BookMap quest={theQuest} padding={12} className={`h-[84px] ${MAP_BOX}`} /></span>}
-                <span className="min-w-0 flex-1"><b className="block font-serif text-[19px] leading-tight font-black">{theQuest.name}</b><span className="mt-0.5 block text-[14px] text-line-soft">{theQuest.area}・{theQuest.stops.length} 站・{theQuest.km} 公里</span></span>
+                <span className="min-w-0 flex-1"><b className="flex items-center gap-1.5 font-serif text-[19px] leading-tight font-black"><QuestMark size={26} />{theQuest.name}</b><span className="mt-0.5 block text-[14px] text-line-soft">{theQuest.area}・{theQuest.stops.length} 站・{theQuest.km} 公里</span></span>
                 <Btn css tone="cream" size="sm" className="shrink-0" onClick={() => setSwap(true)}>換一條</Btn>
               </Card>
             )}

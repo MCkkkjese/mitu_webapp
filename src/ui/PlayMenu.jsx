@@ -7,7 +7,7 @@
 */
 import { useEffect, useState } from 'react';
 import { Card, Btn, RoundBtn } from './book';
-import { IconClose } from './icons';
+import { IconClose, QuestMark } from './icons';
 import QrScan from './QrScan';
 import { runSummary, RESUME_URL } from '../data/quest';
 import { cleanRoomCode, codeFrom } from '../../js/room.js';
@@ -15,7 +15,7 @@ import { cleanRoomCode, codeFrom } from '../../js/room.js';
 const MODES = [
   { id: 'explore', title: '平常探索', sub: '跟著老照片找附近的古蹟，一站一站拍照過關', href: 'quest.html?for=explore',
     icon: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></> },
-  { id: 'quest', title: '地標任務', sub: '設計好的解謎路線，每個人看到的線索不一樣', href: 'quest.html',
+  { id: 'quest', title: '地標任務', sub: '地圖上紅色的地標，跟著設計好的路線解謎', href: 'quest.html',
     icon: <path d="M3 9.5 12 4l9 5.5M5 10v8M10 10v8M14 10v8M19 10v8M3 20.5h18" /> },
 ];
 
@@ -97,7 +97,7 @@ export default function PlayMenu() {
                     return (
                       <button key={m.id} type="button" role="radio" aria-checked={on} onClick={() => setMode(m.id)} className="block w-full border-0 bg-transparent p-0 text-left transition-transform active:scale-[.98]">
                         <Card css className={`flex items-center gap-3.5 p-4 ${on ? '!shadow-[0_0_0_3px_var(--color-forest)]' : 'opacity-80'}`}>
-                          <span className={`grid size-13 shrink-0 place-items-center rounded-full ${on ? 'bg-forest text-cream' : 'bg-sky text-forest'}`}><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{m.icon}</svg></span>
+                          {m.id === 'quest' ? <span className="grid w-13 shrink-0 place-items-center"><QuestMark size={46} /></span> : <span className={`grid size-13 shrink-0 place-items-center rounded-full ${on ? 'bg-forest text-cream' : 'bg-sky text-forest'}`}><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{m.icon}</svg></span>}
                           <span className="min-w-0 flex-1"><b className="block text-lg leading-tight">{m.title}</b><span className="block text-sm leading-snug text-line-soft">{m.sub}</span></span>
                         </Card>
                       </button>

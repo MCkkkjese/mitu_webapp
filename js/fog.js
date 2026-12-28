@@ -11,7 +11,18 @@ const STEP_M = 20, MAX = 4000;
 const VISITED_R = 44, ME_R = 76; // 雲海退散半徑（公尺）
 // 一打開（很近）沒有霧；縮小到 CLEAR 以下霧慢慢出現，到 FULL 整片都是
 const CLEAR = 17.7, FULL = 16.7;
-export const fogLevel = (map) => { const t = Math.max(0, Math.min(1, (CLEAR - map.getZoom()) / (CLEAR - FULL))); return t * t * (3 - 2 * t); };
+/* ★ 迷霧總開關（2026-12-29 先關掉，等和主任討論要不要留下）
+   要開回來：把下面的 false 改成 true。霧裡的小鳥（js/birds.js）和「迷霧覆蓋中」的提示會一起回來
+   只想看一次效果：網址加 ?fog=1（index.html?fog=1），同一次開啟都有效；?fog=0 關掉
+   關著的時候，走過的地方照樣會記錄（markVisited），開回來時已經走過的路仍然是散開的 */
+const FOG_ON = false;
+export const fogEnabled = (() => {
+  try { const v = new URLSearchParams(location.search).get('fog'); if (v !== null) sessionStorage.setItem('mitu-fog-try', v); const t = sessionStorage.getItem('mitu-fog-try'); return t === null ? FOG_ON : t === '1'; } catch (e) { return FOG_ON; }
+})();
+export const fogLevel = (map) => {
+  if (!fogEnabled) return 0;
+  const t = Math.max(0, Math.min(1, (CLEAR - map.getZoom()) / (CLEAR - FULL))); return t * t * (3 - 2 * t);
+};
 
 let pts = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } })();
 let saveTimer, redraw = null;
@@ -269,7 +280,7 @@ export function addFog(map, getMe, getPeeks) {
   map.on('render', () => { if (!away()) draw(); });
   map.on('resize', () => { fit(); redraw(); });
   const ambientTimer = setInterval(() => {
-    if (!away() && performance.now() - lastDraw >= AMBIENT_MS - 10) redraw();
+    if (fogEnabled && !away() && performance.now() - lastDraw >= AMBIENT_MS - 10) redraw();
   }, AMBIENT_MS);
   map.on('remove', () => clearInterval(ambientTimer));
   redraw();
