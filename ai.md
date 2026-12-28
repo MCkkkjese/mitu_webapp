@@ -17,9 +17,11 @@
 |---|---|
 | `README.md` | 專案簡介與三個預覽網址（給人快速查看） |
 | `index.html` | 主畫面（個人頁）：頂部沉浸式輪播、問候、段位卡、勝率卡、台灣足跡地圖、底部導覽 |
-| `friends.html` | 好友頁：隊伍切換、邀請一起出發、好友求救、本週低碳排行榜、好友動態、所有好友；子頁面（邀請一起出發、建立新隊伍、共同足跡、QR Code 加好友）是滑進來的面板。⚠️ 底部導覽和 `index.html` 各一份，改選單兩邊都要改 |
-| `css/friends.css` | 好友頁專用樣式（共用部分仍在 `css/style.css`） |
-| `js/friends.js` | 好友頁互動與假資料（`PEOPLE`、`TEAMS`、`RANKING`、`FEED`、`FRIENDS`），之後接資料庫只要換這裡 |
+| `src/pages/Friends.jsx`（建置成 `friends.html`） | 好友頁（React）：「好友」（本週低碳排行、左右滑的好友資訊卡、所有好友）和「好友動態」兩個分頁；子頁：好友資料、邀請一起出發、分享成就、QR Code 加好友（`src/ui/AddFriend.jsx`），共用零件在 `src/ui/friend-parts.jsx` |
+| `css/friends.css` | 舊頁面（設定、個人、附近、足跡地圖、登入、後台…）共用的面板、按鈕、欄位樣式（fr- 開頭）。⚠️ 好友頁自己已不用，但其他 8 頁在用，不能刪 |
+| `src/data/friends.js` | 好友頁資料：示範好友 `DEMO`、示範動態 `DEMO_POSTS`、QR 加的好友、成就、條碼格式。之後接雲端換 `loadFriends()`、`loadPosts()` |
+| `js/week.js` | 每天走多少（`save.walkLog`）、步數與減碳換算（`STEPS_PER_KM`、`CAR_KG_PER_KM`）、動態紀錄（`save.news`） |
+| `js/friend-scene.js` | 好友資訊卡的 3D 合照；獅仔稀有度：節日／機場限定＞縣市限定＞全台通用 |
 | `js/avatar.js` | 共用的卡通小人 `mituAvatar()`，好友／任務／個人頁都用它畫小人 |
 | `css/style.css` | 全部樣式；顏色等設計變數集中在 `:root` |
 | `js/app.js` | 主畫面互動（頂部輪播、問候語依時間、底部導覽切換、按鈕暫時提示）＋ Service Worker 註冊與「有新版本」提示 |
@@ -252,3 +254,4 @@
 | 2026-12-28 | 何彥緻＋Claude | 部署 Firestore 規則到 Firebase（25c1ee1 那份 `firestore.rules`）：先備份舊規則，新增 `admins` 名單，再發布。用未登入身分確認：`content`、`shops`、`config` 讀得到，其餘個資集合全部擋下。以後改規則，推到 GitHub 不會自動生效，要到 Firebase 主控台另外發布 |
 | 2026-12-28 | 何彥緻＋Claude | 主頁右側按鍵改版（照使用者手繪圖）：① 原本五顆直排拿掉，改成「獅仔」（派獅仔、集合）和「背包」（背包、圖鑑）兩顆圓鈕，點開往下展開，一次只開一組（`GameScreen.jsx` 的 SideGroup）；② 新增「集合」`gatherBuddies()`；③ 探索器移除，藏起來的東西（hidden）改由派獅仔叼回來；④ 上方「減碳」換成「菸蒂」（手上的數量），全站「煙蒂」改寫成「菸蒂」；⑤ 任務只留主導覽列，沒做完亮小點（body.quest-todo）。版本 2026.12.28-5 |
 | 2026-12-28 | 何彥緻＋Claude | 新增「我的獅仔」（`js/my-lions.js`，面板 `#gmPets` 在 `GameScreen.jsx`）：① 右側獅仔鈕展開多一格，3D 看現在的獅仔、下面選哪一隻；② 餵點心升等 Lv.1～10（升級要目前等級×20 經驗），升級會變大、每級 +10 分、派獅仔範圍 150 公尺起每級 +10；③ 點心：雞蛋糕（走 500 公尺、撿老物件、2 根菸蒂換 3 個）、烤香腸（答對題）、紅龜粿（今日任務）；④ 新獅仔登場：面板裡霧散開現身＋「新」標記，回地圖時從霧裡跳出來（`avatar3d.js` 的 `welcome()`）；存檔 `mitu-game` 加 `pets`、`snacks`、`newLions`。版本 2026.12.28-6 |
+| 2026-12-29 | 陳威中＋Claude | 好友頁改版（照使用者手繪圖）：① `friends.html` 改成 React＋Liquid Glass，上方改「好友／好友動態」兩顆切換，拿掉隊伍切換、建立隊伍、好友求救（舊隊伍資料仍留在 `mitu-custom-teams`）；② 本週低碳排行顯示步數、公里、省下碳排，`js/game.js` 每次走路寫進 `save.walkLog`（`js/week.js`；1,000 步＝1 公里、汽車 0.21 kg/km）；③ 好友資訊卡可左右滑，`js/friend-scene.js` 把好友和最稀有 6 隻獅仔拍成 3D 合照，「顯示所有好友」可搜尋；④ 好友動態：任務、獅仔、縣市、紀念章、每日任務自動記在 `save.news`，成就可分享（存 `mitu-my-posts`，目前只在自己手機）；⑤ QR 條碼多帶髮型、等級、獅仔；邀請改用手機分享選單；⑥ 修正沒抓到定位就點亮台南市、任務頁可左右晃動；好友資料仍是示範，尚未接雲端；`sw.js` 升至 2026.12.29-1 |

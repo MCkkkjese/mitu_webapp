@@ -10,11 +10,19 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.28-6';
+const VERSION = '2026.12.29-1';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-1', items: [
+    '好友頁全新改版：上面分成「好友」和「好友動態」兩頁',
+    '本週低碳排行：看得到步數、走了幾公里、省下多少碳排，每週一重新開始',
+    '好友變成可以左右滑的資訊卡：好友站中間，最稀有的幾隻獅仔圍在身邊；點「顯示所有好友」可以搜尋',
+    '好友動態：完成任務、遇到新獅仔、蓋章時會自動出現，也可以分享自己的成就',
+    '加好友的條碼會帶上你的等級和最稀有的獅仔（兩個人都要更新到新版）',
+    '修正還沒抓到定位就先點亮台南市',
+  ] },
   { version: '2026.12.28-6', items: [
     '新增「我的獅仔」：點右側獅仔按鈕，看現在有哪些獅仔、餵點心讓牠升等，最高 Lv.10',
     '點心有雞蛋糕、烤香腸、紅龜粿：走路、撿老物件、答對題、完成今日任務都會拿到，也能用菸蒂換',
@@ -340,9 +348,11 @@ const ASSETS = [
   './js/my-lions.js',
   './js/app.js',
   './css/friends.css',
+  './icons/taiwan-cities.svg',
   './js/avatar.js',
   './js/avatar-portrait.js',
-  './js/friends.js',
+  './js/week.js',
+  './js/friend-scene.js',
   './settings.html',
   './css/settings.css',
   './js/settings.js',
@@ -443,20 +453,21 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
+  './assets/GameScreen-QOD87Fmk.js',
+  './assets/PhotoCheck-CgqzZoa5.js',
+  './assets/TabBar-DfY0-dj2.js',
+  './assets/UpdateBanner-CLES7R7W.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/firebase-app-Bijua8-Y.js',
-  './assets/game-DLEsZk9D.js',
-  './assets/GameScreen-CinqSueU.js',
-  './assets/index-CV7wggSa.js',
-  './assets/missions-DVdXr0Dd.js',
+  './assets/firebase-app-C1S2xaTn.js',
+  './assets/friends-BDP5pa2g.js',
+  './assets/game-Cti2QccU.js',
+  './assets/index-Bq8n-flJ.js',
+  './assets/missions-lC5Ltu3p.js',
   './assets/mitu-nav.js',
-  './assets/PhotoCheck-CVEjBXFM.js',
-  './assets/quest-DeEnaoAV.js',
+  './assets/quest-DvmXWhDo.js',
   './assets/quests-6xQyNWaD.js',
-  './assets/TabBar-uJ93OBcH.js',
-  './assets/theme-D6gMAiSj.css',
-  './assets/theme-DYz3aqn0.js',
-  './assets/UpdateBanner-0rkzEVpt.js',
+  './assets/theme-B-ntkspo.js',
+  './assets/theme-DvtRZ4bT.css',
   // @build-assets-end
 ];
 
