@@ -68,26 +68,26 @@ function PlayerTopCard({ avatarReady }) {
   }, [avatarReady]);
 
   const avatarHtml = typeof window !== 'undefined' && window.mituAvatar
-    ? window.mituAvatar(Object.assign({}, info.look, { size: 54, label: info.name }))
+    ? window.mituAvatar(Object.assign({}, info.look, { size: 42, label: info.name }))
     : '';
 
   const d = info.today;
   return (
     <a href="profile.html" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('mitu-switch-tab', { detail: 'me' })); }} className="block no-underline" aria-label={`${info.name}，今天走了 ${d.steps} 步，獅仔 ${info.buddies} 隻。查看個人資料`}>
-      <Card css tint={0.66} className="grid grid-cols-[1.12fr_1fr] gap-3 p-3.5 text-line">
+      <Card css tint={0.66} className="grid grid-cols-[1.12fr_1fr] gap-2.5 p-2.5 text-line">
         {/* 左半：自己和今天累積的 */}
         <div className="min-w-0">
           <div className="flex items-center gap-2.5">
-            <div className="size-[54px] shrink-0 overflow-hidden rounded-full border-2 border-white/80 bg-[#E4EFE6]" dangerouslySetInnerHTML={{ __html: avatarHtml }} />
-            <div className="min-w-0"><strong className="block truncate text-[17px] leading-tight font-black">{info.name}</strong><span className="block truncate text-[13px] font-bold text-[#7A4E2D]">{info.rank}</span></div>
+            <div className="size-[42px] shrink-0 overflow-hidden rounded-full border-2 border-white/80 bg-[#E4EFE6]" dangerouslySetInnerHTML={{ __html: avatarHtml }} />
+            <div className="min-w-0"><strong className="block truncate text-[15px] leading-tight font-black">{info.name}</strong><span className="block truncate text-[12px] font-bold text-[#7A4E2D]">{info.rank}</span></div>
           </div>
-          <div className="mt-2 flex items-baseline gap-1.5"><span className="text-[13px] font-bold">今天</span><b className="text-[25px] leading-none font-black text-forest tabular-nums">{d.steps.toLocaleString('en-US')}</b><span className="text-[13px] font-bold">步</span></div>
-          <span className="mt-1 block truncate text-[13px] text-line-soft">{(d.m / 1000).toFixed(1)} 公里・省 {co2Of(d.m).toFixed(2)} 公斤碳</span>
+          <div className="mt-1.5 flex items-baseline gap-1.5"><span className="text-[12px] font-bold">今天</span><b className="text-[20px] leading-none font-black text-forest tabular-nums">{d.steps.toLocaleString('en-US')}</b><span className="text-[13px] font-bold">步</span></div>
+          <span className="mt-0.5 block truncate text-[12px] text-line-soft">{(d.m / 1000).toFixed(1)} 公里・省 {co2Of(d.m).toFixed(2)} 公斤碳</span>
         </div>
         {/* 右半：擁有的 */}
         <div className="grid grid-cols-2 gap-1.5">
           {[[IconPawPrint, '獅仔', info.buddies], [IconPuzzle, '解謎', info.puzzles], [IconStampMark, '蓋章', info.stamps], [IconButt, '菸蒂', info.butts]].map(([Icon, t, v]) => (
-            <span key={t} className="flex min-w-0 items-center gap-1.5 rounded-2xl bg-white/50 px-2 py-1.5"><span className="shrink-0 text-forest"><Icon size={21} /></span><span className="min-w-0 leading-none"><b className="block text-[18px] leading-tight font-black tabular-nums">{v}</b><small className="text-[12px] text-line-soft">{t}</small></span></span>
+            <span key={t} className="flex min-w-0 items-center gap-1.5 rounded-2xl bg-white/50 px-2 py-1"><span className="shrink-0 text-forest"><Icon size={18} /></span><span className="min-w-0 leading-none"><b className="block text-[15px] leading-tight font-black tabular-nums">{v}</b><small className="text-[11.5px] text-line-soft">{t}</small></span></span>
           ))}
         </div>
       </Card>
@@ -282,7 +282,7 @@ export default function GameScreen({ mode = 'game' }) {
 
       {/* 主頁上方：顯示玩家頭像、暱稱、等級段位、持有獅仔／解謎／蓋章／菸蒂等即時資料（點卡片進個人頁） */}
       {home && !playing && (
-        <div className="gm-home-top fixed inset-x-3 z-10 flex flex-col items-start gap-2" style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}>
+        <div className="gm-home-top fixed inset-x-3.5 z-10 flex flex-col items-start gap-2" style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}>
           <div className="w-full" ref={cardBox}><PlayerTopCard avatarReady={avatarReady} /></div>
           <MissionBanner className="w-[calc(100%-62px)]" />
           {fogHint && fog && !mission && (

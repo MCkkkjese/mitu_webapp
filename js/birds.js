@@ -5,6 +5,7 @@
   - 鳥的位置和大小都跟著地圖：地圖縮小，鳥也變小；整張地圖到處都有
   - 翅膀的每個姿勢先畫好存起來，飛的時候只貼圖；切到其他分頁、霧沒出現時完全停止
 */
+import { viewOf } from './look.js';
 const KINDS = [
   { body: '#A9774A', back: '#6E4A2E', wing: '#7E5535', belly: '#F0E2C8', beak: '#4A3A2C', size: 34, flap: 5.2, speed: 62, n: 9 },            // 麻雀
   { body: '#93A2AC', back: '#6F7E89', wing: '#A9B6BE', belly: '#C9D1D4', beak: '#D98B6A', size: 46, flap: 2.4, speed: 48, n: 6, ring: true }, // 鴿子
@@ -28,8 +29,8 @@ function draw(k, up) {
 // 鳥住在地圖上：位置是經緯度、大小照地圖縮放，地圖縮小鳥就跟著變小，轉方向、壓低時也一起動
 const TILE = 330;              // 公尺：一格地圖養一群鳥（KINDS 的 n 加起來那麼多），往四面八方重複
 const Z0 = 17, MIN = 0.24;     // 縮放 17 時是原本大小；最小縮到約四分之一，再小就看不見了
-const CAP = 18;                // 畫面上大約最多幾隻（太多會讓地圖很亂）：縮得很遠時只畫一部分
-export function addBirds(map, level) {
+const CAP = 50, CLEAR_M = 70;  // 附近一整圈地面養幾隻，畫面上看得到的大約 5～10 隻；主角身邊幾公尺內不要有鳥（太多會讓地圖很亂）：縮得很遠時只畫一部分
+export function addBirds(map, level, getMe = () => null) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'), box = map.getCanvasContainer(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   cv.className = 'mitu-birds'; cv.setAttribute('aria-hidden', 'true');
   cv.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
@@ -56,19 +57,21 @@ export function addBirds(map, level) {
     if (off() && shown < 0.02) { shown = 0; return; }
     time += Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
     const c = map.getCenter(), z = map.getZoom(), mLng = M_LAT * Math.cos((c.lat * Math.PI) / 180), mpp = (156543.03 / 2) * Math.cos((c.lat * Math.PI) / 180) / 2 ** z;
-    const scale = Math.max(MIN, Math.min(1.7, 2 ** (z - Z0))), low = map.getPitch() > 55, reach = Math.hypot(w, h) * mpp * (low ? 0.95 : 0.62), X = c.lng * mLng, Y = c.lat * M_LAT;
+    const scale = Math.max(MIN, Math.min(1.7, 2 ** (z - Z0))), low = map.getPitch() > 55, reach = Math.hypot(w, h) * mpp * 0.62, view = low ? viewOf(map) : null, me = getMe(), X = c.lng * mLng, Y = c.lat * M_LAT;
     // 縮遠時畫面裝得下很多格：只留一部分，每一格平均留幾隻，留下的還是原本那幾隻（位置不會跳）
-    const want = Math.min(1, CAP / Math.max(1, (w * mpp * h * mpp) / (TILE * TILE) * N)), tiles = (2 * reach / TILE) ** 2, step = tiles > 3000 ? 2 ** Math.ceil(Math.log2(tiles / 3000) / 2) : 1;
+    const want = Math.min(1, CAP / Math.max(1, (2 * reach / TILE) ** 2 * N)), tiles = (2 * reach / TILE) ** 2, step = tiles > 3000 ? 2 ** Math.ceil(Math.log2(tiles / 3000) / 2) : 1;
     for (let i = Math.ceil((X - reach) / TILE / step - 1) * step; i * TILE <= X + reach; i += step) for (let j = Math.ceil((Y - reach) / TILE / step - 1) * step; j * TILE <= Y + reach; j += step) {
       const m = Math.min(N, want * N * step * step + hash(i + 0.5, j) - 0.5), h0 = hash(i, j) * TILE, h1 = hash(j, i) * TILE; // 每一格都留差不多多
       for (let n = 0; n < m; n++) {
         const b = flock[n], k = KINDS[b.kind], s = Math.sin(time * 0.7 + b.sway), u = mod(b.x + h0 + Math.cos(b.a) * b.v * time, TILE), v = mod(b.y + h1 + Math.sin(b.a) * b.v * time + s * 5, TILE);
         const edge = Math.min(u, v, TILE - u, TILE - v) / 26; // 飛到格子邊邊時淡出淡入
-        const lng = (i * TILE + u) / mLng, lat = (j * TILE + v) / M_LAT, q = map.project([lng, lat]), size = k.size * b.far * scale;
+        const lng = (i * TILE + u) / mLng, lat = (j * TILE + v) / M_LAT, deep = view ? view.scale([lng, lat]) : 1;
+        if (!deep || deep < 0.3) continue; // 鏡頭後面，或遠到擠在地平線上的不畫
+        const away = me ? Math.hypot((lng - me[0]) * mLng, (lat - me[1]) * M_LAT) : 999, q = map.project([lng, lat]), size = k.size * b.far * scale * Math.min(1.4, deep); // 越遠越小
         if (q.x < -size || q.x > w + size || q.y < -size || q.y > h + size) continue;
         const q2 = map.project([lng + Math.cos(b.a) * 4 / mLng, lat + (Math.sin(b.a) * 4 + Math.cos(time * 0.7 + b.sway) * 0.8) / M_LAT]), dir = q2.x >= q.x ? 1 : -1; // 在畫面上往哪邊飛
         const tilt = Math.max(-0.5, Math.min(0.5, Math.atan2(q2.y - q.y, Math.abs(q2.x - q.x) + 0.01))), glide = k.ring && Math.sin(time * 0.55 + b.sway) > 0.55; // 鴿子偶爾滑翔
-        const pose = still || glide ? 2 : Math.floor((((time + b.p) * b.f) % 1) * POSES), a = Math.min(1, edge) * Math.min(1, m - n) * shown;
+        const pose = still || glide ? 2 : Math.floor((((time + b.p) * b.f) % 1) * POSES), a = Math.min(1, edge) * Math.min(1, m - n) * shown * Math.max(0, Math.min(1, (away - CLEAR_M) / 40));
         if (a <= 0.01) continue;
         g.save(); g.translate(q.x, q.y);
         if (size > 14) { g.globalAlpha = 0.1 * a; g.fillStyle = '#23302A'; g.beginPath(); g.ellipse(0, size * 1.1, size * 0.3, size * 0.08, 0, 0, 7); g.fill(); }

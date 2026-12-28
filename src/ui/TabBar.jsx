@@ -60,7 +60,7 @@ function prefetchPage(href) {
 }
 const tab = (value, label, Icon) => ({
   value, 'aria-label': label,
-  label: <span className="flex flex-col items-center gap-1 text-[13px] font-bold leading-none"><span className="relative"><Icon size={25} />{value === 'mission' && <i className="mission-dot" aria-hidden="true" />}</span>{label}</span>,
+  label: <span className="flex flex-col items-center gap-1 text-[12px] font-bold leading-none"><span className="relative"><Icon size={22} />{value === 'mission' && <i className="mission-dot" aria-hidden="true" />}</span>{label}</span>,
 });
 const TABS = [
   tab('map', '地圖', IconMap),
@@ -107,31 +107,31 @@ export default function TabBar({ active, onPlay = openPlayMenu, onSwitch, warm =
   };
 
   return (
-    <nav aria-label="主導覽" data-glass-skip="" className="mitu-tabbar fixed left-1/2 z-30 flex w-[calc(100%-20px)] max-w-[480px] -translate-x-1/2 flex-row items-center gap-2.5 transition-opacity duration-200"
+    <nav aria-label="主導覽" data-glass-skip="" className="mitu-tabbar fixed left-1/2 z-30 flex w-[calc(100%-28px)] max-w-[440px] -translate-x-1/2 flex-row items-center gap-2.5 transition-opacity duration-200"
       style={{ bottom: 'calc(env(safe-area-inset-bottom) + 10px)' }}>
       {/* 左側獨立圓形主要遊戲鈕（開始／拍照驗證）：與右側 4 分頁條同高對齊、不擋分頁滑動 */}
       <div className="shrink-0">
         {playing ? (
           <GlassButton id="gmStamp" material="tinted" aria-label="拍照驗證" onClick={() => window.dispatchEvent(new Event('mitu-open-photo'))}
-            className="!h-[70px] !w-[70px] flex-col !gap-0.5 !rounded-full !px-0 bg-coral text-cream shadow-[0_10px_24px_rgba(62,107,79,.38),inset_0_1px_0_rgba(255,255,255,.45)]">
-            <IconCamera size={27} />
-            <span className="text-[13px] font-black leading-none tracking-wide">拍照</span>
+            className="!h-[60px] !w-[60px] flex-col !gap-0.5 !rounded-full !px-0 bg-coral text-cream shadow-[0_10px_24px_rgba(62,107,79,.38),inset_0_1px_0_rgba(255,255,255,.45)]">
+            <IconCamera size={22} />
+            <span className="text-[12px] font-black leading-none tracking-wide">拍照</span>
           </GlassButton>
         ) : (
           <GlassButton material="tinted" aria-label="開始遊戲" onClick={onPlay}
-            className="!h-[70px] !w-[70px] flex-col !gap-0.5 !rounded-full !px-0 bg-coral text-cream shadow-[0_10px_24px_rgba(62,107,79,.38),inset_0_1px_0_rgba(255,255,255,.45)]">
-            <IconPlay size={27} />
-            <span className="text-[13px] font-black leading-none tracking-wide">開始</span>
+            className="!h-[60px] !w-[60px] flex-col !gap-0.5 !rounded-full !px-0 bg-coral text-cream shadow-[0_10px_24px_rgba(62,107,79,.38),inset_0_1px_0_rgba(255,255,255,.45)]">
+            <IconPlay size={22} />
+            <span className="text-[12px] font-black leading-none tracking-wide">開始</span>
           </GlassButton>
         )}
       </div>
 
       {/* 右側 4 分頁 Liquid Glass 滑動條（flex-1 自適應各種手機寬度，四顆按鈕完全連續順暢滑動） */}
       <GlassCard css blur={10} tint={0.62} optics={NAV_GLASS_OPTICS}
-        className="h-[70px] min-w-0 flex-1 !rounded-full text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">
+        className="h-[60px] min-w-0 flex-1 !rounded-full text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">
         <GlassTabs aria-label="主導覽分頁" options={TABS} value={warm || (TABS.some((o) => o.value === active) ? active : null)} onValueChange={handlePick}
           size="lg"
-          className="touch-none !grid !h-full w-full grid-cols-4 !gap-0 !bg-transparent !p-1.5 [&_[role=radio]]:!h-full [&_[role=radio]]:!min-w-0 [&_[role=radio]]:!px-0 [&_[role=radio]]:!text-line [&_[role=radio][aria-checked=true]]:!text-coral [&_svg]:!size-[25px]"
+          className="touch-none !grid !h-full w-full grid-cols-4 !gap-0 !bg-transparent !p-1.5 [&_[role=radio]]:!h-full [&_[role=radio]]:!min-w-0 [&_[role=radio]]:!px-0 [&_[role=radio]]:!text-line [&_[role=radio][aria-checked=true]]:!text-coral [&_svg]:!size-[22px]"
           highlightClassName="bg-white/65 shadow-[0_2px_10px_rgba(35,48,42,.08)]" />
       </GlassCard>
     </nav>

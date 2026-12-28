@@ -46,7 +46,7 @@ function StepBar({ at }) {
   return (
     <ol className="m-0 flex list-none items-center gap-1 p-0" aria-label={`第 ${at + 1} 步：${STEPS[at]}`}>
       {STEPS.map((t, i) => (
-        <li key={t} className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full py-1 text-[13px] font-bold whitespace-nowrap ${i === at ? 'bg-[#D8703F] text-white' : i < at ? 'bg-forest/15 text-forest' : 'bg-line/8 text-line-soft'}`}>{i < at ? <Tick /> : <b>{i + 1}</b>}{t}</li>
+        <li key={t} className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full py-0.5 text-[12.5px] font-bold whitespace-nowrap ${i === at ? 'bg-[#D8703F] text-white' : i < at ? 'bg-forest/15 text-forest' : 'bg-line/8 text-line-soft'}`}>{i < at ? <Tick /> : <b>{i + 1}</b>}{t}</li>
       ))}
     </ol>
   );
@@ -54,7 +54,7 @@ function StepBar({ at }) {
 
 // 卡片下排的按鈕：圖示在上、字在下，四顆一樣大
 const Act = ({ icon, label, main, onClick }) => (
-  <Btn css tone={main ? 'forest' : 'cream'} size="md" onClick={onClick} className="!h-[58px] !min-w-0 !rounded-2xl !px-0 !text-[13.5px]"><span className="flex flex-col items-center gap-1 leading-none"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icon}</svg>{label}</span></Btn>
+  <Btn css tone={main ? 'forest' : 'cream'} size="md" onClick={onClick} className="!h-[48px] !min-w-0 !rounded-[14px] !px-0 !text-[12.5px]"><span className="flex flex-col items-center gap-0.5 leading-none"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icon}</svg>{label}</span></Btn>
 );
 
 /* ---------- 任務面板：主線、支線、現在這一步 ---------- */
@@ -159,15 +159,15 @@ export default function NextStop() {
     const st = stepOf(v);
     body = (
       <Card css tint={0.86} className={`overflow-hidden ${st.near ? 'gm-near' : ''}`}>
-        <div className="px-3.5 pt-3 pb-2.5">
+        <div className="px-3 pt-2.5 pb-2">
           <span className="flex items-center gap-1.5 text-[13px] font-bold text-line-soft"><b className="rounded-full bg-[#D8703F] px-2.5 py-0.5 text-white">現在要做</b><span className="truncate">第 {v.no} / {v.total} 站{v.level ? `・難度 ${v.level + 1}` : ''}{v.room > 1 ? `・${v.room} 人` : ''}</span></span>
-          <p className="m-0 mt-1.5 flex items-start gap-1.5 font-serif text-[20px] leading-[1.25] font-black" role="status">{v.way && !st.near && <span className="mt-0.5 text-[#D8703F]"><Arrow dir={v.way.dir} size={22} /></span>}{st.title}</p>
+          <p className="m-0 mt-1 flex items-start gap-1.5 font-serif text-[18px] leading-[1.25] font-black" role="status">{v.way && !st.near && <span className="mt-0.5 text-[#D8703F]"><Arrow dir={v.way.dir} size={19} /></span>}{st.title}</p>
         </div>
-        <div className="flex items-center gap-3 px-3.5 pb-2.5">
-          <button type="button" onClick={() => setOpen(true)} aria-label="看照片和線索" className="relative grid size-[74px] shrink-0 place-items-center overflow-hidden rounded-2xl border-0 bg-sage p-0 text-forest">{v.stop.img ? <img src={v.stop.img} alt="" className="size-full object-cover" /> : <NoPhoto />}{v.stop.old && <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[12px] text-white">老照片</span>}</button>
-          <div className="flex min-w-0 flex-1 flex-col gap-2"><span className="text-[15px] leading-snug">{st.tip}</span><StepBar at={st.at} /></div>
+        <div className="flex items-center gap-2.5 px-3 pb-2">
+          <button type="button" onClick={() => setOpen(true)} aria-label="看照片和線索" className="relative grid size-[58px] shrink-0 place-items-center overflow-hidden rounded-xl border-0 bg-sage p-0 text-forest">{v.stop.img ? <img src={v.stop.img} alt="" className="size-full object-cover" /> : <NoPhoto />}{v.stop.old && <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[12px] text-white">老照片</span>}</button>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5"><span className="text-[14px] leading-snug">{st.tip}</span><StepBar at={st.at} /></div>
         </div>
-        <div className="grid grid-cols-4 gap-1.5 px-2.5 pb-2.5">
+        <div className="grid grid-cols-4 gap-1.5 px-2 pb-2">
           {st.near ? <Act main icon={<><path d="M4 8h3l2-3h6l2 3h3v11H4Z" /><circle cx="12" cy="13" r="3.5" /></>} label="拍照" onClick={openCamera} /> : <Act main icon={<path d="M20.5 3.5 3.5 10.5l7 3 3 7Z" />} label="帶我去" onClick={() => t.go()} />}
           <Act icon={<><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></>} label={v.kind === 'quest' ? '看線索' : '看介紹'} onClick={() => setOpen(true)} />
           <Act icon={<><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="5.5" r="2.5" /><path d="M8 18.5h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7" /></>} label="整條路線" onClick={() => window.mituTripOverview?.()} />
@@ -185,7 +185,7 @@ export default function NextStop() {
   const sides = v?.side || [];
   return (
     <div ref={box} className="min-w-0 flex-1">{body}
-      {v?.state === 'on' && sides.length > 0 && <button type="button" onClick={() => setTasks(true)} className="mt-1.5 flex min-h-9 items-center gap-1.5 rounded-full border-0 bg-[#E0982B] px-3.5 text-[14px] font-black text-[#3A2606] shadow-[0_3px_10px_rgba(35,48,42,.2)]">支線・沿途店家 {sides.filter((x) => x.done).length} / {sides.length}</button>}
+      {v?.state === 'on' && sides.length > 0 && <button type="button" onClick={() => setTasks(true)} className="mt-1.5 flex min-h-8 items-center gap-1.5 rounded-full border-0 bg-[#E0982B] px-3 text-[13px] font-black text-[#3A2606] shadow-[0_3px_10px_rgba(35,48,42,.2)]">支線・沿途店家 {sides.filter((x) => x.done).length} / {sides.length}</button>}
       {v?.story && <StoryPanel key={v.story.name} s={v.story} onClose={() => t.closeStory()} />}
       {lost && !v?.story && v?.state === 'on' && <LostPanel v={v} onClose={() => setLost(false)} />}
       {tasks && !v?.story && <TaskPanel v={v} onClose={() => setTasks(false)} onClue={() => { setTasks(false); setOpen(true); }} />}

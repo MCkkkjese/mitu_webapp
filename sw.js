@@ -10,11 +10,16 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-11';
+const VERSION = '2026.12.29-12';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-12', items: [
+    '地圖一打開拉遠了一點，看得到更多街道',
+    '主頁的卡片和按鈕縮小，留更多空間給地圖',
+    '主角身邊不再擠滿小鳥，寶盒、菸蒂、店名和 YouBike 也只留附近的，畫面清爽很多',
+  ] },
   { version: '2026.12.29-11', items: [
     '遊戲中上方卡片直接告訴你「現在要做什麼」：往哪走、走多遠、到了要拍什麼，走到附近會提醒你拍照',
     '帶我去、看線索、整條路線、找不到，四顆按鈕都放在外面；設定移到右邊直排',
@@ -555,27 +560,27 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-D1d3j_CJ.js',
+  './assets/GameScreen-CFel8EDj.js',
   './assets/QuestList-BcFeTt-F.js',
-  './assets/TabBar-jjYXi8Cx.js',
+  './assets/TabBar-Bl1bkk9A.js',
   './assets/UpdateBanner-Bkh-llD2.js',
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-B-6bZE9S.js',
   './assets/firebase-app-Euj9c8po.js',
   './assets/friends-BbvuDUi7.js',
-  './assets/friends-Fpj7NaN8.js',
-  './assets/game-DsbGk5om.js',
-  './assets/index-BX0ba-qh.js',
+  './assets/friends-eZPU8XEA.js',
+  './assets/game-DRvWhcrd.js',
+  './assets/index-HCLjaUQt.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-BJQG9Lp5.js',
+  './assets/missions-TbLbS7Je.js',
   './assets/mitu-nav.js',
-  './assets/profile-Bi6is4Cj.js',
-  './assets/quest-CQcUCdca.js',
+  './assets/profile-tlo5hiDY.js',
+  './assets/quest-CgG3jkdK.js',
   './assets/quest-parts-D-JjRGZp.js',
   './assets/room-XSa_bBt_.js',
-  './assets/theme-CFChBg38.css',
-  './assets/theme-DXLuyZ1u.js',
+  './assets/theme-C69lG7Hf.css',
+  './assets/theme-DDHvdmRq.js',
   // @build-assets-end
 ];
 

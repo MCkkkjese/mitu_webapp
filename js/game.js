@@ -379,7 +379,7 @@ const map = new maplibregl.Map({
   container: 'gmMap',
   style: 'data/game/book-style.json', // 何彥緻分支：繪本風畫法（描邊＋藍水），顏色改成主題色（墨綠描邊、金色大路、米色地面）
   center: DEFAULT_CENTER,
-  zoom: 19.3, // 視角低，鏡頭要靠近一點才像走在路上
+  zoom: 18.4, // 和 js/look.js 的 HOME_ZOOM 一樣
   minZoom: 6,
   maxZoom: 21.2,
   pitch: PITCH.home,
@@ -726,7 +726,7 @@ map.on('load', async () => {
   if (map3d) setMap3d(true, true); // 上次選立體的話，打開就是立體
   // YouBike 2.0 即時站點圖層（方圓 2.5 公里內）
   addFog(map, () => me, () => [...(city3d?.peeks() || []), ...tripPts.map((p) => ({ p, tall: 0, half: 22 }))]); // 這一趟的路線也從霧裡露出來
-  addBirds(map, () => fogLevel(map)); // 霧裡的麻雀、鴿子（js/birds.js）
+  addBirds(map, () => fogLevel(map), () => me); // 霧裡的麻雀、鴿子（js/birds.js）
   for (const [name, make] of Object.entries(ICONS)) map.addImage(name, make(), { pixelRatio: 2 });
   // 每種地點一個模型標（js/poi3d.js 的公版拍成圖）：要用到才畫
   map.on('styleimagemissing', (e) => {
@@ -738,12 +738,12 @@ map.on('load', async () => {
     id: 'youbike-pt', type: 'symbol', source: 'youbike', minzoom: 13.5,
     layout: {
       'icon-image': ['case', ['==', ['get', 'bikes'], 0], 'poi|youbike|ybempty|0', ['<=', ['get', 'bikes'], 3], 'poi|youbike|yblow|0', 'poi|youbike|ybok|0'],
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 13.5, 0.5, 16.5, 0.8],
-      'icon-allow-overlap': true,
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 13.5, 0.44, 16.5, 0.62],
+      'icon-allow-overlap': false, 'icon-padding': 10,
     },
   });
   map.addLayer({
-    id: 'youbike-lbl', type: 'symbol', source: 'youbike', minzoom: 15,
+    id: 'youbike-lbl', type: 'symbol', source: 'youbike', minzoom: 17,
     layout: { 'text-field': ['concat', 'YB ', ['to-string', ['get', 'bikes']]], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, 1.9], 'text-optional': true },
     paint: { 'text-color': '#24342A', 'text-halo-color': '#F8F4EA', 'text-halo-width': 1.5 },
   });
@@ -792,24 +792,24 @@ map.on('load', async () => {
   map.addLayer({ id: 'sel-ring', type: 'circle', source: 'sel', paint: { 'circle-radius': 21, 'circle-color': 'rgba(217,160,74,.28)', 'circle-stroke-width': 2.5, 'circle-stroke-color': GOLD } });
   map.addLayer({
     id: 'pois-pt', type: 'symbol', source: 'pois', filter: ['!', ['has', 'point_count']],
-    layout: { 'icon-image': ['concat', 'poi|', ['get', 'm'], '|', ['get', 'i'], '|', ['to-string', ['get', 'c']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 14, 0.66, 17, 0.9], 'icon-allow-overlap': false, 'icon-padding': 5, 'symbol-sort-key': ['match', ['get', 'i'], 'shopc', 0, 'heritage', 1, 'landmark', 2, 'culture', 3, 4] }, // 太擠就先不畫，有優惠券的店和古蹟優先
+    layout: { 'icon-image': ['concat', 'poi|', ['get', 'm'], '|', ['get', 'i'], '|', ['to-string', ['get', 'c']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.46, 14, 0.58, 17, 0.74], 'icon-allow-overlap': false, 'icon-padding': 14, 'symbol-sort-key': ['match', ['get', 'i'], 'shopc', 0, 'heritage', 1, 'landmark', 2, 'culture', 3, 4] }, // 太擠就先不畫，有優惠券的店和古蹟優先
     paint: { 'icon-opacity': flat(1) },
   });
   // 看不見的點按範圍：點模型的屋身也算點到這個地點
   map.addLayer({ id: 'pois-body', type: 'circle', source: 'pois', filter: ['!', ['has', 'point_count']], minzoom: 15,
     paint: { 'circle-opacity': 0, 'circle-translate': [0, -30], 'circle-radius': ['case', ['boolean', ['feature-state', 'm'], false], 30, 0] } });
   map.addLayer({
-    id: 'pois-label', type: 'symbol', source: 'pois', filter: ['!', ['has', 'point_count']], minzoom: 15.5,
-    layout: { 'text-field': ['case', ['==', ['get', 'c'], 1], ['concat', '★ ', ['get', 'n']], ['get', 'n']], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 1.9], 'text-max-width': 8, 'text-optional': true },
+    id: 'pois-label', type: 'symbol', source: 'pois', filter: ['!', ['has', 'point_count']], minzoom: 16.8,
+    layout: { 'text-padding': 14, 'text-field': ['case', ['==', ['get', 'c'], 1], ['concat', '★ ', ['get', 'n']], ['get', 'n']], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 1.9], 'text-max-width': 8, 'text-optional': true },
     paint: { 'text-color': '#24342A', 'text-halo-color': '#F8F4EA', 'text-halo-width': 1.6 },
   });
 
   // 路邊收集物：底下一圈會呼吸的光暈＋圖示
   map.addSource('spawns', { type: 'geojson', data: emptyFC() });
-  map.addLayer({ id: 'spawn-glow', type: 'circle', source: 'spawns', paint: { 'circle-color': ['match', ['get', 't'], 'clue', GREEN, 'butt', '#BF5B46', GOLD], 'circle-opacity': 0.22, 'circle-radius': 18, 'circle-pitch-alignment': 'map' } });
+  map.addLayer({ id: 'spawn-glow', type: 'circle', source: 'spawns', minzoom: 17.2, paint: { 'circle-color': ['match', ['get', 't'], 'clue', GREEN, 'butt', '#BF5B46', GOLD], 'circle-opacity': 0.16, 'circle-radius': 13, 'circle-pitch-alignment': 'map' } });
   map.addLayer({
-    id: 'spawns', type: 'symbol', source: 'spawns',
-    layout: { 'icon-image': ['match', ['get', 't'], 'buddy', 'sp-paw', ['concat', 'sp-', ['get', 't']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.45, 18, 0.9], 'icon-allow-overlap': true, 'icon-anchor': 'bottom' },
+    id: 'spawns', type: 'symbol', source: 'spawns', minzoom: 17.2,
+    layout: { 'icon-image': ['match', ['get', 't'], 'buddy', 'sp-paw', ['concat', 'sp-', ['get', 't']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.45, 18, 0.72], 'icon-allow-overlap': true, 'icon-anchor': 'bottom' },
   });
   // 光暈不再做呼吸動畫：每 0.12 秒改一次會讓整張地圖一直重畫，iPhone 點按鈕會變慢
 
@@ -2162,7 +2162,7 @@ function refreshSpawns() {
   if (!me || !map.getSource('spawns') || map.getZoom() < 15) return;
   const cx = Math.floor(me[0] / CELL), cy = Math.floor(me[1] / CELL);
   const out = [];
-  for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) {
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { // 只放身邊的，走過去才會出現，地圖才不會滿滿都是
     const list = cellSpawns(cx + dx, cy + dy);
     if (list) for (const s of list) if (visibleSpawn(s)) out.push(s);
   }

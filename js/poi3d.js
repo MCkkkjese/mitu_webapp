@@ -230,7 +230,7 @@ export function poiGeometry(kind) { const k = maker(8, 6); POI[kind](k); return 
 
 /* ---------- 畫在地圖上（js/city3d.js 的圖層呼叫） ---------- */
 export const POI_ZOOM = 15.3;
-const MAX = 34, PER_KIND = 24;
+const MAX = 14, PER_KIND = 24;
 const size = (z) => Math.min(2.1, Math.max(0.95, 2 ** ((17.4 - z) * 0.55))); // 拉遠時放大一點才看得清楚
 export function poiLayer({ map, scene, mat, getItems, taken, onShow }) {
   const meshes = new Map(), kinds = new Map(), dummy = new THREE.Object3D();
