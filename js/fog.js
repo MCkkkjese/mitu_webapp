@@ -10,12 +10,12 @@ const KEY = 'mitu-fog';
 const STEP_M = 20, MAX = 4000;
 const VISITED_R = 44, ME_R = 76; // 雲海退散半徑（公尺）
 // 一打開（很近）沒有霧；縮小到 CLEAR 以下霧慢慢出現，到 FULL 整片都是
-const CLEAR = 17.7, FULL = 16.7;
-/* ★ 迷霧總開關（2026-12-29 先關掉，等和主任討論要不要留下）
-   要開回來：把下面的 false 改成 true。霧裡的小鳥（js/birds.js）和「迷霧覆蓋中」的提示會一起回來
+const CLEAR = 16.9, FULL = 16;
+/* ★ 迷霧總開關（2026-12-29 先關掉過，當天決定加回來）
+   要關掉：把下面的 true 改成 false。霧裡的小鳥（js/birds.js）和「迷霧覆蓋中」的提示會一起消失
    只想看一次效果：網址加 ?fog=1（index.html?fog=1），同一次開啟都有效；?fog=0 關掉
    關著的時候，走過的地方照樣會記錄（markVisited），開回來時已經走過的路仍然是散開的 */
-const FOG_ON = false;
+const FOG_ON = true;
 export const fogEnabled = (() => {
   try { const v = new URLSearchParams(location.search).get('fog'); if (v !== null) sessionStorage.setItem('mitu-fog-try', v); const t = sessionStorage.getItem('mitu-fog-try'); return t === null ? FOG_ON : t === '1'; } catch (e) { return FOG_ON; }
 })();

@@ -5,8 +5,8 @@
   - 「移動地圖」鈕可切回以前的拖曳平移；兩指的縮放和仰角兩種模式都能用
   - 迷霧（js/fog.js）、地標（js/city3d.js）用 viewOf() 算遠近，畫面外和鏡頭後面的東西才不會亂跑
 */
-export const PITCH = { min: 20, home: 75, max: 82 };
-export const HOME_ZOOM = 18.4; // 一打開、按定位時的遠近
+export const PITCH = { min: 20, home: 62, max: 82 };
+export const HOME_ZOOM = 17.2; // 一打開、按定位時的遠近
 const CLOSE_FROM = 60, CLOSE_ZOOM = 1.9, FAR_ZOOM = 15; // 拉太遠時不能壓低，不然要載入整個縣市
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // 0 = 平常的斜角，1 = 最接近第一人稱

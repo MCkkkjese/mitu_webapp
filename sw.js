@@ -10,11 +10,16 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-13';
+const VERSION = '2026.12.29-14';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-14', items: [
+    '點地圖上的「地標任務」會跳出接任務的視窗：看得到難度、關卡和獎勵，在起點附近按一下就出發',
+    '迷霧回來了，縮小地圖就看得到',
+    '地圖一打開拉遠很多，角度也比較舒服',
+  ] },
   { version: '2026.12.29-13', items: [
     '地標任務有了專屬標誌：地圖上紅色、寫著「地標」的就是，活動頁和選模式也用同一個',
     '地圖先不顯示迷霧，畫面更清楚',
@@ -565,27 +570,27 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-n0zxVgkD.js',
-  './assets/QuestList-mPpZCz8X.js',
-  './assets/TabBar-Cj3Ji7im.js',
-  './assets/UpdateBanner-BBrf30vB.js',
+  './assets/GameScreen-_hQhnG5U.js',
+  './assets/QrScan-Cy8hEhjo.js',
+  './assets/QuestList-TKJmdk1a.js',
+  './assets/TabBar-COkJzW7q.js',
+  './assets/UpdateBanner-Bn-j4bTk.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/daily-gMlXXvNa.js',
-  './assets/firebase-app-BeC0JZ1S.js',
-  './assets/friends-Ccnt80KW.js',
-  './assets/friends-Rr13dBtE.js',
-  './assets/game-B3kRvdIy.js',
-  './assets/index-Ntl-lZMv.js',
+  './assets/daily-j6KdxV9f.js',
+  './assets/firebase-app-BwaL9afX.js',
+  './assets/friends-BO9wPWxw.js',
+  './assets/friends-BaHKDsB9.js',
+  './assets/game-BD3efDKm.js',
+  './assets/index-CWZ0aWG3.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-BHgZbe3u.js',
+  './assets/missions-Bh7GVxNP.js',
   './assets/mitu-nav.js',
-  './assets/profile-DvbywlfA.js',
-  './assets/quest-CV51XdO3.js',
-  './assets/quest-parts-Ve1jTKwA.js',
-  './assets/room-BwZKw-wF.js',
-  './assets/theme-B-YJWW3C.css',
-  './assets/theme-C4wRIWn2.js',
+  './assets/profile-BpeBK8hi.js',
+  './assets/quest-FJ2IIB6j.js',
+  './assets/theme-CFuwAvRw.js',
+  './assets/theme-MdJiDsnm.css',
+  './assets/trip-kEcy_DPk.js',
   // @build-assets-end
 ];
 

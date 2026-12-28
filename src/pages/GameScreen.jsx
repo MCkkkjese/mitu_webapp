@@ -19,6 +19,7 @@ import { dayStats, co2Of } from '../../js/week.js';
 import { IconPawPrint, IconPuzzle, IconStampMark, IconButt, IconMission } from '../ui/icons';
 import PhotoCheck from './PhotoCheck';
 import Keep from './Keep';
+import QuestCard from '../ui/QuestCard';
 
 const TIER_NAMES = ['見習偵探', '巷弄偵探', '社區偵探', '街區偵探', '城鎮偵探', '城市偵探', '山海偵探', '環島偵探', '傳說偵探', '謎途大師'];
 const rankOf = (lv) => `Lv.${lv} ${TIER_NAMES[Math.min(TIER_NAMES.length - 1, Math.floor((Math.max(1, lv) - 1) / 5))]}`;
@@ -446,6 +447,7 @@ export default function GameScreen({ mode = 'game' }) {
 
       {/* 獅仔的家、兌換所、背包、圖鑑 */}
       <Keep />
+      {home && <QuestCard />}
 
       {/* 遊戲選單 */}
       <GlassCard data-glass-skip="" tint={0.88} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-menu !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmMenu" role="dialog" aria-modal="true" aria-labelledby="gmMenuTitle" hidden>

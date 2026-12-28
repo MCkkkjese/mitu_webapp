@@ -294,3 +294,19 @@ html, body { overflow-x: clip; overscroll-behavior: none; -webkit-text-size-adju
 .gm-home .gm-speed-warn { top: calc(env(safe-area-inset-top) + var(--next-h, 130px) + 20px) !important; }
 .gm-layer-wrap .gm-look svg, .gm-layer-wrap .gm-gear svg { width: 18px !important; height: 18px !important; }
 .gm-layer-wrap .gm-look small, .gm-layer-wrap .gm-gear small { font-size: 11px !important; }
+/* 接任務視窗（src/ui/QuestCard.jsx） */
+.qc-in { animation: qc-in .42s cubic-bezier(.2, 1.35, .4, 1) both; }
+@keyframes qc-in { from { opacity: 0; transform: translateY(46px) scale(.82) rotate(-2deg); } }
+.qc-mark { filter: drop-shadow(0 6px 10px rgba(28, 18, 12, .5)); }
+.qc-mark > span { animation: qc-drop .55s cubic-bezier(.3, 1.5, .5, 1) .14s both; }
+@keyframes qc-drop { from { opacity: 0; transform: translateY(-70px) scale(1.3); } }
+.qc-rays { position: absolute; left: 50%; top: 50px; width: 520px; height: 520px; margin: -260px; border-radius: 50%; background: repeating-conic-gradient(rgba(246, 213, 139, .34) 0 9deg, transparent 9deg 18deg); -webkit-mask: radial-gradient(#000 12%, transparent 66%); mask: radial-gradient(#000 12%, transparent 66%); animation: qc-spin 26s linear infinite; pointer-events: none; }
+@keyframes qc-spin { to { transform: rotate(1turn); } }
+.qc-zoom { animation: qc-zoom 7s ease-out both; }
+@keyframes qc-zoom { from { transform: scale(1.16); } }
+.qc-node { animation: qc-node .36s cubic-bezier(.3, 1.7, .5, 1) both; }
+@keyframes qc-node { from { opacity: 0; transform: scale(.2); } }
+.qc-go { animation: qc-go 1.7s ease-in-out .9s infinite; box-shadow: 0 6px 0 #7e2d1a, 0 12px 22px rgba(126, 45, 26, .35) !important; }
+.qc-go:active { transform: translateY(4px); box-shadow: 0 2px 0 #7e2d1a !important; }
+@keyframes qc-go { 50% { transform: scale(1.03); } }
+@media (prefers-reduced-motion: reduce) { .qc-in, .qc-mark > span, .qc-rays, .qc-zoom, .qc-node, .qc-go { animation: none; } }

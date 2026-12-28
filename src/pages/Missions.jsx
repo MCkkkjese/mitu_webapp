@@ -121,8 +121,8 @@ function Quests() {
   const see = (q) => { if (window.self !== window.top) window.parent.postMessage({ type: 'mitu-show-quest', id: q.id }, location.origin); else location.href = 'index.html'; };
   return (
     <>
-      <Card className="flex items-center gap-3.5 p-4"><QuestMark size={52} />
-        <span className="min-w-0 flex-1"><b className="block font-serif text-lg leading-tight font-black">全台灣 {n} 條地標任務</b><span className="block text-sm leading-snug text-line-soft">地圖上看到這個紅色標誌就是。走到起點就能開始</span></span></Card>
+      <Card className="flex items-center gap-3.5 p-4"><QuestMark size={64} />
+        <span className="min-w-0 flex-1"><b className="block font-serif text-lg leading-tight font-black">全台灣 {n} 條地標任務</b><span className="block text-sm leading-snug text-line-soft">地圖上看到這個標誌，走到起點就能開始</span></span></Card>
       <QuestList onPick={(q) => go(`quest.html?id=${q.id}`)} onMap={see} />
     </>
   );

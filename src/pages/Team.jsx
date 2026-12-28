@@ -21,7 +21,7 @@ import { account } from '../../js/social.js';
 import { ROLES, cleanRoomCode, joinUrl, myRoom, openRoom, enterRoom, watchRoom, setMember, patchRoom, quitRoom } from '../../js/room.js';
 import { QUESTS, AGES, MAX_TEAM, dealClues, teamProblem, distM, fmtM } from '../data/quest';
 
-const params = new URLSearchParams(location.search), JOIN = cleanRoomCode(params.get('join'));
+const params = new URLSearchParams(location.search), JOIN = cleanRoomCode(params.get('join')), TEAM = params.get('way') === 'team'; // way=team：從接任務視窗按「約朋友一起解」，直接開房間
 const read = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? fb; } catch (e) { return fb; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const field = 'h-12 min-w-0 rounded-2xl border border-line/15 bg-white/85 px-3 text-base text-line';
@@ -111,7 +111,7 @@ function Invite({ code }) {
 const START_M = 300; // 離起點多近才能開始地標任務
 export default function Team({ q, setQ }) {
   const [room, setRoom] = useState(null), [code, setCode] = useState(() => JOIN || myRoom()?.code || '');
-  const [way, setWay] = useState(code ? 'team' : 'solo'), [step, setStep] = useState(code ? 'room' : 'mode'), [relog, setRelog] = useState(false), [me, setMe] = useState(meNow);
+  const [way, setWay] = useState(code || TEAM ? 'team' : 'solo'), [step, setStep] = useState(code || TEAM ? 'room' : 'mode'), [relog, setRelog] = useState(false), [me, setMe] = useState(meNow);
   const [busy, setBusy] = useState(''), [err, setErr] = useState(''), [consent, setConsent] = useState(false), [far, setFar] = useState(''), [swap, setSwap] = useState(() => !JOIN && !params.get('id') && params.get('for') !== 'explore' && !myRoom());
   const quest = room ? room.mode === 'quest' : params.get('for') !== 'explore', login = !account() || relog;
   const left = useRef(false);

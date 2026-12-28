@@ -336,7 +336,7 @@ body.is-safe-nav .gm-nav-text span { font-size: 15px; }
 #gmQuestGo { background: var(--green) !important; color: #FBF8F0 !important; }
 .gm-quest-pin { display: block; padding: 0; border: 0; background: none; cursor: pointer; z-index: 3; filter: drop-shadow(0 4px 7px rgba(80, 25, 10, .35)); }
 .gm-quest-pin svg { display: block; transform-origin: 50% 100%; transition: transform .2s ease; }
-.quest-far .gm-quest-pin svg { transform: scale(.78); }
+.quest-far .gm-quest-pin svg { transform: scale(.8); }
 .gm-playing .gm-quest-pin { display: none; } /* 遊戲中只看自己這一趟的路線 */
 /* 這一趟每一站的號碼 */
 .gm-stop-pin { display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; cursor: pointer; z-index: 3; font-family: var(--sans); }

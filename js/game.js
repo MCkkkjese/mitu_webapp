@@ -380,7 +380,7 @@ const map = new maplibregl.Map({
   container: 'gmMap',
   style: 'data/game/book-style.json', // 何彥緻分支：繪本風畫法（描邊＋藍水），顏色改成主題色（墨綠描邊、金色大路、米色地面）
   center: DEFAULT_CENTER,
-  zoom: 18.4, // 和 js/look.js 的 HOME_ZOOM 一樣
+  zoom: 17.2, // 和 js/look.js 的 HOME_ZOOM 一樣
   minZoom: 6,
   maxZoom: 21.2,
   pitch: PITCH.home,
@@ -807,9 +807,9 @@ map.on('load', async () => {
 
   // 路邊收集物：底下一圈會呼吸的光暈＋圖示
   map.addSource('spawns', { type: 'geojson', data: emptyFC() });
-  map.addLayer({ id: 'spawn-glow', type: 'circle', source: 'spawns', minzoom: 17.2, paint: { 'circle-color': ['match', ['get', 't'], 'clue', GREEN, 'butt', '#BF5B46', GOLD], 'circle-opacity': 0.16, 'circle-radius': 13, 'circle-pitch-alignment': 'map' } });
+  map.addLayer({ id: 'spawn-glow', type: 'circle', source: 'spawns', minzoom: 16.9, paint: { 'circle-color': ['match', ['get', 't'], 'clue', GREEN, 'butt', '#BF5B46', GOLD], 'circle-opacity': 0.16, 'circle-radius': 13, 'circle-pitch-alignment': 'map' } });
   map.addLayer({
-    id: 'spawns', type: 'symbol', source: 'spawns', minzoom: 17.2,
+    id: 'spawns', type: 'symbol', source: 'spawns', minzoom: 16.9,
     layout: { 'icon-image': ['match', ['get', 't'], 'buddy', 'sp-paw', ['concat', 'sp-', ['get', 't']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.45, 18, 0.72], 'icon-allow-overlap': true, 'icon-anchor': 'bottom' },
   });
   // 光暈不再做呼吸動畫：每 0.12 秒改一次會讓整張地圖一直重畫，iPhone 點按鈕會變慢
@@ -1099,10 +1099,8 @@ function addClue(label) {
 }
 
 /* ========== 地標任務入口：地圖上的旗子、任務面板 ========== */
-const questFeature = (q) => ({ geometry: { type: 'Point', coordinates: q.stops[0].at }, properties: {
-  id: `quest-${q.id}`, quest: q.id, ready: q.ready, k: 'landmark', n: q.name, t: q.ready ? `${q.stops.length} 關・${q.km} 公里` : '製作中', a: q.area, img: q.stops[0].img || '', url: '',
-  d: q.ready ? '找家人朋友一起來，一個人也可以玩。每個人看到的線索不一樣，說出來合在一起，才找得到地方。走完全部關卡就完成任務。' : '路線排好了，謎題還在製作中。',
-} });
+const openQuestCard = (q) => { closeSheet(); closeQuest(); closeMenu(); dispatchEvent(new CustomEvent('mitu-quest-open', { detail: q.id })); }; // 接任務視窗（src/ui/QuestCard.jsx）
+window.mituNavQuest = (id) => { const q = questById(id); if (q) navigateTo(q.stops[0].at, `${q.name}的起點`); };
 function addQuestPins() {
   // 磚紅色大標（js/quest-mark.js），名字點開才看得到。只放畫面附近的，全台灣幾十個才不會拖慢地圖
   const pins = new Map();
@@ -1110,7 +1108,7 @@ function addQuestPins() {
     const el = document.createElement('button');
     el.type = 'button'; el.className = 'gm-quest-pin'; el.setAttribute('aria-label', `地標任務：${q.name}`);
     el.innerHTML = questMarkSvg();
-    el.addEventListener('click', (e) => { e.stopPropagation(); playSfx('tap'); openSheet(questFeature(q)); });
+    el.addEventListener('click', (e) => { e.stopPropagation(); playSfx('tap'); openQuestCard(q); });
     return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(q.stops[0].at);
   };
   const sync = () => {
@@ -1130,14 +1128,14 @@ window.mituShowQuest = (id) => { // 任務清單按「看地圖」
   const q = QUESTS.find((x) => x.id === id);
   setFollow(false);
   map.easeTo({ center: q.stops[0].at, zoom: 15.6, duration: 1200 });
-  setTimeout(() => openSheet(questFeature(q)), 1300);
+  setTimeout(() => openQuestCard(q), 1300);
 };
 const nearestQuest = () => QUESTS.filter((q) => q.ready).map((q) => [me ? meters(me, q.stops[0].at) : Infinity, q]).sort((a, b) => a[0] - b[0])[0];
 let questTold = false;
 function tellQuestNearby() {
   if (questTold) return;
   const [d, q] = nearestQuest() || [Infinity];
-  if (d < 400) { questTold = true; feed(`附近有地標任務「${q.name}」，點地圖上紅色的「地標」看看`); }
+  if (d < 400) { questTold = true; feed(`附近有地標任務「${q.name}」，點地圖上紅色的「地標任務」看看`); }
 }
 $('gmQuestGo').addEventListener('click', () => { const id = sheetFeature?.properties.quest; if (id) { saveNow(); location.href = `quest.html?id=${id}`; } });
 $('gmLandQuest').addEventListener('click', (e) => {
@@ -1148,7 +1146,7 @@ $('gmLandQuest').addEventListener('click', (e) => {
   closeQuest();
   setFollow(false);
   map.easeTo({ center: q.stops[0].at, zoom: 15.5, duration: 900 });
-  setTimeout(() => openSheet(questFeature(q)), 350);
+  setTimeout(() => openQuestCard(q), 350);
 });
 $('gmGo').addEventListener('click', () => {
   if (!sheetFeature) return;
