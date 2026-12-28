@@ -10,11 +10,17 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.28-4';
+const VERSION = '2026.12.28-5';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.28-5', items: [
+    '地圖右側改成「獅仔」和「背包」兩顆按鈕，點開就有派獅仔、集合、背包、圖鑑',
+    '新增「集合」：把到處玩的獅仔叫回身邊',
+    '獅仔鼻子變靈了：派獅仔也能叼回藏起來的東西（取代探索器）',
+    '上方改顯示菸蒂數量；任務統一從下方導覽列進入，還沒做完會亮小點',
+  ] },
   { version: '2026.12.28-4', items: [
     '地圖多了「立體」模式：點右上角的圖層按鈕，可以在平面和立體之間切換',
     '立體模式的樓房會站起來，22 個縣市各有一個地標，遠遠就能從霧裡看到',
@@ -428,18 +434,18 @@ const ASSETS = [
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/announce-Bgi2X_K2.js',
-  './assets/firebase-app-fKwnguk9.js',
-  './assets/game-DH87-EOg.js',
-  './assets/GameScreen-CSp_3ngL.js',
-  './assets/index-erjXTY6q.js',
-  './assets/missions-DyMQJNYY.js',
+  './assets/firebase-app-CaXnou54.js',
+  './assets/game-BsSRcXTQ.js',
+  './assets/GameScreen-BT0NCE-p.js',
+  './assets/index-COQaC_vS.js',
+  './assets/missions-Czw56B-e.js',
   './assets/mitu-nav.js',
   './assets/PhotoCheck-CVEjBXFM.js',
-  './assets/quest-Drin0a6v.js',
+  './assets/quest-Dd2tEW_4.js',
   './assets/quests-6xQyNWaD.js',
-  './assets/TabBar-DIbuOZ99.js',
-  './assets/theme-CtPFXyix.js',
-  './assets/theme-Iu5GgJCM.css',
+  './assets/TabBar-uJ93OBcH.js',
+  './assets/theme-ChoNvlyN.css',
+  './assets/theme-Cnarv0Lc.js',
   './assets/UpdateBanner-0rkzEVpt.js',
   // @build-assets-end
 ];

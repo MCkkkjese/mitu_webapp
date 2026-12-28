@@ -91,7 +91,7 @@ export const ICONS = {
     g.fillStyle = CREAM; g.beginPath(); g.ellipse(36, 44, 10.5, 8.5, 0, 0, 7); g.fill();
     for (const [x, y, r] of [[21.5, 34, -0.5], [31, 25.5, -0.15], [41, 25.5, 0.15], [50.5, 34, 0.5]]) { g.beginPath(); g.ellipse(x, y, 4.2, 5.8, r, 0, 7); g.fill(); }
   }),
-  // 路邊：煙蒂（暖陶橘底＋斜放煙蒂＋環保閃光）
+  // 路邊：菸蒂（暖陶橘底＋斜放菸蒂＋環保閃光）
   'sp-butt': () => iconCanvas(72, (g) => {
     g.fillStyle = CREAM; g.beginPath(); g.arc(36, 36, 31, 0, 7); g.fill();
     g.fillStyle = '#BF5B46'; g.beginPath(); g.arc(36, 36, 26, 0, 7); g.fill();

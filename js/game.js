@@ -157,7 +157,7 @@ function lionDay() {
 }
 // 這隻獅仔的分類名稱：春節限定／機場限定／台北市限定／全台通用
 const buddyGroup = (st) => (st.county === 'festival' ? `${FESTIVALS[st.id].name}限定` : st.county === 'airport' ? '機場限定' : st.county === 'community' ? '全台通用' : `${COUNTY_NAMES[st.county]}限定`);
-// f：玩家聽完故事、答對題的地點，獅仔在這裡想起自己的家；沒給就是煙蒂兌換，只會來全台通用款
+// f：玩家聽完故事、答對題的地點，獅仔在這裡想起自己的家；沒給就是菸蒂兌換，只會來全台通用款
 function addBuddyFromPool(f = null) {
   const have = new Set(save.buddyList), at = f ? f.geometry.coordinates : me || DEFAULT_CENTER, allowLocal = !!f;
   const missing = (list) => list.filter((st) => !have.has(st.id));
@@ -165,7 +165,7 @@ function addBuddyFromPool(f = null) {
   const comm = missing(countyBuddies('community'));                          // 還沒收集到的全台通用款
   // 70% 機率遇見所在縣市的限定獅仔，其他時候是全台通用款；其中一邊收集完了就只出另一邊
   let pool = allowLocal && local.length && (Math.random() < 0.7 || !comm.length) ? local : comm.length ? comm : local;
-  // 限定款優先：人在機場附近 50% 遇見機場獅仔；節日期間全台灣 40% 遇見節日獅仔（煙蒂兌換也算）
+  // 限定款優先：人在機場附近 50% 遇見機場獅仔；節日期間全台灣 40% 遇見節日獅仔（菸蒂兌換也算）
   const air = missing([buddyStyle(allowLocal && airportAt(at))].filter(Boolean));
   const fest = missing(festivalsOn(lionDay()).map(buddyStyle));
   const home = f ? local.filter((st) => isHome(st.id, f.properties.n)) : []; // 這裡就是牠的家（js/lion-home.js）：一定先遇到牠
@@ -692,7 +692,7 @@ map.on('load', async () => {
     layout: { 'text-field': ['concat', 'YB ', ['to-string', ['get', 'bikes']]], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, 1.55], 'text-optional': true },
     paint: { 'text-color': '#24342A', 'text-halo-color': '#F8F4EA', 'text-halo-width': 1.5 },
   });
-  // 用手繪去背煙蒂圖示替換預設 sp-butt，讓地圖上的煙蒂像直接躺在路面上
+  // 用手繪去背菸蒂圖示替換預設 sp-butt，讓地圖上的菸蒂像直接躺在路面上
   fetch('icons/game/butt.png').then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? createImageBitmap(b) : null))
     .then((bmp) => { if (bmp) { if (map.hasImage('sp-butt')) map.removeImage('sp-butt'); map.addImage('sp-butt', bmp, { pixelRatio: 3.5 }); } })
     .catch(() => {});
@@ -752,10 +752,6 @@ map.on('load', async () => {
     layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-anchor': 'top', 'text-offset': [0, 1.3], 'text-max-width': 8, 'text-optional': true },
     paint: { 'text-color': '#24342A', 'text-halo-color': '#F8F4EA', 'text-halo-width': 1.6 },
   });
-
-  // 探索器的掃描波
-  map.addSource('scan', { type: 'geojson', data: emptyFC() });
-  map.addLayer({ id: 'scan', type: 'circle', source: 'scan', paint: { 'circle-color': GREEN, 'circle-opacity': 0, 'circle-radius': 0, 'circle-stroke-width': 3, 'circle-stroke-color': GOLD, 'circle-pitch-alignment': 'map' } });
 
   // 路邊收集物：底下一圈會呼吸的光暈＋圖示
   map.addSource('spawns', { type: 'geojson', data: emptyFC() });
@@ -1154,9 +1150,9 @@ $('gmArBtn')?.addEventListener('click', () => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex(); closeBackpack(); } });
 
-/* ========== 煙蒂環保兌換所 ========== */
+/* ========== 菸蒂環保兌換所 ========== */
 const REDEEM_ITEMS = [
-  { id: 'cooldown', name: '探索器＆獅仔立刻充能', cost: 2, desc: '清除冷卻時間，馬上再用一次' },
+  { id: 'cooldown', name: '獅仔立刻充能', cost: 2, desc: '清除冷卻時間，馬上再用一次' },
   { id: 'clue', name: '謎題線索卡 ×1', cost: 3, desc: `集滿 ${CLUES_PER_PUZZLE} 張可解開一道謎題` },
   { id: 'buddy', name: '幫獅仔清出回家的路', cost: 5, desc: `街道乾淨了，迷路的獅仔會自己走出來（共 ${MAX_BUDDIES} 款，最新的 ${MAX_PARTY} 隻跟著你走）` },
   { id: 'drink', name: '古早味冬瓜茶（台灣好禮）', cost: 6, desc: '街角環保獎勵・額外 +50 環保分', gift: '古早味冬瓜茶', bonus: 50, icon: 'icons/game/tea.png' },
@@ -1166,14 +1162,13 @@ function redeemButt(id) {
   const item = REDEEM_ITEMS.find((x) => x.id === id);
   if (!item) return;
   const have = save.butts || 0;
-  if (have < item.cost) { toast(`煙蒂不夠（還差 ${item.cost - have} 根），多走走撿煙蒂吧！`); return; }
+  if (have < item.cost) { toast(`菸蒂不夠（還差 ${item.cost - have} 根），多走走撿菸蒂吧！`); return; }
   if (item.id === 'buddy' && save.buddies >= MAX_BUDDIES) { toast(`${MAX_BUDDIES} 款獅仔全部收集完成囉！`); return; }
-  if (item.id === 'cooldown' && !cooling.gmScan && !cooling.gmSend) { toast('探索器和獅仔都已經準備好了，不用充能'); return; }
+  if (item.id === 'cooldown' && !cooling.gmSend) { toast('獅仔已經準備好了，不用充能'); return; }
   save.butts = have - item.cost;
   if (item.id === 'cooldown') {
-    clearCool('gmScan');
     clearCool('gmSend');
-    pop('充能完成', '探索器＆獅仔就緒', `花費 ${item.cost} 根煙蒂`, 'icons/game/butt.png');
+    pop('充能完成', '獅仔可以再出發了', `花費 ${item.cost} 根菸蒂`, 'icons/game/butt.png');
   } else if (item.id === 'clue') {
     save.clues++;
     bumpDaily('clues');
@@ -1213,7 +1208,7 @@ function openBag() {
   const sessionMeters = session ? Math.max(0, save.meters - session.b.m) : 0;
   const totalCo2 = co2Kg(save.meters) + (save.transitCo2 || 0);
   $('gmBagGrid').innerHTML =
-    cell(save.butts || 0, `煙蒂（累積 ${save.buttsTotal || 0}）`) + cell(redeemedN, '已兌換好禮') +
+    cell(save.butts || 0, `菸蒂（累積 ${save.buttsTotal || 0}）`) + cell(redeemedN, '已兌換好禮') +
     cell(`${totalCo2.toFixed(2)} kg`, '累積減碳 CO₂e') + cell(`${co2Kg(sessionMeters).toFixed(2)} kg`, '本趟減碳') +
     cell(`${moveState.icon} ${moveState.label}`, '移動狀態辨識') + cell(`${(save.transitCo2 || 0).toFixed(2)} kg`, '大眾運輸減碳') +
     cell(heritage.length, '互動過的古蹟') + cell(save.puzzles, `解開的謎題（線索卡 ${save.clues} 張）`) +
@@ -1233,15 +1228,15 @@ function openBag() {
     </div>`;
   }).join('');
   list.innerHTML =
-    `<h3>煙蒂環保兌換所（目前 ${haveButts} 根）</h3><div class="gm-redeem-list">${redeemHtml}</div>` +
+    `<h3>菸蒂環保兌換所（目前 ${haveButts} 根）</h3><div class="gm-redeem-list">${redeemHtml}</div>` +
     `<h3>獅仔收藏庫（${save.buddies}／${BUDDY_STYLES.length}）</h3><p id="bagBuddies"></p><button type="button" class="gm-btn gm-dex-open" id="gmOpenDex">打開獅仔收藏庫（查看影子圖鑑）</button>` +
     '<h3>已兌換的台灣好禮</h3><p id="bagRedeemed"></p>' +
     '<h3>紀念章冊</h3><p id="bagStamps"></p><h3>互動過的古蹟</h3><p id="bagHeritage"></p><h3>其他記憶碎片</h3><p id="bagPieces"></p><h3>老物件圖鑑</h3><p id="bagItems"></p>' +
-    `<p class="gm-bag-rule">計分：每日任務 ${POINTS.mission}、記憶碎片 ${POINTS.piece}、紀念章 ${POINTS.stamp}、謎題 ${POINTS.puzzle}、獅仔 ${POINTS.buddy}、線索卡 ${POINTS.clue}、煙蒂 ${POINTS.butt}、老物件 ${POINTS.item}、每走 100 公尺 ${POINTS.per100m} 分｜減碳換算：以同距離改開汽車（0.21 kg CO₂e／公里）為參考基準</p>`;
+    `<p class="gm-bag-rule">計分：每日任務 ${POINTS.mission}、記憶碎片 ${POINTS.piece}、紀念章 ${POINTS.stamp}、謎題 ${POINTS.puzzle}、獅仔 ${POINTS.buddy}、線索卡 ${POINTS.clue}、菸蒂 ${POINTS.butt}、老物件 ${POINTS.item}、每走 100 公尺 ${POINTS.per100m} 分｜減碳換算：以同距離改開汽車（0.21 kg CO₂e／公里）為參考基準</p>`;
   $('bagBuddies').textContent = save.buddyList.length
     ? save.buddyList.map((id) => buddyStyle(id)?.name || id).join('、')
     : '獅仔還躲在霧裡。走近一個地方、聽完故事、答對題目，牠就會想起自己的家！';
-  $('bagRedeemed').textContent = redeemed.length ? redeemed.map(([n, c]) => `${n} ×${c}`).join('、') : '走在路上撿起煙蒂，就能在上面兌換台灣好禮！';
+  $('bagRedeemed').textContent = redeemed.length ? redeemed.map(([n, c]) => `${n} ×${c}`).join('、') : '走在路上撿起菸蒂，就能在上面兌換台灣好禮！';
   const st = Object.values(save.stamps);
   $('bagStamps').textContent = st.length ? st.slice(-30).reverse().map((x) => x.n).join('、') : '走到古蹟、老店 40 公尺內，按下方金色「蓋章」。';
   $('bagHeritage').textContent = heritage.length ? heritage.slice(-30).reverse().join('、') : '走到古蹟 30 公尺內，就算互動過。';
@@ -1267,7 +1262,7 @@ $('gmBagList').addEventListener('click', (e) => {
 
 /* ========== 探險背包系統（道具使用、裝備、老物件鑑定、收藏章冊） ========== */
 const BACKPACK_ITEMS = [
-  { id: 'radar_charge', name: '探索雷達充能器', img: 'icons/game/tools/radar.png', desc: '立即清除「探索器」與「派獅仔」冷卻時間' },
+  { id: 'radar_charge', name: '獅仔充能器', img: 'icons/game/tools/radar.png', desc: '讓「派獅仔」馬上可以再用一次' },
   { id: 'xp_boost',     name: '雙倍經驗香氛',   img: 'icons/game/tools/incense.png', desc: '15 分鐘內探索、撿拾與使用道具獲得 2 倍經驗與額外積分' },
   { id: 'lucky_compass',name: '幸運探險羅盤',   img: 'icons/game/tools/compass.png', desc: '立刻在附近地圖召喚 2 個黃金寶盒與線索點' },
   { id: 'clue_lens',    name: '線索放大鏡',     img: 'icons/game/tools/magnifier.png', desc: `直接獲得 1 張謎題線索卡（滿 ${CLUES_PER_PUZZLE} 張自動解謎）` },
@@ -1352,11 +1347,10 @@ function useBackpackItem(id) {
   if (have <= 0) { toast(`背包裡沒有「${item.name}」囉`); return; }
 
   if (id === 'radar_charge') {
-    if (!cooling.gmScan && !cooling.gmSend) { toast('探索器和獅仔都已經就緒，先留著備用吧！'); return; }
+    if (!cooling.gmSend) { toast('獅仔已經準備好了，先留著備用吧！'); return; }
     save.backpack.radar_charge = have - 1;
-    clearCool('gmScan');
     clearCool('gmSend');
-    pop('使用道具成功', '探索器＆獅仔已立刻充能！', `剩餘 ${save.backpack.radar_charge} 個`, iconUrl('sp-item'));
+    pop('使用道具成功', '獅仔可以再出發了！', `剩餘 ${save.backpack.radar_charge} 個`, iconUrl('sp-item'));
   } else if (id === 'xp_boost') {
     save.backpack.xp_boost = have - 1;
     const base = Math.max(Date.now(), Number(save.buffs?.xpBoostUntil || 0));
@@ -1395,7 +1389,7 @@ function toggleEquipCharm(charmId) {
   const charm = EQUIP_CHARMS.find((c) => c.id === charmId);
   if (!charm) return;
   const owned = Number(save.redeemed?.[charm.gift]) || 0;
-  if (owned <= 0) { toast(`請先到煙蒂兌換所兌換「${charm.name}」`); return; }
+  if (owned <= 0) { toast(`請先到菸蒂兌換所兌換「${charm.name}」`); return; }
   const isOn = save.equipped?.charm === charmId;
   save.equipped.charm = isOn ? '' : charmId;
   persist();
@@ -1481,8 +1475,8 @@ function renderBackpack() {
       <div class="gm-bp-info"><b>${n}<span class="gm-bp-qty">×${c}</span></b><small>環保兌換台灣好禮</small></div>
     </div>`).join('');
     content.innerHTML = `<div class="gm-bp-sec">可裝備探索飾品</div>${charmCards}`
-      + `<div class="gm-bp-sec">已兌換好禮（目前煙蒂：${save.butts || 0} 根）</div>`
-      + (giftRows || '<div class="gm-bp-empty">撿起路上的煙蒂後，可點下方「計分板／煙蒂兌換」換取台灣好禮！</div>');
+      + `<div class="gm-bp-sec">已兌換好禮（目前菸蒂：${save.butts || 0} 根）</div>`
+      + (giftRows || '<div class="gm-bp-empty">撿起路上的菸蒂後，可點下方「計分板／菸蒂兌換」換取台灣好禮！</div>');
   } else {
     const stamps = Object.values(save.stamps || {});
     const pieces = Object.values(save.pieces || {});
@@ -1691,7 +1685,7 @@ $('gmUnlockOk')?.addEventListener('click', () => {
 });
 $('gmUnlockDex')?.addEventListener('click', () => { closeUnlockLion(); openDex(); });
 
-/* ========== 四合一慶祝動畫（蓋章／煙蒂開箱／點亮縣市／本趟結算） ========== */
+/* ========== 四合一慶祝動畫（蓋章／菸蒂開箱／點亮縣市／本趟結算） ========== */
 let sumStage = null;
 function closeCelebrate() {
   const el = $('gmCelebrate');
@@ -1767,7 +1761,7 @@ function celebrateStamp(p) {
 
 function celebrateRedeem(item) {
   openCelebrate({
-    tag: '煙蒂環保開箱',
+    tag: '菸蒂環保開箱',
     isLocal: false,
     title: item.gift,
     sub: `街角又乾淨了一點！環保獎勵 +${item.bonus} 分`,
@@ -2218,7 +2212,7 @@ function cellSpawns(cx, cy) {
   if (spawnCache.has(key)) return spawnCache.get(key);
   const r = rng(`${today()}|${key}`);
   const list = [];
-  for (let i = 0; i < 3; i++) { // 第 3 個是藏起來的，要用探索器才看得到
+  for (let i = 0; i < 3; i++) { // 第 3 個是藏起來的，地圖上看不到，派獅仔才聞得到
     const raw = [(cx + r()) * CELL, (cy + r()) * CELL];
     const pos = snapToRoad(raw);
     const roll = r(), pick = Math.floor(r() * OLD_ITEMS.length);
@@ -2227,7 +2221,7 @@ function cellSpawns(cx, cy) {
     const t = roll < 0.62 ? 'item' : roll < 0.88 ? 'clue' : 'buddy';
     list.push({ id: `${today()}|${key}|${i}`, t, pos, pick, hidden: i === 2 });
   }
-  // 路邊煙蒂（像皮克敏沿路吸取的精華一樣，每格路上固定放 2 根，走過即可撿起兌換）
+  // 路邊菸蒂（像皮克敏沿路吸取的精華一樣，每格路上固定放 2 根，走過即可撿起兌換）
   for (let i = 0; i < 2; i++) {
     const raw = [(cx + r()) * CELL, (cy + r()) * CELL];
     const pos = snapToRoad(raw);
@@ -2238,8 +2232,7 @@ function cellSpawns(cx, cy) {
   spawnCache.set(key, list);
   return list;
 }
-const revealed = new Set(); // 探索器找到的隱藏東西
-const visibleSpawn = (s) => !save.taken[s.id] && !(s.t === 'buddy' && save.buddies >= MAX_BUDDIES) && (!s.hidden || revealed.has(s.id));
+const visibleSpawn = (s) => !save.taken[s.id] && !(s.t === 'buddy' && save.buddies >= MAX_BUDDIES) && !s.hidden;
 let spawnsShown = null;
 function refreshSpawns() {
   if (!me || !map.getSource('spawns') || map.getZoom() < 15) return;
@@ -2288,7 +2281,7 @@ function collect(s) {
     save.buttsTotal = (save.buttsTotal || 0) + 1;
     bumpDaily('butts');
     playSfx('butt');
-    pop('撿到煙蒂', '街道更乾淨了 +1', `目前有 ${save.butts} 根煙蒂（可在圖鑑兌換）`, 'icons/game/butt.png');
+    pop('撿到菸蒂', '街道更乾淨了 +1', `目前有 ${save.butts} 根菸蒂（可在圖鑑兌換）`, 'icons/game/butt.png');
   } else if (s.t === 'item') {
     const name = OLD_ITEMS[s.pick % OLD_ITEMS.length];
     save.items[name] = (save.items[name] || 0) + 1;
@@ -2520,7 +2513,7 @@ function mateTick() {
   let text, pts;
   const near = r < 0.45 ? allPoints.filter((f) => Math.abs(f.geometry.coordinates[1] - me[1]) < 0.008 && meters(me, f.geometry.coordinates) < 800) : [];
   if (near.length) { const f = near[Math.floor(Math.random() * near.length)]; text = `${m.name} 在「${f.properties.n}」拿到記憶碎片`; pts = POINTS.piece; }
-  else if (r < 0.65) { text = `${m.name} 撿到 1 根煙蒂，街道更乾淨了`; pts = POINTS.butt; }
+  else if (r < 0.65) { text = `${m.name} 撿到 1 根菸蒂，街道更乾淨了`; pts = POINTS.butt; }
   else if (r < 0.83) { text = `${m.name} 撿到一張謎題線索卡`; pts = POINTS.clue; }
   else { text = `${m.name} 撿到${OLD_ITEMS[Math.floor(Math.random() * OLD_ITEMS.length)]}`; pts = POINTS.item; }
   const got = Math.round(pts * m.rate);
@@ -2531,8 +2524,8 @@ function mateTick() {
 }
 
 
-/* ========== 下方遊戲按鍵：探索器、派獅仔、蓋章、圖鑑、任務 ========== */
-const SCAN_M = 200, SEND_M = 150;
+/* ========== 遊戲按鍵：派獅仔、集合、背包、圖鑑（主頁在右側，game.html 在下方） ========== */
+const SEND_M = 150;
 const cooling = {}, coolTimers = {};
 function clearCool(id) {
   clearInterval(coolTimers[id]);
@@ -2557,46 +2550,7 @@ function startCool(id, sec) {
 const coolLeft = (id) => Math.ceil(((cooling[id] || 0) - Date.now()) / 1000);
 const DIRS = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'];
 const dirOf = (from, to) => DIRS[Math.round((((bearingOf(from, to) % 360) + 360) % 360) / 45) % 8];
-const SP_NAME = { item: '老物件', clue: '線索卡', buddy: '獅仔腳印', butt: '煙蒂' };
-
-// 探索器：掃描方圓 200 公尺，找出藏起來的東西
-function scan() {
-  if (!me || checkSpeedLock()) return;
-  if (cooling.gmScan) { toast(`探索器充電中，${coolLeft('gmScan')} 秒後可以再用`); return; }
-  startCool('gmScan', 30);
-  // 地圖上一圈往外擴散的波
-  const src = map.getSource('scan');
-  src?.setData({ type: 'Feature', geometry: { type: 'Point', coordinates: me }, properties: {} });
-  const mpp = (40075016.686 * Math.cos((me[1] * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
-  const full = SCAN_M / mpp, t0 = performance.now();
-  const wave = (now) => {
-    const k = Math.min(1, (now - t0) / 1100);
-    map.setPaintProperty('scan', 'circle-radius', full * k);
-    map.setPaintProperty('scan', 'circle-opacity', 0.25 * (1 - k));
-    map.setPaintProperty('scan', 'circle-stroke-opacity', 1 - k * 0.8);
-    if (k < 1) requestAnimationFrame(wave); else src?.setData(emptyFC());
-  };
-  requestAnimationFrame(wave);
-  let found = 0;
-  const near = [];
-  for (const list of spawnCache.values()) for (const s of list) {
-    if (save.taken[s.id] || (s.t === 'buddy' && save.buddies >= MAX_BUDDIES)) continue;
-    const d = meters(me, s.pos);
-    if (d > SCAN_M) continue;
-    if (s.hidden && !revealed.has(s.id)) { revealed.add(s.id); found++; }
-    near.push([d, s]);
-  }
-  setTimeout(() => {
-    refreshSpawns();
-    if (!near.length) { feed('附近 200 公尺內沒有東西，換個方向走走看'); return; }
-    near.sort((a, b) => a[0] - b[0]);
-    const [d, s] = near[0];
-    const cnt = { butt: 0, item: 0, clue: 0, buddy: 0 };
-    near.forEach(([, x]) => cnt[x.t]++);
-    const parts = Object.entries(cnt).filter(([, n]) => n).map(([t, n]) => `${SP_NAME[t]} ${n}`).join('、');
-    feed(`${found ? `找到 ${found} 個藏起來的東西！` : ''}附近有 ${parts}；最近的${SP_NAME[s.t]}在${dirOf(me, s.pos)}方 ${fmtDist(d)}`);
-  }, 900);
-}
+const SP_NAME = { item: '老物件', clue: '線索卡', buddy: '獅仔腳印', butt: '菸蒂' };
 
 // 派獅仔：獅仔跑去把 150 公尺內最近的東西叼回來
 function sendBuddy() {
@@ -2605,18 +2559,25 @@ function sendBuddy() {
   if (cooling.gmSend) { toast(`獅仔在休息，${coolLeft('gmSend')} 秒後再派`); return; }
   let best = null, bd = Infinity;
   for (const list of spawnCache.values()) for (const s of list) {
-    if (!visibleSpawn(s) || s.t === 'buddy') continue;
+    if (save.taken[s.id] || s.t === 'buddy') continue; // 藏起來的（hidden）獅仔也聞得到
     const d = meters(me, s.pos);
     if (d < bd) { bd = d; best = s; }
   }
-  if (!best || bd > SEND_M) { stage.gather(); toast('獅仔集合了，但附近 150 公尺內沒有東西可以叼，先用探索器找找'); return; }
+  if (!best || bd > SEND_M) { stage.gather(); toast('獅仔集合了，但附近 150 公尺內沒有東西可以叼，換個方向走走看'); return; }
   startCool('gmSend', Math.max(20, 50 - save.buddies * 5)); // 獅仔越多，休息越短
   // 先全部集合回小人身後，再衝出去叼東西
   feed('獅仔集合！');
   stage.gather().then(() => {
-    feed(`獅仔衝向${dirOf(me, best.pos)}方 ${fmtDist(bd)} 的${SP_NAME[best.t]}…`);
+    feed(`${best.hidden ? '獅仔聞到藏起來的東西！' : ''}獅仔衝向${dirOf(me, best.pos)}方 ${fmtDist(bd)} 的${SP_NAME[best.t]}…`);
     setTimeout(() => { if (!save.taken[best.id]) { collect(best); feed('獅仔叼回來了！'); } }, 1500 + Math.min(4000, bd * 20));
   });
+}
+
+// 集合：把到處玩的獅仔叫回小人身邊
+function gatherBuddies() {
+  if (!save.buddies) { toast('還沒有獅仔！先到附近的地方聽故事、答對題，牠才會現身'); return; }
+  feed('嗶！獅仔集合！');
+  stage.gather().then(() => feed('獅仔都到齊了'));
 }
 
 // 蓋章：走到古蹟、老店 40 公尺內就能蓋一個紀念章
@@ -2669,7 +2630,7 @@ const MISSION_POOL = [
   { id: 'audio', name: '聽 1 次在地語音故事', key: 'audio', goal: 1 },
   { id: 'safenav', name: '開啟 1 次安全大字導航', key: 'safenav', goal: 1 },
   { id: 'items', name: '撿 3 個老物件', key: 'items', goal: 3 },
-  { id: 'butts', name: '撿 5 根煙蒂', key: 'butts', goal: 5 },
+  { id: 'butts', name: '撿 5 根菸蒂', key: 'butts', goal: 5 },
   { id: 'stamp', name: '蓋 1 個紀念章', key: 'stamps', goal: 1 },
   { id: 'stamp2', name: '蓋 2 個紀念章', key: 'stamps', goal: 2 },
   { id: 'pieces', name: '拿到 2 個記憶碎片', key: 'pieces', goal: 2 },
@@ -2700,8 +2661,10 @@ function bumpDaily(key, n = 1) {
     pop('今日任務完成', m.name, `+${POINTS.mission} 分`, null);
     renderStats();
   }
-  $('gmQuestDot').hidden = todayMissions().every((m) => daily().done[m.id]);
+  markQuest();
 }
+// 今天還有任務沒做完：主導覽列的「任務」亮小點（src/theme.css 的 .mission-dot）
+function markQuest() { document.body.classList.toggle('quest-todo', !todayMissions().every((m) => daily().done[m.id])); }
 function openQuest() {
   closeSheet(); closeBag(); closeMenu(); closeDex();
   const dd = daily();
@@ -2740,21 +2703,21 @@ window.mituPhotoOverlay = () => {
   return p ? overlayFor(p.id) : null;
 };
 window.mituIsSim = () => sim;
-document.querySelector('.gm-dock')?.addEventListener('click', (e) => {
+document.querySelector(MODE === 'home' ? '.gm-side' : '.gm-dock')?.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const act = b.dataset.act;
   if (act !== 'quest') closeQuest();
   if (act !== 'backpack') closeBackpack();
-  if (act === 'scan') scan();
-  else if (act === 'send') sendBuddy();
+  if (act === 'send') sendBuddy();
+  else if (act === 'gather') gatherBuddies();
   else if (act === 'stamp') stamp();
   else if (act === 'backpack') ($('gmBackpackSheet')?.classList.contains('is-show') ? closeBackpack() : openBackpack());
   else if (act === 'book') ($('gmBag').classList.contains('is-show') ? closeBag() : openBag());
   else if (act === 'quest') ($('gmQuestSheet').classList.contains('is-show') ? closeQuest() : openQuest());
 });
 daily();
-$('gmQuestDot').hidden = todayMissions().every((m) => daily().done[m.id]);
+markQuest();
 
 /* ========== 開始：先跑大廳（開場動畫 → 選隊員 → 匹配＋下載地圖） ========== */
 async function lobbyLoad(progress) {

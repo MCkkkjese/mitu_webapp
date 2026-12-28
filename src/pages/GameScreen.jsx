@@ -5,7 +5,7 @@
   ⚠️ 遊戲引擎是用 id 找元素（gmScore、gmStamp、gmSheet…），這裡的 id／class／data-act 不能隨便改。
     React 畫好之後（useEffect）才載入 js/game-boot.js，引擎才找得到這些元素。
 
-  mode="home"：主頁＝遊戲畫面。右側直排遊戲按鍵（探索器、派獅仔、拍照驗證、圖鑑、任務）＋定位鈕，下面是主導覽列。
+  mode="home"：主頁＝遊戲畫面。右側兩顆圓鈕：獅仔（派獅仔、集合）、背包（背包、圖鑑），點開往下展開；最下面是定位鈕。任務在主導覽列。
     還沒開始遊戲：上方「附近探索」卡片；從組隊頁出發（index.html?start=team）：先跑載入畫面，之後上方是計分板和遊戲選單（遊戲中，sessionStorage mitu-playing）。
   mode="game"：遊戲頁。大廳（載入畫面）→ 計分板＋下方遊戲按鍵，中間是「拍照驗證」（原本的蓋章）。
 */
@@ -27,7 +27,7 @@ function readPlayerSummary() {
   const buddies = Array.isArray(game.buddyList) ? game.buddyList.length : (Number(game.buddies) || 0);
   const puzzles = Number(game.puzzles) || 0;
   const stamps = Object.keys(game.stamps || {}).length;
-  const co2 = (((Number(game.meters) || 0) / 1000) * 0.21 + (Number(game.transitCo2) || 0)).toFixed(1);
+  const butts = Number(game.butts) || 0;
   return {
     name: prof.name || auth?.displayName || '探險偵探',
     look: prof.look || { hat: true },
@@ -36,7 +36,7 @@ function readPlayerSummary() {
     buddies,
     puzzles,
     stamps,
-    co2,
+    butts,
   };
 }
 
@@ -78,7 +78,7 @@ function PlayerTopCard({ avatarReady }) {
             <span>獅仔 <b className="text-forest">{info.buddies}/{__LION_TOTAL__}</b></span>
             <span>解謎 <b className="text-forest">{info.puzzles}</b></span>
             <span>蓋章 <b className="text-forest">{info.stamps}</b></span>
-            <span>減碳 <b className="text-forest">{info.co2}kg</b></span>
+            <span>菸蒂 <b className="text-forest">{info.butts}</b></span>
           </div>
         </div>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-line-soft/70" aria-hidden="true">
@@ -124,6 +124,33 @@ function DockBtn({ id, act, label, children, main, extra, v }) {
   );
 }
 
+const IconLion = ({ size }) => (
+  <Svg size={size}><path d="M12 2.6c1.3 0 1.7 1.1 2.8 1.4s2-.5 3 .4.4 2 1.1 2.9 1.9.9 2.2 2.1-.7 1.8-.7 2.9.9 1.8.5 3-1.6 1.2-2.3 2.1-.3 2-1.4 2.7-2-.1-3 .3-1.2 1.2-2.4 1.2-1.4-.9-2.4-1.2-1.9.4-3-.3-.7-1.8-1.4-2.7-1.9-1-2.3-2.1.5-1.9.5-3-1-1.7-.7-2.9 1.5-1.2 2.2-2.1.1-2 1.1-2.9 1.9-.1 3-.4 1.5-1.4 2.8-1.4Z" /><circle cx="12" cy="12" r="5.2" /><path d="M10.2 11.2v.1M13.8 11.2v.1M10.6 14q1.4 1 2.8 0" /></Svg>
+);
+const IconBackpack = ({ size }) => (
+  <Svg size={size}><path d="M6 10a6 6 0 0 1 12 0v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" /><path d="M9 10V7a3 3 0 0 1 6 0v3" /><path d="M6 14h12" /><path d="M10 14v2.5h4V14" /></Svg>
+);
+// 集合：吹哨子叫大家集合的警察
+const IconPolice = ({ size }) => (
+  <Svg size={size}><path d="M6.5 7.5C6 5.5 8.5 3 12 3s6 2.500 5.500 4.500Z" /><path d="M7.500 7.500h9l.5 2H7Z" /><path d="M8.300 9.500v1.300a3.700 3.700 0 0 0 7.400 0V9.500" /><path d="M4.500 21c0-3.600 3.200-5.500 7.500-5.500s7.500 1.900 7.500 5.500" /><path d="m12 15.500-1.300 2L12 20l1.300-2.500Z" /></Svg>
+);
+const IconBook = ({ size }) => (
+  <Svg size={size}><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z" /><path d="M12 6v13.5" /></Svg>
+);
+
+function SideGroup({ id, label, icon, badge, open, onToggle, children }) {
+  return (
+    <div className="gm-group">
+      <span className="relative">
+        <RoundBtn css label={label} aria-expanded={open} aria-controls={id} onClick={onToggle} className={`gm-group-btn ${open ? 'is-open' : ''}`}>{icon}</RoundBtn>
+        {badge}
+      </span>
+      {/* 收起來時也留在畫面裡：遊戲引擎用 id 找裡面的按鍵 */}
+      <div id={id} className="gm-group-box" hidden={!open}>{children}</div>
+    </div>
+  );
+}
+
 // 主頁的「遊戲中」狀態：從組隊頁按出發（index.html?start=team）開始，退出遊戲時清掉（js/game.js）
 const START = new URLSearchParams(location.search).get('start') === 'team';
 if (START) sessionStorage.setItem('mitu-playing', '1');
@@ -134,12 +161,17 @@ export default function GameScreen({ mode = 'game' }) {
   const [fogHint, setFogHint] = useState(() => sessionStorage.getItem('mitu-fog-hint-off') !== '1');
   const home = mode === 'home';
   const playing = home && sessionStorage.getItem('mitu-playing') === '1';
-  // 遊戲按鍵：遊戲頁是下方一排；主頁是右側直排（在定位鈕上面）
+  // 主頁右側：獅仔、背包兩顆圓鈕，點開往下展開兩格（一次只開一組，點地圖收起來）
+  const [group, setGroup] = useState(null);
+  useEffect(() => {
+    if (!group) return undefined;
+    const shut = (e) => { if (!e.target.closest?.('.gm-side')) setGroup(null); };
+    addEventListener('pointerdown', shut, true);
+    return () => removeEventListener('pointerdown', shut, true);
+  }, [group]);
+  // 遊戲按鍵：遊戲頁（game.html）的下方一排；主頁用右側兩顆展開鈕（SideGroup）
   const dockButtons = (v) => (
     <>
-        <DockBtn v={v} id="gmScan" act="scan" label="探索器" extra={<i className="gm-cd" />}>
-          <Svg><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><path d="M12 12 18.5 5.5" /></Svg>
-        </DockBtn>
         <DockBtn v={v} id="gmSend" act="send" label="派獅仔" extra={<><i className="gm-cd" /><b className="gm-badge" id="gmBuddyN">0</b></>}>
           <Svg><circle cx="12" cy="13" r="6.5" /><path d="M8.5 7.5 7 4M15.5 7.5 17 4" /><path d="M10.5 15.5q1.5 1 3 0" /></Svg>
         </DockBtn>
@@ -157,7 +189,7 @@ export default function GameScreen({ mode = 'game' }) {
         <DockBtn v={v} id="gmBook" act="book" label="圖鑑">
           <Svg><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z" /><path d="M12 6v13.5" /></Svg>
         </DockBtn>
-        <DockBtn v={v} id="gmQuest" act="quest" label="任務" extra={<b className="gm-badge is-dot" id="gmQuestDot" hidden />}>
+        <DockBtn v={v} id="gmQuest" act="quest" label="任務">
           <Svg><rect x="5" y="3.5" width="14" height="17" rx="2.5" /><path d="m8.5 9 1.5 1.5L13 7.5M8.5 15l1.5 1.5L13 13.5" /></Svg>
         </DockBtn>
           </>
@@ -215,7 +247,7 @@ export default function GameScreen({ mode = 'game' }) {
         <div className="gm-feed" id="gmFeed" aria-live="polite" />
       </header>
 
-      {/* 主頁上方：顯示玩家頭像、暱稱、等級段位、持有獅仔／解謎／蓋章／減碳等即時資料（點卡片進個人頁） */}
+      {/* 主頁上方：顯示玩家頭像、暱稱、等級段位、持有獅仔／解謎／蓋章／菸蒂等即時資料（點卡片進個人頁） */}
       {home && !playing && (
         <div className="gm-home-top fixed inset-x-4 z-10 flex flex-col items-start gap-2" style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}>
           <div className="w-full"><PlayerTopCard avatarReady={avatarReady} /></div>
@@ -274,13 +306,21 @@ export default function GameScreen({ mode = 'game' }) {
         </div>
       </div>
 
-      {/* 右下：主頁＝遊戲按鍵直排（純淨沉穩外框玻璃，互動時僅內層按鍵跳動）＋回到我的位置 */}
+      {/* 右側：主頁＝獅仔、背包兩顆展開鈕，最下面是回到我的位置 */}
       <div className="gm-side">
         {home && (
-          <GlassCard css blur={10} tint={0.6} optics={{ tintColor: '#FFFFFF', refraction: 2.0, bendDepth: 0.45, dispersion: 0.05, zoom: 1.05, rimShine: 0, light: 0.85, rim: 0.28, bevel: 0.5, inner: 0.25, reflection: 0.95, fresnel: 0.8, caustic: 0.55, mirror: 0.18 }}
-            className="gm-dock gm-dock-v !static !h-auto flex w-[64px] flex-col items-stretch gap-0.5 !rounded-[26px] p-1 text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" aria-label="遊戲動作">
-            {dockButtons(true)}
-          </GlassCard>
+          <>
+            <SideGroup id="gmGroupLion" label="獅仔" open={group === 'lion'} onToggle={() => setGroup((g) => (g === 'lion' ? null : 'lion'))}
+              icon={<IconLion size={27} />} badge={<b className="gm-badge" id="gmBuddyN">0</b>}>
+              <DockBtn v id="gmSend" act="send" label="派獅仔" extra={<i className="gm-cd" />}><IconLion size={26} /></DockBtn>
+              <DockBtn v id="gmGather" act="gather" label="集合"><IconPolice size={26} /></DockBtn>
+            </SideGroup>
+            <SideGroup id="gmGroupBag" label="背包" open={group === 'bag'} onToggle={() => setGroup((g) => (g === 'bag' ? null : 'bag'))}
+              icon={<IconBackpack size={25} />} badge={<b className="gm-badge" id="gmBagCount" hidden />}>
+              <span onClick={() => setGroup(null)}><DockBtn v id="gmBackpackBtn" act="backpack" label="背包"><IconBackpack size={25} /></DockBtn></span>
+              <span onClick={() => setGroup(null)}><DockBtn v id="gmBook" act="book" label="圖鑑"><IconBook size={25} /></DockBtn></span>
+            </SideGroup>
+          </>
         )}
         <RoundBtn css id="gmLocate" label="回到我的位置" className="gm-locate">
           <Svg><circle cx="12" cy="12" r="3.2" /><circle cx="12" cy="12" r="7.5" /><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" /></Svg>
@@ -378,7 +418,7 @@ export default function GameScreen({ mode = 'game' }) {
           <div className="gm-bp-content" id="gmBpContent" />
           <div className="gm-bp-foot">
             <button type="button" className="gm-btn" data-bp-nav="dex">獅仔收藏庫</button>
-            <button type="button" className="gm-btn gm-btn-primary" data-bp-nav="score">計分板／煙蒂兌換</button>
+            <button type="button" className="gm-btn gm-btn-primary" data-bp-nav="score">計分板／菸蒂兌換</button>
           </div>
         </div>
       </GlassCard>
@@ -466,7 +506,7 @@ export default function GameScreen({ mode = 'game' }) {
         </div>
       </div>
 
-      {/* 通用慶祝動畫彈層（蓋章／煙蒂開箱／點亮縣市／本趟結算） */}
+      {/* 通用慶祝動畫彈層（蓋章／菸蒂開箱／點亮縣市／本趟結算） */}
       <div className="gm-unlock gm-cel" id="gmCelebrate" role="dialog" aria-modal="true" aria-labelledby="gmCelTitle" hidden>
         <div className="gm-unlock-card gm-cel-card">
           <span className="gm-unlock-tag" id="gmCelTag">成就達成</span>

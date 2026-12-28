@@ -94,7 +94,7 @@ export async function generateShareCard({ name = '偵探', look, co2Kg = 0, butt
   // 四格戰績
   const distText = meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`;
   const cells = [
-    ['撿拾煙蒂', `${butts} 根`],
+    ['撿拾菸蒂', `${butts} 根`],
     ['點亮台灣', `${counties} / 22 縣市`],
     ['獅仔夥伴', maxBuddies ? `${buddies} / ${maxBuddies} 款` : `${buddies} 款`],
     ['低碳探索', `${distText}・${stamps} 章`],
@@ -133,7 +133,7 @@ export async function shareOrDownloadCard(opts) {
         await navigator.share({
           files: [file],
           title: '我的 MiTu 謎途減碳戰報',
-          text: `我在 MiTu 謎途累積減少了 ${Number(opts.co2Kg || 0).toFixed(2)} kg CO₂e 碳排，撿了 ${opts.butts || 0} 根煙蒂！`,
+          text: `我在 MiTu 謎途累積減少了 ${Number(opts.co2Kg || 0).toFixed(2)} kg CO₂e 碳排，撿了 ${opts.butts || 0} 根菸蒂！`,
         });
         return { method: 'share' };
       }

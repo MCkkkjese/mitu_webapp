@@ -1,7 +1,7 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   任務頁（底部導覽「任務」分頁）：
-  1. 綠色環保成果（累積減碳 kg CO₂e、撿煙蒂數、獅仔圖鑑收集進度）
+  1. 綠色環保成果（累積減碳 kg CO₂e、撿菸蒂數、獅仔圖鑑收集進度）
   2. 今日每日任務（與 js/game.js 的 mitu-game.daily 同步）
   3. 村里實境解謎關卡（src/data/quest.js）
 */
@@ -20,7 +20,7 @@ const MISSION_POOL = [
   { id: 'audio', name: '聽 1 次在地語音故事', key: 'audio', goal: 1 },
   { id: 'safenav', name: '開啟 1 次安全大字導航', key: 'safenav', goal: 1 },
   { id: 'items', name: '撿 3 個老物件', key: 'items', goal: 3 },
-  { id: 'butts', name: '撿 5 根煙蒂', key: 'butts', goal: 5 },
+  { id: 'butts', name: '撿 5 根菸蒂', key: 'butts', goal: 5 },
   { id: 'stamp', name: '蓋 1 個紀念章', key: 'stamps', goal: 1 },
   { id: 'stamp2', name: '蓋 2 個紀念章', key: 'stamps', goal: 2 },
   { id: 'pieces', name: '拿到 2 個記憶碎片', key: 'pieces', goal: 2 },
@@ -86,7 +86,7 @@ export default function Missions() {
             </div>
             <div className="rounded-2xl bg-paper/70 px-2 py-2.5">
               <b className="block text-lg font-black text-coral">{save.buttsTotal || 0} 根</b>
-              <span className="text-[11px] text-line-soft">撿起煙蒂</span>
+              <span className="text-[11px] text-line-soft">撿起菸蒂</span>
             </div>
             <div className="rounded-2xl bg-paper/70 px-2 py-2.5">
               <b className="block text-lg font-black text-line">{buddiesN} / {__LION_TOTAL__}</b>

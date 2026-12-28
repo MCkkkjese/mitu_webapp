@@ -101,9 +101,25 @@ body.tab-away .gm-map, body.tab-away .gm-side, body.tab-away .gm-home-top, body.
 .gm-home .gm-side { bottom: calc(env(safe-area-inset-bottom) + 114px) !important; align-items: flex-end; transition: bottom .25s ease, opacity .2s ease; }
 .gm-home.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + 216px) !important; }
 .gm-home .gm-nav { bottom: calc(env(safe-area-inset-bottom) + 96px) !important; z-index: 25 !important; }
-.gm-home .gm-dock.gm-dock-v { flex-direction: column !important; max-width: none; margin: 0; }
-.gm-dock.gm-dock-v .gm-dock-main { min-height: 64px; }
-.gm-dock.gm-dock-v .gm-dock-ic { height: 24px; }
+/* 展開時往下推，圓鈕本身不動；定位鈕固定在最下面 */
+.gm-home .gm-side { height: min(326px, calc(100dvh - 380px)); min-height: 306px; pointer-events: none; }
+.gm-home .gm-side > * { pointer-events: auto; }
+.gm-home .gm-side .gm-locate { margin-top: auto; }
+.gm-group { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 66px; }
+.gm-home .gm-side .gm-locate { margin-right: 9px; }
+.gm-group-btn.is-open { background: #fbf8f0; box-shadow: 0 0 0 2px #2f5a43, 0 6px 18px rgba(35, 48, 42, .2); }
+.gm-group-btn svg { width: 29px !important; height: 29px !important; }
+.gm-group .gm-badge { pointer-events: none; }
+.gm-group-box { display: flex; flex-direction: column; gap: 4px; width: 66px; padding: 5px; border-radius: 20px; background: rgba(251, 248, 240, .95); box-shadow: 0 8px 24px rgba(35, 48, 42, .2); animation: gm-group-in .18s ease-out; }
+.gm-group-box .gm-dock-btn { width: 100%; min-height: 54px; justify-content: center; border: 0; border-radius: 15px; background: rgba(47, 90, 67, .08); cursor: pointer; }
+.gm-group-box .gm-dock-btn:active { transform: scale(.94); }
+.gm-group-box .gm-dock-ic { width: 32px; height: 26px; border-radius: 8px; background: none; color: inherit; }
+.gm-group-box .gm-dock-btn.is-cool { opacity: .6; }
+@keyframes gm-group-in { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .gm-group-box { animation: none; } }
+/* 今天的任務還沒做完：主導覽列「任務」右上角的小點 */
+.mission-dot { display: none; position: absolute; top: -2px; right: -5px; width: 9px; height: 9px; border-radius: 50%; background: #d9a04a; border: 1.5px solid #fbf8f0; }
+body.quest-todo .mission-dot { display: block; }
 /* 彈出面板、大廳、或開始遊戲選單開啟時，暫時淡出導覽列與右側按鈕，避免重疊與液態玻璃破圖 */
 body.lobby-open nav[aria-label="主導覽"], body.lobby-open .gm-side { visibility: hidden; }
 body.sheet-open nav[aria-label="主導覽"], body.playmenu-open nav[aria-label="主導覽"] { opacity: 0 !important; pointer-events: none !important; }

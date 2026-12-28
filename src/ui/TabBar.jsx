@@ -60,7 +60,7 @@ function prefetchPage(href) {
 }
 const tab = (value, label, Icon) => ({
   value, 'aria-label': label,
-  label: <span className="flex flex-col items-center gap-1 text-[11.5px] font-bold leading-none"><Icon size={22} />{label}</span>,
+  label: <span className="flex flex-col items-center gap-1 text-[11.5px] font-bold leading-none"><span className="relative"><Icon size={22} />{value === 'mission' && <i className="mission-dot" aria-hidden="true" />}</span>{label}</span>,
 });
 const TABS = [
   tab('map', '地圖', IconMap),
