@@ -10,6 +10,7 @@
 import { list as cloudList, one } from './cloud-content.js';
 import { weekKeys, weekWalk, activityScore } from './week.js';
 import { makeNotices, unread } from './notices.js';
+import { syncPush } from './push.js';
 
 export const AREAS = [['all', '全台灣'], ['taipei', '台北市'], ['newtaipei', '新北市'], ['keelung', '基隆市'], ['taoyuan', '桃園市'], ['hsinchuc', '新竹市'], ['hsinchux', '新竹縣'], ['miaoli', '苗栗縣'],
   ['taichung', '台中市'], ['changhua', '彰化縣'], ['nantou', '南投縣'], ['yunlin', '雲林縣'], ['chiayic', '嘉義市'], ['chiayix', '嘉義縣'], ['tainan', '台南市'], ['kaohsiung', '高雄市'], ['pingtung', '屏東縣'],
@@ -116,6 +117,7 @@ export function sync() {
           const card = await myCard(), hash = `${c.uid}${JSON.stringify(card)}`;
           if (hash !== st.card) { await c.fb.saveCard(c.uid, card); st.card = hash; }
         })().catch(warn('名片'));
+        await syncPush(c).catch(warn('推播'));
         await Promise.all([pullFriends(c).catch(warn('好友')), sendScores(c, st)]);
         write(STATE, st);
       }

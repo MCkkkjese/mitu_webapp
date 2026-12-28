@@ -1,0 +1,53 @@
+# ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
+#
+# 手機推播：台灣時間每天 8 點到 22 點，每小時送一次（GitHub 忙的時候可能晚幾分鐘到幾十分鐘）
+# 不存 Google 金鑰：每次執行時用 GitHub 的身分向 Google 換短期通行證，只有這個專案的 main 分支換得到
+# 手動測試：Actions → 手機推播 → Run workflow，dry 選 true 只計算、不送出
+name: 手機推播
+
+on:
+  schedule:
+    - cron: '17 0-14 * * *'
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: 只計算、不送出
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: push
+  cancel-in-progress: false
+
+jobs:
+  push:
+    if: github.ref == 'refs/heads/main' && vars.VAPID_PUBLIC_KEY != ''   # 還沒設定好之前不執行
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/366268178234/locations/global/workloadIdentityPools/github/providers/mitu-webapp
+          service_account: mitu-push@mitu-webapp-tw.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 900s
+          create_credentials_file: false
+      - run: npm install --no-save --ignore-scripts --no-audit --no-fund web-push@3.6.7
+      - run: node scripts/push.mjs
+        env:
+          TZ: Asia/Taipei
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+          VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry && '1' || '' }}

@@ -14,6 +14,8 @@ import { IconMission, IconMap, IconFriends, IconActivity, IconBell, IconSteps, I
 import { dayStats, co2Of } from '../../js/week.js';
 import { todayMissions, progressOf, setNow, MISSION_POINTS } from '../../js/daily.js';
 import { SAMPLE_NOTICES } from '../data/samples';
+import { pushState, enablePush, disablePush } from '../../js/push.js';
+import { toast } from '../ui/Toast';
 import { activities, myScore, METRICS, notices, unreadCount, readAll, sync, account, areaName } from '../../js/social.js';
 
 function readGame() {
@@ -127,9 +129,24 @@ function Notice({ x, isNew, sample, onGo }) {
     </button>
   );
 }
+function PushCard() { // App 關著也能收到的手機通知
+  const [st, setSt] = useState(pushState), [busy, setBusy] = useState(false);
+  if (st === 'none') return null;
+  const run = async (fn, ok) => { setBusy(true); try { const s = await fn(); setSt(s); if (s === ok) toast(ok === 'on' ? '手機通知開好了' : '手機通知關掉了'); } catch (e) { console.warn(e); toast('沒有設定成功，請檢查網路再試'); } setBusy(false); };
+  const text = { on: 'App 關著也會通知你', off: 'App 關著的時候，也能收到提醒', login: '登入之後才能開啟', install: '請先用 Safari 的「分享」把謎途加到主畫面，再從主畫面打開', denied: '通知被關掉了，請到手機設定裡允許謎途通知' }[st];
+  return (
+    <Card className="flex items-center gap-3 p-4"><span className="grid size-11 shrink-0 place-items-center rounded-full bg-forest text-cream"><IconBell size={23} /></span>
+      <span className="min-w-0 flex-1"><b className="block text-base">手機通知{st === 'on' ? '：已開啟' : ''}</b><span className="block text-sm leading-snug text-line-soft">{text}</span></span>
+      {st === 'off' && <Btn size="sm" disabled={busy} onClick={() => run(enablePush, 'on')}>{busy ? '設定中…' : '開啟'}</Btn>}
+      {st === 'on' && <Btn tone="cream" size="sm" disabled={busy} onClick={() => run(disablePush, 'off')}>關閉</Btn>}
+      {st === 'login' && <Btn size="sm" onClick={() => { (window.top || window).location.href = 'login.html'; }}>登入</Btn>}
+    </Card>
+  );
+}
 function Notices({ list, fresh, onGo }) {
   return (
     <>
+      <PushCard />
       {list.map((x) => <Notice key={x.id} x={x} isNew={fresh.has(x.id)} onGo={onGo} />)}
       {list.length < 5 && ( // 真的通知還不多時，先看看會收到什麼
         <>

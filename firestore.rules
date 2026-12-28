@@ -592,6 +592,15 @@ service cloud.firestore {
       allow delete: if isAuthenticated() && (resource.data.host == request.auth.uid || request.time.toMillis() > resource.data.until);
     }
 
+    // 手機推播（2026-12-29，js/push.js）：本人才能讀寫；送出由 GitHub Actions 的服務帳號做，不受這裡限制
+    match /push/{uid} {
+      allow get, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isActivePlayer() &&
+        request.resource.data.keys().hasOnly(['subs', 'county', 'settings', 'days', 'at']) && request.resource.data.at == request.time &&
+        isText(request.resource.data, 'subs', 2, 6000) && isText(request.resource.data, 'county', 0, 12) &&
+        isText(request.resource.data, 'settings', 2, 300) && isText(request.resource.data, 'days', 2, 6000);
+    }
+
     // Default deny all other paths
     match /{document=**} {
       allow read, write: if false;

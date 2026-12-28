@@ -398,6 +398,7 @@ const ASSETS = [
   './js/lion-rank.js',
   './js/social.js',
   './js/notices.js',
+  './js/push.js',
   './js/admin-activities.js',
   './settings.html',
   './css/settings.css',
@@ -510,22 +511,22 @@ const ASSETS = [
   // @build-assets-start
   './assets/GameScreen-CmE0x1ck.js',
   './assets/PhotoCheck-BGV7uZU-.js',
-  './assets/TabBar-BtDvlQ4r.js',
+  './assets/TabBar-DKzFCmMU.js',
   './assets/UpdateBanner-CS4_tQ8P.js',
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-DyWJghgK.js',
-  './assets/firebase-app-2dH8QnVx.js',
-  './assets/friends-LbBXbnSC.js',
-  './assets/friends-o4w-JvLA.js',
+  './assets/firebase-app-Ccf8YJ9Y.js',
+  './assets/friends-6ylRM87c.js',
+  './assets/friends-CQS2qOw8.js',
   './assets/game-D4cXPqIW.js',
-  './assets/index-DIMhqAro.js',
+  './assets/index-Ct49npmJ.js',
   './assets/lion-rank-DtDA17T8.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-B3lfLoAW.js',
+  './assets/missions-FthEYJP6.js',
   './assets/mitu-nav.js',
-  './assets/profile-D5lTzqR6.js',
-  './assets/quest-D7NaYJbw.js',
-  './assets/room-C9EFhICc.js',
+  './assets/profile-DwlQbxyT.js',
+  './assets/quest-Bw35-3Nv.js',
+  './assets/room-BO_-0SYQ.js',
   './assets/theme-DhcAO4Xl.css',
   './assets/theme-Dnao5o06.js',
   // @build-assets-end
@@ -706,3 +707,21 @@ async function trimCache(cache, max, setCount, getCount) {
   setCount(keys.length);
   if (keys.length > max) for (const k of keys.slice(0, keys.length - max)) await cache.delete(k);
 }
+
+/* ---------- 手機推播（scripts/push.mjs 送出） ---------- */
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data.json(); } catch (e) {}
+  event.waitUntil(self.registration.showNotification(String(d.title || 'MiTu 謎途'), { body: String(d.body || ''), tag: String(d.tag || 'mitu'), icon: './icons/icon-192.png', badge: './icons/icon-192.png', data: { go: d.go } }));
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const go = event.notification.data?.go, tab = go === 'map' ? 'map' : go === 'friends' || go === 'feed' ? 'friends' : 'mission';
+  const url = new URL(`./index.html${tab === 'map' ? '' : `#tab=${tab}`}`, self.registration.scope).href;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (list) => {
+    const open = list.find((c) => c.frameType === 'top-level' && c.url.startsWith(self.registration.scope) && /\/(index\.html)?([?#]|$)/.test(c.url));
+    if (!open) return self.clients.openWindow(url);
+    open.postMessage({ type: 'mitu-switch-tab', tab });
+    return open.focus();
+  }));
+});

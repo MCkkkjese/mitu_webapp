@@ -136,10 +136,13 @@ function AppShell() {
     };
     const onHash = () => switchTab(readInitialTab());
     window.addEventListener('message', onMsg);
+    const onPush = (e) => { if (e.data?.type === 'mitu-switch-tab' && e.data.tab) switchTab(e.data.tab); }; // 點了手機通知（sw.js）
+    navigator.serviceWorker?.addEventListener('message', onPush);
     window.addEventListener('mitu-switch-tab', onCustom);
     window.addEventListener('hashchange', onHash);
     return () => {
       window.removeEventListener('message', onMsg);
+      navigator.serviceWorker?.removeEventListener('message', onPush);
       window.removeEventListener('mitu-switch-tab', onCustom);
       window.removeEventListener('hashchange', onHash);
     };

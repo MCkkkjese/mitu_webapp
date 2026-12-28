@@ -632,3 +632,8 @@ export const setRoomMember = (code, id, m) => updateDoc(roomRef(code), { [`membe
 export const patchRoom = (code, patch) => updateDoc(roomRef(code), patch);
 export const closeRoom = (code) => deleteDoc(roomRef(code));
 export const watchRoom = (code, cb, fail) => onSnapshot(roomRef(code), (s) => cb(s.exists() ? s.data() : null), fail);
+
+/* ---------- 手機推播（js/push.js 呼叫） ---------- */
+export async function getPush(uid) { const s = await getDoc(doc(db, 'push', uid)); return s.exists() ? s.data() : null; }
+export const savePush = (uid, d) => setDoc(doc(db, 'push', uid), { ...d, at: serverTimestamp() });
+export const touchPush = (uid, d) => updateDoc(doc(db, 'push', uid), { ...d, at: serverTimestamp() });
