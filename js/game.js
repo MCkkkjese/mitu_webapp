@@ -31,7 +31,7 @@ import { cloud, loadCloud, cloudQuiz, cloudStory, track, flush, checkIn, redeem 
 import { shareOrDownloadCard } from './share-card.js';
 import { openArPhotoModal } from './ar-photo.js';
 import { QUESTS, REWARD_KEY, PHOTO_M, runSummary } from './quests.js';
-import { addWalk, addNews } from './week.js';
+import { addWalk, addNews, addDay, addRoute } from './week.js';
 import { buildQuiz, storyText } from './place-quiz.js';
 import { isHome } from './lion-home.js';
 import { addLook, closeness, PITCH } from './look.js';
@@ -186,7 +186,7 @@ function addBuddyFromPool(f = null) {
   if (!pool.length) pool = countyBuddies('community').filter((st) => have.has(st.id)); // 這裡能遇見的都收集完了：老朋友來打招呼
   const st = pickByRarity(pool, true) || pool[0] || buddyStyle('classic');
   const isNew = !have.has(st.id);
-  if (isNew) { save.buddyList.push(st.id); save.newLions.push(st.id); addNews(save, 'lion', st.name.replace(/^[^・]+・/, '')); pets?.badge(); }
+  if (isNew) { save.buddyList.push(st.id); save.newLions.push(st.id); addNews(save, 'lion', st.name.replace(/^[^・]+・/, '')); addDay(save, 'lion', 1); pets?.badge(); }
   save.buddies = save.buddyList.length;
   stage.setCompanions(save.buddyList);
   // 單人時，家就在這裡、但要組隊才肯出來的獅仔
@@ -204,8 +204,11 @@ function syncCloudSoon() {
   lastCloudSync = now;
   import('./firebase-app.js').then((fb) => fb.syncLocalToCloud()).catch(() => {});
 }
+let puzSeen = save.puzzles || 0;
 function saveNow() {
   clearTimeout(saveTimer); saveTimer = null;
+  if (save.puzzles > puzSeen) addDay(save, 'puz', save.puzzles - puzSeen); // 今天解了幾題
+  puzSeen = save.puzzles;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(save));
     localStorage.setItem(TRAIL_KEY, JSON.stringify(trail.slice(-1500)));
@@ -233,6 +236,7 @@ function takeQuestReward() {
     save.bonus = (save.bonus || 0) + (x.bonus || 0);
     save.meters += x.walk || 0;
     addWalk(save, x.walk || 0);
+    addDay(save, 'm', x.walk || 0, x.at ? nearestCounty(x.at) : '');
     addNews(save, 'quest', x.n || '地標任務');
     save.transitMeters += x.transit || 0;
     save.transitCo2 += x.transitCo2 || 0;
@@ -425,6 +429,7 @@ function countKinds() {
   renderChips();
 }
 const realPlay = () => !sim; // 示範模式不打卡、不送數據
+const realCounty = () => (!sim && me ? nearestCounty(me) : ''); // 官方的地區活動用；示範模式不算在任何縣市
 
 /* ========== Google Maps 風格地圖圖層切換（經典繪本／荒野雜草／幽秘森林／沙漠風／台灣風／遊戲風） ========== */
 const MAP_STYLE_KEY = 'mitu-map-style';
@@ -1014,6 +1019,7 @@ $('gmQuizOpts').addEventListener('click', (e) => {
   }
   $('gmQuizMsg').textContent = `答對了！${quiz.why}`;
   save.quiz[p.id] = 1;
+  addDay(save, 'puz', 1);
   if (realPlay()) track('quiz', p.id);
   addClue('答對了');
   toast(`獅仔的點心：${giveSnack('sausage')}`);
@@ -2127,7 +2133,7 @@ $('gmLocate').addEventListener('click', () => {
 });
 
 // 小人移動（每次位置更新都從這裡進來）
-let lastMoveAt = 0;
+let lastMoveAt = 0, seenCounty = '';
 let stepFrom = null; // 上一次算進距離的位置（畫面很順時每格只移動幾公分，要累積起來才算）
 function moveTo(next) {
   me = next;
@@ -2150,6 +2156,7 @@ function moveTo(next) {
   if (overSpeed) { stepFrom = next; stage.setWalking(false); return; } // 超過 25 km/h 時暫停計步、迷霧、腳印與收集
   markVisited(next); // 迷霧：走過的地方點亮
   const curCounty = nearestCounty(next);
+  if (!sim && !firstFix && curCounty !== seenCounty) { seenCounty = curCounty; try { localStorage.setItem('mitu-county', curCounty); } catch (e) {} } // 活動頁：你所在的地區
   if (!sim && !firstFix && curCounty && !save.litCounties[curCounty]) {
     save.litCounties[curCounty] = 1;
     addNews(save, 'county', COUNTY_NAMES[curCounty] || '');
@@ -2169,7 +2176,7 @@ function moveTo(next) {
   walkingTimer = setTimeout(() => stage.setWalking(false), sim ? 250 : 1600);
   const before = Math.floor(save.meters / 100), before5 = Math.floor(save.meters / 500);
   save.meters += d;
-  addWalk(save, d); // 好友頁的本週步數
+  if (!sim) { addWalk(save, d); addDay(save, 'm', d, curCounty); addRoute(next); } // 排行、活動、今天的路線只算真的走的，示範模式不算
   if (Math.floor(save.meters / 500) !== before5) feed(`走了一段路，拿到${giveSnack('cake')}`); // 每走 500 公尺一個點心
   daily().meters += d;
   bumpDaily('co2', co2Kg(d));
@@ -2366,6 +2373,7 @@ function collect(s) {
     save.butts = (save.butts || 0) + 1;
     save.buttsTotal = (save.buttsTotal || 0) + 1;
     bumpDaily('butts');
+    addDay(save, 'b', 1, realCounty());
     playSfx('butt');
     pop('撿到菸蒂', '街道更乾淨了 +1', `目前有 ${save.butts} 根菸蒂（可在圖鑑兌換）`, 'icons/game/butt.png');
   } else if (s.t === 'item') {
@@ -2658,7 +2666,7 @@ function sendBuddy() {
   feed('獅仔集合！');
   stage.gather().then(() => {
     feed(`${best.hidden ? '獅仔聞到藏起來的東西！' : ''}獅仔衝向${dirOf(me, best.pos)}方 ${fmtDist(bd)} 的${SP_NAME[best.t]}…`);
-    setTimeout(() => { if (!save.taken[best.id]) { collect(best); feed('獅仔叼回來了！'); } }, 1500 + Math.min(4000, bd * 20));
+    setTimeout(() => { if (!save.taken[best.id]) { addDay(save, 'send', 1); collect(best); feed('獅仔叼回來了！'); } }, 1500 + Math.min(4000, bd * 20));
   });
 }
 
@@ -2702,6 +2710,7 @@ function stamp(maxM = STAMP_M, only = null) {
   }
   save.stamps[p.id] = { n: p.n, k: p.k, d: today() };
   addNews(save, 'stamp', p.n);
+  addDay(save, 's', 1, realCounty());
   if (save.quiz[p.id] === 2) (save.lionsWait ||= []).push({ n: p.n, at: n.f.geometry.coordinates }); // 沒有題目的地方：蓋章後獅仔現身
   if (realPlay()) { track('stamp', p.id); if (p.k === 'shop') checkIn(p.id.slice(5)); }
   celebrateStamp(p);

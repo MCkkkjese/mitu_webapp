@@ -2,10 +2,12 @@
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   好友頁的資料
   - 自己：真的資料（mitu-game、mitu-profile、mitu-level）
-  - 用 QR Code 加的好友：存在這支手機（mitu-added-friends），長相、等級、獅仔是加好友那一刻的樣子，沒有每週步數
-  - DEMO：示範好友。之後好友資料接雲端時，把 loadFriends()、loadPosts() 換掉就好，畫面不用改
+  - 好友：雲端的好友名片（js/social.js 抓回來，存在 mitu-friends-cloud）
+  - 掃了條碼但還沒連上雲端的：先存在這支手機（mitu-added-friends），等登入、有網路時 js/social.js 會自動連上
+  - DEMO：示範好友，還沒有任何好友時才出現
 */
-import { weekWalk } from '../../js/week.js';
+import { weekWalk, weekKeys } from '../../js/week.js';
+import { cloudFriends, account } from '../../js/social.js';
 
 export const read = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? fb; } catch (e) { return fb; } };
 export const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
@@ -28,9 +30,12 @@ const DEMO = [
 ].map((f) => ({ ...f, demo: true }));
 
 export function loadFriends() {
-  const added = arr(read(ADDED_KEY, [])).filter((f) => f?.id && f?.name).map((f) => (
-    { id: `f-${f.id}`, name: String(f.name), lv: f.lv || 1, look: f.look || {}, lions: arr(f.lions), days: f.t ? Math.floor((Date.now() - f.t) / 864e5) : null, cities: [], weekM: null }));
-  return [...added, ...DEMO];
+  const week = weekKeys()[0], real = cloudFriends(), uids = new Set(real.map((f) => f.uid));
+  const cloud = real.map((f) => ({ ...f, id: f.uid, cloud: true, days: Math.floor((Date.now() - f.since) / 864e5), cities: [], weekM: f.week === week ? f.weekM : 0 }));
+  const added = arr(read(ADDED_KEY, [])).filter((f) => f?.id && f?.name && !uids.has(f.u)).map((f) => (
+    { id: `f-${f.id}`, name: String(f.name), lv: f.lv || 1, look: f.look || {}, lions: arr(f.lions), days: f.t ? Math.floor((Date.now() - f.t) / 864e5) : null, cities: [], weekM: null, waiting: f.bad ? 'bad' : f.u ? (account() ? 'net' : 'login') : 'old' }));
+  const list = [...cloud, ...added];
+  return list.length ? list : DEMO;
 }
 
 export function loadMe() {
@@ -59,10 +64,11 @@ const DEMO_POSTS = [
   { who: 'sis', k: 'daily', ago: 47 * H, likes: 3 },
   { who: 'mei', k: 'county', x: '台南市', ago: 74 * H, likes: 6 },
 ];
-export function loadPosts(me) {
-  const now = Date.now();
+export function loadPosts(me, friends) {
+  const now = Date.now(), demo = friends.some((f) => f.demo);
+  const theirs = friends.filter((f) => f.cloud).flatMap((f) => f.news.map((p) => ({ ...p, who: f.id, id: `${f.id}-${p.t}-${p.k}`, likes: 0 })));
   const mine = [...arr(me.save.news), ...arr(read(POSTS_KEY, []))].filter((p) => p?.t && p.k).map((p) => ({ ...p, who: 'me', id: `me-${p.t}-${p.k}`, likes: 0 }));
-  return [...mine, ...DEMO_POSTS.map((p) => ({ ...p, t: now - p.ago, id: `demo-${p.who}-${p.k}` }))].sort((a, b) => b.t - a.t);
+  return [...mine, ...theirs, ...(demo ? DEMO_POSTS : []).map((p) => ({ ...p, t: now - p.ago, id: `demo-${p.who}-${p.k}` }))].sort((a, b) => b.t - a.t);
 }
 export function ago(t) {
   const m = Math.max(0, (Date.now() - t) / 6e4);
@@ -98,13 +104,14 @@ export function myId() {
   if (!id) { id = `mitu-${Math.floor(1000 + Math.random() * 9000)}`; try { localStorage.setItem('mitu-my-id', id); } catch (e) {} }
   return id;
 }
-// 條碼是一個網址，用手機內建相機掃也能直接打開謎途加好友：?addfriend=ID&n=暱稱&lk=膚色-髮色-衣服-帽子&hs=髮型&lv=等級&li=獅仔
-export function myQrUrl(me, lions) {
+// 條碼是一個網址，用手機內建相機掃也能直接打開謎途加好友：?addfriend=ID&n=暱稱&lk=膚色-髮色-衣服-帽子&hs=髮型&lv=等級&u=帳號代碼&k=鑰匙
+// key：{ u, k }，登入後才有；有鑰匙才能在雲端成為好友（firestore.rules 的 friend_keys）
+export function myQrUrl(me, key) {
   const l = { skin: '#F2C9A0', hair: '#4A2E18', shirt: '#3E6B4F', ...me.look };
   const url = new URL('friends.html', location.href);
   const q = new URLSearchParams({ addfriend: myId(), n: me.nick, lk: `${[l.skin, l.hair, l.shirt].map((c) => c.replace('#', '')).join('-')}-${l.hat ? 1 : 0}`, lv: me.lv });
   if (l.hairStyle) q.set('hs', l.hairStyle);
-  if (lions.length) q.set('li', lions.join('.'));
+  if (key) { q.set('u', key.u); q.set('k', key.k); }
   url.search = q.toString();
   return url.href;
 }
@@ -118,11 +125,12 @@ export function parseFriendCode(text) {
     if (/^[a-z]{2,16}$/.test(q.get('hs') || '')) look.hairStyle = q.get('hs');
     return { id, look, name: (q.get('n') || '').replace(/[<>&"'`]/g, '').trim().slice(0, 10) || '謎途玩家',
       lv: Math.max(1, Math.min(50, parseInt(q.get('lv'), 10) || 1)),
-      lions: (q.get('li') || '').split('.').filter((x) => /^\w{2,24}$/.test(x)).slice(0, 6) };
+      lions: [], ...(/^\w{20,40}$/.test(q.get('u') || '') && /^[0-9a-f]{16}$/.test(q.get('k') || '') ? { u: q.get('u'), k: q.get('k') } : {}) };
   } catch (e) { return null; }
 }
 export function addFriend(f) {
-  const list = arr(read(ADDED_KEY, []));
+  const list = arr(read(ADDED_KEY, [])).filter((x) => x.id !== f.id); // 重掃一次就用新的
   if (list.length >= 100) return false; // 雲端規則最多 100 位
-  return list.some((x) => x.id === f.id) || write(ADDED_KEY, [...list, { ...f, t: Date.now() }]);
+  return write(ADDED_KEY, [...list, { ...f, t: Date.now() }]);
 }
+export const dropAdded = (id) => write(ADDED_KEY, arr(read(ADDED_KEY, [])).filter((x) => `f-${x.id}` !== id));

@@ -3,7 +3,9 @@
   MiTu 謎途 — 每天走多少、步數與減碳換算、好友動態的紀錄（遊戲地圖 js/game.js 寫，好友頁 src/pages/Friends.jsx 讀）
   存檔（都在 mitu-game 裡，會跟著雲端同步）：
     save.walkLog  { '2026-12-29': 公尺 }，只留最近 35 天
+    save.dayLog   { 日期: { puz 解謎, send 派獅仔叼回, lion 新獅仔, m／b／s: { 縣市: 走幾公尺／撿幾根菸蒂／蓋幾個章 } } }，只留 35 天
     save.news     [{ t 時間, k 種類, x 名稱 }]，新的在前面，最多 30 筆
+  另外存在手機、不上傳：mitu-route { d 日期, p: [[經度, 緯度]…] } 今天走的路線；mitu-county 現在在哪個縣市
   換算方式（要調整只改這兩個數字）：
     步數：網頁讀不到手機的計步器，所以用 GPS 走的距離換算
     減碳：這段路如果改開小型汽車會排多少，走路就是少排多少
@@ -38,4 +40,42 @@ export function weekWalk(save, now = new Date()) {
 
 export function addNews(save, k, x = '') {
   save.news = [{ t: Date.now(), k, x }, ...(Array.isArray(save.news) ? save.news : [])].slice(0, KEEP_NEWS);
+}
+
+/* ---------- 每天做了什麼（今日成果、官方活動） ---------- */
+export function addDay(save, k, n, county = null, now = new Date()) {
+  if (!(n > 0)) return;
+  if (!isObj(save.dayLog)) save.dayLog = {};
+  const day = dayKey(now), fresh = !(day in save.dayLog), d = (save.dayLog[day] ||= {});
+  if (county === null) d[k] = (d[k] || 0) + n;
+  else { const c = county || '_'; d[k] ||= {}; d[k][c] = (d[k][c] || 0) + n; } // '_'＝示範模式，不算進活動
+  if (fresh) for (const old of Object.keys(save.dayLog).sort().slice(0, -KEEP_DAYS)) delete save.dayLog[old];
+}
+const sum = (o, area = '') => Object.entries(isObj(o) ? o : {}).reduce((a, [c, v]) => a + ((area ? (area === 'all' ? c !== '_' : c === area) : true) ? Number(v) || 0 : 0), 0);
+export function dayStats(save, day = dayKey()) {
+  const d = isObj(save?.dayLog?.[day]) ? save.dayLog[day] : {}, m = Number(save?.walkLog?.[day]) || 0;
+  return { m, steps: stepsOf(m), butts: sum(d.b), stamps: sum(d.s), puz: d.puz || 0, send: d.send || 0, lion: d.lion || 0 };
+}
+// 某個官方活動裡，這支手機累積了多少
+export function activityScore(save, a) {
+  const from = dayKey(new Date(a.fromMs)), to = dayKey(new Date(a.toMs)), k = { steps: 'm', butts: 'b', stamps: 's' }[a.metric];
+  const n = Object.entries(isObj(save?.dayLog) ? save.dayLog : {}).reduce((t, [day, d]) => t + (day >= from && day <= to ? sum(d?.[k], a.area) : 0), 0);
+  return a.metric === 'steps' ? stepsOf(n) : n;
+}
+
+/* ---------- 今天走的路線：每 12 公尺記一點 ---------- */
+const ROUTE_KEY = 'mitu-route', gap = ([x, y], [u, v]) => Math.hypot((x - u) * 111320 * Math.cos((y * Math.PI) / 180), (y - v) * 111320);
+let route = null;
+export function readRoute() {
+  try { const r = JSON.parse(localStorage.getItem(ROUTE_KEY) || 'null'); if (r?.d === dayKey() && Array.isArray(r.p)) return r.p; } catch (e) {}
+  return [];
+}
+export function addRoute(at) {
+  const d = dayKey();
+  if (route?.d !== d) route = { d, p: readRoute() };
+  const last = route.p[route.p.length - 1];
+  if (last && gap(last, at) < 12) return;
+  route.p.push([+at[0].toFixed(5), +at[1].toFixed(5)]);
+  if (route.p.length > 1500) route.p = route.p.filter((_, i) => i % 2 === 0); // 走很遠時隔點留一點，形狀還在
+  try { localStorage.setItem(ROUTE_KEY, JSON.stringify(route)); } catch (e) {}
 }

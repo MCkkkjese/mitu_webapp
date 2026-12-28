@@ -19,7 +19,10 @@ const plain = (v) => ('mapValue' in v ? fields(v.mapValue.fields) : 'arrayValue'
   : 'integerValue' in v ? Number(v.integerValue) : 'nullValue' in v ? null : Object.values(v)[0]);
 const fields = (f = {}) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, plain(v)]));
 
-async function list(name) {
+export async function one(path) { // 讀一份公開文件；沒有或連不上回傳 null
+  try { const r = await fetch(BASE + path, { signal: AbortSignal.timeout?.(8000) }); return r.ok ? fields((await r.json()).fields) : null; } catch (e) { return null; }
+}
+export async function list(name, strict = false) { // strict：連不上又沒有上次的，就丟出錯誤，不要當成「沒有資料」
   const url = `${BASE}${name}?pageSize=300`, store = 'caches' in window ? await caches.open(CACHE).catch(() => null) : null;
   let res = null;
   try {
@@ -27,7 +30,7 @@ async function list(name) {
     if (!res.ok) res = null; else store?.put(url, res.clone()).catch(() => {});
   } catch (e) {}
   res ||= await store?.match(url);
-  if (!res) return [];
+  if (!res) { if (strict) throw new Error('offline'); return []; }
   return ((await res.json()).documents || []).map((d) => ({ id: d.name.split('/').pop(), ...fields(d.fields) }));
 }
 

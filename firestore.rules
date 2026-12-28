@@ -475,6 +475,92 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ===============================================================
+    // 好友（2026-12-29）
+    //   friend_keys/{uid}  加好友條碼裡的鑰匙。只有本人讀得到；別人要掃到條碼才知道
+    //   friends/{a_b}      兩人的好友關係，a、b 是兩個帳號由小到大。掃到對方條碼（鑰匙對）才能建立；任一方都能解除
+    //   cards/{uid}        給好友看的名片：暱稱、長相、等級、獅仔、本週走多遠、最近動態。只有本人和好友讀得到
+    // ===============================================================
+    function pairOf(x, y) { return x < y ? x + '_' + y : y + '_' + x; }
+
+    match /friend_keys/{uid} {
+      allow get: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isActivePlayer() && request.resource.data.keys().hasOnly(['key']) &&
+        request.resource.data.key is string && request.resource.data.key.matches('^[0-9a-f]{16}$');
+    }
+
+    match /friends/{pair} {
+      function other() { return request.resource.data.a == request.auth.uid ? request.resource.data.b : request.resource.data.a; }
+      allow get: if isAuthenticated() && request.auth.uid in pair.split('_');
+      allow list: if isAuthenticated() && (resource.data.a == request.auth.uid || resource.data.b == request.auth.uid);
+      allow create: if isActivePlayer() && request.resource.data.keys().hasOnly(['a', 'b', 'by', 'key', 'at']) &&
+        request.resource.data.by == request.auth.uid && request.auth.uid in [request.resource.data.a, request.resource.data.b] &&
+        request.resource.data.a < request.resource.data.b && pair == request.resource.data.a + '_' + request.resource.data.b &&
+        request.resource.data.at == request.time &&
+        request.resource.data.key == get(/databases/$(database)/documents/friend_keys/$(other())).data.key;
+      allow update: if false;
+      allow delete: if isAuthenticated() && request.auth.uid in pair.split('_');
+    }
+
+    match /cards/{uid} {
+      allow get: if isOwner(uid) || (isAuthenticated() && exists(/databases/$(database)/documents/friends/$(pairOf(uid, request.auth.uid))));
+      allow create, update: if isOwner(uid) && isActivePlayer() &&
+        request.resource.data.keys().hasOnly(['name', 'look', 'lv', 'lions', 'week', 'weekM', 'news', 'at']) &&
+        isText(request.resource.data, 'name', 1, 20) && isText(request.resource.data, 'look', 2, 1500) && isText(request.resource.data, 'news', 2, 2500) &&
+        request.resource.data.lv is int && request.resource.data.lv >= 1 && request.resource.data.lv <= 50 &&
+        request.resource.data.lions is list && request.resource.data.lions.size() <= 6 && request.resource.data.lions.join('').size() <= 200 &&
+        isText(request.resource.data, 'week', 10, 10) && request.resource.data.weekM is number &&
+        request.resource.data.weekM >= 0 && request.resource.data.weekM <= 700000 && request.resource.data.at == request.time;
+      allow delete: if isOwner(uid) || isAdmin();
+    }
+
+    // ===============================================================
+    // 官方活動（2026-12-29）：管理員在後台設計，全部玩家一起累積
+    //   activities/{id}               活動內容。所有人可讀，只有管理員能寫；開始後不能換地區和目標種類
+    //   activities/{id}/players/{uid} 每個人貢獻多少。只有本人讀得到
+    //   activities/{id}/stats/total   全部加起來。所有人可讀；增加的數字一定要等於自己那份同時增加的數字
+    // ===============================================================
+    match /activities/{id} {
+      function valid() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['title', 'desc', 'area', 'metric', 'target', 'fromMs', 'toMs', 'active', 'updatedAt', 'updatedBy']) &&
+          isText(d, 'title', 1, 30) && isText(d, 'desc', 0, 200) && d.area is string && d.area.matches('^[a-z]{3,10}$') &&
+          d.metric in ['steps', 'butts', 'stamps'] && d.target is int && d.target >= 1 && d.target <= 1000000000 &&
+          d.fromMs is int && d.toMs is int && d.toMs > d.fromMs && d.active is bool && d.updatedAt == request.time && d.updatedBy == request.auth.uid;
+      }
+      allow read: if true;
+      allow create: if isAdmin() && valid();
+      allow update: if isAdmin() && valid() && request.resource.data.area == resource.data.area && request.resource.data.metric == resource.data.metric;
+      allow delete: if isAdmin();
+
+      match /players/{uid} {
+        // 結束後多給一天，讓最後一天走的來得及送上來；一次最多加 60000，兩次至少隔一分鐘，避免灌水
+        function running() {
+          let act = get(/databases/$(database)/documents/activities/$(id)).data;
+          return act.active == true && request.time.toMillis() >= act.fromMs && request.time.toMillis() <= act.toMs + 86400000;
+        }
+        function adds(before) {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['n', 'at']) && d.n is int && d.n > before && d.n <= before + 60000 && d.at == request.time;
+        }
+        allow get: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid) && isActivePlayer() && adds(0) && running();
+        allow update: if isOwner(uid) && isActivePlayer() && adds(resource.data.n) && request.time > resource.data.at + duration.value(60, 's') && running();
+      }
+      match /stats/total {
+        function mine() { return /databases/$(database)/documents/activities/$(id)/players/$(request.auth.uid); }
+        function follows(n0, p0) {
+          let d = request.resource.data;
+          let had = exists(mine());
+          return d.keys().hasOnly(['n', 'people']) && d.n is int && d.people is int && d.n > n0 &&
+            d.n - n0 == getAfter(mine()).data.n - (had ? get(mine()).data.n : 0) && d.people == p0 + (had ? 0 : 1);
+        }
+        allow read: if true;
+        allow create: if isAuthenticated() && follows(0, 0);
+        allow update: if isAuthenticated() && follows(resource.data.n, resource.data.people);
+      }
+    }
+
     // Default deny all other paths
     match /{document=**} {
       allow read, write: if false;

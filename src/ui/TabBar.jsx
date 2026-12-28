@@ -1,15 +1,15 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
-  底部導覽列：地圖、任務、▶ 開始、好友、個人。主頁和舊頁面（好友、個人、設定，經 src/nav.jsx）用同一個，大小樣式每頁一樣。
+  底部導覽列：▶ 開始、地圖、活動（任務、官方活動、通知）、好友、個人。主頁和舊頁面（好友、個人、設定，經 src/nav.jsx）用同一個，大小樣式每頁一樣。
   樣子照使用者 2026-12-09 指定的好友頁版本：
     - 底：奶油白半透明（背景模糊、白色亮邊、柔和陰影），不是每顆按鈕各自一塊玻璃
     - 只有「現在這一頁」那一格是 Liquid Glass 透鏡（GlassTabs 的選取透鏡，暖珊瑚色，不用綠色），圖示和字珊瑚紅；其他深棕
     - 中間「開始」：浮起來的珊瑚紅玻璃圓鈕，下面寫「開始」
-  任務頁還沒做，點了只提示。
+  活動右上角的小點：今天的任務還沒做完（body.quest-todo），或有沒看過的通知（body.has-notice，紅色）。
 */
 import { useEffect, useState } from 'react';
 import { GlassTabs, GlassButton, GlassCard } from '../components/liquid-glass';
-import { IconMe, IconMission, IconFriends, IconMap, IconPlay } from './icons';
+import { IconMe, IconActivity, IconFriends, IconMap, IconPlay } from './icons';
 import { toast } from './Toast';
 import { openPlayMenu } from './PlayMenu';
 
@@ -64,13 +64,13 @@ const tab = (value, label, Icon) => ({
 });
 const TABS = [
   tab('map', '地圖', IconMap),
-  tab('mission', '任務', IconMission),
+  tab('mission', '活動', IconActivity),
   tab('friends', '好友', IconFriends),
   tab('me', '個人', IconMe),
 ];
 
 function go(v) {
-  if (!HREF[v]) { (window.mituToast || toast)('任務頁（尚未實作）'); return; }
+  if (!HREF[v]) { (window.mituToast || toast)('這一頁還沒做好'); return; }
   location.href = HREF[v];
 }
 

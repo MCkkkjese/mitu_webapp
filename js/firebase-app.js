@@ -35,6 +35,7 @@ import {
   updateDoc,
   deleteDoc,
   writeBatch,
+  runTransaction,
   increment,
   serverTimestamp,
   getCountFromServer,
@@ -46,7 +47,7 @@ import {
   limit,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
-import { fixUrl, codeProof, codeCheck, localDay, lastDays, weakPassword } from './safe.js';
+import { fixUrl, codeProof, codeCheck, localDay, lastDays, weakPassword, newSalt } from './safe.js';
 
 export const FIREBASE_CONFIG = {
   projectId: 'mitu-webapp-tw',
@@ -567,3 +568,56 @@ export async function redeemCoupon(uid, shop, salt, code) {
   b.set(doc(db, 'shops', shop, 'days', localDay()), { coupons: increment(1) }, { merge: true });
   await b.commit();
 }
+
+/* ---------- 好友（js/social.js 呼叫） ---------- */
+export const pairId = (x, y) => (x < y ? `${x}_${y}` : `${y}_${x}`);
+// 條碼裡的鑰匙：第一次用到才產生，之後每支手機都一樣
+export async function friendKey(uid) {
+  const ref = doc(db, 'friend_keys', uid), s = await getDoc(ref);
+  if (s.exists()) return s.data().key;
+  const key = newSalt();
+  await setDoc(ref, { key });
+  return key;
+}
+export async function linkFriend(uid, other, key) {
+  const [a, b] = uid < other ? [uid, other] : [other, uid], ref = doc(db, 'friends', pairId(uid, other));
+  if ((await getDoc(ref)).exists()) return;
+  await setDoc(ref, { a, b, by: uid, key, at: serverTimestamp() });
+}
+export const unlinkFriend = (uid, other) => deleteDoc(doc(db, 'friends', pairId(uid, other)));
+export async function friendCards(uid) {
+  const col = collection(db, 'friends');
+  const [x, y] = await Promise.all(['a', 'b'].map((k) => getDocs(query(col, where(k, '==', uid), limit(100)))));
+  return Promise.all([...x.docs, ...y.docs].map(async (d) => {
+    const p = d.data(), other = p.a === uid ? p.b : p.a;
+    const c = await getDoc(doc(db, 'cards', other)); // 讀失敗就整批失敗，沿用上次的資料，不要誤以為好友不見了
+    return { uid: other, since: p.at?.toMillis?.() || Date.now(), byMe: p.by === uid, card: c.exists() ? c.data() : null };
+  }));
+}
+export const saveCard = (uid, card) => setDoc(doc(db, 'cards', uid), { ...card, at: serverTimestamp() });
+
+/* ---------- 官方活動 ---------- */
+// 把自己的累積數字送上去，總數同時加上差額；回傳雲端上自己的數字
+export function contribute(uid, id, n) {
+  const me = doc(db, 'activities', id, 'players', uid), total = doc(db, 'activities', id, 'stats', 'total');
+  return runTransaction(db, async (t) => {
+    const [m, all] = [await t.get(me), await t.get(total)];
+    const before = m.exists() ? m.data().n : 0, next = Math.min(n, before + 60000);
+    if (next <= before) return before;
+    t.set(me, { n: next, at: serverTimestamp() });
+    t.set(total, { n: (all.exists() ? all.data().n : 0) + next - before, people: (all.exists() ? all.data().people : 0) + (m.exists() ? 0 : 1) });
+    return next;
+  });
+}
+export async function listActivities() {
+  const snap = await getDocs(collection(db, 'activities'));
+  return Promise.all(snap.docs.map(async (d) => {
+    const t = await getDoc(doc(db, 'activities', d.id, 'stats', 'total'));
+    return { id: d.id, ...d.data(), at: d.data().updatedAt?.toMillis?.() || 0, n: t.data()?.n || 0, people: t.data()?.people || 0 };
+  }));
+}
+export async function saveActivity(id, a) {
+  const ref = id ? doc(db, 'activities', id) : doc(collection(db, 'activities'));
+  await setDoc(ref, { ...a, updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid });
+}
+export const deleteActivity = (id) => deleteDoc(doc(db, 'activities', id));
