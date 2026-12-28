@@ -458,7 +458,7 @@ body.is-safe-nav .gm-nav-text span { font-size: 15px; }
   align-items: flex-end;
   gap: 8px;
 }
-body.gm-playing .gm-layer-wrap,
+body.gm-home.gm-playing .gm-layer-wrap { top: calc(env(safe-area-inset-top) + var(--next-h, 120px) + 26px); }
 body:not(.gm-home) .gm-layer-wrap {
   top: calc(env(safe-area-inset-top) + 74px);
 }

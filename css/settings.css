@@ -117,3 +117,6 @@
 .st-tier-levels li.is-done b { color: var(--green); }
 .st-tier-levels li.is-now { color: var(--ink); }
 .st-tier-levels li.is-now b, .st-tier-levels li.is-now span { color: var(--brown); font-weight: 800; }
+
+/* 標題左邊的回上一頁 */
+.st-top { justify-content: flex-start; gap: 12px; }

@@ -528,3 +528,10 @@ renderMain();
 showVersion();
 // 從主畫面的段位卡點進來（settings.html#levels）就直接打開段位一覽
 if (location.hash === '#levels') { history.replaceState(null, '', location.pathname); openPanel('levels'); }
+
+/* ---------- 回上一頁：從 App 裡面進來就回到剛才那一頁，直接打開的就回個人頁 ---------- */
+document.getElementById('stBack').addEventListener('click', () => {
+  let from = '';
+  try { from = new URL(document.referrer).origin; } catch (e) {}
+  if (from === location.origin && history.length > 1) history.back(); else location.href = 'index.html#tab=me';
+});

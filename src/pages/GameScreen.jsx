@@ -9,10 +9,11 @@
     還沒開始遊戲：上方「附近探索」卡片；從組隊頁出發（index.html?start=team）：先跑載入畫面，之後上方是計分板和遊戲選單（遊戲中，sessionStorage mitu-playing）。
   mode="game"：遊戲頁。大廳（載入畫面）→ 計分板＋下方遊戲按鍵，中間是「拍照驗證」（原本的蓋章）。
 */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { GlassButton, GlassCard } from '../components/liquid-glass';
 import { Card, Btn, RoundBtn } from '../ui/book';
 import MissionBanner from '../ui/MissionBanner';
+import NextStop from '../ui/NextStop';
 import { getNow } from '../../js/daily.js';
 import PhotoCheck from './PhotoCheck';
 
@@ -160,12 +161,14 @@ function SideGroup({ id, label, icon, badge, open, onToggle, children }) {
 const START = new URLSearchParams(location.search).get('start') === 'team';
 if (START) {
   sessionStorage.setItem('mitu-playing', '1');
+  sessionStorage.setItem('mitu-play', new URLSearchParams(location.search).get('mode') === 'quest' ? 'quest' : 'explore'); // 平常探索或地標任務（js/trip-play.js）
   // 從「平常探索」出發是單人；從組隊頁來的網址多一個 with=party（隊伍資料：js/lion-rarity.js 的 mitu-party）
   if (new URLSearchParams(location.search).get('with') !== 'party') localStorage.removeItem('mitu-party');
 }
 
 export default function GameScreen({ mode = 'game' }) {
   const [photo, setPhoto] = useState(false);
+  const next = useMemo(() => { const v = photo && window.mituTrip?.view(); return v?.kind === 'explore' && v.state === 'on' ? v : null; }, [photo]); // 正在找下一站：拍的是那一站
   const [avatarReady, setAvatarReady] = useState(false);
   const [fogHint, setFogHint] = useState(() => sessionStorage.getItem('mitu-fog-hint-off') !== '1');
   const home = mode === 'home';
@@ -207,7 +210,7 @@ export default function GameScreen({ mode = 'game' }) {
   );
 
   useEffect(() => {
-    const onOpenPhoto = () => setPhoto(true);
+    const onOpenPhoto = () => { if (window.mituTrip?.view()?.kind === 'quest') location.href = 'quest.html#photo'; else setPhoto(true); }; // 地標任務在任務頁拍
     addEventListener('mitu-open-photo', onOpenPhoto);
     return () => removeEventListener('mitu-open-photo', onOpenPhoto);
   }, []);
@@ -246,6 +249,7 @@ export default function GameScreen({ mode = 'game' }) {
       {/* 上方：計分板＋遊戲選單（主頁藏起來） */}
       <header className="gm-top">
         <div className="gm-bar">
+          {home && playing && <NextStop />}
           <GlassButton css id="gmScore" material="clear" tint={0.22} aria-label="計分板"
             className="gm-score !h-auto flex-1 !justify-between !rounded-[20px] !px-4 !py-2 text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">
             <span className="gm-score-team"><small id="gmTitle">謎途探索</small><b id="gmTeamScore">0</b></span>
@@ -585,10 +589,14 @@ export default function GameScreen({ mode = 'game' }) {
       {/* 拍照驗證（照繪本風原型 05）：通過後在附近地點蓋章 */}
       {photo && (
         <div data-glass-backdrop="" data-glass-skip="" className="paper-dots fixed inset-0 z-[60] overflow-y-auto bg-sage pb-[calc(env(safe-area-inset-bottom)+110px)]">
-          <PhotoCheck demo={!!window.mituIsSim?.()} back={() => setPhoto(false)} passLabel="蓋紀念章" tip="走到古蹟、老店或景點附近，把它拍下來就能蓋紀念章。"
+          {next ? <PhotoCheck key={next.stop.id} demo={!!window.mituIsSim?.()} back={() => setPhoto(false)} title={next.name} passLabel="過關" tip="站到和照片一樣的角度，讓輪廓重疊再拍。"
+            overlay={{ src: next.stop.img.startsWith('http') ? `${next.stop.img}?mitu=1` : next.stop.img, label: next.stop.label, credit: next.stop.credit }}
+            gps={() => window.mituTripGps?.() || { ok: false, text: '地圖還沒載好' }}
+            onPass={() => { setPhoto(false); window.mituTrip.pass('pass'); }} onReport={() => { setPhoto(false); window.mituTrip.pass('report'); }} />
+          : <PhotoCheck demo={!!window.mituIsSim?.()} back={() => setPhoto(false)} passLabel="蓋紀念章" tip="走到古蹟、老店或景點附近，把它拍下來就能蓋紀念章。"
             overlay={window.mituPhotoOverlay?.() || null}
             gps={() => window.mituPhotoGps?.() || { ok: false, text: '地圖還沒載好' }}
-            onPass={() => { setPhoto(false); dispatchEvent(new Event('mitu-photo-ok')); }} />
+            onPass={() => { setPhoto(false); dispatchEvent(new Event('mitu-photo-ok')); }} />}
         </div>
       )}
     </>

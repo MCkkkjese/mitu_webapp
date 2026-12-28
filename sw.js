@@ -10,11 +10,20 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-6';
+const VERSION = '2026.12.29-7';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-7', items: [
+    '平常探索全新玩法：地圖上方會出現「下一站」，照著照片找到附近的古蹟，拍照過關再往下走',
+    '拍照時照片半透明疊在鏡頭上，畫面會告訴你輪廓對準了沒，對上才過關',
+    '找不到可以放棄一站，但後面的路會變遠，也不會先告訴你地名',
+    '組隊連線：開房間就有 QR Code 和 6 碼代碼，朋友加入後自己選角色，房主也能幫忙改；一個人拍到，全隊一起過關',
+    '「開始」分成開始遊戲和加入遊戲；一個人和組隊各能遇到哪些獅仔寫清楚了',
+    '個人頁大改版：你和獅仔會走在今天的路線地圖上，並分成個人、歷史戰績、收藏三頁',
+    '設定頁左上角加了回上一頁',
+  ] },
   { version: '2026.12.29-6', items: [
     '地圖預設變成立體，廟、三合院、老街、車站、公園等景點都有自己的立體模型，共 31 種',
     '新增 9 個特色地標：中正紀念堂、圓山大飯店、故宮、總統府、美麗華摩天輪、高雄 85 大樓、衛武營、佛陀紀念館、高美濕地',
@@ -416,6 +425,10 @@ const ASSETS = [
   './js/city3d-kit.js',
   './js/poi3d.js',
   './js/daily.js',
+  './js/match.js',
+  './js/trip.js',
+  './js/trip-play.js',
+  './js/room.js',
   './js/route-map.js',
   './js/game-lobby.js',
   './js/game-boot.js',
@@ -428,8 +441,6 @@ const ASSETS = [
   './quest.html',
   './missions.html',
   './data/game/book-style.json',
-  './js/profile.js',
-  './css/profile.css',
   './data/game/map-style.json',
   './js/avatar3d.js',
   './js/lions3d.js',
@@ -497,27 +508,26 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-BwOeAmhh.js',
-  './assets/PhotoCheck-DAhe1_Qn.js',
-  './assets/TabBar-WMx1NvOp.js',
-  './assets/UpdateBanner-DbSeomCK.js',
+  './assets/GameScreen-CmE0x1ck.js',
+  './assets/PhotoCheck-BGV7uZU-.js',
+  './assets/TabBar-BtDvlQ4r.js',
+  './assets/UpdateBanner-CS4_tQ8P.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/cloud-content-BlK3iTFl.js',
-  './assets/daily-D34eqJTS.js',
-  './assets/firebase-app-BRj9gmWB.js',
-  './assets/friends-C9d5A16H.js',
-  './assets/game-786AxzbA.js',
-  './assets/index-BQspKSg6.js',
-  './assets/lion-rank-XVg9l_0Q.js',
-  './assets/lion-rarity-uRvGwuLv.js',
-  './assets/missions-DjuKrkTb.js',
+  './assets/daily-DyWJghgK.js',
+  './assets/firebase-app-2dH8QnVx.js',
+  './assets/friends-LbBXbnSC.js',
+  './assets/friends-o4w-JvLA.js',
+  './assets/game-D4cXPqIW.js',
+  './assets/index-DIMhqAro.js',
+  './assets/lion-rank-DtDA17T8.js',
+  './assets/lion-rarity-BucYaVF4.js',
+  './assets/missions-B3lfLoAW.js',
   './assets/mitu-nav.js',
-  './assets/quest-CJ6V-9aP.js',
-  './assets/quests-6xQyNWaD.js',
-  './assets/social-CB6tWn4s.js',
-  './assets/theme-BOPK5FZm.css',
-  './assets/theme-C0YnJNAn.js',
-  './assets/week-DhNiiY5Q.js',
+  './assets/profile-D5lTzqR6.js',
+  './assets/quest-D7NaYJbw.js',
+  './assets/room-C9EFhICc.js',
+  './assets/theme-DhcAO4Xl.css',
+  './assets/theme-Dnao5o06.js',
   // @build-assets-end
 ];
 

@@ -4,7 +4,7 @@
   - React 頁面的原始碼在 src/（src/index.html 是主頁）
   - npm run build 會把做好的頁面直接輸出到專案根目錄（index.html、assets/），
     GitHub Pages 照舊直接發布分支裡的檔案，不用改部署流程
-  - 還沒換成 React 的頁面（profile.html、settings.html…）和 css/、js/、icons/ 照舊放在根目錄
+  - 還沒換成 React 的頁面（settings.html、nearby.html…）和 css/、js/、icons/ 照舊放在根目錄
   - 改完 src/ 一定要 npm run build 再 commit，不然網站上看到的是舊的
 */
 import { defineConfig } from 'vite';
@@ -44,7 +44,7 @@ export default defineConfig({
     emptyOutDir: false,
     copyPublicDir: false,
     assetsDir: 'assets',
-    rollupOptions: { input: { index: path.join(ROOT, 'src/index.html'), quest: path.join(ROOT, 'src/quest.html'), game: path.join(ROOT, 'src/game.html'), missions: path.join(ROOT, 'src/missions.html'), friends: path.join(ROOT, 'src/friends.html'), nav: path.join(ROOT, 'src/nav.jsx') },
+    rollupOptions: { input: { index: path.join(ROOT, 'src/index.html'), quest: path.join(ROOT, 'src/quest.html'), game: path.join(ROOT, 'src/game.html'), missions: path.join(ROOT, 'src/missions.html'), friends: path.join(ROOT, 'src/friends.html'), profile: path.join(ROOT, 'src/profile.html'), nav: path.join(ROOT, 'src/nav.jsx') },
       // 舊頁面的導覽列（src/nav.jsx）要固定檔名，舊 HTML 才能直接引用
       output: { entryFileNames: (c) => (c.name === 'nav' ? 'assets/mitu-nav.js' : 'assets/[name]-[hash].js') } },
   },

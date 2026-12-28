@@ -10,7 +10,7 @@
 import { dayKey, dayStats, weekKeys, weekWalk, stepsOf, co2Of } from './week.js';
 
 const KEEP = 60, WEEK = 7 * 864e5;
-const NEWS = { quest: (x) => `完成了地標任務「${x}」`, county: (x) => `點亮了${x}`, share: (x) => `達成成就「${x}」` };
+const NEWS = { quest: (x) => `完成了地標任務「${x}」`, county: (x) => `點亮了${x}`, share: (x) => `達成成就「${x}」`, trip: (x) => `走完一趟平常探索，找到 ${x} 個古蹟` };
 const n = (v) => v.toLocaleString('en-US');
 
 function summary(s, when) {

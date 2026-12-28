@@ -3,7 +3,8 @@
   拍照驗證（企劃書：App 內相機拍照 → GPS 100 公尺內＋影像比對 → 通過；沒通過就重拍或回報，不直接判定失敗）
   地標任務（Quest.jsx）和平常探索的蓋章（GameScreen.jsx）共用。
   - 真的會檢查：現場剛拍的照片、離任務點 100 公尺內、畫面夠不夠清楚（在手機上算，照片不會上傳）
-  - 「AI 比對同一個物件」還在開發，畫面上老實寫「開發中，不列入判定」
+  - 有老照片時比對輪廓（js/match.js）：對得上才過。連兩次沒過會放寬一點；人在現場但拍三次都不過，可以用「回報」往下走
+  - 照片讀不到像素（別的網站不允許）或沒有照片時，不比輪廓
   - 按拍照會打開 src/ui/Viewfinder.jsx：即時鏡頭上半透明疊著老照片，對準再拍
   props：
     overlay    疊在鏡頭上的照片 { src, label, credit, link }，沒有就不疊（資料在 js/old-photos.js）
@@ -11,9 +12,10 @@
     demo       示範模式：可以用示範照片，位置和拍攝時間不檢查
     onPass     (縮圖 dataURL) => void      onReport (縮圖) => void（不給就沒有回報鈕）
 */
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, Btn } from '../ui/book';
 import Viewfinder from '../ui/Viewfinder';
+import { outline, likeness, PASS, EASY } from '../../js/match.js';
 import { Header, Footer, IconCamera, IconCheck, Line } from '../ui/quest-parts';
 
 const FRESH_MS = 3 * 60 * 1000; // 三分鐘內拍的才算現場照片
@@ -76,10 +78,30 @@ export default function PhotoCheck({ title = '拍照驗證', tip, gps, overlay =
   // 示範模式沒有鏡頭時用畫的風景；這個地點還沒有老照片時，也放一張示範疊圖給人看效果
   const sample = useMemo(() => (demo ? { scene: samplePhoto(), old: { src: samplePhoto(true), label: '示範疊圖', credit: '這裡還沒有老照片' } } : null), [demo]);
   const guide = overlay || sample?.old || null;
-  const check = async (url, fresh) => {
+  // 老照片的輪廓；misses：人在現場但輪廓沒對上幾次
+  const [ref, setRef] = useState(null), [misses, setMisses] = useState(0), need = misses >= 2 ? EASY : PASS;
+  useEffect(() => {
+    if (!overlay?.src || demo) return undefined;
+    let on = true;
+    const i = new Image();
+    i.crossOrigin = 'anonymous';
+    i.onload = () => { try { if (on) setRef(outline(i)); } catch (e) {} };
+    i.src = overlay.src;
+    return () => { on = false; };
+  }, [overlay?.src, demo]);
+  const check = async (url, fresh, like = null) => {
     setBusy(true);
     const where = gps();
-    try { const a = await analyse(url); setRes({ thumb: a.thumb, fresh, gps: where, clear: a }); if (!fresh || !where.ok || !a.ok) onFail?.(); }
+    try {
+      const a = await analyse(url);
+      let same = null;
+      if (ref) { // 手機內建相機拍的沒有對位資訊，整張拿來比
+        const v = like ?? likeness(ref, outline(await loadImage(url)));
+        same = { ok: v >= need, text: v >= need ? '對上了' : v >= need * 0.7 ? '差一點，再對準' : '對不上，換個角度' };
+        if (where.ok && a.ok && !same.ok) setMisses((n) => n + 1);
+      }
+      setRes({ thumb: a.thumb, fresh, gps: where, clear: a, same }); if (!fresh || !where.ok || !a.ok || same?.ok === false) onFail?.();
+    }
     catch (e) { setRes({ thumb: '', fresh, gps: where, clear: { ok: false, text: '讀不到這張照片' } }); }
     setBusy(false);
   };
@@ -96,15 +118,16 @@ export default function PhotoCheck({ title = '拍照驗證', tip, gps, overlay =
     ['現場剛拍的照片', st(res?.fresh), !res ? '' : demo ? '示範不檢查' : res.fresh ? '通過' : '像是舊照片'],
     ['離任務點 100 公尺內', st(res?.gps.ok), res?.gps.text || ''],
     ['畫面清楚', st(res?.clear.ok), !res ? '' : res.clear.ok ? '通過' : res.clear.text],
-    ['AI 比對同一個物件', 'wait', '開發中，不列入判定'],
+    ...(ref ? [['輪廓和照片對得上', st(res?.same?.ok), res?.same?.text || '']] : guide && !demo ? [['輪廓和照片對得上', 'wait', '這張照片不能比對，不列入']] : []),
   ];
-  const pass = res && res.fresh && res.gps.ok && res.clear.ok;
+  const pass = res && res.fresh && res.gps.ok && res.clear.ok && res.same?.ok !== false;
+  const canReport = onReport && (!ref || misses >= 3); // 有輪廓比對時，在現場拍三次都沒過才能回報
   return (
     <>
       <Header title={title} onBack={back} demo={demo} />
       <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={onFile} />
-      {view && <Viewfinder overlay={guide} demoSrc={sample?.scene} onClose={() => setView(false)}
-        onShot={(url) => { setView(false); check(url, true); }} onSystemCamera={() => { setView(false); input.current?.click(); }} />}
+      {view && <Viewfinder overlay={guide} demoSrc={sample?.scene} refOutline={ref} need={need} onClose={() => setView(false)}
+        onShot={(url, like) => { setView(false); check(url, true, like); }} onSystemCamera={() => { setView(false); input.current?.click(); }} />}
       <div className="mx-auto flex max-w-[520px] flex-col gap-4 px-4 pt-3">
         <Card className="p-3">
           <button type="button" onClick={take} className="relative grid h-60 w-full place-items-center overflow-hidden rounded-2xl bg-sage/60 text-base text-line-soft">
@@ -129,7 +152,7 @@ export default function PhotoCheck({ title = '拍照驗證', tip, gps, overlay =
         {res && !pass && (
           <Card className="p-4">
             <p className="m-0 text-base font-bold">這張還沒通過</p>
-            <p className="m-0 mt-1 text-sm leading-relaxed text-line-soft">{onReport ? '沒關係，不算失敗。可以重拍一張；如果明明拍對了卻過不了，按「回報」先往下走，這一關先不計分。' : '沒關係，走近一點或換個角度再拍一張。'}</p>
+            <p className="m-0 mt-1 text-sm leading-relaxed text-line-soft">{res.same?.ok === false && res.gps.ok ? (canReport ? '你人在現場，可能是這裡和老照片差太多了。按「回報」就能往下走，分數會少一點。' : misses >= 2 ? '標準放寬了一點，對準屋頂和門窗再拍一張。' : '走到和照片一樣的角度，讓屋頂、門窗的線重疊再拍。') : canReport ? '沒關係，不算失敗。可以重拍一張；如果明明拍對了卻過不了，按「回報」先往下走。' : '沒關係，走近一點或換個角度再拍一張。'}</p>
           </Card>
         )}
         {demo && !pass && <Btn tone="cream" size="md" onClick={() => check(samplePhoto(), true)}>用示範照片試試看</Btn>}
@@ -139,7 +162,7 @@ export default function PhotoCheck({ title = '拍照驗證', tip, gps, overlay =
           <>
             <Btn tone="cream" className="flex-1" onClick={take}>重拍</Btn>
             {pass ? <Btn tone="coral" className="flex-[2]" onClick={() => onPass(res.thumb)}>{passLabel}</Btn>
-              : onReport && <Btn tone="mustard" className="flex-1" onClick={() => onReport(res.thumb)}>回報</Btn>}
+              : canReport && <Btn tone="mustard" className="flex-1" onClick={() => onReport(res.thumb)}>回報</Btn>}
           </>
         )}
       </Footer>

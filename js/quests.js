@@ -131,7 +131,8 @@ export function dealClues(team) {
   const kinds = Object.keys(CLUES), out = team.map(() => []), left = new Set(kinds);
   if (!team.length) return out;
   if (team.length === 1) return [kinds];
-  team.forEach((m, i) => { const k = PREFER[m.age]; if (left.has(k)) { out[i].push(k); left.delete(k); } });
+  team.forEach((m, i) => { if (CLUES[m.role]) { out[i].push(m.role); left.delete(m.role); } }); // 自己選的角色優先
+  team.forEach((m, i) => { if (out[i].length) return; const k = PREFER[m.age]; if (left.has(k)) { out[i].push(k); left.delete(k); } });
   team.forEach((m, i) => { if (!out[i].length && left.size) { const k = [...left][0]; out[i].push(k); left.delete(k); } });
   team.forEach((m, i) => { if (!out[i].length) out[i].push(PREFER[m.age]); });
   // 還沒人拿的線索，給手上最少的人（優先給大人和長輩）

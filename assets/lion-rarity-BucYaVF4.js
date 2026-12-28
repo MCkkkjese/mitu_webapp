@@ -17,4 +17,4 @@ var e=e=>e.trim().split(/\s+/),t=e(`
   tp_cks nt_queen kl_ghost ty_top hc_chenghuang hx_smangus miaoli tc_salmon ch_roundhouse nantou yunlin cy_baseball
   cx_sunrise tn_beehive kh_dragon pt_kingboat yi_turtle hl_taroko tt_tatala ph_heart kinmen mt_tern
   fs_spring fs_national fs_newyear
-  ap_kyd ap_cmj ap_wot`),i=new Set(t),a=new Set(n),o=new Set(r),s=e=>o.has(e)?`very`:i.has(e)||a.has(e)?`rare`:`common`,c=`mitu-party`;function l(e){try{return localStorage.setItem(c,JSON.stringify({t:Date.now(),team:e.map(e=>({name:String(e.name).slice(0,8),age:e.age}))})),!0}catch{return!1}}export{l as n,s as t};
+  ap_kyd ap_cmj ap_wot`),i=[{id:`common`,name:`普通`},{id:`rare`,name:`稀有`},{id:`very`,name:`非常稀有`}],a=new Set(t),o=new Set(n),s=new Set(r),c=e=>s.has(e)?`very`:a.has(e)||o.has(e)?`rare`:`common`,l={solo:{common:75,rare:25,very:0},team:{common:35,rare:45,very:20}},u=`mitu-party`;function d(e){try{return localStorage.setItem(u,JSON.stringify({t:Date.now(),team:e.map(e=>({name:String(e.name).slice(0,8),age:e.age}))})),!0}catch{return!1}}function f(){try{localStorage.removeItem(u)}catch{}}export{d as a,c as i,i as n,f as r,l as t};

@@ -46,8 +46,11 @@
 | `js/city3d-kit.js` | 做立體模型的共用工具和顏色 |
 | `js/birds.js` | 地圖上空飛過的麻雀、鴿子 |
 | `js/daily.js` | 今日任務：題目、怎麼完成、進度、正在解哪一個；活動頁、地圖共用 |
+| `js/trip.js`、`js/trip-play.js`、`src/ui/NextStop.jsx` | 平常探索的「下一站」：挑路線和放棄變難的規則、接到地圖、上方卡片 |
+| `js/match.js` | 拍照輪廓比對（在手機上算）。門檻用 145 張文資局照片校準、30 張老照片驗證 |
+| `js/room.js`、`src/pages/Team.jsx` | 組隊房間（Firestore `rooms/{6 碼}`）、遊玩模式頁 |
+| `src/ui/PlayMenu.jsx`、`src/ui/QrScan.jsx` | 開始遊戲／加入遊戲選單；掃條碼、產生條碼共用 |
 | `src/ui/MissionBanner.jsx` | 地圖上方「現在在解哪個任務」的提示 |
-| `js/route-map.js` | 個人頁「今日走的路線」的預覽和地圖 |
 | `scripts/seed-activities.py` | 建立範例活動（全台＋22 縣市），用專案擁有者的 gcloud 執行 |
 | `js/lion-home.js` | 獅仔的家：地點名稱對應哪隻獅仔，答對那裡的題目會先遇到牠 |
 | `js/my-lions.js`＋`icons/game/food/` | 我的獅仔：看現在的獅仔、餵點心升等（點心、經驗、等級規則都在這裡）、新獅仔登場 |
@@ -56,7 +59,7 @@
 | `js/lions/legend.js` | 傳說款獅仔 6 隻（全台通用、非常稀有） |
 | `js/lion-special.js` | 節日限定、機場限定獅仔的出沒規則：節日日期（農曆用固定對照表 2026～2039，不用瀏覽器內建農曆，2027 年春節會差一天）、17 座機場位置與範圍 |
 | `avatar.html`＋`css/avatar-maker.css`＋`js/avatar-maker.js` | 做我的 3D 小人：用照片分析（MediaPipe Face Landmarker＋多類別人像分割 selfie_multiclass＋CLIP ViT-B/32 判斷髮型，照片只在手機分析不上傳）或手動調整臉型、髮型、顏色、眼鏡、帽子，存進 `mitu-profile.look` |
-| `profile.html`＋`css/profile.css`＋`js/profile.js` | 個人頁（底部導覽「個人」）：3D 小人（點「改造型」到 avatar.html）、暱稱、名字（只存手機）、段位、累積成績、紀念章冊、歷史戰績（讀 `mitu-game-history`） |
+| `src/pages/Me.jsx`（建置成 `profile.html`） | 個人頁：小人和獅仔走在今天的路線地圖上、等級、成就；歷史戰績；收藏。`js/route-map.js` 把地圖拍成圖片，不留第二張地圖 |
 | `admin.html`＋`css/admin.css`＋`js/admin.js` | 管理員後台（儀表板）：登入、玩家、遊戲數值、商家審核；總覽圖表在 `js/admin-dash.js`，老照片／謎題／店家／家長同意在 `js/admin-content.js`。`?demo=1` 看示範資料。密碼只在 Firebase，**程式和文件都不能寫密碼** |
 | `merchant.html`＋`js/merchant.js` | 商家後台：店家介紹、優惠券、打卡人數（只有審核通過的商家）。`?demo=1` 看示範資料 |
 | `js/safe.js` | 資安共用工具：`esc`／`safeUrl`／`safeImg`（別人填的資料放進網頁前一定要用）、優惠碼雜湊、密碼強度、縮圖 |
@@ -275,3 +278,4 @@
 | 2026-12-29 | 陳威中＋Claude | 任務頁改成「任務與活動」（照使用者手繪圖）＋好友接上 Firebase：① 導覽列「任務」改名「活動」、換旗子圖示，有沒看過的通知亮紅點；② 今日成果（步數、派獅仔收集、撿菸蒂、解謎、走的路線），示範模式走的路不再算進排行和活動；③ 官方活動：後台新增「活動」分頁設計（全台或單一縣市；步數、菸蒂、紀念章），`activities/{id}`＋`players/{uid}`＋`stats/total`，玩家登入後自動累積；④ 通知中心（`js/notices.js`），只在 App 內，**手機推播還沒做**（專案是免費方案，不能用 Cloud Functions 定時送）；⑤ 好友：`friend_keys`、`friends`、`cards` 三個集合，條碼帶帳號代碼＋鑰匙，掃了雙方直接成為好友，可解除；沒有好友時才顯示示範好友；⑥ 設定頁通知選項換成實際有的四種，新增「讓好友看到我的動態」；⑦ `firestore.rules` 新增上述規則，用官方規則測試介面測過並部署；`sw.js` 升至 2026.12.29-4 |
 | 2026-12-29 | 何彥緻＋Claude | 主頁右側「獅仔」「背包」兩顆鈕的圖示下方加上文字（`GameScreen.jsx` 的 SideGroup、`src/theme.css`）；角標 `.gm-badge` 行高改 14px，數字置中（`css/game.css`）。版本 2026.12.29-5 |
 | 2026-12-29 | 陳威中＋Claude | 大修第一批（企劃書見 claude.ai 文件「MiTu 謎途大修企劃書」）：① 活動頁：今日成果加圖示與碳排、地標任務數，今日任務每項標 +100 分和「去地圖解」，地圖上方任務提示（`js/daily.js`、`MissionBanner.jsx`），不再列地標任務；② 今日路線移到個人頁；③ 地圖：獅仔／背包放大移到右下往上展開，環視、定位移到右上圖層下面，`js/look.js` 仰角改兩指上下、單指只轉方向，預設立體；④ 景點換成立體公版模型 31 種、特色地標加 9 個；⑤ 迷霧光點（每秒只畫 8 張）改成小鳥；⑥ 範例活動 23 個寫進 Firestore、通知頁範例；⑦ 每日任務、收集物改用手機當地日期換日（原本早上 8 點才換）；`sw.js` 升至 2026.12.29-6 |
+| 2026-12-29 | 陳威中＋Claude | 大修第二批：① 平常探索改成「下一站」（`js/trip.js`：附近古蹟挑 4 站，放棄一站難度 +1、更遠、多一站、先不說地名）；② 拍照輪廓比對（`js/match.js`＋`Viewfinder.jsx` 即時提示），要離 100 公尺內；連兩次沒過放寬、三次可回報（分數較少）；③ 組隊房間 `rooms`（`firestore.rules` 新增並部署），QR、6 碼代碼、選角色、房主可改、一起出發、過關和放棄同步；`TeamUp` 換成 `src/pages/Team.jsx`，地標任務出發後也回主頁地圖；④ 開始選單分成開始遊戲／加入遊戲，拿掉附近的謎題、玩家登入；⑤ 個人頁改 React（`Me.jsx`），刪除 `js/profile.js`、`css/profile.css`；⑥ 設定頁加回上一頁；`sw.js` 升至 2026.12.29-7 |

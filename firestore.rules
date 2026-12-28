@@ -561,6 +561,37 @@ service cloud.firestore {
       }
     }
 
+    // ===============================================================
+    // 組隊房間（2026-12-29，js/room.js）：知道 6 碼代碼的登入玩家才讀得到，不能列出；12 小時過期
+    //   加入、離開、改角色：自己只能動自己那一格。房主可以改所有人、開始遊戲、放路線
+    //   開始之後：隊員可以更新走到第幾站（只能往前）和路線（放棄一站時會重排）
+    // ===============================================================
+    match /rooms/{code} {
+      function okRoom(d) {
+        return d.keys().hasOnly(['host', 'mode', 'quest', 'state', 'members', 'trip', 'stage', 'until']) &&
+          d.mode in ['explore', 'quest'] && isText(d, 'quest', 0, 40) && d.state in ['open', 'go'] && isText(d, 'trip', 0, 12000) &&
+          d.stage is int && d.stage >= 0 && d.stage <= 20 && d.members is map && d.members.size() <= 5;
+      }
+      function okMe(m) {
+        return m.keys().hasOnly(['name', 'age', 'role', 'local']) && m.name is string && m.name.size() >= 1 && m.name.size() <= 8 &&
+          m.age in ['kid', 'teen', 'adult', 'elder'] && m.role in ['memory', 'nav', 'observe'] && m.local == false;
+      }
+      allow get: if isActivePlayer();
+      allow create: if isActivePlayer() && code.matches('^[A-Z2-9]{6}$') && okRoom(request.resource.data) &&
+        request.resource.data.host == request.auth.uid && request.resource.data.state == 'open' && request.resource.data.trip == '' && request.resource.data.stage == 0 &&
+        request.resource.data.members.keys().hasOnly([request.auth.uid]) && okMe(request.resource.data.members[request.auth.uid]) &&
+        request.resource.data.until is int && request.resource.data.until <= request.time.toMillis() + 46800000;
+      allow update: if isActivePlayer() && okRoom(request.resource.data) && request.time.toMillis() < resource.data.until &&
+        request.resource.data.host == resource.data.host && request.resource.data.until == resource.data.until && (
+          (resource.data.host == request.auth.uid && request.auth.uid in request.resource.data.members) ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members']) &&
+            request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid]) &&
+            (!(request.auth.uid in request.resource.data.members) || okMe(request.resource.data.members[request.auth.uid]))) ||
+          (request.auth.uid in resource.data.members && resource.data.state == 'go' &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stage', 'trip']) && request.resource.data.stage >= resource.data.stage));
+      allow delete: if isAuthenticated() && (resource.data.host == request.auth.uid || request.time.toMillis() > resource.data.until);
+    }
+
     // Default deny all other paths
     match /{document=**} {
       allow read, write: if false;

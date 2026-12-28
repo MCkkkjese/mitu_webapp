@@ -21,6 +21,7 @@ import { FESTIVALS, twDay, festivalsOn, nextFestival, fmtDay, AIRPORTS, airportA
 import { createAvatarStage, BUDDY_STYLES, COUNTY_NAMES, MAX_PARTY, buddyStyle, countyBuddies, buddyThumb, createBuddyUnlockStage } from './avatar3d.js';
 import { addFog, markVisited } from './fog.js';
 import { addBirds } from './birds.js';
+import { createTrip } from './trip-play.js';
 import { attach3DScenery } from './map-scenery3d.js';
 import { ROSTER } from './game-lobby.js';
 import { ICONS, iconUrl, stampIcon, GOLD, GREEN, CREAM } from './game-icons.js';
@@ -1935,7 +1936,7 @@ $('gmMenu').addEventListener('click', (e) => {
   saveNow();
   sessionStorage.removeItem('mitu-playing'); // 主頁回到「還沒開始遊戲」
   endParty(); // 隊伍也解散
-  location.href = 'index.html';
+  Promise.resolve(trip?.quit()).finally(() => { location.href = 'index.html'; });
 });
 
 /* ========== 玩家：3D 小人 ========== */
@@ -2181,7 +2182,7 @@ function moveTo(next) {
     celebrateCounty(curCounty);
   }
   const prev = stepFrom;
-  if (!prev) { stepFrom = next; return; }
+  if (!prev) { stepFrom = next; trip?.moved(0); return; }
   const d = meters(prev, next);
   if (d < 0.3) return;
   stepFrom = next;
@@ -2201,6 +2202,7 @@ function moveTo(next) {
   addFootprints(prev, next, d);
   checkPickups();
   if (nav) updateNav();
+  if (!sim) trip?.moved(d); else trip?.moved(0);
   persist();
 }
 
@@ -2831,6 +2833,31 @@ async function lobbyLoad(progress) {
 let lobbyDone;
 const lobbyDoneP = new Promise((r) => (lobbyDone = r));
 // 大廳（js/game-boot.js）選好隊員後呼叫：開始這一場
+/* ========== 下一站（js/trip-play.js）：遊戲中才有 ========== */
+let trip = null;
+function startTrip() {
+  trip = window.mituTrip = createTrip({
+    getMe: () => (sim || !firstFix ? me : null), // 還沒抓到定位前是預設位置，不能拿來排路線
+    places: () => allPoints.filter((f) => f.properties.k === 'heritage' || overlayFor(f.properties.id)), oldOf: overlayFor, navigateTo, endNav, toast,
+    onAward: (s, pts) => {
+      const f = allPoints.find((x) => x.properties.id === s.id);
+      save.bonus = (save.bonus || 0) + pts;
+      addDay(save, 'puz', 1);
+      if (f && !save.stamps[s.id]) { save.stamps[s.id] = { n: s.n, k: f.properties.k, d: today() }; addNews(save, 'stamp', s.n); addDay(save, 's', 1, realCounty()); bumpDaily('stamps'); }
+      playSfx('unlock');
+      pop('過關！', s.n, `+${pts} 分${f ? '・拿到紀念章' : ''}`, iconUrl('sp-clue'));
+      if (f && pts >= 100) setTimeout(() => meetLion(f), 1800);
+      renderStats(); persist();
+    },
+    onEnd: (t, score) => { addNews(save, 'trip', String(t.log.filter((x) => x.r !== 'skip').length)); toast(`這一趟走完了，拿到 ${score} 分！`, 4000); persist(); },
+  });
+  trip.begin();
+}
+window.mituTripGps = () => {
+  const v = trip?.view();
+  if (!v?.way) return { ok: false, text: '還沒抓到位置' };
+  return v.way.d <= PHOTO_M ? { ok: true, text: sim ? '通過（示範位置）' : '通過' } : { ok: false, text: `還差 ${fmtDist(v.way.d - PHOTO_M)}` };
+};
 export function beginGame(team) {
   if (team?.length) {
     save.team = team;
@@ -2840,6 +2867,7 @@ export function beginGame(team) {
   persist();
   renderStats();
   lobbyDone();
+  if (MODE === 'home' && sessionStorage.getItem('mitu-playing') === '1') startTrip();
   setInterval(mateTick, 4000);
 }
 export { lobbyLoad };

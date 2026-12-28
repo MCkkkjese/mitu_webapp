@@ -36,6 +36,8 @@ import {
   deleteDoc,
   writeBatch,
   runTransaction,
+  onSnapshot,
+  deleteField,
   increment,
   serverTimestamp,
   getCountFromServer,
@@ -621,3 +623,12 @@ export async function saveActivity(id, a) {
   await setDoc(ref, { ...a, updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid });
 }
 export const deleteActivity = (id) => deleteDoc(doc(db, 'activities', id));
+
+/* ---------- 組隊房間（js/room.js 呼叫） ---------- */
+const roomRef = (code) => doc(db, 'rooms', code);
+export const createRoom = (code, room) => setDoc(roomRef(code), room);
+export async function getRoom(code) { const s = await getDoc(roomRef(code)); return s.exists() ? s.data() : null; }
+export const setRoomMember = (code, id, m) => updateDoc(roomRef(code), { [`members.${id}`]: m || deleteField() });
+export const patchRoom = (code, patch) => updateDoc(roomRef(code), patch);
+export const closeRoom = (code) => deleteDoc(roomRef(code));
+export const watchRoom = (code, cb, fail) => onSnapshot(roomRef(code), (s) => cb(s.exists() ? s.data() : null), fail);

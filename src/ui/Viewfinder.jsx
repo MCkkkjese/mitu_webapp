@@ -4,15 +4,17 @@
   - 老照片只疊在畫面上幫忙對準，拍下來的照片裡不會有它
   - 老照片可以單指拖曳、兩指縮放，幫忙對準；點兩下回到原位
   - 鏡頭打不開（沒給權限、沒有相機）：示範模式用 demoSrc 畫面代替；真的在玩就請玩家改用手機內建相機
-  props：overlay {src,label,credit,link}|null、demoSrc、onShot(dataURL)、onSystemCamera()、onClose()
+  - 有給 ref（老照片的輪廓，js/match.js）時，每 0.35 秒比一次眼前的畫面，告訴玩家對準了沒
+  props：overlay {src,label,credit,link}|null、demoSrc、refOutline、need（過關門檻）、onShot(dataURL, 相似度)、onSystemCamera()、onClose()
 */
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Line } from './quest-parts';
+import { outline, likeness } from '../../js/match.js';
 
 const pill = 'cursor-pointer rounded-full border-0 bg-black/50 px-4 py-2.5 text-sm font-bold text-white';
 
-export default function Viewfinder({ overlay, demoSrc, onShot, onSystemCamera, onClose }) {
+export default function Viewfinder({ overlay, demoSrc, refOutline = null, need = 1, onShot, onSystemCamera, onClose }) {
   const video = useRef(null), box = useRef(null), demoImg = useRef(null);
   const [cam, setCam] = useState('wait'); // wait｜on｜none
   const [alpha, setAlpha] = useState(50);
@@ -20,6 +22,7 @@ export default function Viewfinder({ overlay, demoSrc, onShot, onSystemCamera, o
   const [pos, setPos] = useState({ x: 0, y: 0, k: 1 });
   const fingers = useRef(new Map());
   const guide = overlay && !broken ? overlay : null;
+  const guideImg = useRef(null), [near, setNear] = useState(0); // near：1＝剛好到門檻
   const onMove = (e) => {
     const f = fingers.current, old = f.get(e.pointerId);
     if (!old) return;
@@ -47,6 +50,23 @@ export default function Viewfinder({ overlay, demoSrc, onShot, onSystemCamera, o
   }, []);
 
   const live = cam === 'on', demo = cam === 'none' && !!demoSrc;
+  // 疊圖蓋住的那一塊，換算成鏡頭畫面上的位置，拿來和老照片比輪廓
+  const compare = () => {
+    const el = live ? video.current : demoImg.current, g = guideImg.current;
+    const w = live ? el?.videoWidth : el?.naturalWidth, h = live ? el?.videoHeight : el?.naturalHeight;
+    if (!refOutline || !g?.naturalWidth || !w || !h) return null;
+    const r = box.current.getBoundingClientRect(), p = posNow.current, kv = Math.max(r.width / w, r.height / h);
+    const s = Math.min(r.width / g.naturalWidth, r.height / g.naturalHeight) * p.k, gw = g.naturalWidth * s, gh = g.naturalHeight * s;
+    const x = r.width / 2 + p.x - gw / 2, y = r.height / 2 + p.y - gh / 2;
+    try { return likeness(refOutline, outline(el, (x - (r.width - w * kv) / 2) / kv, (y - (r.height - h * kv) / 2) / kv, gw / kv, gh / kv)); } catch (e) { return null; }
+  };
+  const posNow = useRef(pos), cmp = useRef(compare);
+  posNow.current = pos; cmp.current = compare;
+  useEffect(() => {
+    if (!refOutline || !(live || demo)) return undefined;
+    const t = setInterval(() => { const v = cmp.current(); if (v !== null) setNear((o) => o * 0.5 + (v / need) * 0.5); }, 350);
+    return () => clearInterval(t);
+  }, [refOutline, live, demo, need]);
   // 照畫面上看到的範圍裁切，存成照片（不含老照片）
   const shoot = () => {
     const el = live ? video.current : demoImg.current;
@@ -57,7 +77,7 @@ export default function Viewfinder({ overlay, demoSrc, onShot, onSystemCamera, o
     const cv = document.createElement('canvas');
     cv.width = Math.round(cw * out); cv.height = Math.round(ch * out);
     cv.getContext('2d').drawImage(el, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, cv.width, cv.height);
-    onShot(cv.toDataURL('image/jpeg', 0.9));
+    onShot(cv.toDataURL('image/jpeg', 0.9), compare());
   };
 
   return createPortal(
@@ -68,7 +88,7 @@ export default function Viewfinder({ overlay, demoSrc, onShot, onSystemCamera, o
         <div className="absolute inset-0 touch-none" onDoubleClick={() => setPos({ x: 0, y: 0, k: 1 })}
           onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); }}
           onPointerMove={onMove} onPointerUp={drop} onPointerCancel={drop}>
-          <img src={guide.src} alt={guide.label} draggable="false" onError={() => setBroken(true)}
+          <img ref={guideImg} src={guide.src} alt={guide.label} draggable="false" onError={() => setBroken(true)}
             style={{ opacity: alpha / 100, transform: `translate(${pos.x}px, ${pos.y}px) scale(${pos.k})` }}
             className="pointer-events-none size-full object-contain" />
         </div>
@@ -96,6 +116,10 @@ export default function Viewfinder({ overlay, demoSrc, onShot, onSystemCamera, o
 
       {(live || demo) && (
         <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-4 bg-gradient-to-t from-black/70 to-transparent px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-12">
+          {refOutline && guide && (
+            <div className="w-full max-w-[340px]" role="status"><p className="m-0 mb-1.5 text-center text-lg font-bold">{near >= 1 ? '對上了，拍下去！' : near > 0.7 ? '快對上了' : '找找看照片裡的角度'}</p>
+              <div className="h-2.5 overflow-hidden rounded-full bg-white/25"><div className={`h-full rounded-full transition-[width] duration-300 ${near >= 1 ? 'bg-[#7FD08F]' : 'bg-[#D9A04A]'}`} style={{ width: `${Math.min(100, near * 80)}%` }} /></div></div>
+          )}
           <p className="m-0 text-center text-sm font-bold">{guide ? '讓照片和眼前的景色重疊；照片可以拖曳、兩指縮放' : '把目標整個拍進來'}</p>
           {guide && (
             <label className="flex w-full max-w-[340px] items-center gap-3 text-xs font-bold">

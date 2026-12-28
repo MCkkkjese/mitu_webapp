@@ -53,6 +53,7 @@ export const postText = (p) => ({
   stamp: `在「${p.x}」蓋了紀念章`,
   daily: '完成了今天的全部任務',
   share: `達成成就「${p.x}」`,
+  trip: `走完一趟平常探索，找到 ${p.x} 個古蹟`,
 }[p.k] || '有新的進度');
 
 const H = 36e5;
