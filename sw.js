@@ -10,18 +10,24 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-1';
+const VERSION = '2026.12.29-2';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
-  { version: '2026.12.29-1', items: [
+  { version: '2026.12.29-2', items: [
     '好友頁全新改版：上面分成「好友」和「好友動態」兩頁',
     '本週低碳排行：看得到步數、走了幾公里、省下多少碳排，每週一重新開始',
     '好友變成可以左右滑的資訊卡：好友站中間，最稀有的幾隻獅仔圍在身邊；點「顯示所有好友」可以搜尋',
     '好友動態：完成任務、遇到新獅仔、蓋章時會自動出現，也可以分享自己的成就',
     '加好友的條碼會帶上你的等級和最稀有的獅仔（兩個人都要更新到新版）',
     '修正還沒抓到定位就先點亮台南市',
+  ] },
+  { version: '2026.12.29-1', items: [
+    '獅仔分成普通、稀有、非常稀有，收藏庫可以只看其中一種',
+    '新增「組隊探索」：兩個人以上一起走，才遇得到另一半的稀有和非常稀有的獅仔',
+    '一個人玩會遇到普通和一半的稀有；已經收集到的獅仔都會留著',
+    '新登場 6 隻傳說獅仔：祥獅獻瑞、台灣藍鵲、台灣雲豹、高山帝雉、遶境神轎、紫斑蝶谷',
   ] },
   { version: '2026.12.28-6', items: [
     '新增「我的獅仔」：點右側獅仔按鈕，看現在有哪些獅仔、餵點心讓牠升等，最高 Lv.10',
@@ -346,6 +352,7 @@ const ASSETS = [
   './js/place-quiz.js',
   './js/lion-home.js',
   './js/my-lions.js',
+  './js/lion-rarity.js',
   './js/app.js',
   './css/friends.css',
   './icons/taiwan-cities.svg',
@@ -399,6 +406,7 @@ const ASSETS = [
   './js/lions/south.js',
   './js/lions/east.js',
   './js/lions/festival.js',
+  './js/lions/legend.js',
   './js/lions/airport.js',
   './js/lions/stories.js',
   './js/speech.js',
@@ -453,18 +461,18 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-QOD87Fmk.js',
+  './assets/GameScreen-BHzZDagx.js',
   './assets/PhotoCheck-CgqzZoa5.js',
-  './assets/TabBar-DfY0-dj2.js',
+  './assets/TabBar-DmQc7nOm.js',
   './assets/UpdateBanner-CLES7R7W.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/firebase-app-C1S2xaTn.js',
-  './assets/friends-BDP5pa2g.js',
-  './assets/game-Cti2QccU.js',
-  './assets/index-Bq8n-flJ.js',
-  './assets/missions-lC5Ltu3p.js',
+  './assets/firebase-app-CC4qh5jS.js',
+  './assets/friends--BwEuJFv.js',
+  './assets/game-kF61HR_N.js',
+  './assets/index-Bn7uN5Za.js',
+  './assets/missions-BxozvJWQ.js',
   './assets/mitu-nav.js',
-  './assets/quest-DvmXWhDo.js',
+  './assets/quest-iA3U1DXv.js',
   './assets/quests-6xQyNWaD.js',
   './assets/theme-B-ntkspo.js',
   './assets/theme-DvtRZ4bT.css',

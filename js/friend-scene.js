@@ -2,24 +2,23 @@
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   MiTu 謎途 — 好友資訊卡的 3D 合照：好友站中間，稀有度最高的幾隻獅仔圍在身邊
   - 全部卡片共用一個隱藏的 WebGL 畫布，一張一張拍成圖片；拍完 5 秒沒事就把記憶體還給手機
-  - 獅仔沒有另外存稀有度，用「多難遇到」分：節日、機場限定（特定日子或地點才有）＞縣市限定（到當地才有）＞全台通用
+  - 稀有度看 js/lion-rarity.js；一樣稀有的，特定日子或地點才有的＞到當地才有的＞全台通用
   - 好友頁（src/pages/Friends.jsx）需要時才載入這支
 */
 import * as THREE from './vendor/three/three.module.js';
-import { buildAvatar, buildBuddy, buddyStyle, COUNTY_NAMES } from './avatar3d.js';
+import { buildAvatar, buildBuddy, buddyStyle } from './avatar3d.js';
 import { isBaked, dropLion } from './lions3d.js';
+import { rarityOf, rarityName } from './lion-rarity.js';
 import { petLv } from './my-lions.js';
 
 export const MAX_AROUND = 6;
 const W = 420, H = 480;
 
-const rankOf = (st) => (st.county === 'festival' || st.county === 'airport' ? 3 : st.county === 'community' ? 1 : 2);
+const rankOf = (st) => ({ common: 0, rare: 10, very: 20 }[rarityOf(st.id)] + (st.county === 'festival' || st.county === 'airport' ? 3 : st.county === 'community' ? 1 : 2));
 export function lionInfo(id) {
   const st = buddyStyle(id);
   if (!st) return null;
-  const rank = rankOf(st);
-  return { id, rank, name: st.name.replace(/^[^・]+・/, ''),
-    from: st.county === 'festival' ? '節日限定' : st.county === 'airport' ? '機場限定' : rank === 2 ? `${COUNTY_NAMES[st.county]}限定` : '全台通用' };
+  return { id, name: st.name.replace(/^[^・]+・/, ''), rarity: rarityOf(id), label: rarityName(id) };
 }
 // 稀有的排前面；一樣稀有的，等級高的、比較晚遇到的在前
 export function topLions(list, pets = {}, n = MAX_AROUND) {

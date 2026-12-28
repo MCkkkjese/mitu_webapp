@@ -156,7 +156,11 @@ function SideGroup({ id, label, icon, badge, open, onToggle, children }) {
 
 // 主頁的「遊戲中」狀態：從組隊頁按出發（index.html?start=team）開始，退出遊戲時清掉（js/game.js）
 const START = new URLSearchParams(location.search).get('start') === 'team';
-if (START) sessionStorage.setItem('mitu-playing', '1');
+if (START) {
+  sessionStorage.setItem('mitu-playing', '1');
+  // 從「平常探索」出發是單人；從組隊頁來的網址多一個 with=party（隊伍資料：js/lion-rarity.js 的 mitu-party）
+  if (new URLSearchParams(location.search).get('with') !== 'party') localStorage.removeItem('mitu-party');
+}
 
 export default function GameScreen({ mode = 'game' }) {
   const [photo, setPhoto] = useState(false);
@@ -447,6 +451,8 @@ export default function GameScreen({ mode = 'game' }) {
             <span className="gm-dex-count" id="gmDexCount">0</span>
           </div>
           <p className="gm-meta">牠們原本守護著各地，因為故事沒人聽，在霧裡忘了自己的家。到當地聽完故事、答對題，獅仔就會想起來，跟你一起走</p>
+          <div className="gm-dex-party" id="gmDexParty" />
+          <div className="gm-dex-rar" id="gmDexRar" role="group" aria-label="稀有度" />
           <div className="gm-dex-tabs" id="gmDexTabs" role="tablist" aria-label="獅仔分類" />
           <div className="gm-dex-grid" id="gmDexGrid" />
         </div>
@@ -522,6 +528,7 @@ export default function GameScreen({ mode = 'game' }) {
             </div>
             <canvas className="gm-unlock-cv" id="gmUnlockCv" aria-label="3D 新獅仔" />
           </div>
+          <span className="gm-rar" id="gmUnlockRar" hidden />
           <h2 className="gm-unlock-name" id="gmUnlockName">牠好像想起了什麼…</h2>
           <div className="gm-unlock-fact" id="gmUnlockFact" hidden>
             <b id="gmUnlockFactText" />

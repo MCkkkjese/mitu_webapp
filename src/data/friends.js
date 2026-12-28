@@ -16,13 +16,13 @@ export const ADDED_KEY = 'mitu-added-friends', POSTS_KEY = 'mitu-my-posts', LIKE
 
 const DEMO = [
   { id: 'mei', name: '小美', lv: 23, look: { hair: '#4A2E18', shirt: '#D9A04A', hairStyle: 'ponytail' }, days: 32, cities: ['台中', '南投', '台南'], weekM: 8400,
-    lions: ['fs_moon', 'ap_rmq', 'nu_sunmoon', 'tc_rainbow', 'tn_mango', 'tc_opera', 'st_goldfish', 'bell'] },
+    lions: ['lg_leopard', 'fs_moon', 'nu_sunmoon', 'tc_rainbow', 'tn_mango', 'tc_opera', 'st_goldfish', 'bell'] },
   { id: 'kai', name: '阿凱', lv: 9, look: { skin: '#E8B88E', hair: '#23302A', shirt: '#3E6B4F', hairStyle: 'spiky' }, days: 12, cities: ['台中'], weekM: 4900,
     lions: ['ap_khh', 'tc_gaomei', 'taichung', 'st_scooter', 'slippers'] },
   { id: 'dad', name: '爸爸', lv: 12, look: { hair: '#23302A', shirt: '#7A4E2D', hairStyle: 'side' }, days: 120, cities: ['台中', '南投'], weekM: 5300,
     lions: ['nantou', 'nu_dongding', 'tc_taro', 'temple', 'st_cooker', 'st_bento'] },
   { id: 'mom', name: '媽媽', lv: 14, look: { hair: '#4A2E18', shirt: '#D9A04A', hat: true, hairStyle: 'bob' }, days: 120, cities: ['台中', '台南'], weekM: 6100,
-    lions: ['fs_lantern', 'nu_plum', 'tc_suncake', 'tn_danzai', 'breakfast', 'st_candy'] },
+    lions: ['lg_dance', 'fs_lantern', 'nu_plum', 'tc_suncake', 'tn_danzai', 'breakfast', 'st_candy'] },
   { id: 'sis', name: '妹妹', lv: 3, look: { skin: '#F5D2B0', hair: '#7A4E2D', shirt: '#8CC08A', hairStyle: 'twintails' }, days: 120, cities: ['台中'], weekM: 2200,
     lions: ['nu_sheep', 'st_popcorn', 'classic'] },
 ].map((f) => ({ ...f, demo: true }));

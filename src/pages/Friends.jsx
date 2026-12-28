@@ -198,7 +198,7 @@ function Detail({ f, lib, onInvite }) {
       <Card className="p-4">
         <h3 className="m-0 text-base font-bold">最稀有的獅仔</h3>
         {lions.length ? <ul className="m-0 mt-2 list-none space-y-2 p-0">{lions.map((l) => (
-          <li key={l.id} className="flex items-center justify-between gap-2 text-base"><span className="min-w-0 truncate">{l.name}</span><Tag tone={l.rank === 3 ? 'mustard' : l.rank === 2 ? 'sky' : 'cream'} className="shrink-0">{l.from}</Tag></li>
+          <li key={l.id} className="flex items-center justify-between gap-2 text-base"><span className="min-w-0 truncate">{l.name}</span><Tag tone={l.rarity === 'very' ? 'mustard' : l.rarity === 'rare' ? 'sky' : 'cream'} className="shrink-0">{l.label}</Tag></li>
         ))}</ul> : <p className="m-0 mt-2 text-sm text-line-soft">{lib ? '還沒有獅仔' : '讀取中…'}</p>}
       </Card>
       {f.cities.length > 0 && (
@@ -211,7 +211,7 @@ function Detail({ f, lib, onInvite }) {
     </>
   );
 }
-const ROUTES = [{ id: 'pitang', name: '埤塘暗號', meta: '中原大學周邊・4 關・1.6 公里・約 21 分鐘' }, { id: 'walk', name: '一起散步找獅仔', meta: '沒有固定路線，邊走邊玩' }];
+const ROUTES = [{ id: 'pitang', name: '埤塘暗號', meta: '中原大學周邊・4 關・1.6 公里・約 21 分鐘' }, { id: 'walk', name: '組隊探索', meta: '邊走邊找獅仔，兩人以上才遇得到最稀有的' }];
 const TIMES = ['今天下午', '週六上午 10:00', '週日下午 2:00'];
 const Pick = ({ on, className = '', ...rest }) => <Btn tone={on ? 'forest' : 'cream'} aria-pressed={on} className={className} {...rest} />;
 function Invite({ friends, first, onSent }) {

@@ -6,6 +6,7 @@
     js/lions/first28.js 最早的 28 款
     js/lions/street.js  全台街頭款；north／central／south／east.js 各縣市款（一個主題一隻）
     js/lions/festival.js 節日限定；js/lions/airport.js 機場限定（出沒規則在 js/lion-special.js）
+    js/lions/legend.js  傳說款（全台通用、非常稀有，組隊才遇得到；稀有度在 js/lion-rarity.js）
   要改哪一隻就到該檔案找牠的 ID。
 */
 import { THREE, Lion, material, setDetail, HEAD_AT, TAIL_AT } from './lions/kit.js';
@@ -17,9 +18,10 @@ import south from './lions/south.js';
 import east from './lions/east.js';
 import festival from './lions/festival.js';
 import airport from './lions/airport.js';
+import legend from './lions/legend.js';
 
 // 除了最早 28 款以外的所有款式：{ id, county, name, mane, nose, bio, body, belly, sculpt }；county 是縣市代號，街頭款是 'community'，節日 'festival'、機場 'airport'
-export const EXTRA_STYLES = [street, north, central, south, east, festival, airport].flatMap((pack) =>
+export const EXTRA_STYLES = [street, north, central, south, east, festival, airport, legend].flatMap((pack) =>
   Object.entries(pack).flatMap(([county, list]) => Object.entries(list).map(([id, st]) => ({ id, county, ...st }))));
 
 /* ---------- 組裝 ---------- */
