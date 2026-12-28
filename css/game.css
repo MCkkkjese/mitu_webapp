@@ -709,7 +709,7 @@ body.lobby-open .gm-dock { visibility: hidden; }
 .gm-dock button.is-cool { color: var(--muted); }
 .gm-badge {
   position: absolute; right: -6px; top: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;
-  background: var(--gold); color: #24342A; font: 700 11px/18px var(--sans); text-align: center; border: 2px solid #FBF8F0;
+  background: var(--gold); color: #24342A; font: 700 11px/14px var(--sans); text-align: center; border: 2px solid #FBF8F0; /* 行高＝高度 18 減上下邊框 4，數字才會置中 */
 }
 .gm-badge.is-dot { min-width: 12px; width: 12px; height: 12px; padding: 0; right: -3px; top: -3px; background: #2C4F3A; }
 .gm-badge[hidden] { display: none; }

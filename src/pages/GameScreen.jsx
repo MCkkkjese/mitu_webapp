@@ -145,7 +145,7 @@ function SideGroup({ id, label, icon, badge, open, onToggle, children }) {
   return (
     <div className="gm-group">
       <span className="relative">
-        <RoundBtn css label={label} aria-expanded={open} aria-controls={id} onClick={onToggle} className={`gm-group-btn ${open ? 'is-open' : ''}`}>{icon}</RoundBtn>
+        <RoundBtn css label={label} aria-expanded={open} aria-controls={id} onClick={onToggle} className={`gm-group-btn ${open ? 'is-open' : ''}`}>{icon}<small>{label}</small></RoundBtn>
         {badge}
       </span>
       {/* 收起來時也留在畫面裡：遊戲引擎用 id 找裡面的按鍵 */}

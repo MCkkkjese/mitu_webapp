@@ -110,7 +110,9 @@ body.tab-away .gm-map, body.tab-away .gm-side, body.tab-away .gm-home-top, body.
 .gm-group { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 66px; }
 .gm-home .gm-side .gm-locate { margin-right: 9px; }
 .gm-group-btn.is-open { background: #fbf8f0; box-shadow: 0 0 0 2px #2f5a43, 0 6px 18px rgba(35, 48, 42, .2); }
-.gm-group-btn svg { width: 29px !important; height: 29px !important; }
+.gm-group-btn { flex-direction: column; gap: 1px; }
+.gm-group-btn svg { width: 23px !important; height: 23px !important; }
+.gm-group-btn small { font: 700 11px/1 var(--sans, 'Noto Sans TC', sans-serif); }
 .gm-group .gm-badge { pointer-events: none; }
 .gm-group-box { display: flex; flex-direction: column; gap: 4px; width: 66px; padding: 5px; border-radius: 20px; background: rgba(251, 248, 240, .95); box-shadow: 0 8px 24px rgba(35, 48, 42, .2); animation: gm-group-in .18s ease-out; }
 .gm-group-box .gm-dock-btn { width: 100%; min-height: 54px; justify-content: center; border: 0; border-radius: 15px; background: rgba(47, 90, 67, .08); cursor: pointer; }

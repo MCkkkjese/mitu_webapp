@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-3';
+const VERSION = '2026.12.29-5';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-5', items: [
+    '主頁右側的「獅仔」「背包」按鈕加上文字，角標數字也置中了',
+  ] },
   { version: '2026.12.29-3', items: [
     '主頁地圖可以環視：單指左右拖轉方向，上下拖調高低，往下拖到底就像站在街上看',
     '壓低視角時看得到天空、地平線和遠方的迷霧，選「立體」地圖更有感覺',
@@ -468,19 +471,19 @@ const ASSETS = [
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/announce-Bgi2X_K2.js',
-  './assets/firebase-app-Kz6JtPZb.js',
-  './assets/friends-B73vu1x0.js',
-  './assets/game-C2M4D9UO.js',
-  './assets/GameScreen-DXcTFCgi.js',
-  './assets/index-DZcaljmr.js',
-  './assets/missions-qzCjOoBm.js',
+  './assets/firebase-app-Djzi9J6p.js',
+  './assets/friends-tVXxEfIV.js',
+  './assets/game-DuiimmZN.js',
+  './assets/GameScreen-DPR2nlAg.js',
+  './assets/index-BakrmYty.js',
+  './assets/missions-Dexl2H6f.js',
   './assets/mitu-nav.js',
   './assets/PhotoCheck-CgqzZoa5.js',
-  './assets/quest-CZj1luUD.js',
+  './assets/quest-DwiWonWP.js',
   './assets/quests-6xQyNWaD.js',
   './assets/TabBar-DmQc7nOm.js',
-  './assets/theme-BBywrGQW.js',
-  './assets/theme-BRV0qRnX.css',
+  './assets/theme-fg0nmvui.js',
+  './assets/theme-k69qsg0y.css',
   './assets/UpdateBanner-CLES7R7W.js',
   // @build-assets-end
 ];
