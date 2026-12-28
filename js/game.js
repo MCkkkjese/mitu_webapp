@@ -33,6 +33,7 @@ import { openArPhotoModal } from './ar-photo.js';
 import { QUESTS, REWARD_KEY, PHOTO_M, runSummary } from './quests.js';
 import { buildQuiz, storyText } from './place-quiz.js';
 import { isHome } from './lion-home.js';
+import { createMyLions, fixSave, FOODS, foodOf, petLv, petSize } from './my-lions.js';
 import { loadOldPhotos, overlayFor } from './old-photos.js';
 loadOldPhotos();
 
@@ -104,6 +105,9 @@ for (const st of BUDDY_STYLES) {
   if (!save.buddyList.includes(st.id)) save.buddyList.push(st.id);
 }
 save.buddies = save.buddyList.length;
+fixSave(save); // 我的獅仔：等級、點心、新來的
+let pets = null; // 「我的獅仔」面板（js/my-lions.js），舞台做好後才建立
+const giveSnack = (id, n = 1) => { save.snacks[id] = (save.snacks[id] || 0) + n; return `${foodOf(id).name} ×${n}`; };
 
 // 22 縣市中心經緯度：判斷玩家目前在哪個縣市，決定可遇見哪些縣市限定獅仔
 const COUNTY_CENTERS = [
@@ -176,7 +180,7 @@ function addBuddyFromPool(f = null) {
   if (!pool.length) pool = countyBuddies('community'); // 這裡能遇見的都收集完了：老朋友來打招呼
   const st = pool[Math.floor(Math.random() * pool.length)];
   const isNew = !have.has(st.id);
-  if (isNew) save.buddyList.push(st.id);
+  if (isNew) { save.buddyList.push(st.id); save.newLions.push(st.id); pets?.badge(); }
   save.buddies = save.buddyList.length;
   stage.setCompanions(save.buddyList);
   return { st, isLocal: st.county !== 'community', isNew };
@@ -326,11 +330,11 @@ $('gmChips').addEventListener('click', (e) => {
 renderChips();
 /* ========== 計分 ========== */
 // 分數全部由收藏算出來，不另外存，不會對不上
-const POINTS = { piece: 50, item: 10, clue: 20, puzzle: 100, buddy: 30, stamp: 30, mission: 100, per100m: 5, butt: 15 };
+const POINTS = { piece: 50, item: 10, clue: 20, puzzle: 100, buddy: 30, petLv: 10, stamp: 30, mission: 100, per100m: 5, butt: 15 };
 function scoreOf() {
   const items = Object.values(save.items).reduce((a, b) => a + b, 0);
   return Object.keys(save.pieces).length * POINTS.piece + items * POINTS.item + save.clues * POINTS.clue +
-    save.puzzles * POINTS.puzzle + save.buddies * POINTS.buddy + Object.keys(save.stamps).length * POINTS.stamp +
+    save.puzzles * POINTS.puzzle + save.buddies * POINTS.buddy + Object.values(save.pets).reduce((a, xp) => a + petLv(xp) - 1, 0) * POINTS.petLv + Object.keys(save.stamps).length * POINTS.stamp +
     (save.buttsTotal || 0) * POINTS.butt + (save.bonus || 0) + Math.floor(save.meters / 100) * POINTS.per100m;
 }
 const mates = () => save.team.map((id) => ROSTER.find((r) => r.id === id)).filter(Boolean);
@@ -895,6 +899,7 @@ function showSheet(sheet) {
 }
 function closeSheet() {
   stopSpeech();
+  pets?.close();
   const sheet = $('gmSheet');
   if (!sheet.classList.contains('is-show')) return;
   sheet.classList.remove('is-show');
@@ -994,6 +999,7 @@ $('gmQuizOpts').addEventListener('click', (e) => {
   save.quiz[p.id] = 1;
   if (realPlay()) track('quiz', p.id);
   addClue('答對了');
+  toast(`獅仔的點心：${giveSnack('sausage')}`);
   renderStats(); persist(); renderSteps();
   const f = sheetFeature;
   setTimeout(() => { closeQuiz(); meetLion(f); }, 1900);
@@ -1153,6 +1159,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeShe
 /* ========== 菸蒂環保兌換所 ========== */
 const REDEEM_ITEMS = [
   { id: 'cooldown', name: '獅仔立刻充能', cost: 2, desc: '清除冷卻時間，馬上再用一次' },
+  { id: 'snack', name: '雞蛋糕 ×3', cost: 2, desc: '獅仔的點心，到「我的獅仔」餵牠升等', icon: 'icons/game/food/cake.png' },
   { id: 'clue', name: '謎題線索卡 ×1', cost: 3, desc: `集滿 ${CLUES_PER_PUZZLE} 張可解開一道謎題` },
   { id: 'buddy', name: '幫獅仔清出回家的路', cost: 5, desc: `街道乾淨了，迷路的獅仔會自己走出來（共 ${MAX_BUDDIES} 款，最新的 ${MAX_PARTY} 隻跟著你走）` },
   { id: 'drink', name: '古早味冬瓜茶（台灣好禮）', cost: 6, desc: '街角環保獎勵・額外 +50 環保分', gift: '古早味冬瓜茶', bonus: 50, icon: 'icons/game/tea.png' },
@@ -1169,6 +1176,8 @@ function redeemButt(id) {
   if (item.id === 'cooldown') {
     clearCool('gmSend');
     pop('充能完成', '獅仔可以再出發了', `花費 ${item.cost} 根菸蒂`, 'icons/game/butt.png');
+  } else if (item.id === 'snack') {
+    pop('兌換點心', giveSnack('cake', 3), '到「我的獅仔」餵牠升等', item.icon);
   } else if (item.id === 'clue') {
     save.clues++;
     bumpDaily('clues');
@@ -1232,7 +1241,7 @@ function openBag() {
     `<h3>獅仔收藏庫（${save.buddies}／${BUDDY_STYLES.length}）</h3><p id="bagBuddies"></p><button type="button" class="gm-btn gm-dex-open" id="gmOpenDex">打開獅仔收藏庫（查看影子圖鑑）</button>` +
     '<h3>已兌換的台灣好禮</h3><p id="bagRedeemed"></p>' +
     '<h3>紀念章冊</h3><p id="bagStamps"></p><h3>互動過的古蹟</h3><p id="bagHeritage"></p><h3>其他記憶碎片</h3><p id="bagPieces"></p><h3>老物件圖鑑</h3><p id="bagItems"></p>' +
-    `<p class="gm-bag-rule">計分：每日任務 ${POINTS.mission}、記憶碎片 ${POINTS.piece}、紀念章 ${POINTS.stamp}、謎題 ${POINTS.puzzle}、獅仔 ${POINTS.buddy}、線索卡 ${POINTS.clue}、菸蒂 ${POINTS.butt}、老物件 ${POINTS.item}、每走 100 公尺 ${POINTS.per100m} 分｜減碳換算：以同距離改開汽車（0.21 kg CO₂e／公里）為參考基準</p>`;
+    `<p class="gm-bag-rule">計分：每日任務 ${POINTS.mission}、記憶碎片 ${POINTS.piece}、紀念章 ${POINTS.stamp}、謎題 ${POINTS.puzzle}、獅仔 ${POINTS.buddy}（每升一級 ${POINTS.petLv}）、線索卡 ${POINTS.clue}、菸蒂 ${POINTS.butt}、老物件 ${POINTS.item}、每走 100 公尺 ${POINTS.per100m} 分｜減碳換算：以同距離改開汽車（0.21 kg CO₂e／公里）為參考基準</p>`;
   $('bagBuddies').textContent = save.buddyList.length
     ? save.buddyList.map((id) => buddyStyle(id)?.name || id).join('、')
     : '獅仔還躲在霧裡。走近一個地方、聽完故事、答對題目，牠就會想起自己的家！';
@@ -1441,7 +1450,11 @@ function renderBackpack() {
         </div>
         <button type="button" class="gm-bp-act" data-bp-use="${it.id}" ${cnt > 0 ? '' : 'disabled'}>${cnt > 0 ? '使用' : '用完'}</button>
       </div>`;
-    }).join('');
+    }).join('') + '<div class="gm-bp-sec">獅仔的點心</div>' + FOODS.map((f) => `<div class="gm-bp-card">
+        <div class="gm-bp-ic"><img src="${f.img}" alt=""></div>
+        <div class="gm-bp-info"><b>${f.name}<span class="gm-bp-qty">×${save.snacks[f.id] || 0}</span></b><small>餵獅仔經驗 +${f.xp}。${f.from}</small></div>
+        <button type="button" class="gm-bp-act" data-bp-feed="1">去餵</button>
+      </div>`).join('');
   } else if (bpTab === 'relics') {
     const list = Object.entries(save.items || {}).filter(([, c]) => c > 0);
     if (!list.length) {
@@ -1509,6 +1522,7 @@ $('gmBpTabs')?.addEventListener('click', (e) => {
 $('gmBpContent')?.addEventListener('click', (e) => {
   const useBtn = e.target.closest('[data-bp-use]');
   if (useBtn) { useBackpackItem(useBtn.dataset.bpUse); return; }
+  if (e.target.closest('[data-bp-feed]')) { pets?.open(); return; }
   const eqBtn = e.target.closest('[data-bp-equip]');
   if (eqBtn) { toggleEquipCharm(eqBtn.dataset.bpEquip); return; }
   const apBtn = e.target.closest('[data-bp-appraise]');
@@ -1627,6 +1641,7 @@ function closeUnlockLion() {
   if (!el || el.hidden) return;
   el.classList.remove('is-show', 'is-revealed');
   hush();
+  if (!el.classList.contains('is-again')) setTimeout(() => stage.welcome(save.buddyList[save.buddyList.length - 1]), 300); // 回到地圖：從霧裡跳出來
   unlockStage?.stop();
   setTimeout(() => { if (!el.classList.contains('is-show')) el.hidden = true; }, 260);
 }
@@ -1799,7 +1814,7 @@ function celebrateSummary() {
   });
   const cv = $('gmCelCv');
   if (cv) {
-    if (!sumStage) sumStage = createAvatarStage(cv, { look: myLook(), camera: 'studio', companions: save.buddyList });
+    if (!sumStage) sumStage = createAvatarStage(cv, { look: myLook(), camera: 'studio', companions: save.buddyList, sizeOf: (id) => petSize(save.pets[id]) });
     else { sumStage.setLook(myLook()); sumStage.setCompanions(save.buddyList); }
     sumStage.setSpin(-0.28);
     sumStage.triggerAction('jump');
@@ -1864,7 +1879,14 @@ const meEl = document.createElement('div');
 meEl.className = 'gm-me3d is-roam'; // 畫布大一點，獅仔在旁邊跑
 const meCanvas = document.createElement('canvas');
 meEl.appendChild(meCanvas);
-const stage = createAvatarStage(meCanvas, { look: myLook(), companions: save.buddyList, roam: true });
+const stage = createAvatarStage(meCanvas, { look: myLook(), companions: save.buddyList, roam: true, sizeOf: (id) => petSize(save.pets[id]) });
+pets = $('gmPets') && createMyLions({
+  $, save, buddyStyle, groupName: buddyGroup, party: () => save.buddyList.slice(-MAX_PARTY), makeStage: createBuddyUnlockStage,
+  watchThumbs: (imgs) => { dexQueue = []; dexIO?.disconnect(); imgs.forEach((img) => (dexIO ? dexIO.observe(img.parentNode) : queueDexThumb(img))); },
+  showSheet, syncSheetOpen, toast, sfx: playSfx,
+  closeOthers: () => { closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex(); closeBackpack(); },
+  onChange: () => { stage.resizeCompanions(); renderStats(); persist(); },
+});
 // 小人腳底大約在畫布高度 62% 的地方，往上移一點讓腳踩在定位點
 const meMarker = new maplibregl.Marker({ element: meEl, offset: [0, -24], pitchAlignment: 'viewport', rotationAlignment: 'viewport' });
 map.on('rotate', () => stage.setMapBearing(map.getBearing()));
@@ -2083,8 +2105,9 @@ function moveTo(next) {
   stage.setWalking(true);
   clearTimeout(walkingTimer);
   walkingTimer = setTimeout(() => stage.setWalking(false), sim ? 250 : 1600);
-  const before = Math.floor(save.meters / 100);
+  const before = Math.floor(save.meters / 100), before5 = Math.floor(save.meters / 500);
   save.meters += d;
+  if (Math.floor(save.meters / 500) !== before5) feed(`走了一段路，拿到${giveSnack('cake')}`); // 每走 500 公尺一個點心
   daily().meters += d;
   bumpDaily('co2', co2Kg(d));
   if (Math.floor(save.meters / 100) !== before) { renderStats(); bumpDaily('meters', 0); } // 每走 100 公尺加分
@@ -2286,6 +2309,7 @@ function collect(s) {
     const name = OLD_ITEMS[s.pick % OLD_ITEMS.length];
     save.items[name] = (save.items[name] || 0) + 1;
     bumpDaily('items');
+    giveSnack('cake');
     let extraNote = save.items[name] > 1 ? `已經有 ${save.items[name]} 個了（可在背包鑑定）` : '新的收藏！';
     if (Math.random() < 0.45) {
       const dropPool = ['radar_charge', 'xp_boost', 'lucky_compass', 'clue_lens'];
@@ -2294,6 +2318,7 @@ function collect(s) {
       const dropMeta = BACKPACK_ITEMS.find((x) => x.id === dropId);
       extraNote += `・額外掉落背包道具「${dropMeta?.name || dropId}」`;
     }
+    extraNote += '・雞蛋糕 ×1';
     if (isXpBoostActive() || save.equipped?.charm === 'bag') awardExploreBonus(POINTS.item, 15);
     pop('撿到老物件', name, extraNote, OLD_ITEM_ICONS[name] || iconUrl('sp-item'));
   } else if (s.t === 'clue') {
@@ -2525,7 +2550,8 @@ function mateTick() {
 
 
 /* ========== 遊戲按鍵：派獅仔、集合、背包、圖鑑（主頁在右側，game.html 在下方） ========== */
-const SEND_M = 150;
+// 獅仔等級越高聞得越遠：150 公尺起，最高等級那隻每升一級多 10 公尺
+const sendRange = () => 150 + (Math.max(1, ...save.buddyList.map((id) => petLv(save.pets[id]))) - 1) * 10;
 const cooling = {}, coolTimers = {};
 function clearCool(id) {
   clearInterval(coolTimers[id]);
@@ -2563,7 +2589,7 @@ function sendBuddy() {
     const d = meters(me, s.pos);
     if (d < bd) { bd = d; best = s; }
   }
-  if (!best || bd > SEND_M) { stage.gather(); toast('獅仔集合了，但附近 150 公尺內沒有東西可以叼，換個方向走走看'); return; }
+  if (!best || bd > sendRange()) { stage.gather(); toast(`獅仔集合了，但附近 ${sendRange()} 公尺內沒有東西可以叼，換個方向走走看`); return; }
   startCool('gmSend', Math.max(20, 50 - save.buddies * 5)); // 獅仔越多，休息越短
   // 先全部集合回小人身後，再衝出去叼東西
   feed('獅仔集合！');
@@ -2658,7 +2684,7 @@ function bumpDaily(key, n = 1) {
     if (daily().done[m.id] || daily()[m.key] < m.goal) continue;
     daily().done[m.id] = 1;
     save.bonus = (save.bonus || 0) + POINTS.mission;
-    pop('今日任務完成', m.name, `+${POINTS.mission} 分`, null);
+    pop('今日任務完成', m.name, `+${POINTS.mission} 分・${giveSnack('kueh')}`, null);
     renderStats();
   }
   markQuest();
@@ -2711,6 +2737,7 @@ document.querySelector(MODE === 'home' ? '.gm-side' : '.gm-dock')?.addEventListe
   if (act !== 'backpack') closeBackpack();
   if (act === 'send') sendBuddy();
   else if (act === 'gather') gatherBuddies();
+  else if (act === 'pets') (pets?.isOpen() ? pets.close() : pets?.open());
   else if (act === 'stamp') stamp();
   else if (act === 'backpack') ($('gmBackpackSheet')?.classList.contains('is-show') ? closeBackpack() : openBackpack());
   else if (act === 'book') ($('gmBag').classList.contains('is-show') ? closeBag() : openBag());

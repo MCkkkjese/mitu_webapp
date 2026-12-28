@@ -10,11 +10,17 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.28-5';
+const VERSION = '2026.12.28-6';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.28-6', items: [
+    '新增「我的獅仔」：點右側獅仔按鈕，看現在有哪些獅仔、餵點心讓牠升等，最高 Lv.10',
+    '點心有雞蛋糕、烤香腸、紅龜粿：走路、撿老物件、答對題、完成今日任務都會拿到，也能用菸蒂換',
+    '獅仔升級會長大，派獅仔也會聞得更遠',
+    '新來的獅仔有登場動畫：先從霧裡走出來，再跳到你身邊',
+  ] },
   { version: '2026.12.28-5', items: [
     '地圖右側改成「獅仔」和「背包」兩顆按鈕，點開就有派獅仔、集合、背包、圖鑑',
     '新增「集合」：把到處玩的獅仔叫回身邊',
@@ -331,6 +337,7 @@ const ASSETS = [
   './js/old-photos.js',
   './js/place-quiz.js',
   './js/lion-home.js',
+  './js/my-lions.js',
   './js/app.js',
   './css/friends.css',
   './js/avatar.js',
@@ -413,6 +420,9 @@ const ASSETS = [
   './icons/icon-512.png',
   './icons/game/butt.png',
   './icons/game/tea.png',
+  './icons/game/food/cake.png',
+  './icons/game/food/sausage.png',
+  './icons/game/food/kueh.png',
   './icons/game/bag.png',
   './icons/game/items/marble-soda.png',
   './icons/game/items/candy-tin.png',
@@ -434,18 +444,18 @@ const ASSETS = [
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/announce-Bgi2X_K2.js',
-  './assets/firebase-app-CaXnou54.js',
-  './assets/game-BsSRcXTQ.js',
-  './assets/GameScreen-BT0NCE-p.js',
-  './assets/index-COQaC_vS.js',
-  './assets/missions-Czw56B-e.js',
+  './assets/firebase-app-Bijua8-Y.js',
+  './assets/game-DLEsZk9D.js',
+  './assets/GameScreen-CinqSueU.js',
+  './assets/index-CV7wggSa.js',
+  './assets/missions-DVdXr0Dd.js',
   './assets/mitu-nav.js',
   './assets/PhotoCheck-CVEjBXFM.js',
-  './assets/quest-Dd2tEW_4.js',
+  './assets/quest-DeEnaoAV.js',
   './assets/quests-6xQyNWaD.js',
   './assets/TabBar-uJ93OBcH.js',
-  './assets/theme-ChoNvlyN.css',
-  './assets/theme-Cnarv0Lc.js',
+  './assets/theme-D6gMAiSj.css',
+  './assets/theme-DYz3aqn0.js',
   './assets/UpdateBanner-0rkzEVpt.js',
   // @build-assets-end
 ];

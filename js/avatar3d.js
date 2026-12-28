@@ -506,6 +506,8 @@ export function createAvatarStage(canvas, opts = {}) {
   let gatherUntil = 0, gatherWait = null;
   const rnd = (a, b) => a + Math.random() * (b - a);
   // 最多 12 隻一起走（再多手機會卡）；收集超過 12 隻時，跟著走的是最新抓到的那 12 隻
+  const sizeOf = (id) => 0.85 * (opts.sizeOf?.(id) || 1); // opts.sizeOf(id)：餵大的獅仔要放大幾倍
+  const resizeCompanions = () => { buddies.forEach((b) => b.scale.setScalar(sizeOf(b.userData.id))); poke(); };
   function setCompanions(nOrList) {
     const list = Array.isArray(nOrList) ? nOrList.slice(-MAX_PARTY) : BUDDY_STYLES.slice(0, Math.min(nOrList, MAX_PARTY)).map((s) => s.id);
     const old = new Map(buddies.map((b) => [b.userData.id, b]));
@@ -516,7 +518,7 @@ export function createAvatarStage(canvas, opts = {}) {
         b = buildBuddy(id, ROAM);
         const p = slot(i);
         b.position.set(p.x, 0, p.z);
-        b.scale.setScalar(0.85);
+        b.scale.setScalar(sizeOf(id));
         // 每隻獅仔自己的狀態：mode follow 跟隨／wander 亂跑／act 做動作／ball 追球；next 什麼時候換下一件事
         b.userData.id = id;
         b.userData.ai = { mode: 'follow', tx: p.x, tz: p.z, act: '', t0: 0, next: 0 };
@@ -527,6 +529,33 @@ export function createAvatarStage(canvas, opts = {}) {
     });
     for (const [id, b] of old) { world.remove(b); dropLion(id, ROAM); }
     poke();
+  }
+  // 新獅仔登場：從一團霧裡跳出來，轉兩圈落地
+  const puffs = [];
+  function welcome(id) {
+    const b = buddies.find((x) => x.userData.id === id);
+    if (!b) return;
+    const now = performance.now();
+    // 不管小人面向哪裡，都落在畫面右前方（世界會跟著前進方向轉，所以要反轉回來）
+    const r = -world.rotation.y, vx = -0.72, vz = 0.62, px = vx * Math.cos(r) + vz * Math.sin(r), pz = vz * Math.cos(r) - vx * Math.sin(r);
+    b.position.set(px, 0, pz);
+    b.userData.born = now;
+    puffs.splice(0).forEach((m) => { world.remove(m); m.geometry.dispose(); m.material.dispose(); });
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2, m = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), new THREE.MeshBasicMaterial({ color: ['#FFFFFF', '#F2C661', '#FFFFFF', '#E58A6B'][i % 4], transparent: true, depthWrite: false }));
+      m.userData = { a, t0: now, x: px, z: pz }; world.add(m); puffs.push(m);
+    }
+    poke(); busyUntil = now + 1500;
+  }
+  function updatePuffs(now) {
+    if (!puffs.length) return;
+    const k = (now - puffs[0].userData.t0) / 1100;
+    if (k >= 1) { puffs.splice(0).forEach((m) => { world.remove(m); m.geometry.dispose(); m.material.dispose(); }); return; }
+    for (const m of puffs) {
+      const r = 0.12 + k * 0.62;
+      m.position.set(m.userData.x + Math.cos(m.userData.a) * r, 0.16 + k * 0.3, m.userData.z + Math.sin(m.userData.a) * r);
+      m.scale.setScalar(0.7 + k * 0.9); m.material.opacity = 0.9 * (1 - k);
+    }
   }
   // 選下一件事：去附近亂跑、翻滾、跳、轉圈、坐著搖尾巴、追球
   function nextThing(b, now) {
@@ -558,11 +587,21 @@ export function createAvatarStage(canvas, opts = {}) {
     const playing = ROAM && !walking && !gathering;
     if (ball) ball.visible = playing && buddies.length > 0;
     let allHome = true;
+    updatePuffs(now);
     buddies.forEach((b, i) => {
       const ai = b.userData.ai, u = b.userData;
       u.head.rotation.z = Math.sin(now / 700 + u.phase) * 0.12;
       if (u.tail) u.tail.position.x = Math.sin(now / 140 + u.phase) * 0.04;
       b.rotation.x = 0; b.rotation.z = 0;
+      if (u.born) {
+        const k = Math.min(1, (now - u.born) / 1200), s = 1 - (1 - Math.min(1, k * 1.7)) ** 3;
+        b.scale.setScalar(sizeOf(u.id) * Math.max(0.01, s * (1 + Math.sin(k * Math.PI) * 0.35)));
+        b.position.y = Math.sin(k * Math.PI) * 0.6;
+        b.rotation.y = k * Math.PI * 4;
+        allHome = false;
+        if (k >= 1) { u.born = 0; b.scale.setScalar(sizeOf(u.id)); ai.mode = 'act'; ai.act = 'sit'; ai.t0 = now; ai.next = now + 1200; }
+        return;
+      }
       if (!playing) { // 走路／集合：跑回小人身後，到了面向前方
         const p = slot(i);
         if (!ROAM) { b.position.set(p.x, b.position.y, p.z); }
@@ -711,6 +750,8 @@ export function createAvatarStage(canvas, opts = {}) {
   return {
     setLook,
     setCompanions,
+    resizeCompanions,
+    welcome,
     gather,
     setWalking: (v) => { if (!!v === walking) return; walking = !!v; if (v) wake(); },
     setPaused: (v) => { paused = !!v; if (paused) { clearTimeout(timer); timer = 0; } else poke(); },
@@ -778,6 +819,7 @@ export function createBuddyUnlockStage(canvas) {
   const silMat = new THREE.MeshBasicMaterial({ color: 0x23302a });
   let model = null, modelId = '', raf = 0, spin = 0.25, drag = null;
   let phaseStart = 0, revealed = false, onRevealCb = null, active = false;
+  let calm = false, size = 1, sizeTo = 1, act = '', actT = 0; // 「我的獅仔」用：不自動轉圈、會長大、吃東西／升級動作
 
   const resize = () => {
     const w = canvas.clientWidth || 220, h = canvas.clientHeight || 220;
@@ -816,28 +858,40 @@ export function createBuddyUnlockStage(canvas) {
         const jump = t < 0.75 ? Math.sin((t / 0.75) * Math.PI) * 0.22 : Math.abs(Math.sin(t * 3.2)) * 0.025;
         const twirl = t < 0.75 ? (t / 0.75) * Math.PI * 2 : 0;
         model.position.y = jump;
-        model.rotation.y = spin + twirl + (drag ? 0 : (t > 0.75 ? (t - 0.75) * 0.45 : 0));
+        model.rotation.y = spin + twirl + (calm ? (t > 0.75 ? Math.sin((t - 0.75) * 0.9) * 0.22 : 0) : drag ? 0 : (t > 0.75 ? (t - 0.75) * 0.45 : 0));
+        const { head, tail } = model.userData;
+        if (calm) { head.rotation.z = Math.sin(now / 700) * 0.08; if (tail) tail.rotation.z = Math.sin(now / 170) * 0.22; }
+        const k = act ? (now - actT) / (act === 'eat' ? 1000 : 1100) : 1;
+        if (k >= 1) { act = ''; head.rotation.x = 0; }
+        else if (act === 'eat') { head.rotation.x = Math.abs(Math.sin(k * Math.PI * 4)) * 0.2 * (1 - k * 0.4); model.position.y = Math.abs(Math.sin(k * Math.PI * 4)) * 0.02; }
+        else { model.position.y = Math.sin(k * Math.PI) * 0.2; model.rotation.y += (1 - (1 - k) ** 3) * Math.PI * 4; }
+        size += (sizeTo - size) * 0.08;
+        model.scale.setScalar(size * (act === 'level' ? 1 + Math.sin(k * Math.PI) * 0.1 : 1));
       }
     }
     renderer.render(scene, cam);
     raf = requestAnimationFrame(tick);
   }
 
-  function start(id, onReveal) {
+  // o.instant：不用先演影子，直接看到；o.calm：只輕輕左右看；o.size：多大
+  function start(id, onReveal, o = {}) {
     if (model) { scene.remove(model); if (modelId !== id) dropLion(modelId); }
     model = buildBuddy(id);
     modelId = id;
     scene.add(model);
-    setSilhouette(true);
+    calm = !!(o.instant || o.calm); size = sizeTo = o.size || 1; act = '';
+    model.scale.setScalar(size);
+    setSilhouette(!o.instant);
     spin = 0.28;
-    revealed = false;
+    revealed = !!o.instant;
     onRevealCb = onReveal;
-    phaseStart = performance.now();
+    phaseStart = performance.now() - (o.instant ? 1450 : 0);
     active = true;
     resize();
     if (!raf) raf = requestAnimationFrame(tick);
   }
   function stop() { active = false; }
+  function play(what, to) { act = what; actT = performance.now(); if (to) sizeTo = to; }
 
-  return { start, stop };
+  return { start, stop, play };
 }

@@ -36,6 +36,7 @@
 | `js/lions/` | 獅仔造型（一個主題一隻、一隻一個函式，改哪隻就找牠的 ID）：`kit.js` 雕塑工具＋身體臉鬃毛、`props.js` 小道具庫（燈塔、碗、魚、廟頂…）、`first28.js` 最早 28 款、`street.js` 全台街頭 20 款、`north.js` 北北基桃竹、`central.js` 苗中彰投雲、`south.js` 嘉南高屏澎、`east.js` 宜花東金馬、`festival.js` 節日限定 13 隻、`airport.js` 機場限定 17 隻。新增一隻只要在該縣市多加一筆，圖鑑、抓取、總數都會自動更新（頁面上的總數要重新 `npm run build`） |
 | `js/city3d.js` | 立體地圖：立起來的樓房＋22 縣市地標（Three.js 手刻）；圖層選單選「立體」才載入 |
 | `js/lion-home.js` | 獅仔的家：地點名稱對應哪隻獅仔，答對那裡的題目會先遇到牠 |
+| `js/my-lions.js`＋`icons/game/food/` | 我的獅仔：看現在的獅仔、餵點心升等（點心、經驗、等級規則都在這裡）、新獅仔登場 |
 | `js/lion-special.js` | 節日限定、機場限定獅仔的出沒規則：節日日期（農曆用固定對照表 2026～2039，不用瀏覽器內建農曆，2027 年春節會差一天）、17 座機場位置與範圍 |
 | `avatar.html`＋`css/avatar-maker.css`＋`js/avatar-maker.js` | 做我的 3D 小人：用照片分析（MediaPipe Face Landmarker＋多類別人像分割 selfie_multiclass＋CLIP ViT-B/32 判斷髮型，照片只在手機分析不上傳）或手動調整臉型、髮型、顏色、眼鏡、帽子，存進 `mitu-profile.look` |
 | `profile.html`＋`css/profile.css`＋`js/profile.js` | 個人頁（底部導覽「個人」）：3D 小人（點「改造型」到 avatar.html）、暱稱、名字（只存手機）、段位、累積成績、紀念章冊、歷史戰績（讀 `mitu-game-history`） |
@@ -250,3 +251,4 @@
 | 2026-12-28 | 何彥緻＋Claude | 地圖加「平面／立體」切換（使用者：平面跟立體兩個都要）：① 新增 `js/city3d.js`，樓房用地圖資料的樓高立起來並貼窗戶，太高的壓矮；22 縣市各一個手刻地標；② 圖層選單 `#gmLayerDim` 切換，存在 `mitu-map-3d`，預設平面，選立體才載入；③ `js/fog.js` 多一個 getPeeks，地標會從迷霧裡露出來。限制：台北以外約九成樓房只有預設高度，會差不多高。版本 2026.12.28-4 |
 | 2026-12-28 | 何彥緻＋Claude | 部署 Firestore 規則到 Firebase（25c1ee1 那份 `firestore.rules`）：先備份舊規則，新增 `admins` 名單，再發布。用未登入身分確認：`content`、`shops`、`config` 讀得到，其餘個資集合全部擋下。以後改規則，推到 GitHub 不會自動生效，要到 Firebase 主控台另外發布 |
 | 2026-12-28 | 何彥緻＋Claude | 主頁右側按鍵改版（照使用者手繪圖）：① 原本五顆直排拿掉，改成「獅仔」（派獅仔、集合）和「背包」（背包、圖鑑）兩顆圓鈕，點開往下展開，一次只開一組（`GameScreen.jsx` 的 SideGroup）；② 新增「集合」`gatherBuddies()`；③ 探索器移除，藏起來的東西（hidden）改由派獅仔叼回來；④ 上方「減碳」換成「菸蒂」（手上的數量），全站「煙蒂」改寫成「菸蒂」；⑤ 任務只留主導覽列，沒做完亮小點（body.quest-todo）。版本 2026.12.28-5 |
+| 2026-12-28 | 何彥緻＋Claude | 新增「我的獅仔」（`js/my-lions.js`，面板 `#gmPets` 在 `GameScreen.jsx`）：① 右側獅仔鈕展開多一格，3D 看現在的獅仔、下面選哪一隻；② 餵點心升等 Lv.1～10（升級要目前等級×20 經驗），升級會變大、每級 +10 分、派獅仔範圍 150 公尺起每級 +10；③ 點心：雞蛋糕（走 500 公尺、撿老物件、2 根菸蒂換 3 個）、烤香腸（答對題）、紅龜粿（今日任務）；④ 新獅仔登場：面板裡霧散開現身＋「新」標記，回地圖時從霧裡跳出來（`avatar3d.js` 的 `welcome()`）；存檔 `mitu-game` 加 `pets`、`snacks`、`newLions`。版本 2026.12.28-6 |

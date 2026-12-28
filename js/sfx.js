@@ -56,6 +56,12 @@ export function playSfx(kind = 'tap') {
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(ctx, f, i * 0.085, 0.28, 'triangle', 0.15));
     } else if (kind === 'redeem') {
       [783.99, 987.77, 1174.66].forEach((f, i) => tone(ctx, f, i * 0.08, 0.24, 'sine', 0.16));
+    } else if (kind === 'eat') {
+      tone(ctx, 330, 0, 0.06, 'triangle', 0.16, 220);
+      tone(ctx, 360, 0.13, 0.06, 'triangle', 0.16, 230);
+      tone(ctx, 390, 0.26, 0.07, 'triangle', 0.15, 250);
+    } else if (kind === 'level') {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(ctx, f, i * 0.07, 0.3, 'triangle', 0.14));
     } else if (kind === 'shutter') {
       tone(ctx, 1400, 0, 0.04, 'square', 0.09, 420);
       tone(ctx, 900, 0.05, 0.06, 'triangle', 0.11, 300);

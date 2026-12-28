@@ -134,6 +134,9 @@ const IconBackpack = ({ size }) => (
 const IconPolice = ({ size }) => (
   <Svg size={size}><path d="M6.5 7.5C6 5.5 8.5 3 12 3s6 2.500 5.500 4.500Z" /><path d="M7.500 7.500h9l.5 2H7Z" /><path d="M8.300 9.500v1.300a3.700 3.700 0 0 0 7.400 0V9.500" /><path d="M4.500 21c0-3.600 3.200-5.500 7.500-5.500s7.500 1.900 7.500 5.500" /><path d="m12 15.500-1.300 2L12 20l1.300-2.500Z" /></Svg>
 );
+const IconMyLion = ({ size }) => (
+  <Svg size={size}><path d="M12 20.500C6 16.200 3.300 12.900 3.300 9.300A4.500 4.500 0 0 1 12 7.300a4.500 4.500 0 0 1 8.700 2c0 3.600-2.700 6.900-8.700 11.200Z" /><path d="M8.800 11.200v.1M12 10.200v.1M15.200 11.200v.1" /><path d="M10.200 14.600q1.800-2.200 3.600 0-1.800 1.300-3.600 0Z" /></Svg>
+);
 const IconBook = ({ size }) => (
   <Svg size={size}><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z" /><path d="M12 6v13.5" /></Svg>
 );
@@ -312,6 +315,7 @@ export default function GameScreen({ mode = 'game' }) {
           <>
             <SideGroup id="gmGroupLion" label="獅仔" open={group === 'lion'} onToggle={() => setGroup((g) => (g === 'lion' ? null : 'lion'))}
               icon={<IconLion size={27} />} badge={<b className="gm-badge" id="gmBuddyN">0</b>}>
+              <span onClick={() => setGroup(null)}><DockBtn v id="gmPetsBtn" act="pets" label="我的獅仔" extra={<b className="gm-badge" id="gmPetNew" hidden>新</b>}><IconMyLion size={26} /></DockBtn></span>
               <DockBtn v id="gmSend" act="send" label="派獅仔" extra={<i className="gm-cd" />}><IconLion size={26} /></DockBtn>
               <DockBtn v id="gmGather" act="gather" label="集合"><IconPolice size={26} /></DockBtn>
             </SideGroup>
@@ -445,6 +449,37 @@ export default function GameScreen({ mode = 'game' }) {
           <p className="gm-meta">牠們原本守護著各地，因為故事沒人聽，在霧裡忘了自己的家。到當地聽完故事、答對題，獅仔就會想起來，跟你一起走</p>
           <div className="gm-dex-tabs" id="gmDexTabs" role="tablist" aria-label="獅仔分類" />
           <div className="gm-dex-grid" id="gmDexGrid" />
+        </div>
+      </GlassCard>
+
+      {/* 我的獅仔：看現在的獅仔、餵點心升等（js/my-lions.js） */}
+      <GlassCard data-glass-skip="" tint={0.94} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-pets !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmPets" role="dialog" aria-labelledby="gmPetsTitle" hidden>
+        <CloseBtn data-close-pets="" />
+        <div className="gm-body">
+          <div className="gm-dex-head">
+            <h2 id="gmPetsTitle">我的獅仔</h2>
+            <span className="gm-dex-count" id="gmPetCount">0 隻</span>
+          </div>
+          <div className="gm-pet-main" id="gmPetMain">
+            <div className="gm-pet-top">
+              <div className="gm-pet-stage" id="gmPetStage">
+                <div className="gm-unlock-glow" aria-hidden="true" />
+                <div className="gm-unlock-stars" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
+                <canvas className="gm-unlock-cv" id="gmPetCv" aria-label="3D 獅仔，可以左右拖著看" />
+                <div className="gm-pet-fog" aria-hidden="true"><i /><i /><i /><i /></div>
+              </div>
+              <div className="gm-pet-info" aria-live="polite">
+                <span className="gm-pet-lv" id="gmPetLv">Lv.1</span>
+                <h3 id="gmPetName" />
+                <p id="gmPetTag" />
+                <div className="gm-pet-bar"><i id="gmPetXp" /></div>
+                <small id="gmPetXpText" />
+              </div>
+            </div>
+            <div className="gm-pet-foods" id="gmPetFoods" />
+            <div className="gm-dex-grid gm-pet-grid" id="gmPetGrid" />
+          </div>
+          <div className="gm-bp-empty" id="gmPetEmpty" hidden>還沒有獅仔。<br />走近一個地方、聽完故事、答對題，迷路的獅仔就會從霧裡走出來！</div>
         </div>
       </GlassCard>
 

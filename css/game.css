@@ -746,6 +746,56 @@ body.lobby-open .gm-dock { visibility: hidden; }
 html.is-fullscreen, html.is-fullscreen body { min-height: var(--screen-h); }
 html.is-fullscreen .gm-map { position: absolute; inset: 0 0 auto; height: var(--screen-h); }
 
+/* ===== 我的獅仔（js/my-lions.js）：上面看牠、餵牠，下面選哪一隻 ===== */
+.gm-pets { max-height: 82svh; }
+.gm-pet-main { display: flex; flex-direction: column; }
+.gm-pet-main[hidden] { display: none; }
+.gm-pet-top { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.gm-pet-stage { position: relative; flex: none; width: 168px; height: 168px; }
+.gm-pet-stage.is-burst .gm-unlock-glow { opacity: 1; transform: scale(1.15); }
+.gm-pet-stage.is-burst .gm-unlock-stars i { animation: gm-star-burst .95s ease-out forwards; }
+.gm-pet-info { flex: 1; min-width: 0; }
+.gm-pet-info h3 { margin: 6px 0 0; font-family: var(--serif); font-size: 20px; font-weight: 900; line-height: 1.25; color: var(--ink); }
+.gm-pet-info p { margin: 3px 0 9px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.gm-pet-info small { display: block; margin-top: 5px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.gm-pet-lv { display: inline-block; padding: 3px 11px; border-radius: 999px; background: var(--green); color: #FFFDF8; font-size: 14px; font-weight: 800; }
+.gm-pet-bar { height: 10px; border-radius: 999px; background: rgba(60, 50, 30, .12); overflow: hidden; }
+.gm-pet-bar i { display: block; height: 100%; border-radius: inherit; background: var(--gold); transition: width .45s ease; }
+.gm-pet-foods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 12px; }
+.gm-pet-food { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 84px; padding: 8px 4px; border: 0; border-radius: 16px; background: rgba(217, 160, 74, .16); color: var(--ink); cursor: pointer; transition: transform .15s ease; }
+.gm-pet-food:active { transform: scale(.94); }
+.gm-pet-food img { width: 40px; height: 40px; object-fit: contain; }
+.gm-pet-food b { display: block; font-size: 13.5px; line-height: 1.2; }
+.gm-pet-food small { font-size: 12px; color: var(--muted); }
+.gm-pet-food i { position: absolute; top: 6px; right: 6px; min-width: 22px; padding: 2px 6px; border-radius: 999px; background: var(--green); color: #FFFDF8; font-size: 12px; font-weight: 800; font-style: normal; text-align: center; }
+.gm-pet-food[data-low] { background: rgba(60, 50, 30, .07); }
+.gm-pet-food[data-low] img { opacity: .4; }
+.gm-pet-food[data-low] i { background: rgba(60, 50, 30, .35); }
+.gm-pet-grid { max-height: calc(82svh - 372px); min-height: 124px; overflow-y: auto; overscroll-behavior: contain; padding: 3px 3px 10px; margin: 0 -3px; }
+.gm-pet-card { animation: gm-pet-in .34s cubic-bezier(.2, .9, .3, 1.2) backwards; animation-delay: calc(var(--i) * 28ms); }
+.gm-pet-card.is-on { box-shadow: 0 0 0 2.5px var(--green); }
+.gm-pet-card small { display: flex; gap: 5px; font-size: 11.5px; }
+.gm-pet-card em { font-style: normal; font-weight: 800; color: var(--green); }
+.gm-pet-card.is-new { background: rgba(217, 160, 74, .24); animation: gm-pet-in .34s cubic-bezier(.2, .9, .3, 1.2) backwards, gm-pet-hop 1.5s ease-in-out .5s infinite; }
+.gm-pet-card.is-new::after { content: "新"; position: absolute; top: 6px; right: 6px; padding: 2px 8px; border-radius: 999px; background: #BF4733; color: #fff; font-size: 12px; font-weight: 800; }
+@keyframes gm-pet-in { from { opacity: 0; transform: translateY(14px) scale(.86); } }
+@keyframes gm-pet-hop { 0%, 60%, 100% { transform: none; } 75% { transform: translateY(-5px) rotate(-2deg); } 88% { transform: translateY(0) rotate(2deg); } }
+/* 新來的：霧先蓋住影子，再往四邊散開 */
+.gm-pet-fog { display: none; position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.gm-pet-stage.is-fog .gm-pet-fog { display: block; }
+.gm-pet-fog i { position: absolute; left: 50%; top: 58%; width: 124px; height: 92px; margin: -46px 0 0 -62px; border-radius: 50%; background: radial-gradient(closest-side, #fff 20%, rgba(255, 255, 255, 0)); animation: gm-pet-fog 1.5s ease-in forwards; }
+.gm-pet-fog i:nth-child(1) { --fx: -80px; --fy: -26px; } .gm-pet-fog i:nth-child(2) { --fx: 82px; --fy: -18px; }
+.gm-pet-fog i:nth-child(3) { --fx: -64px; --fy: 44px; } .gm-pet-fog i:nth-child(4) { --fx: 66px; --fy: 48px; }
+@keyframes gm-pet-fog { 0%, 25% { opacity: .95; transform: translate(calc(var(--fx) * .3), calc(var(--fy) * .3)); } 100% { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(1.5); } }
+.gm-pet-float { position: absolute; left: 50%; top: 22%; z-index: 5; font-size: 18px; font-weight: 900; color: #8A5D19; white-space: nowrap; pointer-events: none; text-shadow: 0 0 5px #fff, 0 0 5px #fff; animation: gm-pet-float 1.25s ease-out forwards; }
+.gm-pet-float.is-big { top: auto; bottom: -6px; padding: 4px 13px; border-radius: 999px; background: #BF4733; color: #fff; font-size: 15px; text-shadow: none; }
+@keyframes gm-pet-float { 0% { opacity: 0; transform: translate(-50%, 14px) scale(.6); } 22% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } 75% { opacity: 1; transform: translate(-50%, -8px); } 100% { opacity: 0; transform: translate(-50%, -20px); } }
+.gm-pet-fly { position: fixed; z-index: 90; object-fit: contain; pointer-events: none; }
+/* 有新獅仔還沒打招呼：右側獅仔鈕的數字會跳 */
+body.has-new-lion #gmBuddyN { background: #BF4733; color: #fff; animation: gm-pet-hop 1.5s ease-in-out infinite; }
+#gmPetNew { top: -5px; right: -5px; background: #BF4733; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .gm-pet-card, .gm-pet-card.is-new, body.has-new-lion #gmBuddyN { animation: none; } .gm-pet-fog i { animation-duration: .7s; } }
+
 /* ===== 解鎖新獅仔 3D 動畫頁（神秘影子 → 光芒閃耀現身） ===== */
 .gm-unlock {
   position: fixed; inset: 0; z-index: 65; display: flex; align-items: center; justify-content: center; padding: 20px;
