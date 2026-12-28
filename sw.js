@@ -10,11 +10,16 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-1';
+const VERSION = '2026.12.29-3';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-3', items: [
+    '主頁地圖可以環視：單指左右拖轉方向，上下拖調高低，往下拖到底就像站在街上看',
+    '壓低視角時看得到天空、地平線和遠方的迷霧，選「立體」地圖更有感覺',
+    '右側新增「環視／移動」鈕，想拖動地圖看別的地方就按一下',
+  ] },
   { version: '2026.12.29-1', items: [
     '獅仔分成普通、稀有、非常稀有，收藏庫可以只看其中一種',
     '新增「組隊探索」：兩個人以上一起走，才遇得到另一半的稀有和非常稀有的獅仔',
@@ -369,6 +374,7 @@ const ASSETS = [
   './css/game.css',
   './js/game.js',
   './js/fog.js',
+  './js/look.js',
   './js/map-scenery3d.js',
   './js/city3d.js',
   './js/game-lobby.js',
@@ -452,18 +458,18 @@ const ASSETS = [
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/announce-Bgi2X_K2.js',
-  './assets/firebase-app-Dc9KHYNB.js',
-  './assets/game-DGWsWkkD.js',
-  './assets/GameScreen-6cLFbVSG.js',
-  './assets/index-xH-O86Y4.js',
-  './assets/missions-Buz4jvyu.js',
+  './assets/firebase-app-Dy0YvHN1.js',
+  './assets/game-C-uEmLDO.js',
+  './assets/GameScreen-B-3L_Jva.js',
+  './assets/index-ConQ_KqJ.js',
+  './assets/missions-5r87P3TT.js',
   './assets/mitu-nav.js',
   './assets/PhotoCheck-CVEjBXFM.js',
-  './assets/quest-Dn_uPFfZ.js',
+  './assets/quest-DJr-_qmg.js',
   './assets/quests-6xQyNWaD.js',
   './assets/TabBar-DUEV23c7.js',
-  './assets/theme-D6gMAiSj.css',
-  './assets/theme-DYz3aqn0.js',
+  './assets/theme-BVfo7oHz.js',
+  './assets/theme-D1FKKIZy.css',
   './assets/UpdateBanner-0rkzEVpt.js',
   // @build-assets-end
 ];
