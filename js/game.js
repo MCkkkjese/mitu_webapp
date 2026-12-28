@@ -564,6 +564,33 @@ let currentMapStyle = (() => {
   } catch (e) { return 'classic'; }
 })();
 
+/* 平面／立體：立體有立起來的樓房和 22 縣市地標（js/city3d.js，選了才載入）；預設平面，手機比較省電 */
+const MAP_3D_KEY = 'mitu-map-3d';
+let map3d = localStorage.getItem(MAP_3D_KEY) === '1', city3d = null;
+function markDim() {
+  document.querySelectorAll('[data-map-dim]').forEach((b) => {
+    const now = (b.dataset.mapDim === '3d') === map3d;
+    b.classList.toggle('is-active', now); b.setAttribute('aria-pressed', String(now));
+  });
+}
+async function setMap3d(next, quiet = false) {
+  map3d = next;
+  try { localStorage.setItem(MAP_3D_KEY, next ? '1' : '0'); } catch (e) {}
+  markDim();
+  try {
+    if (next && !city3d) {
+      const { addCity3d } = await import('./city3d.js');
+      city3d ||= addCity3d(map, maplibregl);
+    }
+    city3d?.set(map3d, MAP_STYLES[currentMapStyle]); // 等載入時又切回平面的話，以最後一次為準
+    if (!quiet) toast(map3d ? '立體地圖：放大看樓房，遠方的地標會從霧裡露出來' : '已切換為平面地圖');
+  } catch (e) {
+    console.error(e);
+    map3d = false; markDim();
+    toast('立體地圖載入失敗，先用平面地圖');
+  }
+}
+
 function applyMapStyle(styleId, quiet = false) {
   const normalized = styleId === 'pyramid' ? 'desert' : styleId;
   const cfg = MAP_STYLES[normalized] || MAP_STYLES.classic;
@@ -608,6 +635,7 @@ function applyMapStyle(styleId, quiet = false) {
       map.setPaintProperty('mitu-ground-pattern', 'fill-opacity', 0);
     }
   }
+  if (map3d) city3d?.set(true, cfg); // 樓房跟著換顏色
   scenery3d?.setStyle('classic'); // 改採低飽和高級水彩地圖質感，不疊加擋路 3D 雜物
   if (!quiet) toast(`地圖已切換為「${cfg.name}」`);
 }
@@ -618,9 +646,16 @@ $('gmLayerBtn')?.addEventListener('click', (e) => {
   const popEl = $('gmLayerPop');
   if (!popEl) return;
   popEl.hidden = !popEl.hidden;
+  markDim();
   document.querySelectorAll('[data-map-style]').forEach((b) => {
     b.classList.toggle('is-active', b.dataset.mapStyle === currentMapStyle);
   });
+});
+$('gmLayerDim')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-map-dim]');
+  if (!b || (b.dataset.mapDim === '3d') === map3d || !scenery3d) return; // 地圖還沒載完先不動
+  setMap3d(b.dataset.mapDim === '3d');
+  $('gmLayerPop').hidden = true;
 });
 $('gmLayerGrid')?.addEventListener('click', (e) => {
   const b = e.target.closest('[data-map-style]');
@@ -639,8 +674,9 @@ map.on('load', async () => {
   registerMapPatterns(map);
   scenery3d = attach3DScenery(map, maplibregl, () => me);
   applyMapStyle(currentMapStyle, true);
+  if (map3d) setMap3d(true, true); // 上次選立體的話，打開就是立體
   // YouBike 2.0 即時站點圖層（方圓 2.5 公里內）
-  addFog(map, () => me); // 迷霧（js/fog.js）
+  addFog(map, () => me, () => city3d?.peeks()); // 迷霧（js/fog.js）
   for (const [name, make] of Object.entries(ICONS)) map.addImage(name, make(), { pixelRatio: 2 });
   map.addSource('youbike', { type: 'geojson', data: emptyFC() });
   map.addLayer({

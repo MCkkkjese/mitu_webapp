@@ -10,11 +10,15 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.28-3';
+const VERSION = '2026.12.28-4';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.28-4', items: [
+    '地圖多了「立體」模式：點右上角的圖層按鈕，可以在平面和立體之間切換',
+    '立體模式的樓房會站起來，22 個縣市各有一個地標，遠遠就能從霧裡看到',
+  ] },
   { version: '2026.12.28-3', items: [
     '獅仔有了身世：牠們是忘了家的守護獅。聽完一個地方的故事、答對題，獅仔才會從霧裡走出來',
     '在牠的家鄉一定先遇到牠：到蘭陽博物館答對題，走出來的就是蘭陽博物館獅',
@@ -346,6 +350,7 @@ const ASSETS = [
   './js/game.js',
   './js/fog.js',
   './js/map-scenery3d.js',
+  './js/city3d.js',
   './js/game-lobby.js',
   './js/game-boot.js',
   './js/game-icons.js',
@@ -424,9 +429,9 @@ const ASSETS = [
   // @build-assets-start
   './assets/announce-Bgi2X_K2.js',
   './assets/firebase-app-fKwnguk9.js',
-  './assets/game-xaulX-Gn.js',
-  './assets/GameScreen-BC-glCPI.js',
-  './assets/index-CcYzdZX2.js',
+  './assets/game-DH87-EOg.js',
+  './assets/GameScreen-CSp_3ngL.js',
+  './assets/index-erjXTY6q.js',
   './assets/missions-DyMQJNYY.js',
   './assets/mitu-nav.js',
   './assets/PhotoCheck-CVEjBXFM.js',

@@ -127,7 +127,7 @@ function makeSpark() {
 const RES = 0.5;
 const AMBIENT_MS = 125;
 
-export function addFog(map, getMe) {
+export function addFog(map, getMe, getPeeks) {
   const cv = document.createElement('canvas');
   cv.className = 'mitu-fog';
   cv.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
@@ -242,6 +242,15 @@ export function addFog(map, getMe) {
         ctx.drawImage(spark, mq.x + Math.cos(ang) * dist - r, mq.y + Math.sin(ang) * dist - r, r * 2, r * 2);
       }
     }
+    // 4. 立體地圖的地標從霧裡露出來：吸引玩家走過去
+    const tilt = Math.sin((map.getPitch() * Math.PI) / 180);
+    ctx.globalCompositeOperation = 'destination-out';
+    for (const o of getPeeks?.() || []) {
+      const q = map.project(o.p), up = (o.tall / mpp) * tilt, rx = Math.max(26, (o.half / mpp) * 1.5), ry = Math.max(26, up * 0.72 + rx * 0.35);
+      ctx.globalAlpha = 0.88;
+      ctx.drawImage(hole, q.x - rx, q.y - up / 2 - ry, rx * 2, ry * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
   };
 

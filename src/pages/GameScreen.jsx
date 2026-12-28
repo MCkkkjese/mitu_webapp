@@ -235,10 +235,15 @@ export default function GameScreen({ mode = 'game' }) {
 
       {/* 右上角：Google Maps 風格地圖圖層切換鈕（切換經典繪本／荒野雜草／幽秘森林／金字塔風格） */}
       <div className="gm-layer-wrap" id="gmLayerWrap">
-        <RoundBtn css id="gmLayerBtn" label="切換地圖風格" className="gm-layer-btn">
+        <RoundBtn css id="gmLayerBtn" label="切換地圖模式與風格" className="gm-layer-btn">
           <Svg size={21}><path d="m12 3 9 4.5-9 4.5-9-4.5Z" /><path d="m3 12 9 4.5 9-4.5" /><path d="m3 16.5 9 4.5 9-4.5" /></Svg>
         </RoundBtn>
-        <div className="gm-layer-pop" id="gmLayerPop" role="dialog" aria-label="地圖風格" hidden>
+        <div className="gm-layer-pop" id="gmLayerPop" role="dialog" aria-label="地圖模式與風格" hidden>
+          <div className="gm-layer-title">地圖模式</div>
+          <div className="gm-layer-dim" id="gmLayerDim">
+            <button type="button" data-map-dim="2d">平面</button>
+            <button type="button" data-map-dim="3d">立體</button>
+          </div>
           <div className="gm-layer-title">地圖風格</div>
           <div className="gm-layer-grid" id="gmLayerGrid">
             <button type="button" className="gm-layer-opt" data-map-style="classic">
