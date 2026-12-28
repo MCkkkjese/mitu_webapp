@@ -347,8 +347,6 @@ body.is-safe-nav .gm-nav-text span { font-size: 15px; }
 .gm-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
 
 /* MapLibre 版權標示縮小一點、避開 iPhone 底部橫條 */
-.gm-page .maplibregl-ctrl-bottom-left,
-.gm-page .maplibregl-ctrl-bottom-right { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h) + 10px); }
 .gm-page .maplibregl-ctrl-attrib { font-size: 10px; background: rgba(251, 248, 240, .8); }
 
 /* ===== 上方計分板＋齒輪 ===== */
@@ -693,7 +691,6 @@ body.lobby-open .gm-dock { visibility: hidden; }
   border: none; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
   font: 700 11px var(--sans); color: var(--green-dark); padding: 0 2px; white-space: nowrap; -webkit-user-select: none; user-select: none;
 }
-.maplibregl-ctrl-bottom-right { bottom: calc(env(safe-area-inset-bottom) + 146px) !important; right: 12px !important; }
 .gm-dock-ic { position: relative; width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; background: var(--green-soft); color: var(--green); transition: transform .12s; }
 .gm-dock button:active .gm-dock-ic { transform: scale(.9); }
 .gm-dock-ic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }

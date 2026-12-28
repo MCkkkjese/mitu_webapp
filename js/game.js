@@ -383,7 +383,7 @@ const map = new maplibregl.Map({
   pitch: PITCH.home,
   maxPitch: PITCH.max,
   pixelRatio: Math.min(window.devicePixelRatio || 1, 2), // iPhone 是 3 倍，畫 2 倍已經清楚，像素少一半多，滑動才順
-  attributionControl: { compact: true },
+  attributionControl: { compact: false }, // 資料來源一定要標；位置在導覽列下面（src/theme.css）
   localIdeographFontFamily: "'Noto Sans TC', 'PingFang TC', 'Heiti TC', sans-serif",
 });
 fitTarget = map;

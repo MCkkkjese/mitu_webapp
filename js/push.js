@@ -8,7 +8,7 @@
 import { account } from './social.js';
 import { weekKeys, dayKey } from './week.js';
 
-export const PUSH_KEY = '__VAPID_PUBLIC__'; // 公開金鑰，另一半在 GitHub 的加密設定 VAPID_PRIVATE_KEY
+export const PUSH_KEY = 'BI_PzSGbNnhaDBDtgva8K4BvwUBkSbjUwky7mDeJfb26YwGnT2RaooPPFb8aAXJgvpgz2GfXx1IEXz5w0F-EOb8'; // 公開金鑰，另一半在 GitHub 的加密設定 VAPID_PRIVATE_KEY
 const ON = 'mitu-push';
 const read = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? fb; } catch (e) { return fb; } };
 const top = () => { try { return window.top.document ? window.top : window; } catch (e) { return window; } }; // 分頁放在主頁的框裡，權限要用最外層問

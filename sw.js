@@ -10,11 +10,15 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-7';
+const VERSION = '2026.12.29-8';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-8', items: [
+    '手機通知開放了：到「活動 → 通知」按開啟，App 關著也收得到（iPhone 要先加到主畫面）',
+    '地圖的資料來源文字移到導覽列下面，不再擋住地圖',
+  ] },
   { version: '2026.12.29-7', items: [
     '平常探索全新玩法：地圖上方會出現「下一站」，照著照片找到附近的古蹟，拍照過關再往下走',
     '拍照時照片半透明疊在鏡頭上，畫面會告訴你輪廓對準了沒，對上才過關',
@@ -511,24 +515,24 @@ const ASSETS = [
   // @build-assets-start
   './assets/GameScreen-CmE0x1ck.js',
   './assets/PhotoCheck-BGV7uZU-.js',
-  './assets/TabBar-DKzFCmMU.js',
+  './assets/TabBar-DWAmyKXb.js',
   './assets/UpdateBanner-CS4_tQ8P.js',
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-DyWJghgK.js',
-  './assets/firebase-app-Ccf8YJ9Y.js',
-  './assets/friends-6ylRM87c.js',
-  './assets/friends-CQS2qOw8.js',
-  './assets/game-D4cXPqIW.js',
-  './assets/index-Ct49npmJ.js',
+  './assets/firebase-app-DZOqn6qr.js',
+  './assets/friends-DCPRRS8Y.js',
+  './assets/friends-mtdzOAlf.js',
+  './assets/game-BQqY1zub.js',
+  './assets/index-Mx9h4cfJ.js',
   './assets/lion-rank-DtDA17T8.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-FthEYJP6.js',
+  './assets/missions-DpwCbRRO.js',
   './assets/mitu-nav.js',
-  './assets/profile-DwlQbxyT.js',
-  './assets/quest-Bw35-3Nv.js',
-  './assets/room-BO_-0SYQ.js',
-  './assets/theme-DhcAO4Xl.css',
-  './assets/theme-Dnao5o06.js',
+  './assets/profile-BBIUbj0P.js',
+  './assets/quest-CC8ss4SW.js',
+  './assets/room-lNnrMvIA.js',
+  './assets/theme-C3LTDhJl.js',
+  './assets/theme-F4mN_afC.css',
   // @build-assets-end
 ];
 

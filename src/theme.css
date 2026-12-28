@@ -257,3 +257,8 @@ html[data-theme="champagne"] .bm-me { background: #E2D4B7; color: #242321; borde
 /* 主頁的任務／好友／個人層：和地圖一樣高（見 css/game.css 的 is-fullscreen） */
 html.is-fullscreen .tab-frame { position: absolute; inset: 0 0 auto; height: var(--screen-h); }
 html.is-fullscreen body.gm-home { touch-action: none; } /* 只有面板裡面可以捲，整頁不會被手指拖動 */
+
+/* 地圖資料來源（授權規定要標）：一行小字放在導覽列下面，不蓋住地圖 */
+.gm-page .gm-map .maplibregl-ctrl-bottom-right { inset: auto 0 max(0px, calc(env(safe-area-inset-bottom) - 13px)) 0; z-index: 1; display: flex; justify-content: center; pointer-events: none; }
+.gm-page .gm-map .maplibregl-ctrl-attrib { margin: 0 !important; padding: 0 8px !important; border-radius: 6px; background: rgba(251, 248, 240, .6) !important; font: 500 8.5px/10px var(--font-sans); white-space: nowrap; pointer-events: auto; }
+.gm-page .gm-map .maplibregl-ctrl-attrib a { color: #5e625c; }
