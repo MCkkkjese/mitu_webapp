@@ -3,7 +3,7 @@
   MiTu 謎途 — 設定頁
   所有設定存在這支手機的瀏覽器（localStorage），之後接帳號系統再改成存到雲端：
     mitu-settings ：開關與選項（難度、YouBike、音效、位置、兒童模式、模糊路人、通知）
-    mitu-profile  ：暱稱與卡通小人樣子，好友頁（js/friends.js）也會讀這個
+    mitu-profile  ：暱稱與卡通小人樣子，好友頁（src/data/friends.js）也會讀這個
 */
 
 /* ========== 資料 ========== */
