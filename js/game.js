@@ -20,6 +20,7 @@ import * as maplibregl from './vendor/maplibre/maplibre-gl.mjs';
 import { FESTIVALS, twDay, festivalsOn, nextFestival, fmtDay, AIRPORTS, airportAt } from './lion-special.js';
 import { createAvatarStage, BUDDY_STYLES, COUNTY_NAMES, MAX_PARTY, buddyStyle, countyBuddies, buddyThumb, createBuddyUnlockStage } from './avatar3d.js';
 import { addFog, markVisited } from './fog.js';
+import { addBirds } from './birds.js';
 import { attach3DScenery } from './map-scenery3d.js';
 import { ROSTER } from './game-lobby.js';
 import { ICONS, iconUrl, stampIcon, GOLD, GREEN, CREAM } from './game-icons.js';
@@ -31,7 +32,8 @@ import { cloud, loadCloud, cloudQuiz, cloudStory, track, flush, checkIn, redeem 
 import { shareOrDownloadCard } from './share-card.js';
 import { openArPhotoModal } from './ar-photo.js';
 import { QUESTS, REWARD_KEY, PHOTO_M, runSummary } from './quests.js';
-import { addWalk, addNews, addDay, addRoute } from './week.js';
+import { addWalk, addNews, addDay, addRoute, dayKey } from './week.js';
+import { todayMissions, progressOf } from './daily.js';
 import { buildQuiz, storyText } from './place-quiz.js';
 import { isHome } from './lion-home.js';
 import { addLook, closeness, PITCH } from './look.js';
@@ -238,6 +240,7 @@ function takeQuestReward() {
     addWalk(save, x.walk || 0);
     addDay(save, 'm', x.walk || 0, x.at ? nearestCounty(x.at) : '');
     addNews(save, 'quest', x.n || '地標任務');
+    addDay(save, 'quest', 1);
     save.transitMeters += x.transit || 0;
     save.transitCo2 += x.transitCo2 || 0;
   }
@@ -267,7 +270,7 @@ function recordSession() {
   try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) saveNow(); });
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => dayKey(); // 手機當地的日期（以前用英國時間，早上 8 點才會換一天）
 // 只留今天撿過的紀錄（每天路邊會換一批）
 for (const k of Object.keys(save.taken)) if (!k.startsWith(today())) delete save.taken[k];
 
@@ -385,9 +388,17 @@ const map = new maplibregl.Map({
 fitTarget = map;
 const emptyFC = () => ({ type: 'FeatureCollection', features: [] });
 
+let shownPoints = []; // 立體模式也用這份，換篩選時一起換
+// 立體模式：有模型的景點不畫圓點，改成點模型；名稱照樣顯示（js/poi3d.js 挑好後呼叫）
+function markModels(now, old) {
+  if (!map.getSource('pois')) return;
+  for (const id of old) if (!now.has(id)) map.setFeatureState({ source: 'pois', id }, { m: false });
+  for (const id of now) if (!old.has(id)) map.setFeatureState({ source: 'pois', id }, { m: true });
+}
 function refreshPois() {
   const src = map.getSource('pois');
-  if (src) src.setData({ type: 'FeatureCollection', features: allPoints.filter((f) => shown.has(f.properties.k)) });
+  shownPoints = allPoints.filter((f) => shown.has(f.properties.k));
+  if (src) src.setData({ type: 'FeatureCollection', features: shownPoints });
   updateCount();
 }
 function updateCount() {
@@ -583,9 +594,9 @@ let currentMapStyle = (() => {
   } catch (e) { return 'classic'; }
 })();
 
-/* 平面／立體：立體有立起來的樓房和 22 縣市地標（js/city3d.js，選了才載入）；預設平面，手機比較省電 */
+/* 平面／立體：立體有立起來的樓房和 22 縣市地標（js/city3d.js，另外載入）；預設立體，自己選過平面的人維持平面 */
 const MAP_3D_KEY = 'mitu-map-3d';
-let map3d = localStorage.getItem(MAP_3D_KEY) === '1', city3d = null;
+let map3d = localStorage.getItem(MAP_3D_KEY) !== '0', city3d = null;
 function markDim() {
   document.querySelectorAll('[data-map-dim]').forEach((b) => {
     const now = (b.dataset.mapDim === '3d') === map3d;
@@ -599,7 +610,7 @@ async function setMap3d(next, quiet = false) {
   try {
     if (next && !city3d) {
       const { addCity3d } = await import('./city3d.js');
-      city3d ||= addCity3d(map, maplibregl);
+      city3d ||= addCity3d(map, maplibregl, { getItems: () => shownPoints, onShow: markModels });
     }
     city3d?.set(map3d, MAP_STYLES[currentMapStyle]); // 等載入時又切回平面的話，以最後一次為準
     if (!quiet) toast(map3d ? '立體地圖：放大看樓房，遠方的地標會從霧裡露出來' : '已切換為平面地圖');
@@ -703,6 +714,7 @@ map.on('load', async () => {
   if (map3d) setMap3d(true, true); // 上次選立體的話，打開就是立體
   // YouBike 2.0 即時站點圖層（方圓 2.5 公里內）
   addFog(map, () => me, () => city3d?.peeks()); // 迷霧（js/fog.js）
+  addBirds(); // 天上飛過的麻雀、鴿子（js/birds.js）
   for (const [name, make] of Object.entries(ICONS)) map.addImage(name, make(), { pixelRatio: 2 });
   map.addSource('youbike', { type: 'geojson', data: emptyFC() });
   map.addLayer({
@@ -744,7 +756,8 @@ map.on('load', async () => {
   try { await loadPoints(); }
   catch (e) { toast('地點資料讀取失敗，請稍後再試'); console.error(e); }
 
-  map.addSource('pois', { type: 'geojson', data: emptyFC(), cluster: true, clusterRadius: 44, clusterMaxZoom: 14 });
+  map.addSource('pois', { type: 'geojson', data: emptyFC(), promoteId: 'id', cluster: true, clusterRadius: 44, clusterMaxZoom: 14 });
+  const flat = (v) => ['case', ['boolean', ['feature-state', 'm'], false], 0, v]; // 有立體模型就不畫圓點
   map.addSource('sel', { type: 'geojson', data: emptyFC() });
   const color = ['match', ['get', 'k'], ...Object.entries(KINDS).flatMap(([k, v]) => [k, v.color]), GREEN];
   const glyph = ['match', ['get', 'k'], ...Object.entries(KINDS).flatMap(([k, v]) => [k, v.glyph]), ''];
@@ -761,7 +774,7 @@ map.on('load', async () => {
   map.addLayer({
     id: 'pois-pt', type: 'circle', source: 'pois', filter: ['!', ['has', 'point_count']],
     paint: {
-      'circle-color': color,
+      'circle-color': color, 'circle-opacity': flat(1), 'circle-stroke-opacity': flat(1),
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 9, 16, 14],
       // 已經拿到記憶碎片的地點：金色外框
       'circle-stroke-width': ['case', ['==', ['get', 'c'], 1], 4, 2.5],
@@ -771,11 +784,14 @@ map.on('load', async () => {
   map.addLayer({
     id: 'pois-glyph', type: 'symbol', source: 'pois', filter: ['!', ['has', 'point_count']], minzoom: 13,
     layout: { 'text-field': glyph, 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true, 'text-ignore-placement': true },
-    paint: { 'text-color': CREAM },
+    paint: { 'text-color': CREAM, 'text-opacity': flat(1) },
   });
+  // 看不見的點按範圍：點模型的屋身也算點到這個地點
+  map.addLayer({ id: 'pois-body', type: 'circle', source: 'pois', filter: ['!', ['has', 'point_count']], minzoom: 15,
+    paint: { 'circle-opacity': 0, 'circle-translate': [0, -30], 'circle-radius': ['case', ['boolean', ['feature-state', 'm'], false], 30, 0] } });
   map.addLayer({
     id: 'pois-label', type: 'symbol', source: 'pois', filter: ['!', ['has', 'point_count']], minzoom: 15.5,
-    layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-anchor': 'top', 'text-offset': [0, 1.3], 'text-max-width': 8, 'text-optional': true },
+    layout: { 'text-field': ['case', ['==', ['get', 'c'], 1], ['concat', '★ ', ['get', 'n']], ['get', 'n']], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 1.3], 'text-max-width': 8, 'text-optional': true },
     paint: { 'text-color': '#24342A', 'text-halo-color': '#F8F4EA', 'text-halo-width': 1.6 },
   });
 
@@ -801,6 +817,7 @@ map.on('load', async () => {
     map.easeTo({ center: f.geometry.coordinates, zoom: zoom + 0.3 });
   });
   map.on('click', 'pois-pt', (e) => openSheet(e.features[0]));
+  map.on('click', 'pois-body', (e) => { if (!map.queryRenderedFeatures(e.point, { layers: ['pois-pt', 'spawns', 'youbike-pt'] }).length) openSheet(e.features[0]); });
   map.on('click', 'youbike-pt', (e) => {
     const f = e.features[0];
     const p = f.properties;
@@ -817,12 +834,12 @@ map.on('load', async () => {
     });
   });
   map.on('click', 'spawns', (e) => tapSpawn(e.features[0]));
-  for (const id of ['pois-cluster', 'pois-pt', 'youbike-pt', 'spawns']) {
+  for (const id of ['pois-cluster', 'pois-pt', 'pois-body', 'youbike-pt', 'spawns']) {
     map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'));
     map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
   }
   map.on('click', (e) => {
-    if (map.queryRenderedFeatures(e.point, { layers: ['pois-pt', 'pois-cluster', 'youbike-pt', 'spawns'] }).length) return;
+    if (map.queryRenderedFeatures(e.point, { layers: ['pois-pt', 'pois-body', 'pois-cluster', 'youbike-pt', 'spawns'] }).length) return;
     if (document.querySelector('.gm-sheet.is-show')) { closeSheet(); closeBag(); closeMenu(); closeQuest(); closeDex(); return; }
     // 示範模式：點地圖任一處，小人走過去
     if (sim) navigateTo([e.lngLat.lng, e.lngLat.lat], '這裡');
@@ -2098,7 +2115,7 @@ function setFollow(v) {
   following = v;
   $('gmLocate').classList.toggle('is-follow', v);
 }
-// 視角：單指上下拖調仰角、左右拖轉方向（js/look.js）；右側按鈕可換成拖動地圖
+// 視角：單指左右拖轉方向、兩指上下調仰角、兩指開合縮放（js/look.js）；右側按鈕可換成拖動地圖
 const look = addLook(map, {
   onChange: (on) => {
     const b = $('gmLook');
@@ -2111,7 +2128,7 @@ const look = addLook(map, {
 look.set(true);
 $('gmLook').addEventListener('click', () => {
   look.set(!look.isOn());
-  toast(look.isOn() ? '環視：上下拖調高低，左右拖轉方向' : '移動地圖：單指拖動，看看別的地方', 2600);
+  toast(look.isOn() ? '環視：單指轉方向，兩指上下調高低' : '移動地圖：單指拖動，兩指上下調高低', 2600);
 });
 map.on('dragstart', () => { setFollow(false); stage.setMapMoving(true); });
 map.on('zoomstart', (e) => { if (e.originalEvent) stage.setMapMoving(true); });
@@ -2722,19 +2739,6 @@ function stamp(maxM = STAMP_M, only = null) {
 }
 
 /* ========== 每日任務 ========== */
-const MISSION_POOL = [
-  { id: 'walk', name: '走 800 公尺', key: 'meters', goal: 800 },
-  { id: 'walk2', name: '走 1.5 公里', key: 'meters', goal: 1500 },
-  { id: 'co2', name: '減碳 0.20 kg CO₂e', key: 'co2', goal: 0.2 },
-  { id: 'audio', name: '聽 1 次在地語音故事', key: 'audio', goal: 1 },
-  { id: 'safenav', name: '開啟 1 次安全大字導航', key: 'safenav', goal: 1 },
-  { id: 'items', name: '撿 3 個老物件', key: 'items', goal: 3 },
-  { id: 'butts', name: '撿 5 根菸蒂', key: 'butts', goal: 5 },
-  { id: 'stamp', name: '蓋 1 個紀念章', key: 'stamps', goal: 1 },
-  { id: 'stamp2', name: '蓋 2 個紀念章', key: 'stamps', goal: 2 },
-  { id: 'pieces', name: '拿到 2 個記憶碎片', key: 'pieces', goal: 2 },
-  { id: 'clues', name: '收集 2 張線索卡', key: 'clues', goal: 2 },
-];
 function daily() {
   if (save.daily?.d !== today()) save.daily = { d: today(), meters: 0, co2: 0, audio: 0, safenav: 0, items: 0, butts: 0, stamps: 0, pieces: 0, clues: 0, done: {} };
   save.daily.butts ||= 0;
@@ -2742,14 +2746,6 @@ function daily() {
   save.daily.audio ||= 0;
   save.daily.safenav ||= 0;
   return save.daily;
-}
-function todayMissions() { // 每天固定 3 項，不同種類
-  const r = rng('mission|' + today()), pool = MISSION_POOL.slice(), out = [];
-  while (out.length < 3 && pool.length) {
-    const m = pool.splice(Math.floor(r() * pool.length), 1)[0];
-    if (!out.some((x) => x.key === m.key)) out.push(m);
-  }
-  return out;
 }
 function bumpDaily(key, n = 1) {
   daily()[key] += n;
@@ -2762,6 +2758,7 @@ function bumpDaily(key, n = 1) {
     renderStats();
   }
   markQuest();
+  dispatchEvent(new CustomEvent('mitu-daily', { detail: daily() })); // 地圖上方的任務提示
 }
 // 今天還有任務沒做完：主導覽列的「任務」亮小點（src/theme.css 的 .mission-dot）
 function markQuest() { document.body.classList.toggle('quest-todo', !todayMissions().every((m) => daily().done[m.id])); }
@@ -2769,11 +2766,8 @@ function openQuest() {
   closeSheet(); closeBag(); closeMenu(); closeDex();
   const dd = daily();
   $('gmMissions').innerHTML = todayMissions().map((m) => {
-    const v = Math.min(m.goal, dd[m.key]), done = !!dd.done[m.id];
-    const txt = m.key === 'meters' ? `${fmtDist(v)} / ${fmtDist(m.goal)}`
-      : m.key === 'co2' ? `${v.toFixed(2)} / ${m.goal.toFixed(2)} kg`
-      : `${Math.floor(v)} / ${m.goal}`;
-    return `<li class="${done ? 'is-done' : ''}"><b>${m.name}<small>${done ? '' : txt}</small></b><div class="gm-prog"><i style="width:${(v / m.goal) * 100}%"></i></div></li>`;
+    const p = progressOf(m, dd);
+    return `<li class="${p.done ? 'is-done' : ''}"><b>${m.name}<small>${p.done ? '' : `+${POINTS.mission} 分・${p.text}`}</small></b><div class="gm-prog"><i style="width:${p.pct}%"></i></div></li>`;
   }).join('');
   const run = runSummary(), [d, q] = nearestQuest() || [];
   $('gmLandQuest').innerHTML = run

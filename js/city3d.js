@@ -1,6 +1,6 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
-  立體地圖：立起來的樓房＋22 縣市地標（圖層選單選「立體」才會載入，平面模式完全不用）
+  立體地圖：立起來的樓房＋特色地標（22 縣市各一個，再加幾個大家都認得的）＋其他景點的公版模型（js/poi3d.js）；平面模式不會載入
   - 樓房：用地圖資料的樓高（render_height），太高的壓矮才不會擋住小人；很多縣市只有預設高度，看起來會差不多高
   - 地標：Three.js 手刻，一個一個函式，單位是公尺（示意大小，不是真實比例）；每個合併成一個模型，一次畫完
     模型的 +z 朝南（地圖預設從南往北看，看到的就是正面）；要加新地標就在 LANDMARKS 加一行
@@ -8,52 +8,10 @@
 */
 import * as THREE from './vendor/three/three.module.js';
 import { viewOf, closeness } from './look.js';
+import { maker, archHole, C } from './city3d-kit.js';
+import { poiLayer } from './poi3d.js';
 
-/* ---------- 做模型的小工具 ---------- */
-const C = { red: '#A8412F', tile: '#C96A3C', brick: '#B8694A', cream: '#F0E4C8', white: '#F6F1E4', stone: '#CFC4AC', grey: '#A9A79C', dark: '#4A4A44', green: '#2F5A43', jade: '#5FA08D', deep: '#3F7566', gold: '#D9A04A', blue: '#6E9FB8', glass: '#8FBBC4', sand: '#C9A673', wood: '#8A5A3A', bronze: '#5E4C3A' };
-function maker() {
-  const pos = [], col = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  const add = (geo, color, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
-    const g = geo.index ? geo.toNonIndexed() : geo, c = new THREE.Color(color);
-    g.applyMatrix4(m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), new THREE.Vector3(sx, sy, sz)));
-    const p = g.attributes.position.array;
-    for (let i = 0; i < p.length; i++) pos.push(p[i]);
-    for (let i = 0; i < p.length / 3; i++) col.push(c.r, c.g, c.b);
-  };
-  const k = {
-    add,
-    // y 都是「底部」的高度
-    box: (c, w, h, d, x = 0, y = 0, z = 0, ry = 0, rz = 0) => add(new THREE.BoxGeometry(w, h, d), c, x, y + h / 2, z, ry, 0, rz),
-    cyl: (c, r0, r1, h, x = 0, y = 0, z = 0, n = 12, ry = 0) => add(new THREE.CylinderGeometry(r1, r0, h, n), c, x, y + h / 2, z, ry),
-    ball: (c, r, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => add(new THREE.SphereGeometry(r, 14, 10), c, x, y, z, 0, 0, 0, sx, sy, sz),
-    arc: (c, R, r, x = 0, y = 0, z = 0, ry = 0, sy = 1) => add(new THREE.TorusGeometry(R, r, 6, 18, Math.PI), c, x, y, z, ry, 0, 0, 1, sy, 1),
-    // 側面剪影拉出厚度；pts 是 [x,y]，前後置中
-    slab: (c, pts, d, x = 0, y = 0, z = 0, ry = 0, holes = []) => {
-      const s = new THREE.Shape(pts.map((p) => new THREE.Vector2(...p)));
-      for (const h of holes) s.holes.push(h);
-      const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -d / 2);
-      add(g, c, x, y, z, ry);
-    },
-    // 燕尾翹脊屋頂
-    roof: (c, w, d, h, y, x = 0, z = 0) => {
-      const s = new THREE.Shape(), a = w / 2; s.moveTo(-a - 1.8, 1.5); s.quadraticCurveTo(-a * 0.6, 0.1, -a * 0.45, h); s.lineTo(a * 0.45, h); s.quadraticCurveTo(a * 0.6, 0.1, a + 1.8, 1.5); s.lineTo(a, -0.4); s.lineTo(-a, -0.4);
-      const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 6 }); g.translate(0, 0, -d / 2); add(g, c, x, y, z);
-      add(new THREE.BoxGeometry(w * 0.5, 0.8, 1.2), C.green, x, y + h + 0.3, z);
-    },
-    // 八角寶塔：n 層
-    pagoda: (n, r, h, wall, tile, x = 0, y = 0, z = 0, shrink = 0.9) => {
-      let yy = y, rr = r;
-      for (let i = 0; i < n; i++) { k.cyl(wall, rr, rr, h * 0.72, x, yy, z, 8); k.cyl(C.cream, rr + 0.1, rr + 0.1, h * 0.16, x, yy + h * 0.3, z, 8); k.cyl(tile, rr * 1.42, rr * 0.92, h * 0.28, x, yy + h * 0.72, z, 8); yy += h; rr *= shrink; }
-      k.cyl(C.gold, rr * 0.5, 0.15, h * 0.9, x, yy, z, 8); k.ball(C.gold, rr * 0.35, x, yy + h * 0.35, z);
-      return yy;
-    },
-    done: () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; },
-  };
-  return k;
-}
-const archHole = (x, w, y0, h) => { const p = new THREE.Path(); p.moveTo(x - w / 2, y0); p.lineTo(x - w / 2, y0 + h); p.absarc(x, y0 + h, w / 2, Math.PI, 0, true); p.lineTo(x + w / 2, y0); p.closePath(); return p; };
-
-/* ---------- 22 個地標 ---------- */
+/* ---------- 特色地標 ---------- */
 const M = {
   taipei101(k) { k.cyl(C.deep, 21, 15, 20, 0, 0, 0, 4, Math.PI / 4); for (let i = 0; i < 8; i++) { k.cyl(C.jade, 11, 15, 7.4, 0, 20 + i * 8, 0, 4, Math.PI / 4); k.cyl(C.gold, 15.6, 15.6, 0.7, 0, 27.3 + i * 8, 0, 4, Math.PI / 4); } k.cyl(C.deep, 9, 8, 6, 0, 84, 0, 4, Math.PI / 4); k.cyl(C.jade, 5.5, 3.6, 6, 0, 90, 0, 4, Math.PI / 4); k.cyl(C.gold, 1, 0.3, 15, 0, 96, 0, 6); },
   queenhead(k) { k.cyl(C.sand, 15, 9, 5, 0, 0, 0, 9); k.cyl(C.sand, 7, 3.4, 9, 0, 5, 0, 9); k.cyl(C.sand, 3.4, 4.4, 9, 0.4, 14, 0, 9); k.ball('#A98455', 8, -0.5, 28, 0, 1.15, 0.92, 0.95); k.ball('#A98455', 6.5, -6.5, 33, 0, 1.15, 0.8, 0.85); k.cyl('#A98455', 2.6, 0.6, 6, 8, 25, 0, 7); k.ball('#94714A', 3, -11, 37, 0); },
@@ -77,6 +35,15 @@ const M = {
   penghubridge(k) { k.box('#7FB2CA', 80, 0.5, 26); k.box(C.stone, 78, 1.6, 9, 0, 6, 0); for (let i = -4; i <= 4; i++) k.box(C.grey, 2, 6, 7, i * 9, 0, 0); for (const s of [-1, 1]) { k.box('#E6DEC8', 78, 1, 0.5, 0, 7.6, s * 4.2); k.box(C.white, 3, 24, 3, s * 10, 7, 0); } const a = new THREE.Shape(); a.absarc(0, 0, 14, 0, Math.PI, false); a.absarc(0, 0, 10.4, Math.PI, 0, true); const g = new THREE.ExtrudeGeometry(a, { depth: 5, bevelEnabled: false, curveSegments: 18 }); g.translate(0, 0, -2.5); k.add(g, '#4F93B5', 0, 24, 0); k.box('#4F93B5', 3.6, 17, 5, -12.2, 7, 0); k.box('#4F93B5', 3.6, 17, 5, 12.2, 7, 0); k.box(C.white, 15, 4, 0.6, 0, 29, 3); k.box(C.dark, 11, 1.4, 0.3, 0, 30.3, 3.4); },
   juguang(k) { k.box(C.stone, 42, 9, 28); k.slab(C.dark, [[-3, 0], [3, 0], [3, 6], [-3, 6]], 0.5, 0, 0, 14.2); for (const s of [-1, 1]) k.box('#BFB59C', 5, 1.6, 20, s * 12, 9, 5); k.box(C.white, 30, 8, 18, 0, 9, 0); for (const x of [-14, -7, 0, 7, 14]) k.cyl(C.red, 0.8, 0.8, 8, x, 9, 10.6, 8); k.roof('#4F8F6B', 34, 24, 4, 17.4); k.box(C.white, 22, 7, 13, 0, 20.6, 0); for (const x of [-10, -3.5, 3.5, 10]) k.cyl(C.red, 0.7, 0.7, 7, x, 20.6, 7.6, 8); k.roof('#4F8F6B', 26, 18, 6, 28); },
   mazu(k) { k.cyl('#8FA08A', 20, 13, 7, 0, 0, 0, 12); k.cyl(C.stone, 10, 9, 5, 0, 7, 0, 12); k.cyl(C.white, 7.2, 4.6, 24, 0, 12, 0, 14); k.ball(C.white, 5.4, 0, 34, 0, 1.15, 0.9, 0.9); for (const s of [-1, 1]) k.add(new THREE.CylinderGeometry(1.6, 3, 13, 9), C.white, s * 5.2, 29, 1.6, 0, -0.3, s * 0.28); k.box('#E3D9BF', 1.6, 7, 1, 0, 28, 5.6); k.ball(C.cream, 3.2, 0, 41, 0, 1, 1.1, 1); k.box(C.white, 8.4, 1, 5.4, 0, 44, 0.4); k.cyl(C.white, 3.4, 2.8, 2.6, 0, 42.6, -0.3, 10); for (let i = -3; i <= 3; i++) k.cyl('#E9DDBE', 0.22, 0.22, 3, i * 1.2, 41, 3, 5); },
+  ckshall(k) { for (let i = 0; i < 3; i++) k.box(C.white, 46 - i * 7, 4, 46 - i * 7, 0, i * 4, 0); k.box('#D9A9A0', 8, 12.2, 14, 0, 0, 17); k.box(C.white, 24, 15, 24, 0, 12, 0); k.slab(C.dark, [[-3.6, 0], [3.6, 0], [3.6, 7], [0, 10], [-3.6, 7]], 0.5, 0, 12, 12.2); k.cyl('#2F5FA8', 20, 14, 5, 0, 27, 0, 8, Math.PI / 8); k.cyl(C.white, 12, 12, 4, 0, 32, 0, 8, Math.PI / 8); k.cyl('#2F5FA8', 16, 1.4, 11, 0, 36, 0, 8, Math.PI / 8); k.ball(C.gold, 1.6, 0, 48.6, 0, 1, 1.4, 1); },
+  grandhotel(k) { k.box(C.stone, 56, 4, 26); k.box('#C24A35', 48, 32, 18, 0, 4, 0); for (let i = 0; i < 8; i++) { k.box('#E8C98A', 49, 0.8, 19.4, 0, 7.4 + i * 4, 0); for (let j = 0; j < 11; j++) k.box('#7A2A1E', 2.4, 2.2, 0.4, -20 + j * 4, 8.6 + i * 4 - 4, 9.1); } for (let j = 0; j < 12; j++) k.cyl('#D9543C', 0.7, 0.7, 32, -22 + j * 4, 4, 9.8, 8); k.roof('#E0A23C', 54, 26, 6, 38); k.box('#C24A35', 32, 5, 13, 0, 42, 0); k.roof('#E0A23C', 36, 18, 6, 48.6); },
+  palace(k) { k.box(C.stone, 60, 5, 26); k.box('#E9DCB8', 52, 11, 18, 0, 5, 0); for (let j = 0; j < 9; j++) k.box(C.dark, 2.6, 4, 0.4, -20 + j * 5, 8, 9.1); k.roof('#4F9C94', 24, 22, 4, 18, -17, 0); k.roof('#4F9C94', 24, 22, 4, 18, 17, 0); k.box('#E9DCB8', 18, 8, 16, 0, 16, 0); k.roof('#4F9C94', 24, 20, 6, 25.6); for (const x of [-9, 9]) k.cyl(C.stone, 0.8, 0.8, 7, x, 0, 18, 8); k.box('#8FC4BC', 20, 1.6, 2, 0, 7, 18); k.box(C.stone, 14, 3, 8, 0, 0, 16); },
+  presidential(k) { k.box('#B5543E', 64, 17, 18); for (const y of [5.4, 11, 16.6]) k.box(C.cream, 65, 0.8, 18.8, 0, y, 0); for (let j = 0; j < 15; j++) if (j !== 7) for (const y of [1.4, 7, 12.4]) k.box(C.cream, 2, 3, 0.4, -28 + j * 4, y, 9.1); for (const s of [-1, 1]) { k.box('#B5543E', 9, 22, 21, s * 29, 0, 0); k.cyl('#7F9A8C', 6.6, 0.6, 5, s * 29, 22, 0, 4, Math.PI / 4); } k.box('#B5543E', 11, 38, 13, 0, 0, 3); for (let i = 0; i < 7; i++) k.box(C.cream, 11.6, 0.8, 13.6, 0, 4 + i * 5, 3); k.box(C.cream, 8, 6, 9, 0, 38, 3); k.cyl('#7F9A8C', 6, 0.5, 6, 0, 44, 3, 4, Math.PI / 4); k.cyl(C.grey, 0.25, 0.2, 8, 0, 50, 3, 6); k.box(C.red, 4, 2.6, 0.2, 2, 55, 3); },
+  sky85(k) { const g = '#7FA3A8'; for (const s of [-1, 1]) { k.box(g, 11, 48, 17, s * 11, 0, 0); for (let i = 0; i < 9; i++) k.box(C.cream, 11.5, 0.8, 17.5, s * 11, 5 + i * 5, 0); } k.box(C.cream, 11, 6, 15, 0, 24, 0); k.box(g, 15, 62, 14, 0, 30, 0); for (let i = 0; i < 11; i++) k.box(C.cream, 15.5, 0.8, 14.5, 0, 34 + i * 5, 0); k.cyl(g, 10, 4, 9, 0, 92, 0, 4, Math.PI / 4); k.cyl(C.gold, 3, 0.4, 14, 0, 101, 0, 6); },
+  weiwuying(k) { const s = new THREE.Shape(); s.moveTo(-40, 6); s.bezierCurveTo(-30, 20, -16, 21, -4, 17); s.bezierCurveTo(10, 13, 26, 22, 40, 7); s.lineTo(37, 0); s.lineTo(29, 0); s.quadraticCurveTo(24, 9, 17, 8); s.quadraticCurveTo(11, 7, 9, 0); s.lineTo(-3, 0); s.quadraticCurveTo(-8, 10, -16, 9); s.quadraticCurveTo(-24, 8, -26, 0); s.lineTo(-37, 0); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: 34, bevelEnabled: false, curveSegments: 14 }); g.translate(0, 0, -17); k.add(g, '#F1ECE0'); k.box(C.glass, 60, 6.5, 22, 0, 0, -2); for (const x of [-46, 46]) { k.cyl(C.wood, 0.8, 0.7, 6, x, 0, 6, 7); k.ball('#6F9A6B', 5, x, 9, 6); } },
+  windmills(k) { k.box('#9FC4CC', 76, 0.4, 32); const mill = (x, z, h) => { k.cyl(C.white, 1.7, 0.9, h, x, 0.4, z, 10); k.box(C.white, 2.4, 2.2, 5, x, h, z + 0.6); k.ball(C.white, 1.3, x, h + 1.1, z + 3.4); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + x; k.add(new THREE.BoxGeometry(1.2, 15, 0.4), C.white, x + Math.sin(a) * 7.6, h + 1.1 + Math.cos(a) * 7.6, z + 3.4, 0, 0, -a); } }; mill(-26, -6, 36); mill(2, -10, 42); mill(28, -5, 34); k.box('#B08A5E', 62, 0.7, 3, 0, 1.8, 10); for (let i = 0; i < 16; i++) k.cyl('#8A6B45', 0.2, 0.2, 2, -30 + i * 4, 0, 11, 5); },
+  ferriswheel(k) { k.box('#D8CFBC', 46, 14, 22); for (let i = 0; i < 8; i++) k.box(C.glass, 4, 7, 0.4, -18 + i * 5.1, 3, 11.1); k.box(C.red, 47, 1.4, 23, 0, 13.4, 0); for (const s of [-1, 1]) k.add(new THREE.BoxGeometry(1.6, 34, 1.6), C.white, s * 7, 30, -2, 0, 0, s * 0.42); k.add(new THREE.TorusGeometry(24, 0.8, 8, 40), C.white, 0, 45, 1); k.add(new THREE.TorusGeometry(20, 0.5, 6, 40), '#E8C98A', 0, 45, 1); k.ball(C.gold, 2.4, 0, 45, 1.4); const col = [C.red, C.gold, C.blue, C.green]; for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; if (i % 2 === 0) k.add(new THREE.BoxGeometry(0.4, 24, 0.4), C.white, Math.sin(a) * 12, 45 + Math.cos(a) * 12, 1, 0, 0, -a); k.ball(col[i % 4], 2.1, Math.sin(a) * 24, 44 + Math.cos(a) * 24, 1.6); } },
+  foguang(k) { k.box(C.stone, 72, 3, 40); k.box('#C9A673', 26, 12, 20, 0, 3, -6); k.box('#D8BE8C', 18, 5, 14, 0, 15, -6); const b = '#A9824A'; k.ball(b, 9, 0, 24, -6, 1.1, 0.5, 0.85); k.cyl(b, 7, 5.2, 12, 0, 23, -6, 14); k.ball(b, 5.4, 0, 34, -6, 1.1, 0.6, 0.8); k.ball(b, 3.6, 0, 39.6, -5.6, 0.9, 1.1, 0.9); k.ball('#6B5233', 3.3, 0, 41.6, -6.2, 0.95, 0.75, 0.95); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.pagoda(5, 2.8, 3.6, '#E3CFA4', '#B8754A', s * (15 + i * 0.1) + s * i * 6.4, 3, 10 - i * 1.5, 0.93); },
 };
 // 縣市、名稱、位置、模型、高度（公尺，迷霧要擦多高）、半寬、放大倍數（真實建築很大時才要，不寫就是 1）
 export const LANDMARKS = [
@@ -90,6 +57,10 @@ export const LANDMARKS = [
   ['高雄市', '龍虎塔', 120.29238, 22.68051, 'dragontiger', 46, 26], ['屏東縣', '鵝鑾鼻燈塔', 120.85266, 21.90224, 'lighthouse', 45, 24],
   ['宜蘭縣', '蘭陽博物館', 121.83274, 24.86866, 'lanyang', 33, 30], ['花蓮縣', '太魯閣牌樓', 121.62163, 24.15548, 'tarokogate', 31, 32],
   ['台東縣', '三仙台', 121.41104, 23.12316, 'eightarch', 18, 46], ['澎湖縣', '澎湖跨海大橋', 119.5546, 23.65803, 'penghubridge', 38, 40],
+  // 大家都認得的地標：最後一格是「拉到多近才出現」，避免整個台北擠成一團
+  ['台北市', '中正紀念堂', 121.52181, 25.03462, 'ckshall', 50, 24, 1, 13], ['台北市', '圓山大飯店', 121.52629, 25.07861, 'grandhotel', 58, 28, 1, 13], ['台北市', '國立故宮博物院', 121.54849, 25.10236, 'palace', 36, 30, 1, 13],
+  ['台北市', '總統府', 121.51248, 25.03997, 'presidential', 60, 33, 1, 13], ['台北市', '美麗華摩天輪', 121.5575, 25.0834, 'ferriswheel', 72, 26, 1, 13], ['高雄市', '高雄85大樓', 120.3003, 22.6117, 'sky85', 116, 18, 1, 13],
+  ['高雄市', '衛武營', 120.34244, 22.623, 'weiwuying', 24, 42, 1.3, 13], ['高雄市', '佛陀紀念館', 120.44032, 22.75729, 'foguang', 46, 36, 1.2, 13], ['台中市', '高美濕地', 120.54981, 24.31195, 'windmills', 62, 40, 1, 13],
   ['金門縣', '莒光樓', 118.31872, 24.42478, 'juguang', 35, 21], ['連江縣', '媽祖巨神像', 119.91688, 26.16087, 'mazu', 45, 18],
 ];
 export function landmarkGeometry(id) { const k = maker(); M[id](k); return k.done(); }
@@ -109,7 +80,7 @@ const MIN_ZOOM = 11; // 再拉遠地標會擠在一起
 // 拉遠時放大，才看得到
 const grow = (z) => 1.25 * Math.min(42, Math.max(1, 2 ** ((16.6 - z) * 0.96)));
 
-export function addCity3d(map, maplibregl) {
+export function addCity3d(map, maplibregl, pois = null) {
   const before = map.getLayer('highway-name-path') ? 'highway-name-path' : undefined;
   let on = false, ren = null, cfg = null;
   function images() {
@@ -127,21 +98,32 @@ export function addCity3d(map, maplibregl) {
   scene.add(new THREE.HemisphereLight(0xfff6e2, 0x8a7a5c, 1.9));
   const sun = new THREE.DirectionalLight(0xffecc8, 2.2); sun.position.set(-0.6, 1, 0.8); scene.add(sun);
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, side: THREE.DoubleSide });
-  const items = LANDMARKS.map(([, name, lng, lat, id, tall, half, big = 1]) => ({ name, lng, lat, id, tall: tall * big, half: half * big, big, mesh: null, at: maplibregl.MercatorCoordinate.fromLngLat([lng, lat], 0) }));
+  const items = LANDMARKS.map(([, name, lng, lat, id, tall, half, big = 1, from = MIN_ZOOM]) => ({ name, from, lng, lat, id, tall: tall * big, half: half * big, big, mesh: null, at: maplibregl.MercatorCoordinate.fromLngLat([lng, lat], 0) }));
   // 畫面附近的地標；第一次靠近才做模型
   const near = () => {
     if (!on || map.getZoom() < MIN_ZOOM) return [];
     const b = map.getBounds(), dx = (b.getEast() - b.getWest()) * 0.3 + 0.002, dy = (b.getNorth() - b.getSouth()) * 0.3 + 0.002;
-    return items.filter((o) => o.lng > b.getWest() - dx && o.lng < b.getEast() + dx && o.lat > b.getSouth() - dy && o.lat < b.getNorth() + dy);
+    const z = map.getZoom();
+    return items.filter((o) => z >= o.from && o.lng > b.getWest() - dx && o.lng < b.getEast() + dx && o.lat > b.getSouth() - dy && o.lat < b.getNorth() + dy);
   };
+  // 其他景點的公版模型；特色地標旁邊 90 公尺內不重複放
+  const poi = pois && poiLayer({ map, scene, mat: mat.clone(), getItems: pois.getItems, onShow: pois.onShow,
+    taken: ([lng, lat], n) => items.some((o) => { const r = n.includes(o.name) ? 6 : 1; return Math.abs(o.lat - lat) < 0.0008 * r && Math.abs(o.lng - lng) < 0.0009 * r; }) });
   const custom = {
     id: 'b3-landmarks', type: 'custom', renderingMode: '3d',
     onAdd(m, gl) { ren = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true }); ren.autoClear = false; },
     render(gl, a) {
-      const list = near();
-      if (!list.length) return;
+      const list = near(), some = poi?.pick(on);
+      if (!list.length && !some) return;
       const P = new THREE.Matrix4().fromArray(a.defaultProjectionData.mainMatrix), g = grow(map.getZoom());
       for (const o of items) if (o.mesh) o.mesh.visible = false;
+      if (some) {
+        const c = maplibregl.MercatorCoordinate.fromLngLat(poi.anchor(), 0), s = c.meterInMercatorCoordinateUnits();
+        cam.projectionMatrix.copy(P).multiply(new THREE.Matrix4().makeTranslation(c.x, c.y, c.z).scale(new THREE.Vector3(s, -s, s)).multiply(rotX));
+        poi.show(true);
+        ren.resetState(); ren.clearDepth(); ren.render(scene, cam);
+        poi.show(false);
+      }
       // 遠的先畫；每個都先清掉深度，地標才不會被埋在同一塊地的真實樓房裡
       const v = viewOf(map);
       for (const o of list) o.y = v.scale([o.lng, o.lat]); // 0 = 在鏡頭後面
@@ -181,6 +163,7 @@ export function addCity3d(map, maplibregl) {
       if (!map.getLayer('b3-wall')) return;
       for (const id of ids) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
       if (on) map.setPaintProperty('b3-roof', 'fill-extrusion-color', roofs());
+      if (!on) poi?.pick(false);
       fade();
       map.triggerRepaint();
     },

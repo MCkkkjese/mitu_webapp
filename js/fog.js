@@ -1,9 +1,9 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
-  迷霧：仙境雲海版（柔霧紗底層 ＋ 羽化水彩流雲 ＋ 撥霧微光粒子）
+  迷霧：仙境雲海版（柔霧紗底層 ＋ 羽化水彩流雲）
   - 第一層「柔霧紗」先鋪出連綿的暖白仙境薄霧，再於玩家與走過軌跡處羽化擦除，消除單顆貼紙感。
   - 第二層「水彩流雲」綁定地理經緯度格點並大幅交疊，拖曳／縮放時緊扣地圖並隨微風輕緩飄動。
-  - 第三層「撥霧微光」在腳步撥開雲海的邊緣閃爍細緻淡金光點，營造踏入仙境的氛圍。
+  - 以前第三層的發光小點已拿掉（每秒只畫 8 張，看起來一頓一頓），改成飛過的小鳥（js/birds.js）
 */
 import { viewOf } from './look.js';
 const KEY = 'mitu-fog';
@@ -105,19 +105,6 @@ function makeHole() {
   g.fillRect(0, 0, 64, 64);
   return c;
 }
-function makeSpark() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 32;
-  const g = c.getContext('2d');
-  const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-  gr.addColorStop(0, 'rgba(255, 246, 205, 1)');
-  gr.addColorStop(0.5, 'rgba(217, 160, 74, .45)');
-  gr.addColorStop(1, 'rgba(217, 160, 74, 0)');
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 32, 32);
-  return c;
-}
-
 /*
   效能重點（2026-12-27）：
   - 霧本來就是柔焦的，畫布只用螢幕的一半解析度（RES），再由瀏覽器放大，像素量是以前的 1/16
@@ -136,7 +123,7 @@ export function addFog(map, getMe, getPeeks) {
   host.insertBefore(cv, map.getCanvas().nextSibling);
   const ctx = cv.getContext('2d');
   const sprites = makeCloudSprites();
-  const hole = makeHole(), spark = makeSpark();
+  const hole = makeHole();
 
   let w = 0, h = 0, lastDraw = 0;
   function fit() {
@@ -241,18 +228,6 @@ export function addFog(map, getMe, getPeeks) {
       }
     }
 
-    // 3. 撥霧微光粒子
-    if (me) {
-      const mq = map.project(me);
-      const ringPx = Math.max(36, (ME_R * 1.05) / mpp);
-      for (let i = 0; i < 12; i++) {
-        const ang = (i / 12) * Math.PI * 2 + now * 0.00018;
-        const dist = ringPx * (0.84 + 0.24 * Math.sin(now * 0.0011 + i * 1.9));
-        const r = (3.5 + (i % 3)) * 2.2;
-        ctx.globalAlpha = 0.22 + 0.38 * (0.5 + 0.5 * Math.sin(now * 0.0024 + i * 2.3));
-        ctx.drawImage(spark, mq.x + Math.cos(ang) * dist - r, mq.y + Math.sin(ang) * dist * flat - r, r * 2, r * 2);
-      }
-    }
     // 地平線的霧：把遠方收進雲海，天空留乾淨
     if (low > 0) {
       const y = v.horizon, sky = Math.max(1, y);

@@ -10,11 +10,21 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-5';
+const VERSION = '2026.12.29-6';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-6', items: [
+    '地圖預設變成立體，廟、三合院、老街、車站、公園等景點都有自己的立體模型，共 31 種',
+    '新增 9 個特色地標：中正紀念堂、圓山大飯店、故宮、總統府、美麗華摩天輪、高雄 85 大樓、衛武營、佛陀紀念館、高美濕地',
+    '地圖操作更直覺：兩指開合縮放，兩指上下調高低，單指左右轉方向',
+    '獅仔、背包按鈕變大，移到右下角；環視、定位移到右上角',
+    '會閃的光點換成飛過天空的麻雀和鴿子，畫面更順',
+    '今日成果加上圖示和省下的碳排；每個今日任務都能「去地圖解」，地圖上方會提示你在解哪一個',
+    '全台灣和 22 個縣市都有範例活動，會顯示你所在縣市的',
+    '今天走的路線移到個人頁，可以打開地圖看',
+  ] },
   { version: '2026.12.29-5', items: [
     '主頁右側的「獅仔」「背包」按鈕加上文字，角標數字也置中了',
   ] },
@@ -399,9 +409,14 @@ const ASSETS = [
   './css/game.css',
   './js/game.js',
   './js/fog.js',
+  './js/birds.js',
   './js/look.js',
   './js/map-scenery3d.js',
   './js/city3d.js',
+  './js/city3d-kit.js',
+  './js/poi3d.js',
+  './js/daily.js',
+  './js/route-map.js',
   './js/game-lobby.js',
   './js/game-boot.js',
   './js/game-icons.js',
@@ -482,27 +497,27 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
+  './assets/GameScreen-BwOeAmhh.js',
+  './assets/PhotoCheck-DAhe1_Qn.js',
+  './assets/TabBar-WMx1NvOp.js',
+  './assets/UpdateBanner-DbSeomCK.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/BookMap-Dd3UFD1H.js',
-  './assets/cloud-content-0kuDS0Al.js',
-  './assets/firebase-app-C4p9yMtO.js',
-  './assets/friend-parts-t2bcdiNz.js',
-  './assets/friends-BKxdQpYK.js',
-  './assets/game-C6g04VAt.js',
-  './assets/GameScreen-D7I6NUGt.js',
-  './assets/index-CG0RaxqY.js',
+  './assets/cloud-content-BlK3iTFl.js',
+  './assets/daily-D34eqJTS.js',
+  './assets/firebase-app-BRj9gmWB.js',
+  './assets/friends-C9d5A16H.js',
+  './assets/game-786AxzbA.js',
+  './assets/index-BQspKSg6.js',
   './assets/lion-rank-XVg9l_0Q.js',
   './assets/lion-rarity-uRvGwuLv.js',
-  './assets/missions-CqJhhPO5.js',
+  './assets/missions-DjuKrkTb.js',
   './assets/mitu-nav.js',
-  './assets/PhotoCheck-CG9sHA7d.js',
-  './assets/quest-8zOXlwDD.js',
+  './assets/quest-CJ6V-9aP.js',
   './assets/quests-6xQyNWaD.js',
-  './assets/social-xlcvM-mb.js',
-  './assets/TabBar-BdlojUOq.js',
-  './assets/theme-Bv04SVuH.css',
-  './assets/theme-Pqq4UKea.js',
-  './assets/UpdateBanner-BEZmIqSo.js',
+  './assets/social-CB6tWn4s.js',
+  './assets/theme-BOPK5FZm.css',
+  './assets/theme-C0YnJNAn.js',
+  './assets/week-DhNiiY5Q.js',
   // @build-assets-end
 ];
 

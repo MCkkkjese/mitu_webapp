@@ -129,6 +129,7 @@ function AppShell() {
     const onMsg = (e) => {
       if (e.origin !== location.origin) return;
       if (e.data?.type === 'mitu-switch-tab' && e.data.tab) switchTab(e.data.tab);
+      if (e.data?.type === 'mitu-do-mission') { switchTab('map'); window.dispatchEvent(new Event('mitu-now-mission')); } // 活動頁按「去地圖解」
     };
     const onCustom = (e) => {
       if (e.detail) switchTab(e.detail);

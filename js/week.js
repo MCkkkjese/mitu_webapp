@@ -3,7 +3,7 @@
   MiTu 謎途 — 每天走多少、步數與減碳換算、好友動態的紀錄（遊戲地圖 js/game.js 寫，好友頁 src/pages/Friends.jsx 讀）
   存檔（都在 mitu-game 裡，會跟著雲端同步）：
     save.walkLog  { '2026-12-29': 公尺 }，只留最近 35 天
-    save.dayLog   { 日期: { puz 解謎, send 派獅仔叼回, lion 新獅仔, m／b／s: { 縣市: 走幾公尺／撿幾根菸蒂／蓋幾個章 } } }，只留 35 天
+    save.dayLog   { 日期: { puz 解謎, send 派獅仔叼回, quest 地標任務, lion 新獅仔, m／b／s: { 縣市: 走幾公尺／撿幾根菸蒂／蓋幾個章 } } }，只留 35 天
     save.news     [{ t 時間, k 種類, x 名稱 }]，新的在前面，最多 30 筆
   另外存在手機、不上傳：mitu-route { d 日期, p: [[經度, 緯度]…] } 今天走的路線；mitu-county 現在在哪個縣市
   換算方式（要調整只改這兩個數字）：
@@ -54,7 +54,7 @@ export function addDay(save, k, n, county = null, now = new Date()) {
 const sum = (o, area = '') => Object.entries(isObj(o) ? o : {}).reduce((a, [c, v]) => a + ((area ? (area === 'all' ? c !== '_' : c === area) : true) ? Number(v) || 0 : 0), 0);
 export function dayStats(save, day = dayKey()) {
   const d = isObj(save?.dayLog?.[day]) ? save.dayLog[day] : {}, m = Number(save?.walkLog?.[day]) || 0;
-  return { m, steps: stepsOf(m), butts: sum(d.b), stamps: sum(d.s), puz: d.puz || 0, send: d.send || 0, lion: d.lion || 0 };
+  return { m, steps: stepsOf(m), butts: sum(d.b), stamps: sum(d.s), puz: d.puz || 0, send: d.send || 0, quest: d.quest || 0, lion: d.lion || 0 };
 }
 // 某個官方活動裡，這支手機累積了多少
 export function activityScore(save, a) {

@@ -39,3 +39,18 @@ export const Logo = ({ className = '' }) => (
     <circle cx="812" cy="757" r="26" fill="var(--color-mustard)" stroke="var(--color-line)" strokeWidth="8" />
   </svg>
 );
+
+/* ---------- 活動頁：今日成果、今日任務 ---------- */
+export const IconSteps = (p) => <Line {...p}><path d="M7.5 13.5c-1.8 0-3-2.2-3-5s1.1-4.7 2.8-4.7 2.7 1.9 2.7 4.400c0 2-.6 2.7-.6 3.800M7 13.400l.2 1.800a1.9 1.9 0 0 0 3.8-.3l-.4-2.9" /><path d="M16.5 17.500c1.8 0 3-2.2 3-5s-1.1-4.7-2.8-4.7-2.7 1.9-2.7 4.400c0 2 .6 2.7.6 3.800M17 17.400l-.2 1.800a1.9 1.9 0 0 1-3.8-.3l.4-2.9" /></Line>;
+export const IconLeaf = (p) => <Line {...p}><path d="M5 19C4 10 9 4.5 20 4c.5 10-4.5 15.5-12 14.500M5 19c2-5 5-8 9.5-10M4 21l1-2" /></Line>;
+export const IconPawPrint = (p) => <Line {...p}><circle cx="5.8" cy="11" r="1.7" /><circle cx="9.8" cy="6.5" r="1.9" /><circle cx="14.2" cy="6.5" r="1.9" /><circle cx="18.2" cy="11" r="1.7" /><path d="M12 11.500c-2.9 0-5 3-5 5.3 0 2.5 2.8 2.1 5 2.100s5 .4 5-2.100c0-2.3-2.1-5.3-5-5.300Z" /></Line>;
+export const IconButt = (p) => <Line {...p}><path d="M3 15h13v4H3ZM7.5 15v4M18.5 15v4M21 15v4" /><path d="M18.5 12c0-2.5-3-2-3-4.5 0-1.7 1.5-2 1.5-3.500M21.5 12c0-2-1.3-2.7-2.2-3.5" /></Line>;
+export const IconPuzzle = (p) => <Line {...p}><path d="M9 5a2 2 0 1 1 4 0h5v5a2 2 0 1 0 0 4v5h-5a2 2 0 1 0-4 0H4v-5a2 2 0 1 0 0-4V5Z" /></Line>;
+export const IconLandmark = (p) => <Line {...p}><path d="M3 9.5 12 4l9 5.500M5 10v8M10 10v8M14 10v8M19 10v8M3 20.500h18" /></Line>;
+export const IconSound = (p) => <Line {...p}><path d="M4 9.500v5h3.500L12 18.500v-13L7.5 9.500ZM15.5 9a4 4 0 0 1 0 6M18 6.500a7.5 7.5 0 0 1 0 11" /></Line>;
+export const IconNavigate = (p) => <Line {...p}><path d="M20.5 3.5 3.5 10.500l7 3 3 7Z" /></Line>;
+export const IconJar = (p) => <Line {...p}><path d="M8 3.500h8v3H8ZM8.5 6.500C6 8.5 5.5 10 5.5 13v5a2.5 2.5 0 0 0 2.5 2.500h8a2.5 2.5 0 0 0 2.5-2.500v-5c0-3-.5-4.5-3-6.500M5.5 13h13" /></Line>;
+export const IconStampMark = (p) => <Line {...p}><path d="M9.5 14c1-3-1.5-4-1.5-6.500a4 4 0 0 1 8 0C16 10 13.5 11 14.5 14M5 14h14v4H5ZM6 21h12" /></Line>;
+export const IconPiece = (p) => <Line {...p}><path d="M5 4h14v11.500l-3-1.5-3.5 3-3-2.500L5 17ZM5 20.500h14M9 8.500h6" /></Line>;
+export const IconClue = (p) => <Line {...p}><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M9 9.200c.2-1 .9-1.5 1.7-1.5 1 0 1.7.6 1.7 1.5 0 1.2-1.7 1.3-1.7 2.500M10.7 13.600v.1" /></Line>;
+export const MISSION_ICON = { walk: IconSteps, leaf: IconLeaf, sound: IconSound, nav: IconNavigate, item: IconJar, butt: IconButt, stamp: IconStampMark, piece: IconPiece, clue: IconClue };

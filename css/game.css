@@ -469,6 +469,7 @@ body.playmenu-open .gm-layer-wrap {
   pointer-events: none;
 }
 .gm-layer-pop {
+  position: absolute; top: 0; right: 58px;
   width: 224px;
   padding: 12px;
   border-radius: 20px;

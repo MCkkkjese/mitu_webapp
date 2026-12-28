@@ -1,8 +1,8 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
-  主頁地圖的視角：單指往下拖＝鏡頭壓低（接近第一人稱、看得到天空和地平線），往上拖＝拉高；左右拖＝轉方向
+  主頁地圖的視角：單指左右拖＝轉方向；兩指開合＝縮放；兩指一起往上推＝鏡頭壓低（接近第一人稱、看得到天空和地平線），往下拉＝拉高
   - 壓低超過 60 度時，鏡頭會慢慢靠近小人、小人往畫面下方移，看起來像站在小人後面
-  - 右側「移動地圖」鈕可切回以前的拖曳平移；雙指縮放兩種模式都能用
+  - 「移動地圖」鈕可切回以前的拖曳平移；兩指的縮放和仰角兩種模式都能用
   - 迷霧（js/fog.js）、地標（js/city3d.js）用 viewOf() 算遠近，畫面外和鏡頭後面的東西才不會亂跑
 */
 export const PITCH = { min: 20, home: 55, max: 82 };
@@ -28,7 +28,7 @@ export function viewOf(map) {
 
 export function addLook(map, { onChange } = {}) {
   const box = map.getCanvasContainer(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let on = false, raf = 0, id = null, x = 0, y = 0, moved = false, dx = 0, dy = 0, fingers = new Set();
+  let on = false, raf = 0, id = null, x = 0, y = 0, moved = false, dx = 0, dy = 0, fingers = new Map(), tilt = 0;
   const padFor = (pitch) => ({ top: Math.round(map.getCanvas().clientHeight * 0.36 * closeness(pitch)), bottom: 0, left: 0, right: 0 });
   // 轉到某個角度要用的鏡頭設定（縮放跟著遠近一起變）
   const camera = (pitch, bearing) => {
@@ -38,34 +38,55 @@ export function addLook(map, { onChange } = {}) {
   };
   const step = () => {
     raf = 0;
-    if (id === null) { dx *= 0.9; dy *= 0.86; } // 放手後再滑一小段
+    if (id === null && tilt !== 2) { dx *= 0.9; dy *= 0.86; } // 放手後再滑一小段
     if (Math.abs(dx) + Math.abs(dy) < 0.15) { dx = dy = 0; return; }
-    map.jumpTo(camera(map.getPitch() + dy * 0.2, map.getBearing() - dx * 0.3));
-    if (id !== null) dx = dy = 0; else raf = requestAnimationFrame(step);
+    map.jumpTo(camera(map.getPitch() - dy * 0.24, map.getBearing() - dx * 0.3));
+    if (id !== null || tilt === 2) dx = dy = 0; else raf = requestAnimationFrame(step);
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
   const drop = () => { id = null; };
   box.addEventListener('pointerdown', (e) => {
-    fingers.add(e.pointerId);
+    fingers.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY });
+    if (fingers.size > 2) endTilt(); else if (fingers.size === 2) { tilt = 1; for (const f of fingers.values()) { f.x0 = f.x; f.y0 = f.y; } }
     dx = dy = 0;
     if (!on || fingers.size > 1 || (e.pointerType === 'mouse' && e.button !== 0)) { drop(); return; } // 第二根手指放上來：交給雙指縮放
     id = e.pointerId; x = e.clientX; y = e.clientY; moved = false;
   });
-  let vx = 0, vy = 0, at = 0;
+  let vx = 0, at = 0;
+  // 兩指仰角：tilt 0 沒有、1 看不出是縮放還是仰角、2 正在調仰角、3 是縮放（交給地圖）
+  function endTilt() {
+    if (tilt === 2) { map.touchZoomRotate.enable(on ? { around: 'center' } : undefined); if (!on) map.dragPan.enable(); }
+    tilt = 0;
+  }
+  function tiltMove(e) {
+    const f = fingers.get(e.pointerId), before = f.y;
+    f.x = e.clientX; f.y = e.clientY;
+    if (tilt === 1) {
+      const [a, b] = [...fingers.values()], ay = a.y - a.y0, by = b.y - b.y0, gap = Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(a.x0 - b.x0, a.y0 - b.y0);
+      if (Math.abs(gap) > 16) { tilt = 3; return; }
+      if (Math.min(Math.abs(ay), Math.abs(by)) < 5 || ay * by < 0) return; // 兩指要往同一個方向
+      if (Math.abs(a.x - a.x0) + Math.abs(b.x - b.x0) > Math.abs(ay) + Math.abs(by)) { tilt = 3; return; }
+      tilt = 2; map.stop(); map.dragPan.disable(); map.touchZoomRotate.disable();
+      return;
+    }
+    if (tilt === 2) { dy += (f.y - before) / 2; kick(); }
+  }
   addEventListener('pointermove', (e) => {
+    if (tilt && fingers.has(e.pointerId)) { tiltMove(e); return; }
     if (e.pointerId !== id) return;
     const mx = e.clientX - x, my = e.clientY - y;
     if (!moved) { if (Math.hypot(mx, my) < 6) return; moved = true; document.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show')?.querySelector('.maplibregl-ctrl-attrib-button')?.click(); } // 開始轉就把版權文字收成小圖示（和拖動地圖時一樣） // 輕點還是點地圖上的東西
-    x = e.clientX; y = e.clientY; dx += mx; dy += my;
-    vx = vx * 0.6 + mx * 0.4; vy = vy * 0.6 + my * 0.4; at = performance.now();
+    x = e.clientX; y = e.clientY; dx += mx; // 單指只轉方向，仰角用兩指
+    vx = vx * 0.6 + mx * 0.4; at = performance.now();
     kick();
   });
   const up = (e) => {
     fingers.delete(e.pointerId);
+    if (fingers.size < 2) endTilt();
     if (e.pointerId !== id) return;
     drop();
-    if (moved && !still && performance.now() - at < 60) { dx = clamp(vx, -30, 30); dy = clamp(vy, -22, 22); kick(); }
-    vx = vy = 0;
+    if (moved && !still && performance.now() - at < 60) { dx = clamp(vx, -30, 30); kick(); }
+    vx = 0;
   };
   addEventListener('pointerup', up);
   addEventListener('pointercancel', up);
@@ -77,7 +98,8 @@ export function addLook(map, { onChange } = {}) {
       if (!fingers.size && map.getZoom() < FAR_ZOOM && map.getPitch() > CLOSE_FROM + 0.1) map.easeTo({ pitch: CLOSE_FROM, padding: padFor(CLOSE_FROM), duration: 350 });
     }, 60);
   });
-  // 滑鼠右鍵、雙指上下也能改角度：放手後把小人的位置補正
+  map.touchPitch.disable(); // 兩指仰角自己處理，壓低時才會慢慢靠近小人
+  // 滑鼠右鍵也能改角度：放手後把小人的位置補正
   map.on('pitchend', (e) => { if (e.originalEvent) { const p = padFor(map.getPitch()); if (Math.abs(p.top - (map.getPadding().top || 0)) > 2) map.easeTo({ padding: p, duration: 250 }); } });
 
   return {

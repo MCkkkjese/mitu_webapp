@@ -62,3 +62,12 @@ p.card.pf-empty { padding: 16px; }
   transition: opacity .2s, transform .2s; white-space: nowrap;
 }
 .gm-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+
+/* 今天走的路線 */
+.pf-route { padding: 14px 16px 8px; }
+.pf-route > svg { display: block; width: 100%; height: auto; border-radius: 14px; background: var(--green-soft); }
+.pf-route-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; text-align: center; font-size: 13px; color: var(--muted); }
+.pf-route-nums b { display: block; font-size: 20px; line-height: 1.2; color: var(--green-dark); }
+.pf-route-map { flex: 1; margin: 4px 16px calc(env(safe-area-inset-bottom) + 96px); border-radius: 22px; overflow: hidden; background: var(--green-soft); }
+.pf-route-dot { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #FBF8F0; background: var(--green); box-shadow: 0 2px 6px rgba(35, 48, 42, .35); }
+.pf-route-dot.is-end { width: 24px; height: 24px; background: var(--gold); }

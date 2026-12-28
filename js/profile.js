@@ -11,6 +11,8 @@ import { shareOrDownloadCard } from './share-card.js';
 import { playSfx } from './sfx.js';
 import { stampIcon } from './game-icons.js';
 import { ROSTER } from './game-lobby.js';
+import { readRoute, dayStats, co2Of } from './week.js';
+import { routeSvg, openRoute, closeRoute } from './route-map.js';
 
 const $ = (id) => document.getElementById(id);
 const read = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? fb; } catch (e) { return fb; } };
@@ -143,6 +145,29 @@ if ($('pfShareBtn')) {
   });
 }
 
+/* ---------- 今天走的路線 ---------- */
+function renderRoute() {
+  const pts = readRoute(), d = dayStats(game);
+  $('pfRoute').innerHTML = pts.length > 1
+    ? `${routeSvg(pts)}<div class="pf-route-nums"><span><b>${d.steps.toLocaleString()}</b>步</span><span><b>${(d.m / 1000).toFixed(1)}</b>公里</span><span><b>${co2Of(d.m).toFixed(2)}</b>公斤碳排省下</span></div><button type="button" class="pf-share-btn" id="pfRouteOpen">看地圖</button>`
+    : '<p class="pf-empty">今天還沒有路線。打開地圖走一小段，就會畫在這裡。路線只存在這支手機。</p>';
+}
+$('pfRoute').addEventListener('click', (e) => {
+  if (!e.target.closest('#pfRouteOpen')) return;
+  $('pfRoutePanel').hidden = false;
+  requestAnimationFrame(() => $('pfRoutePanel').classList.add('is-open'));
+  $('pfRouteClose').focus({ preventScroll: true });
+  openRoute($('pfRouteMap'), readRoute()).catch(() => { toast('地圖載入失敗，請檢查網路'); });
+});
+function shutRoute() {
+  if ($('pfRoutePanel').hidden) return;
+  $('pfRoutePanel').classList.remove('is-open');
+  setTimeout(() => { $('pfRoutePanel').hidden = true; closeRoute(); }, 300);
+  $('pfRouteOpen')?.focus({ preventScroll: true });
+}
+$('pfRouteClose').addEventListener('click', shutRoute);
+addEventListener('keydown', (e) => { if (e.key === 'Escape') shutRoute(); });
+
 /* ---------- 紀念章冊 ---------- */
 const KIND_COLOR = { heritage: '#7A5437', culture: '#3E6B4F', landmark: '#C08A2E', oldshop: '#2C4F3A' };
 function renderStamps() {
@@ -196,7 +221,7 @@ function refresh() {
   shown = now;
   renderId();
   if (!editing) { $('pfNick').value = profile.name || ''; $('pfReal').value = profile.realName || ''; dirty(); }
-  renderStats(); renderStamps(); renderHistory();
+  renderStats(); renderRoute(); renderStamps(); renderHistory();
 }
 refresh();
 const hiddenTab = () => { try { return window.frameElement?.style.visibility === 'hidden'; } catch (e) { return false; } };

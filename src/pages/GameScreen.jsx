@@ -5,13 +5,15 @@
   ⚠️ 遊戲引擎是用 id 找元素（gmScore、gmStamp、gmSheet…），這裡的 id／class／data-act 不能隨便改。
     React 畫好之後（useEffect）才載入 js/game-boot.js，引擎才找得到這些元素。
 
-  mode="home"：主頁＝遊戲畫面。右側兩顆圓鈕：獅仔（派獅仔、集合）、背包（背包、圖鑑），點開往下展開；最下面是定位鈕。任務在主導覽列。
+  mode="home"：主頁＝遊戲畫面。右下角兩顆大圓鈕：獅仔（我的獅仔、派獅仔、集合）、背包（背包、圖鑑），點開往上展開；右上角是圖層、環視、定位。任務在主導覽列的「活動」，按「去地圖解」過來時上方會有任務提示（MissionBanner）。
     還沒開始遊戲：上方「附近探索」卡片；從組隊頁出發（index.html?start=team）：先跑載入畫面，之後上方是計分板和遊戲選單（遊戲中，sessionStorage mitu-playing）。
   mode="game"：遊戲頁。大廳（載入畫面）→ 計分板＋下方遊戲按鍵，中間是「拍照驗證」（原本的蓋章）。
 */
 import { useEffect, useState } from 'react';
 import { GlassButton, GlassCard } from '../components/liquid-glass';
 import { Card, Btn, RoundBtn } from '../ui/book';
+import MissionBanner from '../ui/MissionBanner';
+import { getNow } from '../../js/daily.js';
 import PhotoCheck from './PhotoCheck';
 
 const TIER_NAMES = ['見習偵探', '巷弄偵探', '社區偵探', '街區偵探', '城鎮偵探', '城市偵探', '山海偵探', '環島偵探', '傳說偵探', '謎途大師'];
@@ -167,8 +169,10 @@ export default function GameScreen({ mode = 'game' }) {
   const [avatarReady, setAvatarReady] = useState(false);
   const [fogHint, setFogHint] = useState(() => sessionStorage.getItem('mitu-fog-hint-off') !== '1');
   const home = mode === 'home';
+  const [mission, setMission] = useState(() => !!getNow()); // 有任務提示時，迷霧提示先讓位
+  useEffect(() => { const on = () => setMission(!!getNow()); addEventListener('mitu-now-mission', on); return () => removeEventListener('mitu-now-mission', on); }, []);
   const playing = home && sessionStorage.getItem('mitu-playing') === '1';
-  // 主頁右側：獅仔、背包兩顆圓鈕，點開往下展開兩格（一次只開一組，點地圖收起來）
+  // 主頁右下：獅仔、背包兩顆圓鈕，點開往上展開（一次只開一組，點地圖收起來）
   const [group, setGroup] = useState(null);
   useEffect(() => {
     if (!group) return undefined;
@@ -251,6 +255,7 @@ export default function GameScreen({ mode = 'game' }) {
             <Svg><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></Svg>
           </RoundBtn>
         </div>
+        {home && playing && <MissionBanner className="mt-2 mr-[62px]" />}
         <div className="gm-feed" id="gmFeed" aria-live="polite" />
       </header>
 
@@ -258,7 +263,8 @@ export default function GameScreen({ mode = 'game' }) {
       {home && !playing && (
         <div className="gm-home-top fixed inset-x-4 z-10 flex flex-col items-start gap-2" style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}>
           <div className="w-full"><PlayerTopCard avatarReady={avatarReady} /></div>
-          {fogHint && (
+          <MissionBanner className="w-[calc(100%-62px)]" />
+          {fogHint && !mission && (
             <div className="inline-flex items-center gap-1.5 rounded-full bg-cream/90 px-3 py-1 text-[11.5px] font-bold text-line shadow-[0_4px_14px_rgba(35,48,42,.12)]">
               <Svg size={14} sw={2}><path d="M6.5 18h10a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 6.5 11a3.5 3.5 0 0 0 0 7Z" /></Svg>
               <span>迷霧覆蓋中・移動腳步撥開雲霧探索未知地標</span>
@@ -272,10 +278,19 @@ export default function GameScreen({ mode = 'game' }) {
         </div>
       )}
 
-      {/* 右上角：Google Maps 風格地圖圖層切換鈕（切換經典繪本／荒野雜草／幽秘森林／金字塔風格） */}
+      {/* 右上角：圖層、環視、定位，由上往下 */}
       <div className="gm-layer-wrap" id="gmLayerWrap">
         <RoundBtn css id="gmLayerBtn" label="切換地圖模式與風格" className="gm-layer-btn">
           <Svg size={21}><path d="m12 3 9 4.5-9 4.5-9-4.5Z" /><path d="m3 12 9 4.5 9-4.5" /><path d="m3 16.5 9 4.5 9-4.5" /></Svg>
+        </RoundBtn>
+        {/* 單指手勢：環視（左右轉方向）或移動地圖；仰角、縮放都用兩指（js/look.js） */}
+        <RoundBtn css id="gmLook" label="改成拖動地圖" className="gm-look">
+          <span className="is-eye"><Svg size={22}><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="2.8" /></Svg></span>
+          <span className="is-hand"><Svg size={22}><path d="M12 3v18M3 12h18M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5" /></Svg></span>
+          <small id="gmLookText">環視</small>
+        </RoundBtn>
+        <RoundBtn css id="gmLocate" label="回到我的位置" className="gm-locate">
+          <Svg><circle cx="12" cy="12" r="3.2" /><circle cx="12" cy="12" r="7.5" /><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" /></Svg>
         </RoundBtn>
         <div className="gm-layer-pop" id="gmLayerPop" role="dialog" aria-label="地圖模式與風格" hidden>
           <div className="gm-layer-title">地圖模式</div>
@@ -313,32 +328,23 @@ export default function GameScreen({ mode = 'game' }) {
         </div>
       </div>
 
-      {/* 右側：主頁＝獅仔、背包兩顆展開鈕，最下面是回到我的位置 */}
+      {/* 右下角、導覽列上方：獅仔、背包兩顆大按鈕，點開往上展開 */}
       <div className="gm-side">
         {home && (
           <>
             <SideGroup id="gmGroupLion" label="獅仔" open={group === 'lion'} onToggle={() => setGroup((g) => (g === 'lion' ? null : 'lion'))}
-              icon={<IconLion size={27} />} badge={<b className="gm-badge" id="gmBuddyN">0</b>}>
+              icon={<IconLion size={34} />} badge={<b className="gm-badge" id="gmBuddyN">0</b>}>
               <span onClick={() => setGroup(null)}><DockBtn v id="gmPetsBtn" act="pets" label="我的獅仔" extra={<b className="gm-badge" id="gmPetNew" hidden>新</b>}><IconMyLion size={26} /></DockBtn></span>
               <DockBtn v id="gmSend" act="send" label="派獅仔" extra={<i className="gm-cd" />}><IconLion size={26} /></DockBtn>
               <DockBtn v id="gmGather" act="gather" label="集合"><IconPolice size={26} /></DockBtn>
             </SideGroup>
             <SideGroup id="gmGroupBag" label="背包" open={group === 'bag'} onToggle={() => setGroup((g) => (g === 'bag' ? null : 'bag'))}
-              icon={<IconBackpack size={25} />} badge={<b className="gm-badge" id="gmBagCount" hidden />}>
+              icon={<IconBackpack size={32} />} badge={<b className="gm-badge" id="gmBagCount" hidden />}>
               <span onClick={() => setGroup(null)}><DockBtn v id="gmBackpackBtn" act="backpack" label="背包"><IconBackpack size={25} /></DockBtn></span>
               <span onClick={() => setGroup(null)}><DockBtn v id="gmBook" act="book" label="圖鑑"><IconBook size={25} /></DockBtn></span>
             </SideGroup>
           </>
         )}
-        {/* 單指手勢：環視（上下調仰角、左右轉方向）或移動地圖（js/look.js） */}
-        <RoundBtn css id="gmLook" label="改成拖動地圖" className="gm-look">
-          <span className="is-eye"><Svg size={22}><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="2.8" /></Svg></span>
-          <span className="is-hand"><Svg size={22}><path d="M12 3v18M3 12h18M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5" /></Svg></span>
-          <small id="gmLookText">環視</small>
-        </RoundBtn>
-        <RoundBtn css id="gmLocate" label="回到我的位置" className="gm-locate">
-          <Svg><circle cx="12" cy="12" r="3.2" /><circle cx="12" cy="12" r="7.5" /><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" /></Svg>
-        </RoundBtn>
       </div>
 
       {/* 遊戲頁：下方一排遊戲按鍵（純淨沉穩外框玻璃，互動時僅內層按鍵跳動） */}
@@ -354,7 +360,6 @@ export default function GameScreen({ mode = 'game' }) {
         <CloseBtn data-close-quest="" />
         <div className="gm-body">
           <h2 id="gmQuestTitle">今日任務</h2>
-          <p className="gm-meta">每天換一組，完成一項 +100 分</p>
           <ul className="gm-missions" id="gmMissions" />
           <h3 className="gm-land-title">地標任務</h3>
           <div className="gm-land" id="gmLandQuest" />

@@ -32,10 +32,12 @@ async function client() {
 /* ---------- 官方活動 ---------- */
 const okAct = (a) => typeof a.title === 'string' && METRICS[a.metric] && Number.isFinite(a.fromMs) && Number.isFinite(a.toMs) && a.target > 0;
 async function pullActivities() {
-  const all = (await cloudList('activities', true)).filter((a) => a.active && okAct(a) && Date.now() < a.toMs + 7 * 864e5).slice(0, 20);
-  const list = await Promise.all(all.map(async (a) => { const t = await one(`activities/${a.id}/stats/total`); return { ...a, areaName: areaName(a.area), n: Number(t?.n) || 0, people: Number(t?.people) || 0 }; }));
+  const all = (await cloudList('activities', true)).filter((a) => a.active && okAct(a) && Date.now() < a.toMs + 7 * 864e5).slice(0, 80), st = read(STATE, {}) || {}, now = here();
+  const mine = (a) => a.area === 'all' || a.area === now || Object.keys(st.sent || {}).some((k) => k.endsWith(`:${a.id}`)); // 只抓跟自己有關的總數，省流量
+  const list = await Promise.all(all.filter(mine).map(async (a) => { const t = await one(`activities/${a.id}/stats/total`); return { ...a, areaName: areaName(a.area), n: Number(t?.n) || 0, people: Number(t?.people) || 0 }; }));
   write(ACTS, list.sort((a, b) => a.toMs - b.toMs));
 }
+// 換了縣市：馬上重抓，不等下一次
 export const activities = () => arr(read(ACTS, [])).filter(okAct);
 export const myScore = (a) => activityScore(read('mitu-game', {}), a);
 async function sendScores(c, st) {
