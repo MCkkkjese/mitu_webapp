@@ -2812,8 +2812,8 @@ async function downloadArea(center, { radius = 3000, quiet = false, onProgress =
 }
 
 /* ========== 遊戲按鍵：派獅仔、集合、背包、圖鑑（主頁在右側，game.html 在下方） ========== */
-// 獅仔等級越高聞得越遠：150 公尺起，最高等級那隻每升一級多 10 公尺
-const sendRange = () => 150 + (Math.max(1, ...save.buddyList.map((id) => petLv(save.pets[id]))) - 1) * 10;
+// 獅仔等級越高聞得越遠：200 公尺起，最高等級那隻每升一級多 10 公尺
+const sendRange = () => 200 + (Math.max(1, ...save.buddyList.map((id) => petLv(save.pets[id]))) - 1) * 10;
 const cooling = {}, coolTimers = {};
 function clearCool(id) {
   clearInterval(coolTimers[id]);
@@ -2840,13 +2840,21 @@ const DIRS = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'
 const dirOf = (from, to) => DIRS[Math.round((((bearingOf(from, to) % 360) + 360) % 360) / 45) % 8];
 const SP_NAME = { item: '老物件', clue: '線索卡', buddy: '獅仔', butt: '菸蒂', bottle: '保特瓶', cake: '雞蛋糕', sausage: '烤香腸', kueh: '紅龜粿' };
 
-// 派獅仔：獅仔跑去把 150 公尺內最近的東西叼回來
+// 平常只準備身邊 3×3 格（約 150 公尺），獅仔聞得更遠，派出去時多看一圈（5×5 格，約 300 公尺）；多看的用完就丟，走近時再重算
+function spawnsInReach() {
+  const cx = Math.floor(me[0] / CELL), cy = Math.floor(me[1] / CELL), had = new Set(spawnCache.keys());
+  for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) { cellSpawns(cx + dx, cy + dy); trashSpawns(cx + dx, cy + dy); }
+  const all = [...spawnCache.values()].flat();
+  for (const key of [...spawnCache.keys()]) if (!had.has(key)) spawnCache.delete(key);
+  return all;
+}
+// 派獅仔：獅仔跑去把 200 公尺內最近的東西叼回來
 function sendBuddy() {
   if (!me || checkSpeedLock()) return;
   if (!save.buddies) { toast('還沒有獅仔！先到附近的地方聽故事、答對題，牠才會現身'); return; }
   if (cooling.gmSend) { toast(`獅仔在休息，${coolLeft('gmSend')} 秒後再派`); return; }
   let best = null, bd = Infinity;
-  for (const list of spawnCache.values()) for (const s of list) {
+  for (const s of spawnsInReach()) {
     if (save.taken[s.id] || s.t === 'buddy') continue; // 藏起來的（hidden）東西獅仔也聞得到
     const d = meters(me, s.pos);
     if (d < bd) { bd = d; best = s; }
