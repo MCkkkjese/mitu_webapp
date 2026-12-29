@@ -421,6 +421,18 @@ $('logoutBtn').addEventListener('click', () => {
 });
 renderAccountSummary(); renderShop(); refreshShop();
 
+// 管理員帳號才看得到的入口
+(async () => {
+  if (!localStorage.getItem('mitu-auth-user') && !Object.keys(localStorage).some((k) => k.startsWith('firebase:authUser'))) return; // 沒登入就不用載入 Firebase
+  try {
+    const { admin } = await (await import('./firebase-app.js')).whoAmI();
+    if (!admin) return;
+    const a = document.createElement('a');
+    a.className = 'st-row'; a.href = 'admin.html'; a.innerHTML = '<span class="st-grow"><strong>管理員後台</strong></span>';
+    $('aboutVersionRow').after(a);
+  } catch (e) {}
+})();
+
 // ===== 隱藏管理員後台入口：關於謎途 → 「版本」連續按 5 下 =====
 (function setupAdminEasterEgg() {
   const row = $('aboutVersionRow');

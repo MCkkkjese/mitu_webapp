@@ -44,6 +44,7 @@
     <section class="card ad-login" id="viewAdminLogin">
       <h2>管理員登入</h2>
       <p class="ad-sub">閒置 20 分鐘或關掉分頁會自動登出。</p>
+      <p class="ar-note" id="adWho" role="status" hidden></p>
       <form id="adminLoginForm" class="ad-form" novalidate>
         <label class="ad-field">
           <span>管理員帳號</span>
@@ -54,8 +55,9 @@
           <input type="password" id="adPass" placeholder="請輸入密碼" autocomplete="current-password" required />
         </label>
         <p class="ad-err" id="adLoginErr" role="alert" hidden></p>
-        <button class="fr-cta ad-submit" type="submit" id="btnAdminLogin">登入後台</button>
+        <button class="fr-cta ad-submit" type="submit" id="btnAdminLogin" disabled>載入中…</button>
       </form>
+      <a class="fr-btn fr-btn-line ad-demo-link" href="admin.html?demo=1">先看示範後台（不用登入）</a>
     </section>
 
     <!-- 密碼太弱：先換掉才能進後台 -->

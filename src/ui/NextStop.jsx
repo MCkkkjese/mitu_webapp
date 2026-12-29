@@ -44,11 +44,13 @@ export function stepOf(v) {
   return { at: v.way.d > 35 ? 1 : 2, near: true, title: v.way.d > 35 ? '快到了！找到照片裡的地方' : '就是這裡，拍一張照過關', tip: v.stop.img ? '站到和照片一樣的角度再拍' : '看線索找到它，把它拍下來' };
 }
 const Tick = () => <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
-function StepBar({ at }) {
+// 三個箭頭框一個接一個：走過去 → 找到它 → 拍照過關
+function StepBar({ at, pts }) {
   return (
-    <ol className="m-0 flex list-none items-center gap-1 p-0" aria-label={`第 ${at + 1} 步：${STEPS[at]}`}>
+    <ol className="m-0 flex list-none p-0" aria-label={`第 ${at + 1} 步：${STEPS[at]}`}>
       {STEPS.map((t, i) => (
-        <li key={t} className={`flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full py-0.5 text-[12.5px] font-bold whitespace-nowrap ${i === at ? 'bg-[#D8703F] text-white' : i < at ? 'bg-forest/15 text-forest' : 'bg-line/8 text-line-soft'}`}>{i < at ? <Tick /> : <b>{i + 1}</b>}{t}</li>
+        <li key={t} aria-current={i === at ? 'step' : undefined} style={{ clipPath: `polygon(0 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 0 100%${i ? ', 11px 50%' : ''})` }}
+          className={`flex h-8 min-w-0 items-center justify-center gap-1 text-[13.5px] font-bold whitespace-nowrap ${i ? '-ml-[7px] pr-2 pl-4' : 'rounded-l-[10px] pr-3 pl-2'} ${i === 2 ? 'flex-[1.5]' : 'flex-1'} ${i === at ? 'bg-[#D8703F] text-white' : i < at ? 'bg-[#C5D5C4] text-forest' : 'bg-[#E3DCCB] text-line-soft'}`}>{i < at && <Tick />}{t}{i === 2 && pts ? <b className="text-[12.5px]">+{pts} 分</b> : null}</li>
       ))}
     </ol>
   );
@@ -91,7 +93,7 @@ function TaskPanel({ v, onClose, onClue }) {
           {side.map((x) => <button key={x.id} type="button" onClick={() => { onClose(); window.mituSideOpen(x.id); }} className="mt-2 flex min-h-13 w-full items-center gap-3 rounded-2xl border-0 bg-[#E0982B]/16 px-3 text-left text-line"><span className={`grid size-8 shrink-0 place-items-center rounded-lg ${x.done ? 'bg-forest text-cream' : 'bg-[#E0982B] text-[#3A2606]'}`}>{x.done ? <Tick /> : <b className="text-[15px]">店</b>}</span><span className="min-w-0 flex-1"><b className="block truncate text-base">{x.n}</b><small className="text-[13px] text-line-soft">{x.t}</small></span><span className={`shrink-0 text-[14px] font-bold ${x.done ? 'text-forest' : ''}`}>{x.done ? '認識了' : x.d != null ? fmt(x.d) : ''}</span></button>)}
         </section>
       )}
-      {on && <Btn css tone="cream" size="md" className="mt-4 w-full" onClick={() => { window.mituTripOverview?.(); onClose(); }}>在地圖上看整條路線</Btn>}
+      {on && <Btn css tone="cream" size="md" className="mt-4 w-full" onClick={() => { window.mituTripOverview?.(true); onClose(); }}>在地圖上看整條路線</Btn>}
       {ask ? <Sure text={exitText(v?.room || 0)} no="繼續玩" yes="退出遊戲" onNo={() => setAsk(false)} onYes={() => window.mituExit?.()} /> : <button type="button" onClick={() => setAsk(true)} className="mt-2 min-h-11 w-full border-0 bg-transparent text-[15px] font-bold text-[#A33A22]">退出遊戲</button>}
     </Sheet>
   );
@@ -133,16 +135,17 @@ function Detail({ v, onClose }) {
 }
 
 export default function NextStop() {
-  const [v, setV] = useState(null), [open, setOpen] = useState(false), [final, setFinal] = useState(false), [tasks, setTasks] = useState(false), [lost, setLost] = useState(false), [team, setTeam] = useState(false);
+  const [v, setV] = useState(null), [open, setOpen] = useState(false), [final, setFinal] = useState(false), [tasks, setTasks] = useState(false), [lost, setLost] = useState(false), [team, setTeam] = useState(false), [far, setFar] = useState(false); // far：正在看整條路線
   const box = useRef(null);
   useEffect(() => {
     let key = '';
     const on = () => { const x = window.mituTrip?.view(), n = x ? { ...x, side: (window.mituSide?.() || []).map((o) => ({ ...o, d: o.d == null ? null : Math.round(o.d / 10) * 10 })) } : null, k = JSON.stringify(n && { ...n, way: n.way && [n.way.dir, Math.round(n.way.d / 10)] }); if (k !== key) { key = k; setV(n); } };
     const show = () => setOpen(true); // 點地圖上「下一站」的號碼
     on(); addEventListener('mitu-trip', on); addEventListener('pageshow', on); addEventListener('mitu-trip-open', show);
+    const onFar = (e) => setFar(!!e.detail); addEventListener('mitu-overview', onFar);
     const showTasks = () => setTasks(true); // 右下角「任務」鈕
     addEventListener('mitu-tasks-open', showTasks);
-    return () => { removeEventListener('mitu-trip', on); removeEventListener('pageshow', on); removeEventListener('mitu-trip-open', show); removeEventListener('mitu-tasks-open', showTasks); };
+    return () => { removeEventListener('mitu-trip', on); removeEventListener('pageshow', on); removeEventListener('mitu-trip-open', show); removeEventListener('mitu-tasks-open', showTasks); removeEventListener('mitu-overview', onFar); };
   }, []);
   useEffect(() => { // 右上角的圖層按鈕要排在這張卡片下面
     const ro = new ResizeObserver(() => { const s = document.body.style, h = box.current?.offsetHeight || 0; s.setProperty('--next-h', `${h}px`); s.setProperty('--tip-h', `${box.current?.querySelector('[data-tip-area]')?.offsetHeight || h}px`); }); // --tip-h：提示蓋住按鈕以上的部分
@@ -161,21 +164,20 @@ export default function NextStop() {
     const st = stepOf(v);
     body = (
       <Card css tint={0.86} className={`overflow-hidden ${st.near ? 'gm-near' : ''}`}>
-        <div data-tip-area=""><div className="px-3 pt-2.5 pb-2">
-          <span className="flex items-center gap-1.5 text-[13px] font-bold text-line-soft"><b className="rounded-full bg-[#D8703F] px-2.5 py-0.5 text-white">現在要做</b><span className="min-w-0 flex-1 truncate">第 {v.no} / {v.total} 站{v.level ? `・難度 ${v.level + 1}` : ''}</span>
-            <button type="button" onClick={() => setTeam(true)} aria-label={`${v.room > 1 ? '小組' : '我的'}積分 ${v.score} 分，滿分 ${v.max} 分，看每一站幾分`} className="relative flex shrink-0 items-baseline gap-1 rounded-full border-0 bg-[#F6D58B] px-2.5 py-0.5 text-[13px] font-bold text-[#3A2606] before:absolute before:-inset-2.5 before:content-['']">{v.room > 1 ? '小組' : '積分'}<b className="text-[15px] tabular-nums">{v.score}</b><span className="text-[12px]">/ {v.max}</span></button></span>
-          <p className="m-0 mt-1 flex items-start gap-1.5 font-serif text-[18px] leading-[1.25] font-black" role="status">{v.way && !st.near && <span className="mt-0.5 text-[#D8703F]"><Arrow dir={v.way.dir} size={19} /></span>}{st.title}</p>
+        <div data-tip-area="" className="px-3 pt-2.5 pb-2.5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex w-9 shrink-0 flex-col items-center leading-none text-line-soft" aria-label={`第 ${v.no} 站，總共 ${v.total} 站`}><b className="text-[22px] font-black text-[#C25A2B] tabular-nums">{v.no}</b><small className="mt-0.5 text-[12px] font-bold whitespace-nowrap">共 {v.total} 站</small></span>
+            <button type="button" onClick={() => setOpen(true)} aria-label="看照片和線索" className="relative grid size-[62px] shrink-0 place-items-center overflow-hidden rounded-xl border-0 bg-sage p-0 text-forest">{v.stop.img ? <img src={v.stop.img} alt="" className="size-full object-cover" /> : <NoPhoto />}{v.stop.old && <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[12px] text-white">老照片</span>}</button>
+            <p className="m-0 flex min-w-0 flex-1 items-start gap-1.5 font-serif text-[19px] leading-[1.3] font-black" role="status">{v.way && !st.near && <span className="mt-1 text-[#D8703F]"><Arrow dir={v.way.dir} size={19} /></span>}<span className="min-w-0">{st.title}</span></p>
+          </div>
+          <div className="mt-2.5"><StepBar at={st.at} pts={v.list[v.no - 1]?.pts} /></div>
         </div>
-        <div className="flex items-center gap-2.5 px-3 pb-2">
-          <button type="button" onClick={() => setOpen(true)} aria-label="看照片和線索" className="relative grid size-[58px] shrink-0 place-items-center overflow-hidden rounded-xl border-0 bg-sage p-0 text-forest">{v.stop.img ? <img src={v.stop.img} alt="" className="size-full object-cover" /> : <NoPhoto />}{v.stop.old && <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[12px] text-white">老照片</span>}</button>
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5"><span className="flex items-center justify-between gap-2 text-[14px] leading-snug"><span className="min-w-0">{st.tip}</span><b className="shrink-0 rounded-full bg-forest/14 px-2 py-0.5 text-[13px] whitespace-nowrap text-forest">找到 +{v.list[v.no - 1]?.pts} 分</b></span><StepBar at={st.at} /></div>
-        </div></div>
-        <div className={`grid gap-1.5 px-2 pb-2 ${v.room > 1 ? 'grid-cols-5' : 'grid-cols-4'}`}>
+        <div className="grid grid-cols-5 gap-1.5 px-2 pb-2">
           {st.near ? <Act main icon={<><path d="M4 8h3l2-3h6l2 3h3v11H4Z" /><circle cx="12" cy="13" r="3.5" /></>} label="拍照" onClick={openCamera} /> : <Act main icon={<path d="M20.5 3.5 3.5 10.5l7 3 3 7Z" />} label="帶我去" onClick={() => t.go()} />}
           <Act icon={<><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></>} label={v.kind === 'quest' ? '看線索' : '看介紹'} onClick={() => setOpen(true)} />
-          <Act icon={<><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="5.5" r="2.5" /><path d="M8 18.5h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7" /></>} label="整條路線" onClick={() => window.mituTripOverview?.()} />
+          <Act icon={<><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="5.5" r="2.5" /><path d="M8 18.5h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7" /></>} label={far ? '回來' : '整條路線'} main={far} onClick={() => window.mituTripOverview?.()} />
           <Act icon={<><circle cx="12" cy="12" r="9" /><path d="M9.2 9.3a2.9 2.9 0 1 1 4 2.7c-.8.4-1.2 1-1.2 2M12 17.3v.1" /></>} label="找不到" onClick={() => setLost(true)} />
-          {v.room > 1 && <Act icon={<><circle cx="9" cy="8" r="3.4" /><path d="M2.8 20c.3-3.6 2.800-5.700 6.200-5.700s5.900 2.100 6.200 5.700M15.600 4.900a3.400 3.400 0 0 1 0 6.200M17.800 14.800c2 .7 3.200 2.500 3.400 5.200" /></>} label="隊友" onClick={() => setTeam(true)} />}
+          <button type="button" onClick={() => setTeam(true)} aria-label={`${v.room > 1 ? '小組' : '我的'}積分 ${v.score} 分，滿分 ${v.max} 分${v.room > 1 ? '，看隊友狀態' : ''}`} className="flex h-[48px] min-w-0 flex-col items-center justify-center gap-1 rounded-[14px] border-0 bg-[#F2C766] p-0 leading-none text-[#3A2606] shadow-[0_2px_8px_rgba(35,48,42,.12)] active:scale-95"><b className="text-[18px] font-black tabular-nums">{v.score}</b><span className="text-[12.5px] font-bold whitespace-nowrap">{v.room > 1 ? '小組積分' : '積分'}</span></button>
         </div>
       </Card>
     );

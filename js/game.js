@@ -2133,7 +2133,10 @@ function checkSpeedLock() {
   toast(`車速過快（${Math.round(speedKmh)} km/h，限 ${SPEED_LIMIT_KMH} km/h 以下），請停妥後再操作`);
   return true;
 }
+let overview = null; // 正在看整條路線：記住原本的視角
+const tellOverview = (v) => { overview = v; dispatchEvent(new CustomEvent('mitu-overview', { detail: !!v })); };
 function setFollow(v) {
+  if (v && overview) tellOverview(null);
   if (v && !following && me) { cam.centering = meters(map.getCenter().toArray(), me) < 1500; camRun(); }
   if (!v) { cam.aim = cam.settle = null; cam.bv = 0; }
   following = v;
@@ -3088,13 +3091,23 @@ function sideDone(id) {
 }
 window.mituSide = () => (side?.list.length ? side.list.map((f) => ({ id: f.properties.id, n: f.properties.n, t: f.properties.t, done: !!save.quiz[f.properties.id], d: me ? farFrom(f) : null })) : []);
 window.mituSideOpen = (id) => { const f = side?.list.find((x) => x.properties.id === id); if (f) { setFollow(false); map.easeTo({ center: f.geometry.coordinates, zoom: Math.max(16.8, map.getZoom()), duration: 700 }); setTimeout(() => openSheet(f), 750); } };
-window.mituTripOverview = () => { // 看整條路線
+// 看整條路線；再按一次回到原本的視角（小人背後、原本的遠近和高低）。only：只打開，不切回來
+window.mituTripOverview = (only) => {
+  if (overview && only !== true) {
+    const { pitch, zoom, bearing } = overview;
+    map.stop(); look.set(true); setFollow(true); // setFollow 會把 overview 清掉
+    cam.free = false; cam.aim = aimOf() ?? bearing; cam.settle = { pitch, zoom }; cam.centering = true;
+    camRun();
+    return;
+  }
   const list = tripPins.map((m) => m.getLngLat().toArray());
   if (!list.length) return;
   if (me && meters(me, list[0]) < 8000) list.push(me);
   const b = new maplibregl.LngLatBounds();
   list.forEach((p) => b.extend(p));
+  const back = overview || { pitch: Math.max(PITCH.home - 7, map.getPitch()), zoom: Math.max(16.5, map.getZoom()), bearing: map.getBearing() };
   setFollow(false);
+  tellOverview(back);
   map.fitBounds(b, { padding: { top: 250, bottom: 220, left: 60, right: 80 }, maxZoom: 17, pitch: 0, duration: 900 });
 };
 window.mituTripGps = () => {

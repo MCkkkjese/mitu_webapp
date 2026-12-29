@@ -599,6 +599,14 @@ $('adUserList').addEventListener('click', async (e) => {
 
 /* ---------- 圖片燈箱 ---------- */
 if (DEMO) enter(); // 示範：直接看畫面
+else (async () => {
+  $('btnAdminLogin').disabled = false; $('btnAdminLogin').textContent = '登入後台'; // 程式都載好了才能按，不然按了只會重新整理
+  try {
+    const { user, admin } = await api.whoAmI();
+    if (admin) { await enter(); return; }
+    if (user && $('viewAdminApp').hidden) { $('adWho').hidden = false; $('adWho').textContent = `現在登入的是「${user.displayName || user.email || '玩家'}」，不是管理員帳號。用管理員帳號登入後，這支手機的玩家帳號會先登出，之後要再登入一次。`; }
+  } catch (e) { console.warn(e); $('adWho').hidden = false; $('adWho').textContent = '連不上登入服務，請確認網路後重新整理。'; }
+})();
 
 $('adLbClose').addEventListener('click', () => { $('adLightbox').hidden = true; });
 $('adLightbox').addEventListener('click', (e) => { if (e.target === $('adLightbox')) $('adLightbox').hidden = true; });

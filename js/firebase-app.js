@@ -444,9 +444,7 @@ export async function loginAdmin(username, password) {
   const cred = await signInWithEmailAndPassword(auth, u === ADMIN_ALIAS ? ADMIN_EMAIL : u, String(password || ''));
   if (!(await isAdminUser(cred.user))) {
     await logoutAccount();
-    const err = new Error('帳號或密碼不正確'); // 不透露這個帳號存不存在
-    err.code = 'auth/invalid-credential';
-    throw err;
+    throw Object.assign(new Error('密碼是對的，但這個帳號不是管理員。請換管理員帳號，或請管理員把你加進名單。'), { code: 'mitu/not-admin' }); // 只有密碼對的本人才看得到這句
   }
   return { user: cred.user, mustChange: !!weakPassword(String(password || '')) };
 }
@@ -454,6 +452,12 @@ export async function isAdminUser(user) {
   if (!user) return false;
   if (user.email === ADMIN_EMAIL) return true;
   try { return (await getDoc(doc(db, 'admins', user.uid))).exists(); } catch (e) { return false; }
+}
+// 已經用管理員帳號登入了（例如從一般登入頁過來）：後台直接打開，不用再登入一次
+export async function whoAmI() {
+  await auth.authStateReady();
+  const u = auth.currentUser;
+  return { user: u, admin: await isAdminUser(u) };
 }
 export async function changeAdminPassword(next) {
   const bad = weakPassword(next);

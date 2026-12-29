@@ -10,11 +10,17 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-29';
+const VERSION = '2026.12.29-30';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-30', items: [
+    '遊戲中上方的卡片變簡單：第幾站、照片、現在要做什麼，步驟改成箭頭',
+    '積分變成一顆按鈕，組隊時點開就看得到隊友',
+    '管理員後台：已經登入管理員帳號就直接進去，登入失敗會說清楚原因',
+    '看完整條路線，再按一次就回到原本的視角',
+  ] },
   { version: '2026.12.29-29', items: [
     '商家後台可以請 AI 寫店家故事、畫三張圖，店家確認後才使用（示範版）',
     '商家後台看得到玩家看到的樣子，還有店在哪些任務路線旁邊',
@@ -652,27 +658,27 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-YyoDoF8g.js',
-  './assets/QrScan-CoSzmzxX.js',
-  './assets/QuestList-D5HxG1YD.js',
-  './assets/TabBar-CKEa58JQ.js',
-  './assets/UpdateBanner-DdccLQFO.js',
+  './assets/GameScreen-vjrv5YEP.js',
+  './assets/QrScan-D-i8nBqN.js',
+  './assets/QuestList-BwgwxvcS.js',
+  './assets/TabBar-Ceoom-T_.js',
+  './assets/UpdateBanner-DrzdtdiF.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/daily-yjWUEnBk.js',
-  './assets/firebase-app-CXFughsK.js',
-  './assets/friends-C_Vc4tDD.js',
-  './assets/friends-quuJNw-K.js',
-  './assets/game-C7AeEXHA.js',
-  './assets/index-CUUheman.js',
+  './assets/daily-DrBcWO-P.js',
+  './assets/firebase-app-IQuHcyGt.js',
+  './assets/friends-D9pAAzi-.js',
+  './assets/friends-Pr8taSlY.js',
+  './assets/game-DTm5wQiZ.js',
+  './assets/index-BhL09pCG.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-BjrvEiu1.js',
+  './assets/missions-c-OqvcFh.js',
   './assets/mitu-nav.js',
-  './assets/profile-Z0jdINZK.js',
-  './assets/quest-D0v5keCi.js',
-  './assets/theme-BxVqecGG.css',
-  './assets/theme-CIV7zwKs.js',
-  './assets/trip-xB_76Y1S.js',
+  './assets/profile-D77KDxB9.js',
+  './assets/quest-DcrLZO3l.js',
+  './assets/theme-BhM1QtIg.css',
+  './assets/theme-CbrxjfGX.js',
+  './assets/trip-BXLLghqK.js',
   // @build-assets-end
 ];
 
