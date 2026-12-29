@@ -406,6 +406,7 @@ const map = new maplibregl.Map({
   maxTileCacheZoomLevels: 2, // 看過的地圖只多留兩層，省記憶體
   pitch: PITCH.home,
   maxPitch: PITCH.max,
+  canvasContextAttributes: { antialias: true }, // 立體模型的邊緣才不會有鋸齒
   pixelRatio: Math.min(window.devicePixelRatio || 1, 2), // iPhone 是 3 倍，畫 2 倍已經清楚，像素少一半多，滑動才順
   attributionControl: { compact: false }, // 資料來源一定要標；位置在導覽列下面（src/theme.css）
   localIdeographFontFamily: "'Noto Sans TC', 'PingFang TC', 'Heiti TC', sans-serif",
