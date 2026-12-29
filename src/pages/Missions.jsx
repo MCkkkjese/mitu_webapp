@@ -7,6 +7,7 @@
     通知：每日提醒與總結、新活動、好友超越你、好友的好消息（規則在 js/notices.js）
   今日成果讀 js/week.js 的每天紀錄；活動和通知由 js/social.js 同步
 */
+import { leave } from '../data/leave';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GlassTabs } from '../components/liquid-glass';
 import TabBar from '../ui/TabBar';
@@ -58,7 +59,7 @@ function Today({ save }) {
 }
 function solve(id) { // 去地圖解：地圖上方會出現這個任務的提示（src/ui/MissionBanner.jsx）
   setNow(id);
-  if (window.self !== window.top) window.parent.postMessage({ type: 'mitu-do-mission' }, location.origin); else location.href = 'index.html';
+  if (window.self !== window.top) window.parent.postMessage({ type: 'mitu-do-mission' }, location.origin); else leave('index.html');
 }
 function Tasks({ save }) {
   return (
@@ -123,8 +124,8 @@ function Activities({ list, county }) {
 
 /* ---------- 地標任務總覽 ---------- */
 function Quests() {
-  const go = (url) => { (window.top || window).location.href = url; }, n = QUESTS.filter((q) => q.ready).length;
-  const see = (q) => { if (window.self !== window.top) window.parent.postMessage({ type: 'mitu-show-quest', id: q.id }, location.origin); else location.href = 'index.html'; };
+  const go = leave, n = QUESTS.filter((q) => q.ready).length;
+  const see = (q) => { if (window.self !== window.top) window.parent.postMessage({ type: 'mitu-show-quest', id: q.id }, location.origin); else leave('index.html'); };
   return (
     <>
       <Card className="flex items-center gap-3.5 p-4"><QuestMark size={64} />

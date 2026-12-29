@@ -180,7 +180,8 @@ export default function GameScreen({ mode = 'game' }) {
   useEffect(() => { const on = () => setFog(document.body.classList.contains('fog-on')); addEventListener('mitu-fog', on); return () => removeEventListener('mitu-fog', on); }, []);
   const [mission, setMission] = useState(() => !!getNow()); // 有任務提示時，迷霧提示先讓位
   useEffect(() => { const on = () => setMission(!!getNow()); addEventListener('mitu-now-mission', on); return () => removeEventListener('mitu-now-mission', on); }, []);
-  const playing = home && sessionStorage.getItem('mitu-playing') === '1';
+  const [play, setPlay] = useState(() => sessionStorage.getItem('mitu-playing') === '1'), playing = home && play; // 退出遊戲時原地換回主頁，不重新載入
+  useEffect(() => { const on = () => setPlay(sessionStorage.getItem('mitu-playing') === '1'); addEventListener('mitu-playing-change', on); return () => removeEventListener('mitu-playing-change', on); }, []);
   // 主頁右下：獅仔、背包兩顆圓鈕，點開往上展開（一次只開一組，點地圖收起來）
   const [group, setGroup] = useState(null);
   const [movePanel, setMovePanel] = useState(false), [move, setMove] = useState('walk'), Move = MOVES[move].Icon; // 現在走路、搭捷運還是公車（js/ride.js）
@@ -191,7 +192,7 @@ export default function GameScreen({ mode = 'game' }) {
     const ro = new ResizeObserver(() => document.body.style.setProperty('--next-h', `${cardBox.current?.offsetHeight || 0}px`));
     ro.observe(cardBox.current);
     return () => ro.disconnect();
-  }, []);
+  }, [playing]);
   useEffect(() => {
     if (!group) return undefined;
     const shut = (e) => { if (!e.target.closest?.('.gm-side')) setGroup(null); };

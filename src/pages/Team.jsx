@@ -6,6 +6,7 @@
   - 按下去就回主頁地圖開始玩（index.html?start=team），每支手機同時出發
   - 地標任務要走到起點附近才能開始；手機沒有開放定位的是展示模式，不限制
 */
+import { leave as goPage } from '../data/leave';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import BookMap from '../ui/BookMap';
 import { Card, Btn, Tag } from '../ui/book';
@@ -140,7 +141,7 @@ export default function Team({ q, setQ }) {
   useEffect(() => { if (step === 'room' && !JOIN && !code && !login && !err && !busy) open(); }, [step, code, login, err]); // eslint-disable-line react-hooks/exhaustive-deps
   const change = async (m) => { if (m.me) setMe({ name: m.name, age: m.age, role: m.role }); try { await setMember(code, m.id, m); } catch (e) { toast('沒有改成功，請檢查網路'); } };
   const addLocal = () => { const used = room.members.map((m) => m.id), id = ['x1', 'x2', 'x3', 'x4'].find((x) => !used.includes(x)); setMember(code, id, { name: `隊員${room.members.length + 1}`, age: 'kid', role: 'observe', local: true }).catch(() => toast('沒有加成功，請檢查網路')); };
-  const leave = async () => { left.current = true; await quitRoom(); if (JOIN) location.href = 'index.html'; else { setRoom(null); setCode(''); setErr(''); setStep('mode'); left.current = false; } };
+  const leave = async () => { left.current = true; await quitRoom(); if (JOIN) goPage('index.html'); else { setRoom(null); setCode(''); setErr(''); setStep('mode'); left.current = false; } };
 
   /* 出發 */
   const team = room ? room.members : [{ ...me, id: 'me', me: true }], minors = team.some((m) => m.age === 'kid' || m.age === 'teen');
@@ -152,7 +153,7 @@ export default function Team({ q, setQ }) {
     if (together && list.length > 1) startParty(list); else endParty();
     saveTrip(quest ? questTrip(theQuest) : null);
     left.current = true;
-    location.href = `index.html?start=team&mode=${quest ? 'quest' : 'explore'}${together && list.length > 1 ? '&with=party' : ''}`;
+    goPage(`index.html?start=team&mode=${quest ? 'quest' : 'explore'}${together && list.length > 1 ? '&with=party' : ''}`);
   }, [quest, theQuest]);
   // 隊員：房主按了出發，跟著出發
   useEffect(() => { if (room?.state === 'go' && !left.current) depart(room.members, true); }, [room?.state, depart]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -179,14 +180,14 @@ export default function Team({ q, setQ }) {
 
   if (swap) return ( // 還沒選路線：先挑一條
     <>
-      <Header title="選地標任務" sub={<p className="m-0 mt-0.5 text-sm text-line-soft">離你近的排前面</p>} onBack={() => { if (params.get('id')) setSwap(false); else location.href = 'index.html'; }} />
+      <Header title="選地標任務" sub={<p className="m-0 mt-0.5 text-sm text-line-soft">離你近的排前面</p>} onBack={() => { if (params.get('id')) setSwap(false); else goPage('index.html'); }} />
       <div className="mx-auto max-w-[520px] px-4 pt-3"><QuestList onPick={(x) => { setQ(x); setSwap(false); const u = new URL(location.href); u.searchParams.set('id', x.id); history.replaceState(null, '', u); }} /></div>
     </>
   );
   const inRoom = step === 'room';
   return (
     <>
-      <Header title={guest || JOIN ? '加入遊戲' : inRoom ? '組隊' : '選擇玩法'} sub={<p className="m-0 mt-0.5 text-sm text-line-soft">{quest ? (inRoom ? `地標任務・${theQuest.name}` : '地標任務') : '平常探索'}</p>} onBack={() => { if (inRoom && !JOIN) leave(); else if (inRoom && room) leave(); else location.href = 'index.html'; }} />
+      <Header title={guest || JOIN ? '加入遊戲' : inRoom ? '組隊' : '選擇玩法'} sub={<p className="m-0 mt-0.5 text-sm text-line-soft">{quest ? (inRoom ? `地標任務・${theQuest.name}` : '地標任務') : '平常探索'}</p>} onBack={() => { if (inRoom && !JOIN) leave(); else if (inRoom && room) leave(); else goPage('index.html'); }} />
       <div className="mx-auto flex max-w-[520px] flex-col gap-4 px-4 pt-3">
         {err && <Card css tone="mustard" className="p-3.5 text-base font-bold">{err}{inRoom && !JOIN && <Btn css tone="cream" size="md" className="mt-2.5 w-full" onClick={() => setErr('')}>再試一次</Btn>}</Card>}
         {!inRoom && (
@@ -231,7 +232,7 @@ export default function Team({ q, setQ }) {
         <div className="fixed inset-0 z-40 flex items-end bg-black/35 px-4 pb-[calc(env(safe-area-inset-bottom)+18px)]" onClick={() => setFar('')}>
           <div role="dialog" aria-modal="true" aria-label="還沒走到起點" className="mx-auto w-full max-w-[488px] rounded-[24px] bg-cream p-5 text-line" onClick={(e) => e.stopPropagation()}>
             <h2 className="m-0 font-serif text-xl font-black">走到起點就能開始</h2><p className="m-0 mt-1.5 text-base leading-relaxed">起點在{theQuest.stops[0].area}，離你 {far}。走到 {START_M} 公尺內就能開始玩。</p>
-            <div className="mt-4 flex gap-2"><Btn css tone="cream" className="flex-1" onClick={() => setFar('')}>先不要</Btn><Btn css className="flex-1" onClick={async () => { left.current = true; if (room) await quitRoom(); location.href = `index.html?to=${theQuest.id}`; }}>帶我去起點</Btn></div>
+            <div className="mt-4 flex gap-2"><Btn css tone="cream" className="flex-1" onClick={() => setFar('')}>先不要</Btn><Btn css className="flex-1" onClick={async () => { left.current = true; if (room) await quitRoom(); goPage(`index.html?to=${theQuest.id}`); }}>帶我去起點</Btn></div>
           </div>
         </div>
       )}

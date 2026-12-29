@@ -3,6 +3,7 @@
   附近的地標任務清單：由近到遠；活動頁的「地標任務」總覽、選玩法頁換任務都用這個
   onPick(任務) 開始玩；onMap(任務) 在地圖上看（不給就沒有這顆按鈕）
 */
+import { leave } from '../data/leave';
 import { useMemo, useState } from 'react';
 import { Card, Btn, Tag } from './book';
 import { QuestMark } from './icons';
@@ -20,7 +21,7 @@ export default function QuestList({ at, onPick, onMap }) {
   const list = key ? all.filter(({ q }) => `${q.name}${q.area}`.replaceAll('臺', '台').includes(key)) : all;
   return (
     <div className="flex flex-col gap-3">
-      {run && <Btn css tone="mustard" className="w-full" onClick={() => { (window.top || window).location.href = RESUME_URL; }}>繼續「{run.name}」（{run.text}）</Btn>}
+      {run && <Btn css tone="mustard" className="w-full" onClick={() => { leave(RESUME_URL); }}>繼續「{run.name}」（{run.text}）</Btn>}
       <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="找縣市或任務名稱" aria-label="找地標任務" className="h-12 w-full min-w-0 rounded-2xl border border-line/15 bg-white/85 px-4 text-base text-line" />
       {list.slice(0, n).map(({ q, d }) => (
         <Card key={q.id} css className="flex gap-3 p-3">

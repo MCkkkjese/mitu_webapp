@@ -5,6 +5,7 @@
     加入遊戲：直接開相機掃朋友的 QR Code，下面可以改成輸入 6 碼代碼（js/room.js）
   別的元件要打開選單：import { openPlayMenu } from './PlayMenu'
 */
+import { leave } from '../data/leave';
 import { useEffect, useState } from 'react';
 import { Card, Btn, RoundBtn } from './book';
 import { IconClose, QuestMark } from './icons';
@@ -66,7 +67,7 @@ export default function PlayMenu() {
   const run = open === 'play' ? runSummary() : null, now = MODES.find((m) => m.id === mode);
   const go = (href) => { // 先蓋上轉場畫面，按下去馬上有反應（iPhone 載入新頁面期間會停在這一頁）
     setCover(true);
-    requestAnimationFrame(() => requestAnimationFrame(() => { location.href = href; }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { leave(href); }));
   };
 
   return (

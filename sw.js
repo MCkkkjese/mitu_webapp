@@ -10,11 +10,17 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-25';
+const VERSION = '2026.12.29-26';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-26', items: [
+    '走路和導航時，鏡頭會跟在你背後往前看，轉彎也會跟著轉；自己轉過畫面，再走幾步就會轉回來',
+    '修好玩過地標任務之後越來越卡、自己重新載入的問題；退出任務也不用再等重新載入',
+    '小人走路更順，不會走一下停一下',
+    '開始導航時只有地圖變色：從你腳下往外染開，按鈕和卡片不會跟著動',
+  ] },
   { version: '2026.12.29-25', items: [
     '開始導航時，地圖刷成淡色的動畫更順：從你身上柔柔地刷開，再慢慢透出要走的路',
   ] },
@@ -523,7 +529,7 @@ const ASSETS = [
   './js/birds.js',
   './js/look.js',
   './js/map-scenery3d.js',
-  './js/city3d.js',
+  './js/city3d.js', './js/veil.js', './js/release.js',
   './js/city3d-kit.js',
   './js/poi3d.js',
   './js/daily.js',
@@ -627,27 +633,27 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-DvEJ7G4A.js',
-  './assets/QrScan-DbJUlnJB.js',
-  './assets/QuestList-BRnp3Xdk.js',
-  './assets/TabBar-BUlXyFXH.js',
-  './assets/UpdateBanner-6R5mi3g0.js',
+  './assets/GameScreen-_HaVt5kr.js',
+  './assets/QrScan-CoSzmzxX.js',
+  './assets/QuestList-D5HxG1YD.js',
+  './assets/TabBar-CKEa58JQ.js',
+  './assets/UpdateBanner-DdccLQFO.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/daily-BGmEAzC8.js',
-  './assets/firebase-app-BqPvr7Mn.js',
-  './assets/friends-BvUbiKGv.js',
-  './assets/friends-CZ2V22Fe.js',
-  './assets/game-CzpBp092.js',
-  './assets/index-riyN77B9.js',
+  './assets/daily-yjWUEnBk.js',
+  './assets/firebase-app-CXFughsK.js',
+  './assets/friends-CGTH1RgF.js',
+  './assets/friends-C_Vc4tDD.js',
+  './assets/game-CMjo4jrm.js',
+  './assets/index-z6uzJ_eP.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-CXHozUcY.js',
+  './assets/missions-jDZ6NS58.js',
   './assets/mitu-nav.js',
-  './assets/profile-CN0T9XmD.js',
-  './assets/quest-Blr5skeH.js',
-  './assets/theme-CLRRB0El.css',
-  './assets/theme-LPChb4qq.js',
-  './assets/trip-DmcUAv-u.js',
+  './assets/profile-CdSwQ4Mq.js',
+  './assets/quest-BVI2Heyk.js',
+  './assets/theme-C5BCHL2j.css',
+  './assets/theme-CLtrD4UJ.js',
+  './assets/trip-xB_76Y1S.js',
   // @build-assets-end
 ];
 

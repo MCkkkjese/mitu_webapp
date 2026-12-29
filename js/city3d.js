@@ -85,7 +85,7 @@ export function addCity3d(map, maplibregl, pois = null) {
     return items.filter((o) => z >= o.from && (!pois?.only || pois.only([o.lng, o.lat])) && o.lng > b.getWest() - dx && o.lng < b.getEast() + dx && o.lat > b.getSouth() - dy && o.lat < b.getNorth() + dy);
   };
   // 其他景點的公版模型；特色地標旁邊 90 公尺內不重複放
-  const poi = pois && poiLayer({ map, scene, mat: mat.clone(), getItems: pois.getItems, onShow: pois.onShow,
+  const poi = pois && poiLayer({ map, scene, mat: mat.clone(), getItems: pois.getItems, onShow: pois.onShow, shrink: pois.shrink,
     taken: ([lng, lat], n) => items.some((o) => { const r = n.includes(o.name) ? 6 : 1; return Math.abs(o.lat - lat) < 0.0008 * r && Math.abs(o.lng - lng) < 0.0009 * r; }) });
   const custom = {
     id: 'b3-landmarks', type: 'custom', renderingMode: '3d',

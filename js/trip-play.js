@@ -92,6 +92,6 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
     closeStory() { story = null; tell(); },
     solve(ok) { if (!trip?.q || trip.final) return; set({ ...trip, final: ok ? 'ok' : 'skip' }); if (ok) onFinal(); },
     again() { trip = null; saveTrip(null); state = 'wait'; onRoute(null); build(); },
-    quit() { unsub?.(); saveTrip(null); try { sessionStorage.removeItem(PLAY); } catch (e) {} return Promise.race([quitRoom(), new Promise((r) => setTimeout(r, 1500))]); },
+    quit() { on = false; trip = null; unsub?.(); saveTrip(null); try { sessionStorage.removeItem(PLAY); } catch (e) {} return Promise.race([quitRoom(), new Promise((r) => setTimeout(r, 1500))]); },
   };
 }

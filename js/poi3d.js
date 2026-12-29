@@ -255,20 +255,31 @@ export function poiGeometry(kind) { const k = maker(8, 6); POI[kind](k); return 
 export const POI_ZOOM = 15.3;
 const MAX = 60, PER_KIND = 70, MAX_BIKE = 24; // 近看時地圖上只有立體模型，沒立起來的就不畫，所以放多一點
 const size = (z) => Math.min(2.1, Math.max(0.95, 2 ** ((17.4 - z) * 0.55))); // 拉遠時放大一點才看得清楚
-export function poiLayer({ map, scene, mat, getItems, taken, onShow }) {
+export function poiLayer({ map, scene, mat, getItems, taken, onShow, shrink }) {
   const meshes = new Map(), kinds = new Map(), dummy = new THREE.Object3D();
-  let anchor = null, key = '', shown = new Set(), src = null, g = 1;
+  let anchor = null, stood = [], squashed = false, key = '', shown = new Set(), src = null, g = 1;
   const M_LAT = 111320;
   const mesh = (kind) => {
     if (!meshes.has(kind)) { const m = new THREE.InstancedMesh(poiGeometry(kind), mat, PER_KIND); m.frustumCulled = false; m.visible = false; scene.add(m); meshes.set(kind, m); }
     return meshes.get(kind);
   };
   const tell = (next) => { if (next.size !== shown.size || [...next].some((id) => !shown.has(id))) { const old = shown; shown = next; onShow(next, old); } };
+  function place(small) { // small：專注模式染過去時，不在路邊的慢慢縮小
+    for (const m of meshes.values()) m.count = 0;
+    for (const o of stood) {
+      const m = mesh(o.kind), k = small ? small(o.f) : 1;
+      if (m.count >= PER_KIND || k <= 0.02) continue;
+      dummy.position.set(o.x, 0, -o.y); dummy.scale.setScalar((o.f.properties.k === 'spawn' ? g * 1.5 : g) * k); dummy.updateMatrix();
+      m.setMatrixAt(m.count++, dummy.matrix); m.instanceMatrix.needsUpdate = true;
+    }
+  }
   function pick(on) {
     const z = map.getZoom(), items = on && z >= POI_ZOOM ? getItems() : [];
     if (!items.length) { key = ''; for (const m of meshes.values()) m.count = 0; tell(new Set()); return false; }
     const c = map.getCenter(), cos = Math.cos((c.lat * Math.PI) / 180), k = `${Math.round(c.lng * cos * 4000)},${Math.round(c.lat * 4000)},${Math.round(z * 5)}`; // 走約 25 公尺才重挑
-    if (k === key && src === items) return true;
+    const small = shrink?.();
+    if (!small && squashed) { squashed = false; key = ''; }
+    if (k === key && src === items) { if (small) { squashed = true; place(small); } return stood.length > 0; }
     key = k; src = items; anchor = [c.lng, c.lat]; g = size(z);
     const far = Math.min(900, 260 * 2 ** (17.6 - z)), near = [];
     for (const f of items) {
@@ -288,13 +299,7 @@ export function poiLayer({ map, scene, mat, getItems, taken, onShow }) {
       if (bike) bikes++; else rest++;
       put.push(o);
     }
-    for (const m of meshes.values()) m.count = 0;
-    for (const o of put) {
-      const m = mesh(o.kind);
-      if (m.count >= PER_KIND) continue;
-      dummy.position.set(o.x, 0, -o.y); dummy.scale.setScalar(o.f.properties.k === 'spawn' ? g * 1.5 : g); dummy.updateMatrix();
-      m.setMatrixAt(m.count++, dummy.matrix); m.instanceMatrix.needsUpdate = true;
-    }
+    stood = put; place(small); squashed = !!small;
     tell(new Set(put.map((o) => o.f.properties.id)));
     return put.length > 0;
   }

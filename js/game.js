@@ -42,6 +42,8 @@ import { shopQuiz } from './shop-quiz.js';
 import { questMarkSvg } from './quest-mark.js';
 import { isHome } from './lion-home.js';
 import { addLook, closeness, PITCH } from './look.js';
+import { addVeil } from './veil.js';
+import { onLeave } from './release.js';
 import { RARITIES, rarityOf, rarityName, teamOnly, pickByRarity, partyNow, endParty } from './lion-rarity.js';
 import { LOFTS, BUTT_COINS, loftLv, growth, upLoft, fixSave, careFor, careInfo, levelUp, feed as feedPet, dress, FOODS, GEARS, foodOf, gearOf, petLv, petSize } from './my-lions.js';
 import { createLoft } from './lion-loft.js';
@@ -400,6 +402,7 @@ const map = new maplibregl.Map({
   zoom: 17.2, // 和 js/look.js 的 HOME_ZOOM 一樣
   minZoom: 6,
   maxZoom: 21.2,
+  maxTileCacheZoomLevels: 2, // 看過的地圖只多留兩層，省記憶體
   pitch: PITCH.home,
   maxPitch: PITCH.max,
   pixelRatio: Math.min(window.devicePixelRatio || 1, 2), // iPhone 是 3 倍，畫 2 倍已經清楚，像素少一半多，滑動才順
@@ -407,6 +410,7 @@ const map = new maplibregl.Map({
   localIdeographFontFamily: "'Noto Sans TC', 'PingFang TC', 'Heiti TC', sans-serif",
 });
 fitTarget = map;
+onLeave(() => { if (saveTimer) saveNow(); nav = null; stopWalk(); map.remove(); stage.destroy(); allPoints = []; shownPoints = []; modelPoints = []; bikePoints = []; roadCache = null; spawnCache.clear(); });
 const emptyFC = () => ({ type: 'FeatureCollection', features: [] });
 
 let shownPoints = [], bikePoints = [], spawnPoints = [], modelPoints = []; // modelPoints：可以立成模型的（地點＋YouBike 站），換篩選或站點更新時重排
@@ -420,63 +424,50 @@ function markModels(now, old) {
 }
 /* ---------- 專注模式：有目標時，地圖刷成淡色，只留要走的路和沿路的店家 ---------- */
 let focusPath = null, focusBox = null, focusKey = '', focusId = '', quietText = null;
-function nearPath([x, y], m) { // 離要走的路多近
-  const b = focusBox, pad = m / 100000;
+const boxOf = (path) => path.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [180, 90, -180, -90]);
+function nearPath([x, y], m, path = focusPath, b = focusBox) { // 離要走的路多近
+  const pad = m / 100000;
   if (!b || x < b[0] - pad || x > b[2] + pad || y < b[1] - pad || y > b[3] + pad) return false;
   const kx = 111320 * Math.cos((y * Math.PI) / 180), ky = 111320;
-  for (let i = 1; i < focusPath.length; i++) {
-    const ax = (focusPath[i - 1][0] - x) * kx, ay = (focusPath[i - 1][1] - y) * ky, dx = (focusPath[i][0] - x) * kx - ax, dy = (focusPath[i][1] - y) * ky - ay, L = dx * dx + dy * dy;
+  for (let i = 1; i < path.length; i++) {
+    const ax = (path[i - 1][0] - x) * kx, ay = (path[i - 1][1] - y) * ky, dx = (path[i][0] - x) * kx - ax, dy = (path[i][1] - y) * ky - ay, L = dx * dx + dy * dy;
     const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
     if (Math.hypot(ax + dx * t, ay + dy * t) < m) return true;
   }
   return false;
 }
-// 從主角的位置像水彩一樣「刷」開：先蓋滿 → 蓋住時才換畫面（最花時間的事玩家看不到）→ 畫好了再慢慢透出新地圖。
-// 只動 transform 和 opacity，手機的顯示晶片自己就能播，地圖正在忙也不會卡
-let wiping = null, wipeAfter = [];
-const whenWiped = (fn) => { if (wiping) wipeAfter.push(fn); else fn(); }; // 轉鏡頭等會搶效能的事，等刷完再做
-function wipe(change) {
-  if (wiping) { wiping = change; return; } // 還在刷：只換最新的那個
-  if (document.body.matches('.lobby-open, .tab-away, .page-open') || matchMedia('(prefers-reduced-motion: reduce)').matches) { change(); return; }
-  wiping = change;
-  const box = $('gmMap'), w = box.clientWidth, h = box.clientHeight, p = me ? map.project(me) : { x: w / 2, y: h / 2 }, x = Math.max(0, Math.min(w, p.x)), y = Math.max(0, Math.min(h, p.y));
-  const el = document.createElement('div'), far = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) / 200; // 200＝圓裡實心部分的半徑（src/theme.css）
-  el.className = 'gm-wipe'; el.innerHTML = '<i></i>';
-  el.firstChild.style.left = `${x}px`; el.firstChild.style.top = `${y}px`;
-  box.appendChild(el);
-  let covered = false, shown = false;
-  const reveal = () => {
-    if (shown) return; shown = true;
-    el.classList.add('is-off'); setTimeout(() => el.remove(), 650);
-    wiping = null; for (const fn of wipeAfter.splice(0)) fn();
-  };
-  const cover = () => {
-    if (covered) return; covered = true;
-    el.classList.add('is-full');
-    requestAnimationFrame(() => { try { wiping(); } finally { map.once('idle', reveal); setTimeout(reveal, 300); map.triggerRepaint(); } });
-  };
-  requestAnimationFrame(() => requestAnimationFrame(() => el.firstChild.animate([{ transform: 'scale(.02)' }, { transform: `scale(${far.toFixed(2)})` }], { duration: 640, easing: 'cubic-bezier(.5, .05, .35, 1)', fill: 'forwards' }).onfinish = cover)); // 等兩格：剛按下去那一下的停頓過了才開始刷
-  setTimeout(cover, 1400);
+// 從小人腳下往外把地面染成淡色（js/veil.js）：只動地圖，介面不動。染完才換店家、地名，再轉鏡頭
+let veil = null, wiping = null, wipeAfter = [];
+const whenWiped = (fn) => { if (wiping) wipeAfter.push(fn); else fn(); };
+function wiped() { const w = wiping; wiping = null; w?.change(); for (const fn of wipeAfter.splice(0)) fn(); }
+function wipe(next) {
+  if (wiping) { wiping = next; return; } // 還在染：只換最新的那個
+  wiping = next;
+  if (document.body.matches('.lobby-open, .tab-away, .page-open') || matchMedia('(prefers-reduced-motion: reduce)').matches) wiped();
+  else veil.wave(me || map.getCenter().toArray(), wiped);
 }
+// 染過的地方，不在路邊的店家跟著縮小不見（js/poi3d.js、js/city3d.js 每一格來問）
+const waveSize = (at, m, id) => { const d = wiping && veil.passed(at); return d == null || d === false || id === wiping.id || nearPath(at, m, wiping.path, wiping.box) ? 1 : Math.max(0, Math.min(1, d / 25 + 0.5)); };
 // path：現在要走的路；key：目標（換了目標才刷一次）；id：目的地
 function setFocus(path, key = '', id = '') {
-  if (!map.getLayer('focus-veil')) return;
+  if (!veil) return;
   const on = path?.length > 1, fresh = on && key !== focusKey;
   if (!on && !focusPath && !wiping) return;
   focusKey = on ? key : '';
   const change = () => {
     focusPath = on ? path : null; focusId = on ? id : '';
-    focusBox = on ? path.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [180, 90, -180, -90]) : null;
+    focusBox = on ? boxOf(path) : null;
     document.body.classList.toggle('is-focus', on);
-    map.setPaintProperty('focus-veil', 'background-opacity-transition', { duration: on ? 0 : 700, delay: 0 }); // 結束時顏色慢慢回來
-    map.setPaintProperty('focus-veil', 'background-opacity', on ? 0.8 : 0);
+    if (on) veil.full(); else veil.off();
     if (on && !quietText) { // 其他地名先收起來，路名留淡淡的
       quietText = [];
       for (const l of map.getStyle().layers) if (l.type === 'symbol' && l['source-layer']) { quietText.push([l.id, map.getPaintProperty(l.id, 'text-opacity')]); map.setPaintProperty(l.id, 'text-opacity', l.id.startsWith('highway-name') ? 0.5 : 0); }
     } else if (!on && quietText) { for (const [i, v] of quietText) map.setPaintProperty(i, 'text-opacity', v ?? 1); quietText = null; }
     refreshPois(); spawnsShown = null; refreshSpawns();
   };
-  if (fresh || wiping) wipe(change); else change();
+  if (!on) { wiping = null; change(); for (const fn of wipeAfter.splice(0)) fn(); } // 結束：馬上收，顏色慢慢回來
+  else if (fresh || wiping) wipe({ change, path, id, box: boxOf(path) });
+  else change();
 }
 // 現在該專注在哪一段：導航中的路最優先，再來是這一趟的下一站
 function focusNow() {
@@ -720,7 +711,7 @@ async function setMap3d(next, quiet = false) {
   try {
     if (next && !city3d) {
       const { addCity3d } = await import('./city3d.js');
-      city3d ||= addCity3d(map, maplibregl, { only: (at) => !focusPath || nearPath(at, 150), getItems: () => modelPoints, onShow: markModels });
+      city3d ||= addCity3d(map, maplibregl, { only: (at) => (!focusPath || nearPath(at, 150)) && waveSize(at, 150) > 0.5, shrink: () => (wiping ? (f) => waveSize(f.geometry.coordinates, 70, f.properties.id) : null), getItems: () => modelPoints, onShow: markModels });
     }
     city3d?.set(map3d);
     flatIcons();
@@ -867,7 +858,7 @@ map.on('load', async () => {
   // 導航路線
   map.addSource('route', { type: 'geojson', data: emptyFC() });
   // 專注模式：一層淡色蓋在地圖底圖上，模型、路線、店名在它上面（setFocus）
-  map.addLayer({ id: 'focus-veil', type: 'background', paint: { 'background-color': '#F9F5EB', 'background-opacity': 0, 'background-opacity-transition': { duration: 0 } } }, map.getLayer('b3-landmarks') ? 'b3-landmarks' : 'highway-name-path');
+  veil = addVeil(map, maplibregl, map.getLayer('b3-landmarks') ? 'b3-landmarks' : 'highway-name-path');
   // 再後面幾站的路：淡淡的細線
   map.addSource('trip-next', { type: 'geojson', data: emptyFC() });
   map.addLayer({ id: 'trip-next', type: 'line', source: 'trip-next', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#E9BFA3', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2.5, 17, 6, 19.5, 12] } });
@@ -1261,11 +1252,11 @@ function tellQuestNearby() {
   const [d, q] = nearestQuest() || [Infinity];
   if (d < 400) { questTold = true; feed(`附近有地標任務「${q.name}」，點地圖上紅色的「地標任務」看看`); }
 }
-$('gmQuestGo').addEventListener('click', () => { const id = sheetFeature?.properties.quest; if (id) { saveNow(); location.href = `quest.html?id=${id}`; } });
+$('gmQuestGo').addEventListener('click', () => { const id = sheetFeature?.properties.quest; if (id) { saveNow(); window.mituLeave(`quest.html?id=${id}`); } });
 $('gmLandQuest').addEventListener('click', (e) => {
   const b = e.target.closest('[data-land]');
   if (!b) return;
-  if (b.dataset.land === 'resume') { saveNow(); location.href = RESUME_URL; return; }
+  if (b.dataset.land === 'resume') { saveNow(); window.mituLeave(RESUME_URL); return; }
   const [, q] = nearestQuest();
   closeQuest();
   setFollow(false);
@@ -1873,7 +1864,19 @@ function exitGame() {
   saveNow();
   sessionStorage.removeItem('mitu-playing'); // 主頁回到「還沒開始遊戲」
   endParty(); // 隊伍也解散
-  Promise.resolve(trip?.quit()).finally(() => { location.href = 'index.html'; });
+  if (MODE !== 'home') { Promise.resolve(trip?.quit()).finally(() => { window.mituLeave('index.html'); }); return; }
+  // 主頁：原地結束，不用整頁重新載入（地圖、3D 都留著繼續用）
+  const old = trip;
+  trip = window.mituTrip = null;
+  old?.quit()?.catch?.(() => {});
+  closeMenu(); closeSheet(); closeTip(); endNav();
+  drawTrip(null);
+  document.body.classList.remove('gm-playing');
+  $('gmTitle').textContent = '平常探索・隊伍分數';
+  startSession();
+  setFollow(true);
+  dispatchEvent(new Event('mitu-trip')); dispatchEvent(new Event('mitu-playing-change'));
+  toast('結束了，進度都存好了');
 }
 window.mituExit = exitGame; // 「下一站」卡片的退出按鈕
 
@@ -2130,6 +2133,8 @@ function checkSpeedLock() {
   return true;
 }
 function setFollow(v) {
+  if (v && !following && me) { cam.centering = meters(map.getCenter().toArray(), me) < 1500; camRun(); }
+  if (!v) { cam.aim = cam.settle = null; cam.bv = 0; }
   following = v;
   $('gmLocate').classList.toggle('is-follow', v);
 }
@@ -2164,10 +2169,90 @@ $('gmLocate').addEventListener('click', () => {
   if (sim && navigator.geolocation) navigator.geolocation.getCurrentPosition((p) => { if (inTaiwan([p.coords.longitude, p.coords.latitude])) { saveNow(); location.reload(); } }, () => toast('現在是展示模式。到手機設定打開定位，就能真的玩', 4200), { timeout: 8000 });
   setFollow(true);
   look.set(true);
-  const v = look.home(true);
-  const to = trip?.target(); // 遊戲中：回到小人身後，面向下一站
-  map.easeTo({ ...v, center: me, bearing: to && meters(me, to.at) > 12 ? bearingOf(me, to.at) : 0, zoom: Math.max(v.zoom, 16.5), duration: 700 });
+  cam.free = false; cam.aim = aimOf() ?? cam.face; // 回到小人背後，往前看
+  cam.settle = look.home(true); cam.centering = true;
+  camRun();
 });
+
+/* ---------- 鏡頭跟在小人背後往前看 ----------
+  有路線：照路線前方 22 公尺的方向（轉彎前就先慢慢轉，也不受定位飄移影響）；沒有路線、或走的方向和路線差很多：照實際走的方向。
+  玩家自己轉過畫面就先聽玩家的，再走 5 公尺才慢慢轉回背後。 */
+const cam = { aim: null, bv: 0, pv: 0, zv: 0, settle: null, centering: false, at: 0, moved: 0, raf: 0, free: false, freeAt: 0, from: null, dir: null, dirAt: 0, face: 0 };
+const turnBy = (from, to) => ((((to - from) % 360) + 540) % 360) - 180;
+// 有慣性的靠近：慢慢開始、慢慢停
+function damp(x, to, v, T, dt) { const w = 2 / T, e = Math.exp(-w * dt), d = x - to, n = (v + w * d) * dt; return [to + (d + n) * e, (v - w * n) * e]; }
+function pathAhead(path, far = 22) {
+  const kx = 111320 * Math.cos((me[1] * Math.PI) / 180), ky = 111320;
+  let best = null, bd = 45;
+  for (let i = 1; i < path.length; i++) {
+    const ax = (path[i - 1][0] - me[0]) * kx, ay = (path[i - 1][1] - me[1]) * ky, dx = (path[i][0] - path[i - 1][0]) * kx, dy = (path[i][1] - path[i - 1][1]) * ky, L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0, d = Math.hypot(ax + dx * t, ay + dy * t);
+    if (d < bd) { bd = d; best = [i, t]; }
+  }
+  if (!best) return null;
+  let [i, t] = best, at = lerp(path[i - 1], path[i], t), left = far;
+  for (; i < path.length; i++) { const d = meters(at, path[i]); if (d >= left) { at = lerp(at, path[i], left / d); break; } left -= d; at = path[i]; }
+  return meters(me, at) > 4 ? bearingOf(me, at) : null;
+}
+function aimOf() {
+  const path = nav?.route ? nav.route.coords : tripLeg, road = me && path.length > 1 ? pathAhead(path) : null, walk = performance.now() - cam.dirAt < 9000 ? cam.dir : null;
+  return road !== null && (walk === null || Math.abs(turnBy(road, walk)) < 75) ? road : walk ?? road;
+}
+function camPose(now) {
+  const dt = matchMedia('(prefers-reduced-motion: reduce)').matches ? 9 : Math.min(0.05, Math.max(0, (now - cam.at) / 1000)), o = {};
+  cam.at = now;
+  if (cam.aim !== null) {
+    const b = map.getBearing(), d = turnBy(b, cam.aim);
+    [o.bearing, cam.bv] = damp(b, b + d, cam.bv, 0.6, dt);
+    if (Math.abs(d) < 0.25 && Math.abs(cam.bv) < 1.5) { o.bearing = cam.aim; cam.aim = null; cam.bv = 0; }
+  }
+  if (cam.settle) {
+    const p = map.getPitch(), z = map.getZoom(), s = cam.settle;
+    [o.pitch, cam.pv] = damp(p, s.pitch, cam.pv, 0.55, dt); [o.zoom, cam.zv] = damp(z, s.zoom, cam.zv, 0.55, dt);
+    if (Math.abs(p - s.pitch) < 0.1 && Math.abs(z - s.zoom) < 0.005) { o.pitch = s.pitch; o.zoom = s.zoom; cam.settle = null; cam.pv = cam.zv = 0; }
+    o.padding = look.pad(o.pitch);
+  }
+  if (following && me) {
+    o.center = me;
+    if (cam.centering) { const c = map.getCenter().toArray(); if (meters(c, me) < 0.4) cam.centering = false; else o.center = lerp(c, me, 1 - Math.exp(-dt / 0.2)); }
+  }
+  return o;
+}
+function camRun() { // 站著不動時也要把鏡頭轉完
+  if (cam.raf) return;
+  const step = (now) => {
+    cam.raf = 0;
+    if (cam.aim === null && !cam.settle && !cam.centering) return;
+    if (now - cam.moved > 40) map.jumpTo(camPose(now)); // 正在走：moveTo 每一格都會順便轉
+    cam.raf = requestAnimationFrame(step);
+  };
+  cam.raf = requestAnimationFrame(step);
+}
+function camFollow() { // 小人每動一下
+  const now = document.timeline.currentTime ?? performance.now();
+  if (!cam.from) cam.from = me;
+  else if (meters(cam.from, me) >= 5) {
+    cam.dir = bearingOf(cam.from, me); cam.dirAt = performance.now(); cam.from = me;
+    if (cam.free && performance.now() - cam.freeAt > 3500) cam.free = false;
+  }
+  if (!following) return;
+  if (!cam.free && !wiping && look.isOn()) {
+    const a = aimOf();
+    if (a !== null && (cam.aim !== null || Math.abs(turnBy(map.getBearing(), a)) > 5)) { cam.aim = a; camRun(); }
+  }
+  cam.moved = now;
+  map.jumpTo(camPose(now));
+}
+{ // 手指真的在轉畫面才算（點店家不算）
+  const box = map.getCanvasContainer(); let down = null;
+  box.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+  addEventListener('pointerup', () => { down = null; });
+  addEventListener('pointercancel', () => { down = null; });
+  addEventListener('pointermove', (e) => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 7) return;
+    cam.free = true; cam.freeAt = performance.now(); cam.from = me; cam.aim = cam.settle = null; cam.bv = 0;
+  });
+}
 
 // 小人移動（每次位置更新都從這裡進來）
 let lastMoveAt = 0, seenCounty = '';
@@ -2177,7 +2262,7 @@ function moveTo(next) {
   me = next;
   meMarker.setLngLat(next);
   if (!meMarker._map) meMarker.addTo(map);
-  if (following) map.jumpTo({ center: next });
+  camFollow();
   if (!sim && !firstFix && (!savedAt || meters(savedAt, next) > 30)) { savedAt = next; try { localStorage.setItem('mitu-at', JSON.stringify(next)); } catch (e) {} } // 活動頁的地標任務總覽：由近到遠
   if (inTransit) {
     stepFrom = next;
@@ -2202,7 +2287,7 @@ function moveTo(next) {
   stepFrom = next;
   if (d > 200) return; // GPS 亂跳就不算
   lastMoveAt = performance.now();
-  stage.setHeading(bearingOf(prev, next));
+  stage.setHeading(cam.face = bearingOf(prev, next));
   stage.setWalking(true);
   clearTimeout(walkingTimer);
   walkingTimer = setTimeout(() => stage.setWalking(false), sim ? 250 : 1600);
@@ -2222,9 +2307,11 @@ function moveTo(next) {
 
 // GPS：兩次定位之間用動畫補起來，看起來像在走路
 let glide = null;
+let fixAt = 0;
 function glideTo(target) {
+  const wait = performance.now() - fixAt; fixAt = performance.now();
   if (!me) { moveTo(target); return; }
-  const from = me, start = performance.now(), dur = Math.min(1200, Math.max(300, meters(from, target) * 120));
+  const from = me, start = performance.now(), dur = Math.min(1600, Math.max(400, wait * 1.08)); // 剛好走到下一次定位進來，才不會走一下停一下
   glide = { target };
   const step = (now) => {
     if (!glide || glide.target !== target) return;
@@ -2914,16 +3001,15 @@ function simAtQuest() {
 }
 
 /* ---------- 鏡頭轉向下一站：走的方向就是畫面的前方 ---------- */
-let facing = false, turnRaf = 0;
-function faceTo(at, ms = 900) {
-  cancelAnimationFrame(turnRaf);
+let facing = false;
+function faceTo(at) {
   if (!me || !at || meters(me, at) < 12) return;
-  const from = map.getBearing(), d = ((bearingOf(me, at) - from + 540) % 360) - 180, t0 = performance.now(), slow = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const step = (now) => { const k = slow ? 1 : Math.min(1, (now - t0) / ms); map.jumpTo({ bearing: from + d * (1 - (1 - k) ** 3) }); if (k < 1) turnRaf = requestAnimationFrame(step); }; // 小人移動時會一直更新鏡頭中心，用 easeTo 會被打斷
-  turnRaf = requestAnimationFrame(step);
+  cam.free = false; cam.aim = aimOf() ?? bearingOf(me, at);
+  if (performance.now() - lastMoveAt > 1500) stage.setHeading(cam.face = cam.aim); // 站著：人也轉過去，看到的是背影
+  if (map.getPitch() < PITCH.home - 3 || map.getZoom() < 16.4 || map.getZoom() > 19.4) cam.settle = look.home(true); // 剛看完整張地圖：回到背後
+  camRun();
 }
-map.getCanvasContainer().addEventListener('pointerdown', () => cancelAnimationFrame(turnRaf));
-addEventListener('mitu-trip', () => { if (facing && me && (sim || !firstFix) && !document.body.matches('.lobby-open')) { facing = false; whenWiped(() => faceTo(trip?.target()?.at, 1300)); } });
+addEventListener('mitu-trip', () => { if (facing && me && (sim || !firstFix) && !document.body.matches('.lobby-open')) { facing = false; whenWiped(() => faceTo(trip?.target()?.at)); } });
 
 /* ---------- 把接下來的路線畫在地圖上：現在這一段是粗實線、後面幾站淡色細線＋每一站的號碼 ---------- */
 let tripPins = [], tripKey = '', tripPts = [], tripLeg = [], tripNext = '', legAt = null;

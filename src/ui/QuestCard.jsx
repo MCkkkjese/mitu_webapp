@@ -4,6 +4,7 @@
   - 一個人：在起點附近（或展示模式）直接出發，不用再過一頁；未成年要家長同意，所以先到選玩法頁
   - 組隊：直接到 QR Code 房間（quest.html?way=team）；離起點還遠時，大按鈕改成帶路
 */
+import { leave } from '../data/leave';
 import { useEffect, useRef, useState } from 'react';
 import { Btn, Card } from './book';
 import { IconClose, IconPuzzle, QuestMark } from './icons';
@@ -35,11 +36,11 @@ export default function QuestCard() {
   const me = window.mituMe?.(), sim = !!window.mituIsSim?.(), d = me && !sim ? distM(me, q.stops[0].at) : null, here = sim || (d != null && d <= START_M);
   const hard = q.km > 2.2 ? 3 : q.km > 1.4 ? 2 : 1, cleared = !!read('mitu-game').questClear?.[q.id], minor = ['kid', 'teen'].includes(read('mitu-team-me').age);
   const solo = async () => {
-    if (minor) { location.href = `quest.html?id=${q.id}`; return; }
+    if (minor) { leave(`quest.html?id=${q.id}`); return; }
     setBusy(true);
     await Promise.race([quitRoom(), new Promise((r) => setTimeout(r, 1200))]); // 之前的房間先離開，不然會跟到別隊的路線
     endParty(); saveMine([], false); saveTrip(questTrip(q)); track('start', q.id);
-    location.href = RESUME_URL;
+    leave(RESUME_URL);
   };
   return (
     <div className="fixed inset-0 z-[62] grid place-items-center overflow-x-hidden overflow-y-auto bg-[#1c120c]/65 px-5 py-10" onClick={() => setId('')}>
@@ -69,7 +70,7 @@ export default function QuestCard() {
             {here ? <Btn css tone="coral" disabled={busy} onClick={solo} className="qc-go mt-4 !h-[60px] w-full !rounded-[20px] !bg-[#B5482E] !text-[21px] !font-black">{busy ? '出發中…' : '接下任務！'}</Btn>
               : <Btn css tone="coral" onClick={() => { setId(''); window.mituNavQuest?.(q.id); }} className="qc-go mt-4 !h-[60px] w-full !rounded-[20px] !bg-[#B5482E] !text-[19px] !font-black">帶我去起點{d != null ? `（${fmtM(d)}）` : ''}</Btn>}
             {!here && <p className="m-0 mt-1.5 text-center text-[14px] text-line-soft">走到起點 {START_M} 公尺內，就能接下任務</p>}
-            <Btn css tone="cream" size="md" className="mt-2 w-full" onClick={() => { location.href = `quest.html?id=${q.id}&way=team`; }}>約朋友一起解</Btn>
+            <Btn css tone="cream" size="md" className="mt-2 w-full" onClick={() => { leave(`quest.html?id=${q.id}&way=team`); }}>約朋友一起解</Btn>
           </div>
         </Card>
       </div>

@@ -85,6 +85,7 @@ function AppShell() {
       for (const k of Object.keys(TAB_PAGES)) {
         await calm();
         if (stop) return;
+        if (document.body.classList.contains('gm-playing')) break; // 遊戲中：分頁點了才載，記憶體留給地圖
         setMounted((prev) => (prev[k] ? prev : { ...prev, [k]: true }));
         await loaded(k);
         await calm();
@@ -108,6 +109,13 @@ function AppShell() {
       removeEventListener('touchmove', touch, { capture: true });
     };
   }, []);
+
+  // 遊戲中回到地圖一分鐘後，把沒在看的分頁收掉（下次點會再載）
+  useEffect(() => {
+    if (tab !== 'map') return undefined;
+    const t = setInterval(() => { if (document.body.classList.contains('gm-playing')) setMounted((m) => (Object.keys(m).length ? {} : m)); }, 60000);
+    return () => clearInterval(t);
+  }, [tab]);
 
   // 好友、官方活動、通知：地圖和各分頁都準備好才開始同步，不搶開場的時間
   useEffect(() => {
