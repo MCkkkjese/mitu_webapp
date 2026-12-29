@@ -85,8 +85,18 @@ export function addCity3d(map, maplibregl, pois = null) {
     return items.filter((o) => z >= o.from && (!pois?.only || pois.only([o.lng, o.lat])) && o.lng > b.getWest() - dx && o.lng < b.getEast() + dx && o.lat > b.getSouth() - dy && o.lat < b.getNorth() + dy);
   };
   // 其他景點的公版模型；特色地標旁邊 90 公尺內不重複放
-  const poi = pois && poiLayer({ map, scene, mat: mat.clone(), getItems: pois.getItems, onShow: pois.onShow, shrink: pois.shrink,
+  const poi = pois && poiLayer({ map, scene, mat: mat.clone(), getItems: pois.getItems, onShow: pois.onShow, shrink: pois.shrink, street: pois.street, hero: pois.hero, plain: pois.plain,
     taken: ([lng, lat], n) => items.some((o) => { const r = n.includes(o.name) ? 6 : 1; return Math.abs(o.lat - lat) < 0.0008 * r && Math.abs(o.lng - lng) < 0.0009 * r; }) });
+  // 特色地標擋到小人也變半透明
+  const thin = mat.clone(), solid = new THREE.MeshBasicMaterial({ colorWrite: false }); thin.transparent = true; thin.depthWrite = false;
+  let seen = 0;
+  const alphaOf = (o, v, g, dt) => {
+    const h = pois?.hero?.(), was = o.a ?? 1; let to = 1;
+    if (h) { const p = map.project([o.lng, o.lat]), s = (o.y * g) / v.mpp, w = o.half * s, top = p.y - o.tall * s * Math.sin((map.getPitch() * Math.PI) / 180), ox = Math.min(p.x + w, h.x + h.w) - Math.max(p.x - w, h.x - h.w), oy = Math.min(p.y + w * v.cos, h.y + 6) - Math.max(top, h.y - h.h); if (ox > 0 && oy > 0 && (ox * oy) / (2 * h.w * h.h) > (was < 1 ? 0.05 : 0.1)) to = 0.26; }
+    o.a = Math.abs(to - was) < 0.02 ? to : was + (to - was) * Math.min(1, dt * 9);
+    if (o.a !== to) map.triggerRepaint();
+    return o.a;
+  };
   const custom = {
     id: 'b3-landmarks', type: 'custom', renderingMode: '3d',
     onAdd(m, gl) { ren = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true }); ren.autoClear = false; },
@@ -103,7 +113,7 @@ export function addCity3d(map, maplibregl, pois = null) {
         poi.show(false);
       }
       // 遠的先畫；每個都先清掉深度，近的才會蓋在遠的上面
-      const v = viewOf(map);
+      const v = viewOf(map), now = performance.now(), dt = Math.min(0.1, (now - seen) / 1000); seen = now;
       for (const o of list) o.y = v.scale([o.lng, o.lat]); // 0 = 在鏡頭後面
       for (const o of list.sort((x, y) => x.y - y.y)) {
         if (!o.y) continue;
@@ -111,8 +121,11 @@ export function addCity3d(map, maplibregl, pois = null) {
         const s = o.at.meterInMercatorCoordinateUnits() * g * o.big;
         cam.projectionMatrix.copy(P).multiply(new THREE.Matrix4().makeTranslation(o.at.x, o.at.y, o.at.z).scale(new THREE.Vector3(s, -s, s)).multiply(rotX));
         o.mesh.visible = true;
-        ren.resetState(); ren.clearDepth(); ren.render(scene, cam);
-        o.mesh.visible = false;
+        const a = alphaOf(o, v, g, dt);
+        ren.resetState(); ren.clearDepth();
+        if (a < 1) { o.mesh.material = solid; ren.render(scene, cam); o.mesh.material = thin; thin.opacity = a; }
+        ren.render(scene, cam);
+        o.mesh.material = mat; o.mesh.visible = false;
       }
     },
   };

@@ -10,11 +10,16 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-33';
+const VERSION = '2026.12.29-34';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-34', items: [
+    '地圖上的廟、店家和 YouBike 站都轉向馬路，不再歪七扭八',
+    '建築擋到小人時會變半透明，走開就恢復',
+    '路邊多了十種東西：行道樹、機車、小吃攤、公車亭、郵筒、電線桿、廟口燈籠、夾娃娃機…',
+  ] },
   { version: '2026.12.29-33', items: [
     '拍照驗證重新做：從對準、拍照到過關都在同一個畫面，老照片和白色輪廓線會疊在鏡頭上',
     '每通過一站都有過關動畫，看得到加了幾分、還剩幾站',
@@ -605,6 +610,7 @@ const ASSETS = [
   './js/lions/airport.js',
   './js/lions/stories.js',
   './js/speech.js',
+  './js/street.js',
   './js/lion-special.js',
   './avatar.html',
   './css/avatar-maker.css',

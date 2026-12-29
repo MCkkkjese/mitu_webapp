@@ -24,6 +24,7 @@ import { addBirds } from './birds.js';
 import { createTrip } from './trip-play.js';
 import { kindOf, poiIcon } from './poi3d.js';
 import { attach3DScenery } from './map-scenery3d.js';
+import { createStreet } from './street.js';
 import { ROSTER } from './game-lobby.js';
 import { ICONS, iconUrl, stampIcon, GOLD, GREEN, CREAM } from './game-icons.js';
 import { getTransitConfig, saveTransitConfig, startMotionSensor, requestMotionPermission, getMotionState, refreshTdxBuses, classifyMovement } from './transit.js';
@@ -413,6 +414,9 @@ fitTarget = map;
 onLeave(() => { if (saveTimer) saveNow(); nav = null; stopWalk(); map.remove(); stage.destroy(); allPoints = []; shownPoints = []; modelPoints = []; bikePoints = []; roadCache = null; spawnCache.clear(); });
 const emptyFC = () => ({ type: 'FeatureCollection', features: [] });
 
+let street = null;
+// 小人在螢幕上占的範圍（js/poi3d.js 用來判斷哪個模型擋到小人）
+function heroBox() { if (!me || !meMarker._map) return null; const p = map.project(me), at = me; return { x: p.x, y: p.y, w: 30, h: 78, mx: (a) => (at[0] - a[0]) * 111320 * Math.cos((a[1] * Math.PI) / 180), my: (a) => (at[1] - a[1]) * 111320 }; }
 let shownPoints = [], bikePoints = [], spawnPoints = [], modelPoints = []; // modelPoints：可以立成模型的（地點＋YouBike 站），換篩選或站點更新時重排
 const mixModels = () => { modelPoints = [...spawnPoints, ...(focusPath ? bikePoints.filter((f) => nearPath(f.geometry.coordinates, 70)) : bikePoints), ...shownPoints]; };
 // 立體模式：有模型的景點不畫圓點，改成點模型；名稱照樣顯示（js/poi3d.js 挑好後呼叫）
@@ -713,7 +717,7 @@ async function setMap3d(next, quiet = false) {
   try {
     if (next && !city3d) {
       const { addCity3d } = await import('./city3d.js');
-      city3d ||= addCity3d(map, maplibregl, { only: (at) => (!focusPath || nearPath(at, 150)) && waveSize(at, 150) > 0.5, shrink: () => (wiping ? (f) => waveSize(f.geometry.coordinates, 70, f.properties.id) : null), getItems: () => modelPoints, onShow: markModels });
+      city3d ||= addCity3d(map, maplibregl, { only: (at) => (!focusPath || nearPath(at, 150)) && waveSize(at, 150) > 0.5, shrink: () => (wiping ? (f) => waveSize(f.geometry.coordinates, 70, f.properties.id) : null), getItems: () => modelPoints, onShow: markModels, street: (street ||= createStreet(map)), hero: heroBox, plain: () => !!focusPath });
     }
     city3d?.set(map3d);
     flatIcons();
