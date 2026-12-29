@@ -136,8 +136,12 @@ export function createLoft(canvas, { onPick, level = 1 } = {}) {
   }
   function setLevel(lv) { // 升級：換上新的樣子
     loft.geometry.dispose(); loft.geometry = buildLoft(lv);
-    const b = sign(`賽鴿場 Lv.${lv}`); board.material.map.dispose(); board.material.map = b.material.map; board.material.needsUpdate = true; b.geometry.dispose(); b.material.dispose();
+    level = lv; hang();
   }
+  function hang() { // 招牌
+    const lv = level, b = sign(`賽鴿場 Lv.${lv}`); board.material.map.dispose(); board.material.map = b.material.map; board.material.needsUpdate = true; b.geometry.dispose(); b.material.dispose();
+  }
+  document.fonts?.load('900 70px "Noto Serif TC"', '賽鴿場Lv.12345').then(() => { if (!dead) hang(); }).catch(() => {}); // 「鴿」的字型比較晚下載好，好了再畫一次
   function play(what) { act = what; actT = performance.now(); }
 
   const aim = new THREE.Vector2();

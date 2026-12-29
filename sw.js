@@ -24,6 +24,9 @@ const CHANGES = [
     '走路時的提示改在最上面的卡片亮一下，不再擋住地圖',
     '地圖更清楚：普通的房子是平面，店家、廟、YouBike 站和地標立起來',
   ] },
+  { version: '2026.12.29-15', items: [
+    '獅仔點心（雞蛋糕、烤香腸、紅龜粿）與獅仔裝備（平安鈴鐺、花布領巾、廟會披風）的介面圖示全面換成手繪水彩風格',
+  ] },
   { version: '2026.12.29-14', items: [
     '點地圖上的「地標任務」會跳出接任務的視窗：看得到難度、關卡和獎勵，在起點附近按一下就出發',
     '迷霧回來了，縮小地圖就看得到',
@@ -547,9 +550,9 @@ const ASSETS = [
   './icons/game/bottle.svg',
   './icons/game/coin.svg',
   './icons/game/tea.png',
-  './icons/game/gear/bell.svg',
-  './icons/game/gear/cape.svg',
-  './icons/game/gear/scarf.svg',
+  './icons/game/gear/bell.png',
+  './icons/game/gear/cape.png',
+  './icons/game/gear/scarf.png',
   './icons/game/lions/kh_umbrella.webp',
   './icons/game/lions/kinmen.webp',
   './icons/game/lions/lg_dance.webp',
