@@ -25,6 +25,7 @@ import { createTrip } from './trip-play.js';
 import { kindOf, poiIcon } from './poi3d.js';
 import { attach3DScenery } from './map-scenery3d.js';
 import { ROSTER } from './game-lobby.js';
+import { createFindPop } from './find-pop.js';
 import { ICONS, iconUrl, stampIcon, GOLD, GREEN, CREAM } from './game-icons.js';
 import { getTransitConfig, saveTransitConfig, startMotionSensor, requestMotionPermission, getMotionState, refreshTdxBuses, classifyMovement } from './transit.js';
 import { playSfx, isSoundOn } from './sfx.js';
@@ -186,8 +187,12 @@ function addBuddyFromPool(f = null) {
   // 限定款優先：人在機場附近 50% 遇見機場獅仔；節日期間全台灣 40% 遇見節日獅仔（兌換所換的也算）
   const air = missing([buddyStyle(allowLocal && airportAt(at))].filter(Boolean));
   const fest = missing(festivalsOn(lionDay()).map(buddyStyle));
+  // 路上遇見、還跟著玩家找家的獅仔：聽完故事一定先輪到牠
+  save.strays = (save.strays || []).filter((id) => !have.has(id) && buddyStyle(id)?.id === id);
+  const stray = f && save.strays.length ? buddyStyle(save.strays.shift()) : null;
   const home = f ? local.filter((st) => isHome(st.id, f.properties.n)) : []; // 這裡就是牠的家（js/lion-home.js）：一定先遇到牠
-  if (home.length) pool = home;
+  if (stray) pool = [stray];
+  else if (home.length) pool = home;
   else if (air.length && Math.random() < 0.5) pool = air;
   else if (fest.length && Math.random() < 0.4) pool = fest;
   else if (!pool.length) pool = air.length ? air : fest;
@@ -200,6 +205,14 @@ function addBuddyFromPool(f = null) {
   // 單人時，家就在這裡、但要組隊才肯出來的獅仔
   const hidden = f && !team ? countyBuddies(nearestCounty(at)).filter((x) => !have.has(x.id) && teamOnly(x.id) && isHome(x.id, f.properties.n)) : [];
   return { st, isLocal: st.county !== 'community', isNew, hidden, team };
+}
+// 路上隨機遇見的獅仔：不管有沒有收集過都會出現（沒收集過、又要組隊才肯出來的，單人遇不到）
+function roadLion(at) {
+  const have = new Set(save.buddyList), stray = new Set(save.strays || []), team = partyNow().length > 1;
+  const ok = (list) => list.filter((st) => st && !stray.has(st.id) && (have.has(st.id) || team || !teamOnly(st.id)));
+  const local = ok(countyBuddies(nearestCounty(at))), comm = ok(countyBuddies('community')), air = ok([buddyStyle(airportAt(at))].filter(Boolean)), fest = ok(festivalsOn(lionDay()).map(buddyStyle));
+  const pool = air.length && Math.random() < 0.3 ? air : fest.length && Math.random() < 0.25 ? fest : local.length && Math.random() < 0.6 ? local : comm.length ? comm : local;
+  return pickByRarity(pool, true) || buddyStyle('classic');
 }
 let trail = (() => { try { return JSON.parse(localStorage.getItem(TRAIL_KEY) || '[]'); } catch (e) { return []; } })();
 let saveTimer;
@@ -323,6 +336,11 @@ function pop(label, title, sub, icon) {
   if (!tipTimer) tipTimer = setTimeout(nextTip, 0);
   $('gmScore').classList.remove('is-bump'); void $('gmScore').offsetWidth; $('gmScore').classList.add('is-bump');
 }
+// 路上撿到東西、遇見獅仔：畫面中間跳出來的動畫（js/find-pop.js）
+const finds = createFindPop({
+  free: () => !document.hidden && barOpen() && !$('gmToast').classList.contains('is-show') && ['gmCelebrate', 'gmUnlock'].every((id) => !$(id) || $(id).hidden),
+  onShow: (t) => { navigator.vibrate?.(t.lion ? [30, 40, 60] : 35); if (t.lion) playSfx('unlock'); },
+});
 function feed(msg) {
   tipQ = [...tipQ.filter((t) => t.kind !== 'feed'), { kind: 'feed', title: msg, ms: 3200 }];
   if (!tipTimer) tipTimer = setTimeout(nextTip, 0); else if (tipNow?.kind === 'feed') nextTip();
@@ -410,7 +428,7 @@ const map = new maplibregl.Map({
   localIdeographFontFamily: "'Noto Sans TC', 'PingFang TC', 'Heiti TC', sans-serif",
 });
 fitTarget = map;
-onLeave(() => { if (saveTimer) saveNow(); nav = null; stopWalk(); map.remove(); stage.destroy(); allPoints = []; shownPoints = []; modelPoints = []; bikePoints = []; roadCache = null; spawnCache.clear(); });
+onLeave(() => { if (saveTimer) saveNow(); nav = null; stopWalk(); map.remove(); stage.destroy(); finds.destroy(); clearInterval(trashTimer); allPoints = []; shownPoints = []; modelPoints = []; bikePoints = []; roadCache = null; spawnCache.clear(); });
 const emptyFC = () => ({ type: 'FeatureCollection', features: [] });
 
 let shownPoints = [], bikePoints = [], spawnPoints = [], modelPoints = []; // modelPoints：可以立成模型的（地點＋YouBike 站），換篩選或站點更新時重排
@@ -849,13 +867,15 @@ map.on('load', async () => {
     .then((bmp) => { if (bmp) { if (map.hasImage('sp-butt')) map.removeImage('sp-butt'); map.addImage('sp-butt', bmp, { pixelRatio: 3.5 }); } })
     .catch(() => {});
 
-  // 保特瓶：SVG 先畫到畫布上，收集物的圖層才用得到
-  const bottle = new Image();
-  bottle.src = 'icons/game/bottle.png';
-  const bottleP = bottle.decode().then(() => {
-    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = 144;
-    g.drawImage(bottle, 0, 0, 144, 144); map.addImage('sp-bottle', g.getImageData(0, 0, 144, 144), { pixelRatio: 2.6 });
-  }).catch(() => {});
+  // 保特瓶、點心：先畫到畫布上，收集物的圖層才用得到
+  const bottleP = Promise.all([['bottle', 'icons/game/bottle.png'], ...FOODS.map((f) => [f.id, f.img])].map(([id, src]) => {
+    const pic = new Image();
+    pic.src = src;
+    return pic.decode().then(() => {
+      const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = 144;
+      g.drawImage(pic, 0, 0, 144, 144); map.addImage(`sp-${id}`, g.getImageData(0, 0, 144, 144), { pixelRatio: 2.6 });
+    }).catch(() => {});
+  }));
 
   // 導航路線
   map.addSource('route', { type: 'geojson', data: emptyFC() });
@@ -918,7 +938,7 @@ map.on('load', async () => {
   map.addLayer({ id: 'spawn-glow', type: 'circle', source: 'spawns', minzoom: 16.9, paint: { 'circle-color': ['match', ['get', 't'], 'clue', GREEN, 'butt', '#BF5B46', 'bottle', '#4F9A9E', GOLD], 'circle-opacity': 0.16, 'circle-radius': 13, 'circle-pitch-alignment': 'map' } });
   map.addLayer({
     id: 'spawns', type: 'symbol', source: 'spawns', minzoom: 16.9,
-    layout: { 'icon-image': ['match', ['get', 't'], 'buddy', 'sp-paw', ['concat', 'sp-', ['get', 't']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.45, 18, 0.72], 'icon-allow-overlap': true, 'icon-anchor': 'bottom' },
+    layout: { 'icon-image': ['concat', 'sp-', ['get', 't']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.45, 18, 0.72], 'icon-allow-overlap': true, 'icon-anchor': 'bottom' },
   });
   // 光暈不再做呼吸動畫：每 0.12 秒改一次會讓整張地圖一直重畫，iPhone 點按鈕會變慢
 
@@ -1178,7 +1198,7 @@ $('gmQuizOpts').addEventListener('click', (e) => {
   renderStats(); persist(); renderSteps();
   const f = sheetFeature;
   // 古蹟、文化地點一定有獅仔；小店很多，三次大約遇到一次
-  setTimeout(() => { closeQuiz(); renderCoupon(p); if (!isShop(p) || Math.random() < 0.35) meetLion(f); }, 1900);
+  setTimeout(() => { closeQuiz(); renderCoupon(p); if (!isShop(p) || save.strays?.length || Math.random() < 0.35) meetLion(f); }, 1900);
 });
 /* ---------- 迷路的守護獅：聽完故事、答對題（沒有題目的地方是蓋章），獅仔才想起自己的家 ---------- */
 let lionFrom = null; // 看完獅仔後回到這張地點卡片，才能接著蓋章
@@ -2445,33 +2465,54 @@ function cellSpawns(cx, cy) {
     const roll = r(), pick = Math.floor(r() * OLD_ITEMS.length);
     if (pos === null) return null; // 圖磚還沒載入，等等再試
     if (!pos) continue;
-    const t = roll < 0.62 ? 'item' : roll < 0.88 ? 'clue' : 'buddy';
+    const t = roll < 0.45 || (i === 2 && roll >= 0.65) ? 'item' : roll < 0.65 ? 'clue' : 'buddy'; // 藏起來的那個不會是獅仔
     list.push({ id: `${today()}|${key}|${i}`, t, pos, pick, hidden: i === 2 });
   }
-  // 路邊菸蒂（像皮克敏沿路吸取的精華一樣，每格路上固定放 2 根，走過即可撿起兌換）
-  for (let i = 0; i < 2; i++) {
-    const raw = [(cx + r()) * CELL, (cy + r()) * CELL];
-    const pos = snapToRoad(raw);
-    if (pos === null) return null;
-    if (!pos) continue;
-    list.push({ id: `${today()}|${key}|b${i}`, t: 'butt', pos, pick: 0, hidden: false });
-  }
-  // 保特瓶：每格一個，回收後幫賽鴿場升級
-  const pet = snapToRoad([(cx + r()) * CELL, (cy + r()) * CELL]);
-  if (pet === null) return null;
-  if (pet) list.push({ id: `${today()}|${key}|p`, t: 'bottle', pos: pet, pick: 0, hidden: false });
+  // 獅仔的點心：大約每三格有兩格會有一份，走過去就撿得到
+  const has = r() < 0.65, kind = r(), snack = has ? snapToRoad([(cx + r()) * CELL, (cy + r()) * CELL]) : false;
+  if (snack === null) return null;
+  if (snack) list.push({ id: `${today()}|${key}|s`, t: kind < 0.62 ? 'cake' : kind < 0.9 ? 'sausage' : 'kueh', pos: snack, pick: 0, hidden: false });
   if (list.length) spawnCache.set(key, list); // 一個都放不下：可能是道路還沒載好，下次再試
   return list;
 }
-const visibleSpawn = (s) => !save.taken[s.id] && !(s.t === 'buddy' && save.buddies >= MAX_BUDDIES) && !s.hidden;
+// 菸蒂（每格 2 根）、保特瓶（每格 1 個）：每 90 秒換一批位置，同一時間大家看到的一樣
+const TRASH_MS = 90e3, trashNow = () => Math.floor(Date.now() / TRASH_MS);
+let trashAt = trashNow();
+function trashSpawns(cx, cy) {
+  const key = `t|${cx},${cy}`;
+  if (spawnCache.has(key)) return spawnCache.get(key);
+  const id = `${today()}|t${trashAt}|${cx},${cy}`, r = rng(id), list = [];
+  for (let i = 0; i < 3; i++) {
+    const pos = snapToRoad([(cx + r()) * CELL, (cy + r()) * CELL]);
+    if (pos === null) return null;
+    if (pos && meters(me, pos) > PICK_AUTO_M + 8) list.push({ id: `${id}|${i}`, t: i < 2 ? 'butt' : 'bottle', pos, pick: 0, hidden: false }); // 不會直接掉在腳邊：站著不動撿不到，要走過去
+  }
+  spawnCache.set(key, list);
+  return list;
+}
+const trashTimer = setInterval(() => {
+  if (!me || trashNow() === trashAt) return;
+  trashAt = trashNow();
+  const near = []; // 快走到的先留著，才不會在眼前消失
+  for (const [key, list] of spawnCache) if (key.startsWith('t|') || key === 'keep') { near.push(...list.filter((s) => !save.taken[s.id] && meters(me, s.pos) < PICK_TAP_M)); spawnCache.delete(key); }
+  spawnCache.set('keep', near);
+  const kept = new Set(near.map((s) => s.id)), pre = `${today()}|t`;
+  for (const k of Object.keys(save.taken)) if (k.startsWith(pre) && !k.startsWith(`${pre}${trashAt}|`) && !kept.has(k)) delete save.taken[k]; // 舊的那一批不用再記
+  refreshSpawns();
+}, 3000);
+const visibleSpawn = (s) => !save.taken[s.id] && !s.hidden;
 let spawnsShown = null, spawnTry = 0, spawnTimer = 0;
 function refreshSpawns() {
   if (!me || !map.getSource('spawns')) return;
   const cx = Math.floor(me[0] / CELL), cy = Math.floor(me[1] / CELL);
   let out = []; const idle = locked(); let loaded = false; // 開車、搭車時路邊的東西都不出現
+  const lists = idle ? [] : [spawnCache.get('keep'), spawnCache.get('compass_bonus')];
   if (!idle) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { // 只放身邊的，走過去才會出現，地圖才不會滿滿都是
     const list = cellSpawns(cx + dx, cy + dy);
     if (list?.length) loaded = true;
+    lists.push(list, trashSpawns(cx + dx, cy + dy));
+  }
+  for (const list of lists) {
     if (list) for (const s of list) { const d = visibleSpawn(s) ? meters(me, s.pos) : Infinity; if (d < SEE_MAX_M) if (d < 40 || !focusPath || nearPath(s.pos, 45)) out.push({ s, d }); }
   }
   out = out.sort((a, b) => a.d - b.d).filter((x, i) => x.d < SEE_M || i < SEE_MIN).map((x) => x.s);
@@ -2509,6 +2550,29 @@ function checkPickups() {
   tellQuestNearby();
   if (sheetFeature && $('gmSheet').classList.contains('is-show')) renderSteps();
 }
+const found = (o) => finds.add({ tag: '你撿到了', to: '[aria-controls="gmGroupBag"]', ...o });
+// 路上遇見獅仔：老朋友送一份點心；沒收集過的會跟著玩家，到下一個地方聽完故事就想起自己的家
+function meetRoadLion(at) {
+  const st = roadLion(at), have = save.buddyList.includes(st.id), name = st.name.split('・').pop();
+  const card = { lion: true, name, img: buddyThumb(st.id) || iconUrl('sp-buddy'), rar: rarityOf(st.id), rarName: rarityName(st.id), to: '[aria-controls="gmGroupLion"]' };
+  if (have) {
+    const snack = Math.random() < 0.7 ? 'cake' : 'sausage';
+    finds.add({ ...card, tag: '老朋友來找你了', sub: `牠送你${giveSnack(snack)}`, ms: 3600 });
+    return;
+  }
+  save.strays = [...(save.strays || []), st.id].slice(-5);
+  let to = null, bd = Infinity;
+  for (const f of allPoints) {
+    const p = f.properties;
+    if (!isPlace(p) || save.quiz[p.id] || save.stamps[p.id]) continue;
+    const d = meters(me, f.geometry.coordinates);
+    if (d < bd) { bd = d; to = f; }
+  }
+  const go = to && !nav && !focusPath; // 正在導航或解任務時不打斷
+  finds.add({ ...card, tag: '你遇見了迷路的獅仔', ms: go ? 7000 : 4600,
+    sub: to ? `牠跟著你了！到「${to.properties.n}」（${dirOf(me, to.geometry.coordinates)}方 ${fmtDist(bd)}）聽故事、答對題，牠就會想起自己的家` : '牠跟著你了！到下一個地方聽故事、答對題，牠就會想起自己的家',
+    btn: go ? '帶牠去聽故事' : '', onBtn: () => navigateTo(to.geometry.coordinates, to.properties.n, to) });
+}
 function collect(s) {
   if (save.taken[s.id]) return;
   save.taken[s.id] = 1;
@@ -2518,7 +2582,7 @@ function collect(s) {
     bumpDaily('trash');
     addDay(save, 'b', 1, realCounty());
     playSfx('butt');
-    pop('撿到菸蒂', `菸蒂 +1，現在有 ${save.butts} 根`, `可以換 ${save.butts * BUTT_COINS} 金幣`, 'icons/game/butt.png');
+    found({ key: 'butt', name: '菸蒂', sub: `現在有 ${save.butts} 根，可以換 ${save.butts * BUTT_COINS} 金幣`, img: 'icons/game/butt.png' });
   } else if (s.t === 'bottle') {
     save.bottles = (save.bottles || 0) + 1;
     save.bottlesTotal = (save.bottlesTotal || 0) + 1;
@@ -2526,7 +2590,12 @@ function collect(s) {
     addDay(save, 'p', 1, realCounty());
     playSfx('butt');
     const next = LOFTS[loftLv(save)];
-    pop('撿到保特瓶', `保特瓶 +1，現在有 ${save.bottles} 個`, !next ? '街道更乾淨了' : save.bottles >= next.need ? '夠了！去獅仔的家升級賽鴿場' : `再 ${next.need - save.bottles} 個，賽鴿場就能升級`, 'icons/game/bottle.png');
+    found({ key: 'bottle', name: '保特瓶', img: 'icons/game/bottle.png', sub: !next ? '街道更乾淨了' : save.bottles >= next.need ? '夠了！去獅仔的家升級賽鴿場' : `再 ${next.need - save.bottles} 個，賽鴿場就能升級` });
+  } else if (foodOf(s.t)) {
+    const food = foodOf(s.t);
+    giveSnack(s.t);
+    playSfx('redeem');
+    found({ key: s.t, name: food.name, sub: `餵獅仔吃飽 +${food.pt}，現在有 ${save.snacks[s.t]} 份`, img: food.img });
   } else if (s.t === 'item') {
     const name = OLD_ITEMS[s.pick % OLD_ITEMS.length];
     save.items[name] = (save.items[name] || 0) + 1;
@@ -2542,23 +2611,16 @@ function collect(s) {
     }
     extraNote += '・雞蛋糕 ×1';
     if (isXpBoostActive() || save.equipped?.charm === 'bag') awardExploreBonus(POINTS.item, 15);
-    pop('撿到老物件', name, extraNote, OLD_ITEM_ICONS[name] || iconUrl('sp-item'));
+    playSfx('redeem');
+    found({ name, sub: extraNote, img: OLD_ITEM_ICONS[name] || iconUrl('sp-item'), ms: 3000 });
   } else if (s.t === 'clue') {
     save.clues++;
     bumpDaily('clues');
     const left = CLUES_PER_PUZZLE - (save.clues % CLUES_PER_PUZZLE);
-    if (save.clues % CLUES_PER_PUZZLE === 0) { save.puzzles++; pop('謎題線索卡', `集滿 ${CLUES_PER_PUZZLE} 張！`, `解開第 ${save.puzzles} 道謎題`, iconUrl('sp-clue')); }
-    else pop('謎題線索卡', `第 ${save.clues} 張`, `再 ${left} 張就能解開一道謎題`, iconUrl('sp-clue'));
-  } else { // 獅仔的腳印：帶玩家去最近一個還沒聽過故事的地方
-    let to = null, bd = Infinity;
-    for (const f of allPoints) {
-      const p = f.properties;
-      if (!isPlace(p) || save.quiz[p.id] || save.stamps[p.id]) continue;
-      const d = meters(me, f.geometry.coordinates);
-      if (d < bd) { bd = d; to = f; }
-    }
-    if (to) pop('獅仔的腳印', `往${dirOf(me, to.geometry.coordinates)}方 ${fmtDist(bd)}`, `去「${to.properties.n}」聽故事、答題，獅仔就會現身`, iconUrl('sp-paw'));
-  }
+    if (left === CLUES_PER_PUZZLE) save.puzzles++;
+    playSfx('redeem');
+    found({ name: '謎題線索卡', sub: left === CLUES_PER_PUZZLE ? `集滿 ${CLUES_PER_PUZZLE} 張，解開第 ${save.puzzles} 道謎題！` : `第 ${save.clues} 張，再 ${left} 張就能解開一道謎題`, img: iconUrl('sp-clue') });
+  } else meetRoadLion(s.pos);
   renderStats();
   refreshSpawns();
   persist();
@@ -2771,7 +2833,7 @@ function startCool(id, sec) {
 const coolLeft = (id) => Math.ceil(((cooling[id] || 0) - Date.now()) / 1000);
 const DIRS = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'];
 const dirOf = (from, to) => DIRS[Math.round((((bearingOf(from, to) % 360) + 360) % 360) / 45) % 8];
-const SP_NAME = { item: '老物件', clue: '線索卡', buddy: '獅仔腳印', butt: '菸蒂', bottle: '保特瓶' };
+const SP_NAME = { item: '老物件', clue: '線索卡', buddy: '獅仔', butt: '菸蒂', bottle: '保特瓶', cake: '雞蛋糕', sausage: '烤香腸', kueh: '紅龜粿' };
 
 // 派獅仔：獅仔跑去把 150 公尺內最近的東西叼回來
 function sendBuddy() {
@@ -2780,7 +2842,7 @@ function sendBuddy() {
   if (cooling.gmSend) { toast(`獅仔在休息，${coolLeft('gmSend')} 秒後再派`); return; }
   let best = null, bd = Infinity;
   for (const list of spawnCache.values()) for (const s of list) {
-    if (save.taken[s.id] || s.t === 'buddy') continue; // 藏起來的（hidden）獅仔也聞得到
+    if (save.taken[s.id] || s.t === 'buddy') continue; // 藏起來的（hidden）東西獅仔也聞得到
     const d = meters(me, s.pos);
     if (d < bd) { bd = d; best = s; }
   }

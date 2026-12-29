@@ -173,6 +173,10 @@ POI.p_butt = (k) => { ring(k, '#BF5B46'); k.add(new THREE.CylinderGeometry(0.95,
 POI.p_bottle = (k) => { ring(k, '#4F9A9E'); const B = '#A9DCEA'; k.cyl(B, 1.7, 1.75, 4.6, 0, 0.3, 0, 14); k.cyl('#3F9A63', 1.82, 1.82, 2, 0, 1.7, 0, 14); k.cyl('#FBF8F0', 1.86, 1.86, 0.4, 0, 2.5, 0, 14); k.cyl(B, 1.75, 0.75, 1.7, 0, 4.9, 0, 14); k.cyl(B, 0.75, 0.75, 0.8, 0, 6.6, 0, 12); k.cyl('#2F7FC2', 1, 1, 1, 0, 7.3, 0, 12); };
 POI.p_item = (k) => { ring(k, '#D9A04A'); k.box('#B5482E', 5, 3.2, 3.8, 0, 0.3); k.box('#D9A04A', 5.2, 0.5, 4, 0, 3.3); k.box('#8E3521', 5.2, 1.5, 4, 0, 3.8); k.box('#E9C46A', 1, 5.1, 4.1, 0, 0.3); k.box('#FBE3A1', 1.7, 1.5, 0.5, 0, 2.7, 2); for (const s of [-1, 1]) k.box('#D9A04A', 0.5, 5.1, 4.1, s * 2.3, 0.3); };
 POI.p_clue = (k) => { ring(k, '#3E6B4F'); k.box('#FBF3DF', 4, 5, 0.5, 0, 1.4, 0, 0.3, 0.08); for (const y of [1.2, 6.2]) k.add(new THREE.CylinderGeometry(0.55, 0.55, 5.2, 10), '#B5482E', 0, y, 0, 0.3, 0, Math.PI / 2 + 0.08); k.add(new THREE.TorusGeometry(0.9, 0.24, 6, 12, Math.PI * 1.4), '#3E6B4F', 0.1, 4.5, 0.45, 0.3, 0, -0.6); k.ball('#3E6B4F', 0.32, 0.1, 2.6, 0.45); };
+// 獅仔的點心：雞蛋糕、烤香腸、紅龜粿
+POI.p_cake = (k) => { ring(k, '#E0982B'); k.box('#B5482E', 5.6, 1.6, 4.2, 0, 0.3); k.box('#FBF3DF', 5.8, 0.4, 4.4, 0, 1.8); for (const [x, y, z] of [[-1.5, 3, 0.8], [1.5, 3, 0.8], [-1.5, 3, -1], [1.5, 3, -1], [0, 4.6, 0]]) { k.ball('#F0B24C', 1.45, x, y, z, 1, 0.85, 0.9); k.ball('#FBDD93', 0.9, x, y + 0.65, z + 0.25, 1, 0.6, 1); } };
+POI.p_sausage = (k) => { ring(k, '#C8402F'); for (const [x, y] of [[-1.5, 3.2], [1.5, 4]]) { k.cyl('#D9B27A', 0.25, 0.25, 7, x, 0.3, 0, 6); k.cyl('#B8402C', 1.05, 1.05, 3.4, x, y - 1.2, 0, 12); k.ball('#B8402C', 1.05, x, y - 1.2, 0); k.ball('#B8402C', 1.05, x, y + 2.2, 0); for (const h of [-0.6, 0.4, 1.4]) k.box('#6E2418', 1.5, 0.28, 0.4, x, y + h, 0.88); } };
+POI.p_kueh = (k) => { ring(k, '#3E6B4F'); k.cyl('#4F8A55', 3.6, 3.6, 0.4, 0, 0.3, 0, 8); k.ball('#D1372F', 2.9, 0, 1.7, 0, 1, 0.55, 0.85); k.ball('#E4574B', 1.7, 0, 2.6, 0, 1, 0.5, 0.8); for (const [x, z] of [[0, 0], [1.1, 0], [-1.1, 0], [0.55, 0.85], [-0.55, 0.85], [0.55, -0.85], [-0.55, -0.85]]) k.ball('#F6C9A8', 0.26, x, 3.4 - Math.hypot(x, z) * 0.18, z); };
 POI.p_buddy = (k) => { // 躲在路邊的小獅仔：露出半張臉
   ring(k, '#E0982B'); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; k.ball(i % 2 ? '#D9642F' : '#F0A93C', 1.25, Math.cos(a) * 2.35, 3.6 + Math.sin(a) * 2.35, -0.3); }
   k.ball('#F7E2B8', 2.35, 0, 3.6, 0.5); k.ball('#F7E2B8', 1.7, 0, 1.2, 0, 1.1, 0.9, 1); for (const s of [-1, 1]) { k.ball('#23302A', 0.36, s * 0.95, 4, 2.65); k.ball('#F2A49A', 0.42, s * 1.5, 3.1, 2.35, 1, 0.7, 0.5); k.ball('#F7E2B8', 0.7, s * 1.1, 0.5, 1.4); } k.ball('#8A3422', 0.42, 0, 3.4, 2.95, 1.3, 0.8, 0.8); k.ball('#D13B35', 0.4, 0, 5.2, 2.3);
@@ -244,7 +248,7 @@ const BY_TYPE = [[/寺廟/, 'temple'], [/教堂/, 'church'], [/祠堂|書院/, '
   [/燈塔/, 'lighthouse'], [/堤閘/, 'lake'], [/商店/, 'shophouse'], [/市場/, 'market'], [/戲劇院|集會堂/, 'theater'], [/博物館/, 'museum'], [/衙署|機關|銀行|辦公|官邸|醫院/, 'mansion']];
 export function kindOf({ n = '', k = '', t = '' }) {
   if (k === 'youbike') return k;
-  if (k === 'spawn') return `p_${t}`; // 菸蒂、保特瓶、寶盒、線索、獅仔
+  if (k === 'spawn') return `p_${t}`; // 菸蒂、保特瓶、寶盒、線索、點心、獅仔
   if (k === 'oldshop' || k === 'shop') return `s_${shopGroup(t)}`;
   const name = String(n).replace(/\s/g, '').replace(/[(（][^)）]*[)）]/g, ''), hit = BY_NAME.find(([re]) => re.test(name)) || (k === 'heritage' && BY_TYPE.find(([re]) => re.test(t)));
   return hit ? hit[1] : k === 'heritage' ? 'mansion' : k === 'culture' ? 'museum' : 'park';

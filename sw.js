@@ -10,11 +10,17 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-32';
+const VERSION = '2026.12.29-33';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-33', items: [
+    '路上會隨機遇見獅仔：沒收集過的會跟著你找家，老朋友會送你點心',
+    '路上多了獅仔的點心：雞蛋糕、烤香腸、紅龜粿，走過去就撿得到',
+    '撿到東西時，畫面中間會跳出「你撿到了…」的動畫',
+    '菸蒂和保特瓶每 1 分 30 秒換一次位置',
+  ] },
   { version: '2026.12.29-32', items: [
     '保特瓶換成手繪水彩圖示',
   ] },
@@ -528,6 +534,7 @@ const ASSETS = [
   './js/avatar.js',
   './js/avatar-portrait.js',
   './js/week.js',
+  './js/find-pop.js',
   './js/friend-scene.js',
   './js/lion-rank.js',
   './js/lion-loft.js',
@@ -671,22 +678,22 @@ const ASSETS = [
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-DUonmGrk.js',
   './assets/firebase-app-CAOMSjiN.js',
-  './assets/friends-C1YrSrOB.js',
   './assets/friends-D30Vx8Ik.js',
-  './assets/game-B3O5a1gt.js',
+  './assets/friends-o2FKOpLT.js',
+  './assets/game-7dItrLQu.js',
   './assets/GameScreen-DqZl3ju2.js',
-  './assets/index-BQZrifaq.js',
+  './assets/index-CBkuiAwS.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-C3xeK6EO.js',
+  './assets/missions-m0Pcdn3w.js',
   './assets/mitu-nav.js',
-  './assets/profile-Djtmkskv.js',
+  './assets/profile-BPv4DuZP.js',
   './assets/QrScan-BCtHdnQG.js',
-  './assets/quest-D0uPo8kK.js',
+  './assets/quest-C3c-c8On.js',
   './assets/QuestList-CYRMKq0F.js',
   './assets/TabBar-CWEnv0G3.js',
-  './assets/theme-D8yj9KCa.js',
-  './assets/theme-D_NNbmwq.css',
+  './assets/theme-C1D0rXZ8.js',
+  './assets/theme-C9ykITyu.css',
   './assets/trip-C5GU1o0M.js',
   './assets/UpdateBanner-Dunzu5g-.js',
   // @build-assets-end

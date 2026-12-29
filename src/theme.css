@@ -173,6 +173,35 @@ body.gm-home.sheet-open .gm-side { opacity: 0 !important; pointer-events: none !
 @keyframes st-shine { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(420%) skewX(-18deg); } }
 @keyframes st-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .st-card, .st-card.is-pop, .st-card.is-toast, .is-pop .st-ic, .gm-page .gm-toast.is-show { animation: none; } .st-shine, .st-time { display: none; } }
+/* 路上撿到東西、遇見獅仔（js/find-pop.js）：從路上跳起來、發光，最後飛進背包 */
+.fd { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 0 20px 14vh; pointer-events: none; }
+.fd-card { display: flex; flex-direction: column; align-items: center; width: max-content; max-width: min(320px, 84vw); padding: 0 22px 18px; border-radius: 28px; background: #fffaf0; color: #23302a; text-align: center; box-shadow: 0 0 0 3px #f0a92c, 0 18px 44px rgba(35, 48, 42, .38); animation: fd-in .6s cubic-bezier(.2, 1.5, .35, 1) both; }
+.fd-card.is-out { animation: fd-out .45s cubic-bezier(.55, 0, .8, .4) both; }
+.fd-pic { position: relative; display: grid; place-items: center; width: 116px; height: 96px; margin-top: -30px; }
+.is-lion .fd-pic { width: 176px; height: 156px; margin-top: -44px; }
+.fd-pic img { position: relative; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(35, 48, 42, .28)); animation: fd-jump .8s cubic-bezier(.3, 1.4, .4, 1) .1s both; }
+.is-lion .fd-pic img { animation: fd-jump .8s cubic-bezier(.3, 1.4, .4, 1) .1s both, fd-show 1.1s ease-in both; }
+.fd-rays { position: absolute; inset: -16%; border-radius: 50%; background: radial-gradient(circle, #ffe08a 0 34%, rgba(255, 224, 138, 0) 70%); animation: fd-rays .7s ease-out .15s both; }
+.fd-star { position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: #f0a92c; animation: fd-star .75s ease-out .2s both; }
+.fd-star:nth-of-type(odd) { background: #d9642f; }
+.fd-card > :not(.fd-pic) { position: relative; z-index: 1; }
+.is-lion b, .is-lion .gm-rar { animation: fd-name .4s cubic-bezier(.2, 1.5, .35, 1) .85s both; }
+.fd-card small { font-size: 15px; font-weight: 800; color: #7a4a0c; }
+.fd-card b { font-size: 25px; font-weight: 900; line-height: 1.3; }
+.fd-card b em { font-style: normal; color: #b5482e; }
+.fd-card .gm-rar { margin-top: 4px; }
+.fd-card p { margin: 6px 0 0; text-wrap: balance; font-size: 15px; line-height: 1.45; color: #4d3f22; }
+.fd-card button { min-height: 48px; margin-top: 12px; padding: 0 22px; border: 0; border-radius: 24px; background: #2f5a43; color: #fbf8f0; font: inherit; font-size: 17px; font-weight: 800; pointer-events: auto; }
+.fd-card button:active { transform: scale(.95); }
+@keyframes fd-in { from { opacity: 0; transform: translateY(120px) scale(.3); } }
+@keyframes fd-out { to { opacity: 0; transform: translate(var(--fx, 0), var(--fy, -80px)) scale(.12); } }
+@keyframes fd-jump { from { transform: translateY(46px) scale(.4) rotate(-14deg); } 55% { transform: translateY(-20px) scale(1.12) rotate(6deg); } }
+@keyframes fd-show { 0%, 55% { filter: brightness(0) opacity(.85); } }
+@keyframes fd-name { from { opacity: 0; transform: scale(.5); } }
+@keyframes fd-rays { from { opacity: 0; transform: scale(.2); } }
+@keyframes fd-star { from { opacity: 1; transform: rotate(var(--a)) translateY(-20px) scale(.4); } to { opacity: 0; transform: rotate(var(--a)) translateY(-104px) scale(1.1); } }
+body.is-overspeed .fd, body.qr-open .fd { display: none; }
+@media (prefers-reduced-motion: reduce) { .fd-card, .fd-card.is-out, .fd-pic img, .is-lion .fd-pic img, .is-lion b, .is-lion .gm-rar, .fd-rays { animation: none; } .fd-star { display: none; } }
 /* 遊戲下方按鍵：用玻璃按鈕，拿掉舊的綠色圖示底 */
 .gm-dock { display: flex !important; height: auto !important; max-width: 520px; margin: 0 auto; }
 .gm-dock .gm-dock-ic { width: 32px; height: 28px; background: none; color: inherit; border-radius: 0; }
