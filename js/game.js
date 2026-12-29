@@ -294,18 +294,27 @@ function nextTip() {
   if (tipQ[0]?.kind === 'pop' && ['gmCelebrate', 'gmUnlock'].some((id) => $(id) && !$(id).hidden)) { tipNow = null; tipTimer = setTimeout(nextTip, 400); return; }
   const t = tipNow = tipQ.shift() || null, bar = !!t && barOpen(), pill = $('gmToast');
   tipAt = performance.now();
+  if (t && tipQ.length) t.ms = Math.min(2200, t.ms); // 後面還有的話快一點
   dispatchEvent(new CustomEvent('mitu-tip', { detail: bar ? { ...t, n: ++tipN } : null }));
-  if (t && !bar) pill.textContent = t.label ? `${t.label}：${t.title}` : t.title;
+  if (t && !bar) {
+    pill.innerHTML = '<span></span><button type="button" aria-label="關閉提示"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+    pill.firstChild.textContent = t.label ? `${t.label}：${t.title}` : t.title;
+  }
+  if (t?.kind === 'pop') navigator.vibrate?.(35);
   pill.classList.toggle('is-show', !!t && !bar);
-  tipTimer = t ? setTimeout(nextTip, tipQ.length ? Math.min(1600, t.ms) : t.ms) : 0;
+  tipTimer = t ? setTimeout(nextTip, t.ms) : 0;
 }
-function toast(msg, ms = 2600) {
+// 叉叉：馬上收掉，排在後面的也不播了
+const closeTip = () => { tipQ = []; nextTip(); };
+addEventListener('mitu-tip-close', closeTip);
+$('gmToast').addEventListener('click', (e) => { if (e.target.closest('button')) closeTip(); });
+function toast(msg, ms = 3000) {
   if (tipNow?.kind === 'pop' && performance.now() - tipAt < 900) tipQ.unshift(tipNow); // 剛跳出來就被打斷的，等一下再播一次
   tipQ = [{ kind: 'toast', title: msg, ms }, ...tipQ.filter((t) => t.kind !== 'toast')];
   nextTip();
 }
 function pop(label, title, sub, icon) {
-  const t = { kind: 'pop', label, title, sub, icon, ms: 2800 }, same = tipQ.findIndex((x) => x.label === label && /^撿到(菸蒂|保特瓶)$/.test(label));
+  const t = { kind: 'pop', label, title, sub, icon, ms: 3800 }, same = tipQ.findIndex((x) => x.label === label && /^撿到(菸蒂|保特瓶)$/.test(label));
   if (same >= 0) tipQ[same] = t; else tipQ.push(t); // 一次撿好幾個同樣的垃圾，只說最新的數量
   if (!tipTimer) tipTimer = setTimeout(nextTip, 0);
   $('gmScore').classList.remove('is-bump'); void $('gmScore').offsetWidth; $('gmScore').classList.add('is-bump');
