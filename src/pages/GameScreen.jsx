@@ -6,7 +6,7 @@
     React 畫好之後（useEffect）才載入 js/game-boot.js，引擎才找得到這些元素。
 
   mode="home"：主頁＝遊戲畫面。右下角三顆大圓鈕：交通（走路、捷運、公車、開車，MovePanel.jsx）、獅仔（我的獅仔、派獅仔、集合）、背包（背包、兌換所、圖鑑），點開往上展開；右上角是圖層、環視、定位。任務在主導覽列的「活動」，按「去地圖解」過來時上方會有任務提示（MissionBanner）。
-    還沒開始遊戲：上方「附近探索」卡片；從組隊頁出發（index.html?start=team）：先跑載入畫面，之後上方是計分板和遊戲選單（遊戲中，sessionStorage mitu-playing）。
+    還沒開始遊戲：上方「附近探索」卡片；從組隊頁出發（index.html?start=team）：直接進地圖，上方是計分板和遊戲選單（遊戲中，sessionStorage mitu-playing）。
   mode="game"：遊戲頁。大廳（載入畫面）→ 計分板＋下方遊戲按鍵，中間是「拍照驗證」（原本的蓋章）。
 */
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -238,8 +238,7 @@ export default function GameScreen({ mode = 'game' }) {
     if (home) {
       document.body.classList.add('gm-home');
       if (playing) document.body.classList.add('gm-playing');
-      // 從組隊頁出發：主頁先跑載入畫面（js/game-boot.js 看 MITU_HOME_START），網址改回 index.html
-      if (START) { window.MITU_HOME_START = true; document.body.classList.add('lobby-open'); history.replaceState(null, '', location.pathname); }
+      if (START) history.replaceState(null, '', location.pathname); // 從組隊頁出發：直接進地圖，網址改回 index.html
     } else document.body.classList.add('lobby-open');
     // 遊戲引擎的舊樣式放進 CSS layer（legacy）：比 Tailwind 的基礎重設優先、比玻璃元件和 class 低（舊 CSS 沒有 layer 的話會蓋過所有 Tailwind 樣式）
     if (!document.getElementById('gameCss')) {
@@ -477,7 +476,7 @@ export default function GameScreen({ mode = 'game' }) {
       </GlassCard>
 
       {/* 大廳：開場動畫 → 載入（主頁只有從組隊頁出發時才有） */}
-      <div className="gm-lobby" id="gmLobby" hidden={home && !START}>
+      <div className="gm-lobby" id="gmLobby" hidden={home}>
         <div className="lb-stage"><div className="lb-boot"><h1 className="lb-word">謎途 <span>MiTu</span></h1></div></div>
         <p className="lb-tip" />
       </div>

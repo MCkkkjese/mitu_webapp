@@ -2177,7 +2177,7 @@ $('gmLocate').addEventListener('click', () => {
 /* ---------- 鏡頭跟在小人背後往前看 ----------
   有路線：照路線前方 22 公尺的方向（轉彎前就先慢慢轉，也不受定位飄移影響）；沒有路線、或走的方向和路線差很多：照實際走的方向。
   玩家自己轉過畫面就先聽玩家的，再走 5 公尺才慢慢轉回背後。 */
-const cam = { aim: null, bv: 0, pv: 0, zv: 0, settle: null, centering: false, at: 0, moved: 0, raf: 0, free: false, freeAt: 0, from: null, dir: null, dirAt: 0, face: 0 };
+const cam = { aim: null, bv: 0, pv: 0, zv: 0, settle: null, centering: false, at: 0, moved: 0, raf: 0, free: false, freeAt: 0, from: null, last: null, dir: null, dirAt: 0, face: 0 };
 const turnBy = (from, to) => ((((to - from) % 360) + 540) % 360) - 180;
 // 有慣性的靠近：慢慢開始、慢慢停
 function damp(x, to, v, T, dt) { const w = 2 / T, e = Math.exp(-w * dt), d = x - to, n = (v + w * d) * dt; return [to + (d + n) * e, (v - w * n) * e]; }
@@ -2230,6 +2230,8 @@ function camRun() { // 站著不動時也要把鏡頭轉完
 }
 function camFollow() { // 小人每動一下
   const now = document.timeline.currentTime ?? performance.now();
+  if (cam.last && meters(cam.last, me) > 6) { cam.from = me; cam.dir = null; } // 一下子跳過去的（剛抓到定位、剛搭完車）不是走路，不能當成方向
+  cam.last = me;
   if (!cam.from) cam.from = me;
   else if (meters(cam.from, me) >= 5) {
     cam.dir = bearingOf(cam.from, me); cam.dirAt = performance.now(); cam.from = me;
@@ -3005,7 +3007,7 @@ let facing = false;
 function faceTo(at) {
   if (!me || !at || meters(me, at) < 12) return;
   cam.free = false; cam.aim = aimOf() ?? bearingOf(me, at);
-  if (performance.now() - lastMoveAt > 1500) stage.setHeading(cam.face = cam.aim); // 站著：人也轉過去，看到的是背影
+  if (!lastMoveAt || performance.now() - lastMoveAt > 1500) stage.setHeading(cam.face = cam.aim); // 站著：人也轉過去，看到的是背影
   if (map.getPitch() < PITCH.home - 3 || map.getZoom() < 16.4 || map.getZoom() > 19.4) cam.settle = look.home(true); // 剛看完整張地圖：回到背後
   camRun();
 }
@@ -3058,7 +3060,7 @@ async function drawTrip(t) {
   if (pts.length < 2) return;
   try {
     const j = await (await fetch(`${ROUTER}${pts.map((p) => p.join()).join(';')}?overview=full&geometries=geojson`)).json();
-    if (key === tripKey && j.code === 'Ok') show(j.routes[0].geometry.coordinates);
+    if (key === tripKey && j.code === 'Ok') { show(j.routes[0].geometry.coordinates); if (!nav && !cam.free && following) whenWiped(() => faceTo(trip?.target()?.at)); } // 真正的路和直線方向不一樣：重新轉到背後
   } catch (e) {} // 沒網路：留著直線
 }
 /* ---------- 支線：認識沿途的店家（最多 3 間，離路線 160 公尺內） ---------- */

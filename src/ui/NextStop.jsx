@@ -151,7 +151,7 @@ export default function NextStop() {
   const t = window.mituTrip, note = (title, text, btn) => <Card css tint={0.78} className="flex items-center gap-3 p-3.5"><span className="min-w-0 flex-1"><b className="block text-base">{title}</b>{text && <span className="block text-sm text-line-soft">{text}</span>}</span>{btn}</Card>;
   const exit = <Btn css tone="cream" size="sm" onClick={() => window.mituExit?.()}>退出</Btn>;
   let body;
-  if (!v || v.state === 'wait') body = note('正在幫你找下一站…', '需要知道你的位置，請允許定位', exit);
+  if (!v) body = note('地圖準備中…', '馬上就能開始'); else if (v.state === 'wait') body = note('正在幫你找下一站…', '需要知道你的位置，請允許定位', exit);
   else if (v.state === 'host') body = note('等房主的手機排好路線…', '', exit);
   else if (v.state === 'none') body = v.kind === 'quest' ? note('這個任務已經結束了', '退出後可以重新選一條路線', exit) : note('附近沒有適合的古蹟', '走到熱鬧一點的地方再試', <Btn css size="sm" onClick={() => t.again()}>再找一次</Btn>);
   else if (v.state === 'end') body = v.final ? note('每一站都走完了！', '最後一題，把碎片拼起來', <Btn css size="sm" onClick={() => setFinal(true)}>去解謎</Btn>)

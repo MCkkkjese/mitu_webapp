@@ -52,8 +52,8 @@ function fail(e) {
   if (tip) tip.textContent = '遊戲載入失敗，請確認網路後重新整理';
 }
 
-if (MODE === 'home' && !window.MITU_HOME_START) {
-  // 主頁：沒有大廳，地圖載好就直接開始（小人、附近地點、迷霧）
+if (MODE === 'home') {
+  // 主頁（包含從組隊頁按「開始玩」回來）：沒有過場動畫，地圖載好就直接開始
   document.getElementById('gmLobby').hidden = true;
   document.body.classList.remove('lobby-open');
   gameP.then(async (g) => { await g.lobbyLoad(() => {}); g.beginGame(savedTeam); }).catch(fail);
@@ -63,13 +63,13 @@ if (MODE === 'home' && !window.MITU_HOME_START) {
   document.body.classList.remove('lobby-open');
   gameP.then((g) => g.beginGame(savedTeam)).catch(fail);
 } else {
-  // 主頁從組隊頁出發（MITU_HOME_START）、遊戲頁：開場動畫 → 載入 → 開始
+  // 遊戲頁（game.html）：開場動畫 → 載入 → 開始
   runLobby({
     title: '平常探索',
     sub: '走到哪，玩到哪',
     me: { name: profile.name || '你', look: profile.look || {} },
     team: savedTeam,
-    skipPick: FROM_TEAM || !!window.MITU_HOME_START,
+    skipPick: FROM_TEAM,
     footIcons: { tw: iconUrl('tw'), logo: iconUrl('logo') },
     load: async (progress) => {
       progress(0.02, '載入遊戲引擎');
