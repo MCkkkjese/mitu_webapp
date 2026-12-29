@@ -458,7 +458,7 @@ function setFocus(path, key = '', id = '') {
     focusPath = on ? path : null; focusId = on ? id : '';
     focusBox = on ? boxOf(path) : null;
     document.body.classList.toggle('is-focus', on);
-    if (on) veil.full(); else veil.off();
+    if (on) veil.full(); else if (document.body.matches('.tab-away, .page-open') || matchMedia('(prefers-reduced-motion: reduce)').matches) veil.off(); else setTimeout(() => { if (!focusPath) veil.clear(me || map.getCenter().toArray()); }, 40); // 從小人腳下刷回原本的顏色
     if (on && !quietText) { // 其他地名先收起來，路名留淡淡的
       quietText = [];
       for (const l of map.getStyle().layers) if (l.type === 'symbol' && l['source-layer']) { quietText.push([l.id, map.getPaintProperty(l.id, 'text-opacity')]); map.setPaintProperty(l.id, 'text-opacity', l.id.startsWith('highway-name') ? 0.5 : 0); }
@@ -474,6 +474,7 @@ function focusNow() {
   if (nav?.route) setFocus(nav.route.coords, `nav|${nav.dest}`, nav.place?.properties.id || '');
   else if (tripLeg.length > 1) setFocus(tripLeg, tripKey, tripNext);
   else if (me && ['on', 'wait', 'host'].includes(trip?.view()?.state)) setFocus([me, me], 'play', tripNext); // 剛開始、路線還沒排好或離起點很遠：也先進入尋找的畫面
+  else if (trip?.view()?.state === 'end' && !doneShown) return; // 走完了，等故事看完、慶祝開始才刷回來
   else setFocus(null);
 }
 function refreshPois() {
@@ -1612,6 +1613,7 @@ function markGot() {
 }
 const act = (fn) => (...a) => { markGot(); const v = fn(...a); markGot(); renderStats(); persist(); dispatchEvent(new Event('mitu-keep')); return v; };
 window.mituKeep = {
+  unlockStage: createBuddyUnlockStage, lionPic: buddyThumb,
   save, styles: BUDDY_STYLES, style: buddyStyle, counties: COUNTY_NAMES, byCounty: countyBuddies, rarities: RARITIES, rarityOf, rarityName, teamOnly,
   foods: FOODS, gears: GEARS, shop: REDEEM_ITEMS, tools: BACKPACK_ITEMS, charms: EQUIP_CHARMS, relics: OLD_ITEM_ICONS,
   got: (id) => { markGot(); return !!save.got[id]; }, toolCount: getBackpackCount, group: buddyGroup, hint: (st) => dexHint(st, lionDay()),
@@ -2938,11 +2940,26 @@ const lobbyDoneP = new Promise((r) => (lobbyDone = r));
 // 大廳（js/game-boot.js）選好隊員後呼叫：開始這一場
 /* ========== 下一站（js/trip-play.js）：遊戲中才有 ========== */
 let trip = null;
+// 任務獎勵：照稀有度挑一隻還沒有的，先找這個縣市的，再找全台通用的；那種稀有度都有了就換下一種
+function tierLion(at, tier, team) {
+  const have = new Set(save.buddyList), pools = [countyBuddies(nearestCounty(at)), countyBuddies('community')], order = { very: ['very', 'rare', 'common'], rare: ['rare', 'common', 'very'], common: ['common', 'rare', 'very'] }[tier];
+  let st = null;
+  for (const t of order) for (const p of pools) { if (st) break; const l = p.filter((x) => !have.has(x.id) && rarityOf(x.id) === t && (team || !teamOnly(x.id))); if (l.length) st = l[Math.floor(Math.random() * l.length)]; }
+  const isNew = !!st;
+  st ||= pools.flat().find((x) => have.has(x.id)) || buddyStyle('classic');
+  if (isNew && !sim) { save.buddyList.push(st.id); save.newLions.push(st.id); careFor(save, st.id); addNews(save, 'lion', st.name.replace(/^[^・]+・/, '')); addDay(save, 'lion', 1); petBadge(); save.buddies = save.buddyList.length; stage.setCompanions(save.buddyList); }
+  return { id: st.id, name: st.name, tier: rarityOf(st.id), isNew, demo: sim };
+}
+// 結算畫面打開：地圖從小人腳下刷回原本的顏色
+let doneShown = false;
+window.mituTripDone = () => { doneShown = true; focusNow(); };
+addEventListener('mitu-result-closed', () => setTimeout(meetWaiting, 1200));
 function startTrip() {
+  doneShown = false;
   trip = window.mituTrip = createTrip({
     getMe: () => (sim || !firstFix ? me : null), // 還沒抓到定位前是預設位置，不能拿來排路線
     places: () => allPoints.filter((f) => f.properties.k === 'heritage' || overlayFor(f.properties.id)), oldOf: overlayFor, navigateTo, endNav, toast,
-    onRoute: drawTrip, onEvent: (t, k) => { if (k && realPlay()) track(t, k); }, // 後台「卡在哪一關」用，不含姓名和位置
+    onRoute: (t) => { if (t && t.idx < t.stops.length) doneShown = false; drawTrip(t); }, onEvent: (t, k) => { if (k && realPlay()) track(t, k); }, // 後台「卡在哪一關」用，不含姓名和位置
     onFinal: () => { if (!sim) save.bonus = (save.bonus || 0) + 100; playSfx('unlock'); pop('最後的謎題解開了！', '你們太厲害了', sim ? '展示不計分' : '+100 分', iconUrl('sp-clue')); renderStats(); persist(); },
     onAward: (s, pts, quest) => {
       if (quest) { // 地標任務：解開一題算 100 分（save.puzzles），看過提示、用回報的少一點
@@ -2956,16 +2973,17 @@ function startTrip() {
       if (f && !save.stamps[s.id]) { save.stamps[s.id] = { n: s.n, k: f.properties.k, d: today() }; addNews(save, 'stamp', s.n); addDay(save, 's', 1, realCounty()); bumpDaily('stamps'); }
       playSfx('unlock');
       pop('過關！', s.n, `+${pts} 分${f ? '・拿到紀念章' : ''}`, iconUrl('sp-clue'));
-      if (f && pts >= 100) setTimeout(() => meetLion(f), 1800);
+      if (f && pts >= 100) setTimeout(() => { if (trip?.view()?.state === 'end') { (save.lionsWait ||= []).push({ n: s.n, at: s.at }); persist(); } else meetLion(f); }, 1800); // 最後一站：等結算畫面關掉再出來
       renderStats(); persist();
     },
-    onEnd: (t, score, n) => {
-      if (t.q) {
-        const q = questById(t.q);
-        if (!sim) { (save.lionsWait ||= []).push({ n: q.name, at: q.stops[0].at, team: n > 1 }); addNews(save, 'quest', q.name); addDay(save, 'quest', 1); (save.questClear ||= {})[q.id] = today(); persist(); setTimeout(meetWaiting, 2600); }
-        return;
-      }
-      addNews(save, 'trip', String(t.log.filter((x) => x.r !== 'skip').length)); toast(`這一趟走完了，拿到 ${score} 分！`, 4000); persist();
+    onEnd: (t) => { if (t.q) return; addNews(save, 'trip', String(t.log.filter((x) => x.r !== 'skip').length)); persist(); },
+    onDone: (r, t) => { // 結算（src/ui/QuestResult.jsx）：過關才有獅仔，稀有度看貢獻
+      if (!t.q || !r.won) return null;
+      const q = questById(t.q);
+      if (!sim) { addNews(save, 'quest', q.name); addDay(save, 'quest', 1); (save.questClear ||= {})[q.id] = today(); }
+      const lion = tierLion(q.stops[0].at, r.team.find((m) => m.me)?.tier || 'common', r.team.filter((m) => !m.local).length > 1);
+      persist(); renderStats();
+      return lion;
     },
   });
   trip.begin();

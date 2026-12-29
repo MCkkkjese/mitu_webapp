@@ -268,7 +268,7 @@ function LionDex({ k }) {
       <Card css flat blur={0} tint={0.6} className="mt-2.5 flex items-center gap-3 !rounded-2xl px-3.5 py-2.5 text-[14px] leading-snug">
         <span className="flex-1">{k.inParty() ? `組隊中（${k.inParty()} 人），三種稀有度都遇得到` : '一個人遇得到普通和一半的稀有，其他要組隊'}</span>{!k.inParty() && <a href="quest.html?for=explore#team" className="shrink-0 rounded-full bg-forest px-4 py-2 font-bold text-cream no-underline">去組隊</a>}
       </Card>
-      <div className="mt-3">{list.length ? <Grid cols="grid-cols-3">{list.map((s) => { const on = have.has(s.id); return <Tile key={s.id} pic={<Thumb id={s.id} dark={!on} />} name={on ? nameOf(s) : '？？？'} sub={on ? k.rarityName(s.id) : `${k.hint(s)}${k.teamOnly(s.id) ? '・要組隊' : ''}`} onClick={() => k.tapLion(s.id)} />; })}</Grid> : <Empty>這裡沒有這種稀有度的獅仔</Empty>}</div>
+      <div className="mt-3">{list.length ? <Grid cols="grid-cols-3">{list.map((s) => { const on = have.has(s.id); return <Tile key={s.id} pic={<Thumb id={s.id} dark={!on} />} name={on ? nameOf(s) : '？？？'} sub={<><span className={`gm-rar is-${k.rarityOf(s.id)}`}>{k.rarityName(s.id)}</span>{!on && <span className="mt-0.5 block">{k.hint(s)}{k.teamOnly(s.id) ? '・要組隊' : ''}</span>}</>} onClick={() => k.tapLion(s.id)} />; })}</Grid> : <Empty>這裡沒有這種稀有度的獅仔</Empty>}</div>
     </>
   );
 }

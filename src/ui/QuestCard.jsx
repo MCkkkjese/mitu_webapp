@@ -64,7 +64,7 @@ export default function QuestCard() {
             </div>
             <p className="m-0 mt-2.5 text-center text-[15px] leading-snug">解開 {q.stops.length} 個線索，找到迷路的獅仔！</p>
             <div className="mt-3 flex justify-center gap-2 text-[14px] font-bold">
-              <span className="flex items-center gap-1.5 rounded-full bg-[#F6D58B]/60 px-3 py-1.5"><IconPuzzle size={18} />最多 {q.stops.length * 100 + (q.final ? 100 : 0)} 分</span>
+              <span className="flex items-center gap-1.5 rounded-full bg-[#F6D58B]/60 px-3 py-1.5"><IconPuzzle size={18} />拿 {q.stops.length * 40} 分過關</span>
               <span className="flex items-center gap-1.5 rounded-full bg-[#F6D58B]/60 px-3 py-1.5"><img src="icons/game/food/kueh.png" alt="" className="size-5 object-contain" />支線送紅龜粿</span>
             </div>
             {here ? <Btn css tone="coral" disabled={busy} onClick={solo} className="qc-go mt-4 !h-[60px] w-full !rounded-[20px] !bg-[#B5482E] !text-[21px] !font-black">{busy ? '出發中…' : '接下任務！'}</Btn>

@@ -17,7 +17,7 @@ export default function TeamPanel({ v, onClose }) {
       <div className="flex items-center justify-between gap-3"><h2 className="m-0 font-serif text-[22px] font-black">{many ? '小組積分' : '我的積分'}</h2><button type="button" aria-label="關閉" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-full border-0 bg-sage text-line"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
       <p className="m-0 mt-1 flex items-baseline gap-1.5"><b className="text-[44px] leading-none font-black text-forest tabular-nums">{v.score}</b><span className="text-[17px] text-line-soft">/ {v.max} 分</span></p>
       <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-line/10" aria-hidden="true"><i className="block h-full rounded-full bg-[#D8703F]" style={{ width: `${Math.min(100, (v.score / Math.max(1, v.max)) * 100)}%` }} /></div>
-      <p className="m-0 mt-3 rounded-2xl bg-[#D8703F]/14 px-3.5 py-2.5 text-[15px] leading-relaxed"><b>怎樣算過關：</b>{v.list.length} 站都走完就過關{quest ? `，獅仔會跟你${many ? '們' : ''}回家` : ''}。積分不會擋住你，是看找得有多好。</p>
+      <p className="m-0 mt-3 rounded-2xl bg-[#D8703F]/14 px-3.5 py-2.5 text-[15px] leading-relaxed">{quest ? <><b>怎樣算過關：</b>走完 {v.list.length} 站，而且拿到 {v.goal} 分。每一站都有到現場就一定夠。{many ? '過關後，分數最高的人會遇到非常稀有的獅仔，有找到站的人是稀有，其他人是普通。' : '過關就有獅仔；拿到八成以上的分數，會是稀有的。'}</> : <>每拍到一站就有 100 分，走完 {v.list.length} 站看結算。</>}</p>
 
       {many && <section className="mt-5">
         <h3 className="m-0 text-[18px] font-black">隊友現在</h3>

@@ -363,3 +363,35 @@ body.is-overspeed .st-tip, body.is-overspeed .gm-toast { display: none !importan
 .qc-go:active { transform: translateY(4px); box-shadow: 0 2px 0 #7e2d1a !important; }
 @keyframes qc-go { 50% { transform: scale(1.03); } }
 @media (prefers-reduced-motion: reduce) { .qc-in, .qc-mark > span, .qc-rays, .qc-zoom, .qc-node, .qc-go { animation: none; } }
+/* 過關慶祝、結算（src/ui/QuestResult.jsx） */
+.qr-title { animation: qr-drop .75s cubic-bezier(.2, 1.5, .4, 1) .15s both; text-shadow: 0 0 14px #FBF8F0, 0 0 14px #FBF8F0, 0 3px 0 #FBF8F0, 0 -2px 0 #FBF8F0, 3px 0 0 #FBF8F0, -3px 0 0 #FBF8F0; }
+.qr-title span { text-shadow: none; }
+@keyframes qr-drop { from { opacity: 0; transform: translateY(-46px) scale(.5) rotate(-6deg); } to { opacity: 1; transform: none; } }
+.qr-rays { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax; border-radius: 50%; will-change: transform, opacity;
+  background: repeating-conic-gradient(rgba(242, 199, 102, .55) 0 9deg, rgba(251, 248, 240, .12) 9deg 18deg); -webkit-mask: radial-gradient(closest-side, #000 8%, transparent 62%); mask: radial-gradient(closest-side, #000 8%, transparent 62%); animation: qr-spin 16s linear infinite, qr-in .7s ease-out both; }
+@keyframes qr-spin { to { transform: rotate(360deg); } }
+@keyframes qr-in { from { opacity: 0; } to { opacity: 1; } }
+.qr-page { animation: qr-up .55s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes qr-up { from { opacity: 0; transform: translateY(60px); } to { opacity: 1; transform: none; } }
+.qr-rise { transform-origin: bottom; animation: qr-rise .6s cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes qr-rise { from { transform: scaleY(0); } to { transform: none; } }
+.qr-bar { transform-origin: left; animation: qr-bar 1s cubic-bezier(.2, .8, .3, 1) .15s both; }
+@keyframes qr-bar { from { transform: scaleX(0); } to { transform: none; } }
+.qr-glow { position: absolute; width: 250px; height: 250px; border-radius: 50%; animation: qr-glow 2.6s ease-in-out infinite; will-change: transform, opacity; }
+.qr-glow.is-common { background: radial-gradient(closest-side, rgba(120, 100, 70, .3), transparent); }
+.qr-glow.is-rare { background: radial-gradient(closest-side, rgba(94, 160, 212, .75), rgba(47, 103, 147, .22) 60%, transparent); }
+.qr-glow.is-very { background: radial-gradient(closest-side, rgba(255, 226, 150, .95), rgba(196, 98, 176, .5) 50%, rgba(122, 63, 163, .18) 72%, transparent); }
+/* 登場：每抖一次就大一點，最後光一閃 */
+.qr-egg { animation: qr-egg 2.6s linear both; will-change: transform; }
+@keyframes qr-egg {
+  0% { transform: scale(.62); } 6% { transform: scale(.68) rotate(-9deg); } 11% { transform: scale(.68) rotate(9deg); } 16% { transform: scale(.7) rotate(-7deg); } 21% { transform: scale(.74) rotate(0); }
+  34% { transform: scale(.74); } 39% { transform: scale(.82) rotate(-12deg); } 44% { transform: scale(.82) rotate(12deg); } 49% { transform: scale(.84) rotate(-10deg); } 54% { transform: scale(.88) rotate(0); }
+  66% { transform: scale(.88); } 71% { transform: scale(.98) rotate(-15deg); } 76% { transform: scale(1) rotate(15deg); } 81% { transform: scale(1.03) rotate(-14deg); } 86% { transform: scale(1.06) rotate(13deg); } 91% { transform: scale(1.1) rotate(-9deg); } 100% { transform: scale(1.22) rotate(0); } }
+.qr-pop { animation: qr-pop .55s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes qr-pop { from { transform: scale(1.22); } to { transform: none; } }
+.qr-burst { position: absolute; z-index: 2; width: 230px; height: 230px; border-radius: 50%; background: radial-gradient(closest-side, #fff 30%, rgba(255, 240, 200, .9) 55%, transparent); animation: qr-burst .7s ease-out both; pointer-events: none; }
+@keyframes qr-burst { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.9); opacity: 0; } }
+.qr-name { animation: qr-in .5s ease-out .2s both; }
+@keyframes qr-glow { 50% { transform: scale(1.12); opacity: .7; } }
+body.qr-open .st-tip, body.qr-open .gm-toast { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .qr-title, .qr-rays, .qr-page, .qr-rise, .qr-bar, .qr-glow, .qr-egg, .qr-pop, .qr-name { animation: none; } .qr-burst { display: none; } }

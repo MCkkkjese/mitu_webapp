@@ -77,6 +77,25 @@ export function giveUp(trip, places, from, opt = {}) {
 export const scoreOf = (trip) => (trip?.log || []).reduce((a, x) => a + (PTS[x.r] || 0), trip?.final === 'ok' ? FINAL_BONUS : 0);
 // 難度 0 直接說地名；難度 1 以上要先看提示
 export const nameOf = (trip) => { const s = current(trip); return !s ? '' : trip.q ? (trip.hint ? s.n : s.t) : trip.level && !trip.hint ? '這是哪裡？' : s.n; };
+// 過關分數：每一站都到現場就一定夠（照片對不上用回報也有 40 分）；平常探索沒有過關分數
+export const goalOf = (trip) => (trip?.q ? trip.stops.length * PTS.report : 0);
+export const maxOf = (trip) => trip.stops.length * PTS.pass + (trip.q && questById(trip.q)?.final ? FINAL_BONUS : 0);
+/* 結算：總分、排名、每個人可以遇到哪一種稀有度的獅仔（只有地標任務過關才有）
+   - 組隊：最高分（可以同分）非常稀有，有找到站的稀有，沒找到的普通；沒帶手機的人不排名
+   - 一個人：拿到八成以上的分數稀有，其他普通 */
+export function resultOf(trip, members = [], uid = '') {
+  const score = scoreOf(trip), goal = goalOf(trip), won = !goal || score >= goal, phones = members.filter((m) => !m.local), many = phones.length > 1;
+  const list = (members.length ? members : [{ id: uid || 'me', name: '你', me: true }]).map((m) => {
+    const got = trip.log.filter((l) => l.r !== 'skip' && (many ? l.by === m.id : m.me));
+    return { id: m.id, name: m.name, me: !!m.me, local: !!m.local, found: got.length, score: got.reduce((a, l) => a + (PTS[l.r] || 0), 0) };
+  });
+  const top = Math.max(0, ...list.map((m) => m.score));
+  for (const m of list) {
+    m.place = m.local ? 0 : 1 + list.filter((x) => !x.local && x.score > m.score).length;
+    m.tier = !goal || !won || m.local ? '' : many ? (m.score && m.score === top ? 'very' : m.score ? 'rare' : 'common') : score >= maxOf(trip) * 0.8 ? 'rare' : 'common';
+  }
+  return { t: trip.t, score, goal, max: maxOf(trip), won, team: list.sort((a, b) => a.local - b.local || b.score - a.score) };
+}
 export function wayTo(from, s) { const d = distM(from, s.at); return { d, dir: dirName(from, s.at) }; }
 export function hints(trip) {
   const s = current(trip);

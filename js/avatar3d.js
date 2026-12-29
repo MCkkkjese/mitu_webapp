@@ -816,6 +816,7 @@ export function createBuddyUnlockStage(canvas) {
   cam.position.set(0, 0.46, 1.85); // 帽子比較高，退後一點跳起來才不會切到
   cam.lookAt(0, 0.38, 0);
 
+  let hold = 0.7; // 影子要演多久才現身
   const silMat = new THREE.MeshBasicMaterial({ color: 0x23302a });
   let model = null, modelId = '', raf = 0, spin = 0.25, drag = null;
   let phaseStart = 0, revealed = false, onRevealCb = null, active = false;
@@ -845,16 +846,16 @@ export function createBuddyUnlockStage(canvas) {
     if (!active) { raf = 0; return; }
     const elapsed = (now - phaseStart) / 1000;
     if (model) {
-      if (!revealed && elapsed >= 0.7) {
+      if (!revealed && elapsed >= hold) {
         revealed = true;
         setSilhouette(false);
         onRevealCb?.();
       }
       if (!revealed) {
-        model.rotation.y = spin + elapsed * 1.8;
+        model.rotation.y = spin + (hold > 1 ? 0 : elapsed * 1.8);
         model.position.y = Math.sin(elapsed * 6) * 0.015;
       } else {
-        const t = elapsed - 0.7;
+        const t = elapsed - hold;
         const jump = t < 0.75 ? Math.sin((t / 0.75) * Math.PI) * 0.22 : Math.abs(Math.sin(t * 3.2)) * 0.025;
         const twirl = t < 0.75 ? (t / 0.75) * Math.PI * 2 : 0;
         model.position.y = jump;
@@ -873,12 +874,13 @@ export function createBuddyUnlockStage(canvas) {
     raf = requestAnimationFrame(tick);
   }
 
-  // o.instant：不用先演影子，直接看到；o.calm：只輕輕左右看；o.size：多大
+  // o.hold：影子演幾秒（結算畫面的黑影＋問號）；o.instant：不用先演影子，直接看到；o.calm：只輕輕左右看；o.size：多大
   function start(id, onReveal, o = {}) {
     if (model) { scene.remove(model); if (modelId !== id) dropLion(modelId); }
     model = buildBuddy(id);
     modelId = id;
     scene.add(model);
+    hold = o.hold || 0.7;
     calm = !!(o.instant || o.calm); size = sizeTo = o.size || 1; act = '';
     model.scale.setScalar(size);
     setSilhouette(!o.instant);
@@ -893,5 +895,7 @@ export function createBuddyUnlockStage(canvas) {
   function stop() { active = false; }
   function play(what, to) { act = what; actT = performance.now(); if (to) sizeTo = to; }
 
-  return { start, stop, play };
+  function destroy() { active = false; cancelAnimationFrame(raf); if (model) { scene.remove(model); dropLion(modelId); model = null; } silMat.dispose(); renderer.dispose(); renderer.forceContextLoss(); }
+
+  return { start, stop, play, destroy };
 }

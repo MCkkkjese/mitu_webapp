@@ -11,6 +11,7 @@ import { Card, Btn } from './book';
 import { QuestMark } from './icons';
 import { StoryPanel, FinalPanel } from './QuestEnd';
 import TeamPanel from './TeamPanel';
+import QuestResult from './QuestResult';
 
 const fmt = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} 公尺` : `${(m / 1000).toFixed(1)} 公里`);
 const TURN = { 北: 0, 東北: 45, 東: 90, 東南: 135, 南: 180, 西南: 225, 西: 270, 西北: 315 };
@@ -85,7 +86,7 @@ function TaskPanel({ v, onClose, onClue }) {
           </li>
         ))}
       </ol>
-      <p className="m-0 mt-1 rounded-2xl bg-sage px-3.5 py-2.5 text-[15px]">{quest ? `${v?.list?.length || 4} 站都走完就過關，迷路的獅仔會跟你回家` : `${v?.list?.length || 4} 站都走完就過關，還可能遇到獅仔`}</p>
+      <p className="m-0 mt-1 rounded-2xl bg-sage px-3.5 py-2.5 text-[15px]">{quest ? `走完 ${v?.list?.length || 4} 站、拿到 ${v?.goal || 160} 分就過關，獅仔會跟你回家` : '每拍到一站就有 100 分，還可能遇到獅仔'}</p>
       {side.length > 0 && (
         <section className="mt-5">
           <h3 className="m-0 flex items-baseline justify-between text-[18px] font-black">支線：認識沿途店家<span className="text-[15px] text-line-soft">{side.length - left.length} / {side.length}</span></h3>
@@ -165,6 +166,10 @@ export default function NextStop() {
     body = (
       <Card css tint={0.86} className={`overflow-hidden ${st.near ? 'gm-near' : ''}`}>
         <div data-tip-area="" className="px-3 pt-2.5 pb-2.5">
+          {v.goal > 0 && <div className="mb-2" role="img" aria-label={`過關要 ${v.goal} 分，現在 ${v.score} 分`}>
+            <div className="flex items-baseline justify-between text-[13.5px] font-bold"><span className={v.score >= v.goal ? 'text-forest' : ''}>{v.score >= v.goal ? '已經達到過關分數，走完就過關' : `拿到 ${v.goal} 分就過關`}</span><span className="text-line-soft">現在 <b className="text-[15px] text-line tabular-nums">{v.score}</b> 分</span></div>
+            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line/12"><i className={`block h-full rounded-full transition-[width] duration-700 ${v.score >= v.goal ? 'bg-forest' : 'bg-[#D8703F]'}`} style={{ width: `${Math.min(100, (v.score / v.goal) * 100)}%` }} /></div>
+          </div>}
           <div className="flex items-center gap-2.5">
             <span className="flex w-9 shrink-0 flex-col items-center leading-none text-line-soft" aria-label={`第 ${v.no} 站，總共 ${v.total} 站`}><b className="text-[22px] font-black text-[#C25A2B] tabular-nums">{v.no}</b><small className="mt-0.5 text-[12px] font-bold whitespace-nowrap">共 {v.total} 站</small></span>
             <button type="button" onClick={() => setOpen(true)} aria-label="看照片和線索" className="relative grid size-[62px] shrink-0 place-items-center overflow-hidden rounded-xl border-0 bg-sage p-0 text-forest">{v.stop.img ? <img src={v.stop.img} alt="" className="size-full object-cover" /> : <NoPhoto />}{v.stop.old && <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[12px] text-white">老照片</span>}</button>
@@ -192,6 +197,7 @@ export default function NextStop() {
   return (
     <div ref={box} className="min-w-0 flex-1">{body}
       {v?.state === 'on' && sides.length > 0 && <button type="button" onClick={() => setTasks(true)} className="mt-1.5 flex min-h-8 items-center gap-1.5 rounded-full border-0 bg-[#E0982B] px-3 text-[13px] font-black text-[#3A2606] shadow-[0_3px_10px_rgba(35,48,42,.2)]">支線・沿途店家 {sides.filter((x) => x.done).length} / {sides.length}</button>}
+      {v?.state === 'end' && v.result && !v.final && !v.story && <QuestResult key={v.result.t} v={v} onAgain={() => t.again()} />}
       {v?.story && <StoryPanel key={v.story.name} s={v.story} onClose={() => t.closeStory()} />}
       {lost && !v?.story && v?.state === 'on' && <LostPanel v={v} onClose={() => setLost(false)} />}
       {team && !v?.story && v?.list && <TeamPanel v={v} onClose={() => setTeam(false)} />}

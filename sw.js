@@ -10,11 +10,18 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-30';
+const VERSION = '2026.12.29-31';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-31', items: [
+    '地標任務過關時，地圖會刷回原本的顏色，全畫面慶祝',
+    '新的結算畫面：總分、誰拿幾分、排名，還有每個人遇到的獅仔',
+    '每個人的獅仔先是黑影和問號，抖三下、越變越大才現身；隊友遇到哪一隻也看得到',
+    '分數越高，遇到的獅仔越稀有；圖鑑的稀有度也標上顏色',
+    '過關要幾分寫在上方卡片最上面：4 站的任務拿到 160 分就過關',
+  ] },
   { version: '2026.12.29-30', items: [
     '遊戲中上方的卡片變簡單：第幾站、照片、現在要做什麼，步驟改成箭頭',
     '積分變成一顆按鈕，組隊時點開就看得到隊友',
@@ -658,27 +665,27 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-vjrv5YEP.js',
-  './assets/QrScan-D-i8nBqN.js',
-  './assets/QuestList-BwgwxvcS.js',
-  './assets/TabBar-Ceoom-T_.js',
-  './assets/UpdateBanner-DrzdtdiF.js',
+  './assets/GameScreen-4E6xkBH0.js',
+  './assets/QrScan-BCtHdnQG.js',
+  './assets/QuestList-CYRMKq0F.js',
+  './assets/TabBar-CWEnv0G3.js',
+  './assets/UpdateBanner-Dunzu5g-.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/daily-DrBcWO-P.js',
-  './assets/firebase-app-IQuHcyGt.js',
-  './assets/friends-D9pAAzi-.js',
-  './assets/friends-Pr8taSlY.js',
-  './assets/game-DTm5wQiZ.js',
-  './assets/index-BhL09pCG.js',
+  './assets/daily-DUonmGrk.js',
+  './assets/firebase-app-CAOMSjiN.js',
+  './assets/friends-D30Vx8Ik.js',
+  './assets/friends-F2gig9c4.js',
+  './assets/game-CkdMZDh3.js',
+  './assets/index-DTwsBaZS.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-c-OqvcFh.js',
+  './assets/missions-CNGj4QOB.js',
   './assets/mitu-nav.js',
-  './assets/profile-D77KDxB9.js',
-  './assets/quest-DcrLZO3l.js',
-  './assets/theme-BhM1QtIg.css',
-  './assets/theme-CbrxjfGX.js',
-  './assets/trip-BXLLghqK.js',
+  './assets/profile-CNvNAJfL.js',
+  './assets/quest-VJJaIyla.js',
+  './assets/theme-5ox--hJc.js',
+  './assets/theme-B5Ah9xKU.css',
+  './assets/trip-C5GU1o0M.js',
   // @build-assets-end
 ];
 

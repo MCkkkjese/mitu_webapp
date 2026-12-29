@@ -4,21 +4,21 @@
   規則在 js/trip.js，房間在 js/room.js；畫面是 src/ui/NextStop.jsx，用 window.mituTrip 溝通，內容變了會送出 mitu-trip 事件
   兩種玩法同一套：平常探索（自動挑附近的古蹟）、地標任務（固定路線、看線索找，出發前由 src/pages/Team.jsx 存好）
 */
-import { loadTrip, saveTrip, newTrip, pass, giveUp, current, nameOf, hints, wayTo, scoreOf, clean, slim, cluesOf, PTS, FINAL_BONUS } from './trip.js';
+import { loadTrip, saveTrip, newTrip, pass, giveUp, current, nameOf, hints, wayTo, scoreOf, clean, slim, cluesOf, PTS, FINAL_BONUS, goalOf, resultOf } from './trip.js';
 import { myRoom, watchRoom, patchRoom, quitRoom } from './room.js';
 import { questById } from './quests.js';
 
-const PAID = 'mitu-trip-paid', PLAY = 'mitu-play';
+const PAID = 'mitu-trip-paid', PLAY = 'mitu-play', DONE = 'mitu-trip-done';
 export const playMode = () => { try { return sessionStorage.getItem(PLAY) === 'quest' ? 'quest' : 'explore'; } catch (e) { return 'explore'; } };
 const paid = (t) => { try { const p = JSON.parse(localStorage.getItem(PAID) || 'null'); return p?.t === t ? p.n : 0; } catch (e) { return 0; } };
 
-export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, onEnd, onFinal, onRoute, onEvent = () => {}, toast }) {
-  let trip = null, on = false, state = 'wait', unsub = null, room = null, alone = false, story = null, seen = {}, told = { k: '', t: 0 };
+export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, onEnd, onFinal, onRoute, onEvent = () => {}, onDone = () => null, toast }) {
+  let trip = null, on = false, state = 'wait', unsub = null, room = null, alone = false, story = null, seen = {}, told = { k: '', t: 0 }, result = null, theirs = {}, tries = 0; // theirs：房間裡現在寫的狀態
   const opt = () => ({ oldOf });
   const tell = () => dispatchEvent(new Event('mitu-trip'));
   // 隊友狀態：只說「在路上／到附近了」和時間，不傳位置；跟路線放在同一格
   const mine = () => { const me = getMe(), s = current(trip); return me && s && wayTo(me, s).d <= 100 ? 'near' : 'way'; };
-  const pack = () => { if (room) { told = { k: mine(), t: Date.now() }; seen = { ...seen, [room.uid]: told }; } return JSON.stringify({ ...slim(trip), st: seen }); };
+  const pack = () => { if (room) { told = { k: mine(), t: Date.now(), ...(result?.lion ? { l: result.lion.id } : {}) }; seen = { ...seen, [room.uid]: told }; } return JSON.stringify({ ...slim(trip), st: seen }); };
   function beat() { // 狀態變了馬上說，沒變每兩分鐘說一次
     if (!room || !trip || state !== 'on' || room.members.filter((m) => !m.local).length < 2) return;
     if (mine() === told.k && Date.now() - told.t < 120000) return;
@@ -26,7 +26,20 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
   }
   function hear(st) {
     if (!st || typeof st !== 'object') return;
-    for (const m of room.members) { const x = st[m.id]; if (x && Number.isFinite(x.t) && x.t <= Date.now() + 60000 && x.t > (seen[m.id]?.t || 0)) seen[m.id] = { k: x.k === 'near' ? 'near' : 'way', t: x.t }; }
+    for (const m of room.members) { const x = st[m.id]; if (x && Number.isFinite(x.t) && x.t <= Date.now() + 60000 && x.t > (seen[m.id]?.t || 0)) seen[m.id] = { k: x.k === 'near' ? 'near' : 'way', t: x.t, ...(/^[\w-]{1,30}$/.test(x.l) ? { l: x.l } : {}) }; }
+    theirs = st;
+  }
+  // 過關後把自己遇到的獅仔告訴隊友（只有代號）。同時寫會互相蓋掉，發現不見了就再寫一次
+  function tellLion() {
+    if (!room || !result?.lion || room.members.filter((m) => !m.local).length < 2 || theirs[room.uid]?.l === result.lion.id || tries > 6) return;
+    tries++;
+    setTimeout(() => { if (room && trip && result?.lion && theirs[room.uid]?.l !== result.lion.id) patchRoom(room.code, { trip: pack(), stage: trip.idx }).catch(() => {}); }, 200 + Math.random() * 900);
+  }
+  function keepLions() { // 隊友的獅仔也存起來，房間關了還看得到
+    if (!result) return;
+    let more = false;
+    for (const m of result.team) { const l = seen[m.id]?.l; if (!m.me && l && m.lion !== l) { m.lion = l; more = true; } }
+    if (more) { result = { ...result }; try { localStorage.setItem(DONE, JSON.stringify(result)); } catch (e) {} }
   }
   const share = () => { const r = myRoom(); if (r && trip) patchRoom(r.code, { trip: pack(), stage: trip.idx }).catch(() => toast('連線不穩，隊友晚一點才會看到')); };
   // 還沒領的獎勵：自己拍過的、隊友拍過的都算大家的
@@ -42,7 +55,18 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
     });
     if (trip.log.length > from && !current(trip)) onEnd(trip, scoreOf(trip), room ? room.members.length : 1);
   }
-  function set(next, { send = true } = {}) { trip = next; saveTrip(trip); state = trip ? 'on' : 'none'; award(); if (send) share(); onRoute(trip); tell(); }
+  // 真的全部結束了（有最後謎題的要解完或跳過）：算一次結算、給一次獅仔，存起來，重新打開也是同一份
+  function settle() {
+    result = null;
+    if (!trip || current(trip) || (trip.q && questById(trip.q)?.final && !trip.final)) return;
+    let old = null;
+    try { old = JSON.parse(localStorage.getItem(DONE) || 'null'); } catch (e) {}
+    if (old?.t === trip.t && Array.isArray(old.team)) { result = old; return; }
+    result = resultOf(trip, room?.members, room?.uid);
+    result.lion = onDone(result, trip) || null; tries = 0;
+    try { localStorage.setItem(DONE, JSON.stringify(result)); } catch (e) {}
+  }
+  function set(next, { send = true } = {}) { trip = next; saveTrip(trip); state = trip ? 'on' : 'none'; award(); settle(); if (send) share(); onRoute(trip); tell(); }
   function build() {
     if (!on || state === 'on') return;
     if (!room && !alone && myRoom()) { state = 'wait'; tell(); return; } // 還在連房間，不要自己先排
@@ -60,9 +84,9 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
     if (!t) { if (r.isHost && trip) share(); else { if (!r.isHost) { trip = null; saveTrip(null); state = 'wait'; onRoute(null); } build(); } return; }
     // 走得比較後面的算數；一樣後面就以房間為準
     if (trip && trip.t === t.t && trip.log.length > t.log.length) { share(); return; }
-    if (JSON.stringify(slim(t)) === JSON.stringify(slim(trip))) { tell(); return; }
+    if (JSON.stringify(slim(t)) === JSON.stringify(slim(trip))) { keepLions(); tellLion(); tell(); return; }
     const mates = trip && t.log.length > trip.log.length;
-    set(t, { send: false });
+    set(t, { send: false }); keepLions(); tellLion();
     if (mates) { endNav(); toast(t.log.at(-1)?.r === 'skip' ? (t.q ? '隊友決定跳過上一站' : '隊友決定放棄上一站，路線換了') : `${r.members.find((m) => m.id === t.log.at(-1)?.by)?.name || '隊友'} 找到第 ${t.log.length} 站了！小組 +${PTS[t.log.at(-1)?.r] || 0} 分`); }
   }
   return {
@@ -74,6 +98,7 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
       const r = myRoom();
       if (r) watchRoom(r.code, heard, () => { room = null; alone = true; toast('房間已經關閉，接下來各走各的'); build(); }).then((f) => { unsub = f; }).catch(() => { alone = true; toast('連不上房間，先自己走'); build(); });
       else build();
+      settle();
       onRoute(trip);
       tell();
     },
@@ -89,7 +114,7 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
         const got = (trip?.log || []).filter((l) => l.by === m.id && l.r !== 'skip');
         return { id: m.id, name: m.name, me: m.me, local: m.local, found: got.length, score: got.reduce((a, l) => a + (PTS[l.r] || 0), 0), ...(m.me ? { k: mine(), t: 1 } : seen[m.id]) };
       });
-      const base = { kind, team, score: scoreOf(trip), max: list.length * PTS.pass + finalPts, finalPts, finalDone: trip?.final || '', room: room ? room.members.length : 0, title: q ? q.name : '平常探索', story, list };
+      const base = { kind, team, quest: trip?.q || '', goal: goalOf(trip), result, score: scoreOf(trip), max: list.length * PTS.pass + finalPts, finalPts, finalDone: trip?.final || '', room: room ? room.members.length : 0, title: q ? q.name : '平常探索', story, list };
       if (state !== 'on') return { ...base, state };
       if (!s) return { ...base, state: 'end', log: trip.log, final: q?.final && !trip.final ? { ...q.final, pieces: trip.stops.map((x) => x.piece) } : null };
       return { ...base, state: 'on', no: trip.idx + 1, total: trip.stops.length, level: trip.level, name: nameOf(trip), known: trip.q ? !!trip.hint : !trip.level || !!trip.hint,
@@ -109,6 +134,6 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
     closeStory() { story = null; tell(); },
     solve(ok) { if (!trip?.q || trip.final) return; set({ ...trip, final: ok ? 'ok' : 'skip' }); if (ok) onFinal(); },
     again() { trip = null; saveTrip(null); state = 'wait'; onRoute(null); build(); },
-    quit() { on = false; trip = null; unsub?.(); saveTrip(null); try { sessionStorage.removeItem(PLAY); } catch (e) {} return Promise.race([quitRoom(), new Promise((r) => setTimeout(r, 1500))]); },
+    quit() { on = false; trip = null; result = null; seen = {}; unsub?.(); saveTrip(null); try { sessionStorage.removeItem(PLAY); } catch (e) {} return Promise.race([quitRoom(), new Promise((r) => setTimeout(r, 1500))]); },
   };
 }
