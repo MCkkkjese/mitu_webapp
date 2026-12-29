@@ -151,10 +151,31 @@ export const POI = {
   tribe(k) { k.box('#CDB98C', 26, 0.4, 18); const hut = (x, z, s) => { for (const a of [-1, 1]) for (const b of [-1, 1]) k.cyl(C.wood, 0.3, 0.3, 2.4 * s, x + a * 3 * s, 0.4, z + b * 2.2 * s, 6); k.box('#B08A5E', 8 * s, 3.4 * s, 6 * s, x, 0.4 + 2.2 * s, z); k.slab('#8A6B45', [[-4.6 * s, 0], [4.6 * s, 0], [0, 5 * s]], 9.6 * s, x, 0.4 + 5.4 * s, z, Math.PI / 2); }; hut(-5, -3, 1.1); hut(8, 0, 0.8); for (let i = 0; i < 3; i++) { k.cyl(C.wood, 0.7, 0.7, 6 + i, -11 + i * 1.8, 0.4, 7, 8); k.box(C.red, 1.5, 0.8, 1.5, -11 + i * 1.8, 3, 7); } k.cyl('#6B4A35', 1.5, 0.8, 0.8, 2, 0.4, 7, 7); k.cyl('#E08A3C', 1, 0.1, 2.4, 2, 1.2, 7, 6); tree(k, 12, -7, 0.9); },
 };
 
-// YouBike 站：一排腳踏車
+// YouBike 站：一排橘黃白的腳踏車、停車柱和站牌
 POI.youbike = (k) => {
-  k.box('#D8CFBC', 24, 0.6, 12); k.box(C.dark, 22, 0.5, 0.8, 0, 0.6, -4); k.box(C.gold, 3, 9, 1.4, -10, 0.6, -4); k.box(C.white, 2, 2.4, 0.3, -10, 6, -3.1);
-  for (let i = 0; i < 3; i++) { const x = -4 + i * 6.4; for (const z of [-2.6, 3.6]) k.add(new THREE.TorusGeometry(2.1, 0.35, 6, 14), C.dark, x, 2.8, z, Math.PI / 2); k.add(new THREE.BoxGeometry(0.6, 0.6, 6.4), '#F0B429', x, 4.2, 0.4, 0, 0.12); k.box('#F0B429', 0.6, 3.4, 0.6, x, 2.6, -1); k.box(C.dark, 1.2, 0.5, 2, x, 6, -1.2); k.box('#F0B429', 0.5, 3.6, 0.5, x, 3.4, 3); k.box(C.dark, 3.2, 0.4, 0.4, x, 7, 3); k.box(C.white, 1.8, 1.4, 1.6, x, 5.4, 4.4); }
+  const Y = '#F5B021', O = '#EE7A1A', W = '#FBF8F0', D = '#3B4240';
+  k.box('#D8CFBC', 27, 0.7, 14); k.box('#8E9A97', 26, 0.3, 1.6, 0, 0.7, -5);
+  k.box(W, 3.4, 12, 1.6, -11.6, 0.7, -4.6); k.box(Y, 3.9, 3.6, 2, -11.6, 11.6, -4.6); k.box(O, 3.9, 0.9, 2.1, -11.6, 10.8, -4.6); k.box(D, 2.2, 2.6, 0.3, -11.6, 6, -3.7); // 站牌
+  k.add(new THREE.TorusGeometry(0.75, 0.2, 5, 12), W, -12.4, 13.4, -3.5); k.add(new THREE.TorusGeometry(0.75, 0.2, 5, 12), W, -10.8, 13.4, -3.5);
+  const bar = (c, x, y1, z1, y2, z2, w = 0.55) => { const L = Math.hypot(y2 - y1, z2 - z1); k.add(new THREE.BoxGeometry(w, w, L), c, x, (y1 + y2) / 2, (z1 + z2) / 2, 0, -Math.atan2(y2 - y1, z2 - z1)); };
+  for (let i = 0; i < 4; i++) {
+    const x = -6.6 + i * 5.6; k.box('#A9B3B0', 1.3, 3.6, 1.3, x, 0.9, -5); k.box(O, 1.4, 0.7, 1.4, x, 4.4, -5); // 停車柱
+    for (const z of [-2.7, 4]) { k.add(new THREE.TorusGeometry(2.1, 0.42, 6, 16), D, x, 3.3, z, Math.PI / 2); k.add(new THREE.CylinderGeometry(0.5, 0.5, 0.7, 8), W, x, 3.3, z, 0, 0, Math.PI / 2); }
+    k.add(new THREE.TorusGeometry(2.6, 0.38, 5, 10, Math.PI * 0.8), Y, x, 3.3, 4, Math.PI / 2, 0, 0.4); k.add(new THREE.TorusGeometry(2.6, 0.38, 5, 10, Math.PI * 0.8), Y, x, 3.3, -2.7, Math.PI / 2, 0, 0.4); // 擋泥板
+    bar(W, x, 3.3, 4, 7.6, 2.6, 0.7); bar(W, x, 6.6, 2.8, 3, 0.5, 0.9); bar(W, x, 3, 0.5, 3.3, -2.7); bar(W, x, 3, 0.5, 7, -0.9, 0.7);
+    k.box(D, 1.3, 0.7, 2.4, x, 7, -1); bar(D, x, 7.6, 2.6, 8.7, 2.2); k.box(D, 3.6, 0.5, 0.5, x, 8.6, 2.2); k.box(O, 2.4, 1.9, 2, x, 6.6, 4.6); // 坐墊、龍頭、車籃
+  }
+};
+
+/* 路邊撿得到的東西：做大一點才看得清楚，只在玩家身邊出現（js/game.js 的 SEE_M） */
+const ring = (k, c) => { k.cyl('#FFF3D0', 4.4, 4.4, 0.2, 0, 0.05, 0, 20); k.add(new THREE.TorusGeometry(4.4, 0.28, 5, 24), c, 0, 0.35, 0, 0, Math.PI / 2); };
+POI.p_butt = (k) => { ring(k, '#BF5B46'); k.add(new THREE.CylinderGeometry(0.95, 0.95, 4.4, 12), '#FBF8F0', -0.79, 1.5, 0.43, 0.5, 0, Math.PI / 2); k.add(new THREE.CylinderGeometry(0.98, 0.98, 2.2, 12), '#E39A3B', 2.1, 1.5, -1.15, 0.5, 0, Math.PI / 2); k.add(new THREE.CylinderGeometry(0.98, 0.8, 0.9, 12), '#6B645A', -3.07, 1.5, 1.68, 0.5, 0, Math.PI / 2); for (const [x, z] of [[-3.4, 1.4], [-2.4, 2.2], [-3, -2.6]]) k.ball('#8A8378', 0.4, x, 0.4, z); };
+POI.p_bottle = (k) => { ring(k, '#4F9A9E'); const B = '#A9DCEA'; k.cyl(B, 1.7, 1.75, 4.6, 0, 0.3, 0, 14); k.cyl('#3F9A63', 1.82, 1.82, 2, 0, 1.7, 0, 14); k.cyl('#FBF8F0', 1.86, 1.86, 0.4, 0, 2.5, 0, 14); k.cyl(B, 1.75, 0.75, 1.7, 0, 4.9, 0, 14); k.cyl(B, 0.75, 0.75, 0.8, 0, 6.6, 0, 12); k.cyl('#2F7FC2', 1, 1, 1, 0, 7.3, 0, 12); };
+POI.p_item = (k) => { ring(k, '#D9A04A'); k.box('#B5482E', 5, 3.2, 3.8, 0, 0.3); k.box('#D9A04A', 5.2, 0.5, 4, 0, 3.3); k.box('#8E3521', 5.2, 1.5, 4, 0, 3.8); k.box('#E9C46A', 1, 5.1, 4.1, 0, 0.3); k.box('#FBE3A1', 1.7, 1.5, 0.5, 0, 2.7, 2); for (const s of [-1, 1]) k.box('#D9A04A', 0.5, 5.1, 4.1, s * 2.3, 0.3); };
+POI.p_clue = (k) => { ring(k, '#3E6B4F'); k.box('#FBF3DF', 4, 5, 0.5, 0, 1.4, 0, 0.3, 0.08); for (const y of [1.2, 6.2]) k.add(new THREE.CylinderGeometry(0.55, 0.55, 5.2, 10), '#B5482E', 0, y, 0, 0.3, 0, Math.PI / 2 + 0.08); k.add(new THREE.TorusGeometry(0.9, 0.24, 6, 12, Math.PI * 1.4), '#3E6B4F', 0.1, 4.5, 0.45, 0.3, 0, -0.6); k.ball('#3E6B4F', 0.32, 0.1, 2.6, 0.45); };
+POI.p_buddy = (k) => { // 躲在路邊的小獅仔：露出半張臉
+  ring(k, '#E0982B'); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; k.ball(i % 2 ? '#D9642F' : '#F0A93C', 1.25, Math.cos(a) * 2.35, 3.6 + Math.sin(a) * 2.35, -0.3); }
+  k.ball('#F7E2B8', 2.35, 0, 3.6, 0.5); k.ball('#F7E2B8', 1.7, 0, 1.2, 0, 1.1, 0.9, 1); for (const s of [-1, 1]) { k.ball('#23302A', 0.36, s * 0.95, 4, 2.65); k.ball('#F2A49A', 0.42, s * 1.5, 3.1, 2.35, 1, 0.7, 0.5); k.ball('#F7E2B8', 0.7, s * 1.1, 0.5, 1.4); } k.ball('#8A3422', 0.42, 0, 3.4, 2.95, 1.3, 0.8, 0.8); k.ball('#D13B35', 0.4, 0, 5.2, 2.3);
 };
 
 // 小店：同一間店面，屋頂上放一個大招牌，看一眼就知道賣什麼（分組在 js/shop-quiz.js）
@@ -223,6 +244,7 @@ const BY_TYPE = [[/寺廟/, 'temple'], [/教堂/, 'church'], [/祠堂|書院/, '
   [/燈塔/, 'lighthouse'], [/堤閘/, 'lake'], [/商店/, 'shophouse'], [/市場/, 'market'], [/戲劇院|集會堂/, 'theater'], [/博物館/, 'museum'], [/衙署|機關|銀行|辦公|官邸|醫院/, 'mansion']];
 export function kindOf({ n = '', k = '', t = '' }) {
   if (k === 'youbike') return k;
+  if (k === 'spawn') return `p_${t}`; // 菸蒂、保特瓶、寶盒、線索、獅仔
   if (k === 'oldshop' || k === 'shop') return `s_${shopGroup(t)}`;
   const name = String(n).replace(/\s/g, '').replace(/[(（][^)）]*[)）]/g, ''), hit = BY_NAME.find(([re]) => re.test(name)) || (k === 'heritage' && BY_TYPE.find(([re]) => re.test(t)));
   return hit ? hit[1] : k === 'heritage' ? 'mansion' : k === 'culture' ? 'museum' : 'park';
@@ -231,7 +253,7 @@ export function poiGeometry(kind) { const k = maker(8, 6); POI[kind](k); return 
 
 /* ---------- 畫在地圖上（js/city3d.js 的圖層呼叫） ---------- */
 export const POI_ZOOM = 15.3;
-const MAX = 26, PER_KIND = 24, MAX_BIKE = 5; // 普通房子是平面，模型可以多放一些；YouBike 站很密，只立最近幾站
+const MAX = 60, PER_KIND = 70, MAX_BIKE = 24; // 近看時地圖上只有立體模型，沒立起來的就不畫，所以放多一點
 const size = (z) => Math.min(2.1, Math.max(0.95, 2 ** ((17.4 - z) * 0.55))); // 拉遠時放大一點才看得清楚
 export function poiLayer({ map, scene, mat, getItems, taken, onShow }) {
   const meshes = new Map(), kinds = new Map(), dummy = new THREE.Object3D();
@@ -255,19 +277,21 @@ export function poiLayer({ map, scene, mat, getItems, taken, onShow }) {
     }
     const rank = (o) => o.d * ({ youbike: 0.55, heritage: 0.7 }[o.f.properties.k] || 1); // 太擠時，YouBike 站和古蹟先立起來
     near.sort((a, b) => rank(a) - rank(b));
-    const put = [], n = {}, gap = 25 * g;
+    const put = [], gap = 25 * g; let bikes = 0, rest = 0;
     for (const o of near) {
-      if (put.length >= MAX) break;
-      const p = o.f.properties;
-      if (put.some((q) => Math.hypot(q.x - o.x, q.y - o.y) < gap) || taken(o.f.geometry.coordinates, p.n)) continue; // 太擠，或那裡已經有特色地標
+      const p = o.f.properties, bike = p.k === 'youbike';
+      if (p.k === 'spawn') { o.kind = kindOf(p); put.push(o); continue; }
+      if (bike ? bikes >= MAX_BIKE : rest >= MAX) continue;
+      if (put.some((q) => q.f.properties.k !== 'spawn' && Math.hypot(q.x - o.x, q.y - o.y) < (bike ? gap * 0.7 : gap)) || taken(o.f.geometry.coordinates, p.n)) continue; // 太擠，或那裡已經有特色地標
       if (!kinds.has(p.id)) kinds.set(p.id, kindOf(p));
       o.kind = kinds.get(p.id);
-      if ((n[o.kind] = (n[o.kind] || 0) + 1) > (o.kind === 'youbike' ? MAX_BIKE : PER_KIND)) continue;
+      if (bike) bikes++; else rest++;
       put.push(o);
     }
     for (const m of meshes.values()) m.count = 0;
     for (const o of put) {
       const m = mesh(o.kind);
+      if (m.count >= PER_KIND) continue;
       dummy.position.set(o.x, 0, -o.y); dummy.scale.setScalar(g); dummy.updateMatrix();
       m.setMatrixAt(m.count++, dummy.matrix); m.instanceMatrix.needsUpdate = true;
     }

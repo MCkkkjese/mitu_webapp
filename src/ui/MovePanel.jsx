@@ -3,6 +3,7 @@
   交通方式：按主頁右下角「交通」，從按鈕上方冒出一個對話框（尾巴指著按鈕），點外面或再按一次就收起來
   - 走路：不用按什麼，走就會算
   - 捷運：顯示離你最近的車站，在站旁邊按「進站」、下車出站後按「出站」，和官方行車時間比對（js/ride.js 的 judge）
+  - 開車：只能看地圖，不累積、不能互動；在走路那頁按「改回走路」就回來
   - 公車：在車上拍一張車內照片（只在手機上檢查，不上傳），下車按「下車了」
   資料和動作都在 window.mituMove（js/game.js）
 */
@@ -10,18 +11,18 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { GlassTabs } from '../components/liquid-glass';
 import { Btn, Card } from './book';
-import { IconSteps, IconMetro, IconBus } from './icons';
+import { IconSteps, IconMetro, IconBus, IconCar } from './icons';
 import { co2Of, rideCo2 } from '../../js/week.js';
 import PhotoCheck from '../pages/PhotoCheck';
 
-export const MOVES = { walk: { name: '走路', Icon: IconSteps }, mrt: { name: '捷運', Icon: IconMetro }, bus: { name: '公車', Icon: IconBus } };
+export const MOVES = { walk: { name: '走路', Icon: IconSteps }, mrt: { name: '捷運', Icon: IconMetro }, bus: { name: '公車', Icon: IconBus }, car: { name: '開車', Icon: IconCar } };
 const TABS = Object.entries(MOVES).map(([value, { name }]) => ({ value, label: name }));
 const fmt = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} 公尺` : `${(m / 1000).toFixed(1)} 公里`), g = (kg) => Math.round(kg * 1000);
 const Dots = ({ colors }) => <span className="flex shrink-0 gap-1">{colors.map((c) => <i key={c} className="size-4 rounded-full border-2 border-white" style={{ background: c }} />)}</span>;
 const Row = ({ colors, name, note }) => <div className="flex min-h-14 items-center gap-2.5 rounded-2xl bg-sage px-3.5"><Dots colors={colors} /><b className="min-w-0 flex-1 truncate text-[18px]">{name}</b><span className="shrink-0 text-[14px] font-bold text-line-soft">{note}</span></div>;
 
-export default function MovePanel({ onClose }) {
-  const mv = window.mituMove, box = useRef(null), [at, setAt] = useState(null), [photo, setPhoto] = useState(false), [msg, setMsg] = useState(''), [how, setHow] = useState(false), [, redraw] = useState(0);
+export default function MovePanel({ start, onClose }) {
+  const mv = window.mituMove, box = useRef(null), [at, setAt] = useState(null), [photo, setPhoto] = useState(start === 'photo'), [msg, setMsg] = useState(''), [how, setHow] = useState(false), [, redraw] = useState(0);
   const [tab, setTab] = useState(() => mv?.get() || 'walk');
   useLayoutEffect(() => { // 貼在按鈕上面，尾巴對準按鈕中間
     const put = () => { const r = document.querySelector('[data-move-btn]')?.getBoundingClientRect(); if (r?.width) setAt({ bottom: innerHeight - r.top + 14, tail: r.left + r.width / 2 - 12 }); };
@@ -44,7 +45,7 @@ export default function MovePanel({ onClose }) {
   if (!mv) return null;
   if (photo) return createPortal(
     <div data-glass-backdrop="" data-glass-skip="" className="paper-dots fixed inset-0 z-[62] overflow-x-hidden overflow-y-auto bg-sage pb-[calc(env(safe-area-inset-bottom)+110px)]">
-      <PhotoCheck title="拍車內照片" gpsLabel="有抓到你的位置" tip="坐好或站穩再拍。拍得到座位、拉環或車窗就可以，別拍到別人的臉。" passLabel="開始算這一趟" demo={mv.sim()} gps={() => mv.gps()} back={() => setPhoto(false)} onPass={() => { onClose(); mv.bus(); }} />
+      <PhotoCheck title="拍車內照片" gpsLabel="有抓到你的位置" tip="坐好或站穩再拍。拍得到座位、拉環或車窗就可以，別拍到別人的臉。" passLabel="開始算這一趟" demo={mv.sim()} gps={() => mv.gps()} back={() => (start === 'photo' ? onClose() : setPhoto(false))} onPass={() => { onClose(); mv.bus(); }} />
     </div>, document.body);
   if (!at) return null;
   const ride = mv.ride(), near = tab === 'mrt' ? mv.near() : null, d = mv.today(), run = (fn) => { const r = fn(); if (r?.no) setMsg(r.no); else onClose(); };
@@ -54,10 +55,12 @@ export default function MovePanel({ onClose }) {
       <Card css blur={12} tint={0.96} className="relative z-[1] !rounded-[26px] p-3.5 text-line">
         <span className="absolute inset-0 -z-[1] rounded-[26px] bg-[#FBF6EA]" />
         <GlassTabs aria-label="交通方式" value={tab} onValueChange={(v) => { setTab(v); setMsg(''); }} options={TABS} size="lg"
-          className="!grid w-full grid-cols-3 !bg-sage [&_[role=radio]]:!px-1 [&_[role=radio]]:!text-[16px] [&_[role=radio]]:!font-bold [&_[role=radio]]:!text-line [&_[role=radio][aria-checked=true]]:!text-forest" highlightClassName="bg-white shadow-[0_2px_10px_rgba(35,48,42,.12)]" />
+          className="!grid w-full grid-cols-4 !bg-sage [&_[role=radio]]:!px-1 [&_[role=radio]]:!text-[16px] [&_[role=radio]]:!font-bold [&_[role=radio]]:!text-line [&_[role=radio][aria-checked=true]]:!text-forest" highlightClassName="bg-white shadow-[0_2px_10px_rgba(35,48,42,.12)]" />
         <div className="mt-3">
-          {other ? (
-            <><p className="m-0 text-center text-[16px] font-bold">你正在搭{MOVES[ride.k].name}</p><Btn css size="md" className="mt-2.5 w-full" onClick={() => { setTab(ride.k); setMsg(''); }}>看這一趟{MOVES[ride.k].name}</Btn></>
+          {ride && tab === 'walk' ? (
+            <><p className="m-0 text-center text-[16px]">你現在是<b>{MOVES[ride.k].name}</b>模式</p><Btn css size="lg" className="mt-2.5 w-full" onClick={() => run(mv.walk)}>改回走路</Btn></>
+          ) : other ? (
+            <><p className="m-0 text-center text-[16px] font-bold">你現在是{MOVES[ride.k].name}模式</p><Btn css size="md" className="mt-2.5 w-full" onClick={() => { setTab(ride.k); setMsg(''); }}>看{MOVES[ride.k].name}這一趟</Btn></>
           ) : tab === 'walk' ? (
             <p className="m-0 text-center text-[16px] leading-relaxed">帶著謎途走就會算，不用按什麼。<br />每走 1 公里，省 <b className="text-forest">{g(co2Of(1000))} 公克</b>碳。</p>
           ) : tab === 'mrt' ? (ride ? (
@@ -73,7 +76,12 @@ export default function MovePanel({ onClose }) {
               <Btn css size="lg" tone={near?.ok ? 'forest' : 'cream'} className="mt-2.5 w-full" onClick={() => run(mv.enter)}>進站，開始搭車</Btn>
               <p className="m-0 mt-2 text-center text-[14px] text-line-soft">每公里省 {g(rideCo2('mrt', 1000))} 公克碳</p>
             </>
-          )) : ride ? (
+          )) : tab === 'car' ? (
+            <>
+              <p className="m-0 text-center text-[16px] leading-relaxed">只能看地圖，<br />不會累積獎勵，也不能點地點或撿東西。</p>
+              {ride ? <Btn css size="lg" className="mt-2.5 w-full" onClick={() => run(mv.walk)}>停好車，改回走路</Btn> : <Btn css tone="cream" size="lg" className="mt-2.5 w-full" onClick={() => run(mv.car)}>切換成開車模式</Btn>}
+            </>
+          ) : ride ? (
             <>
               <Row colors={['#3E6B4F']} name={`已經坐了 ${ride.m > 5 ? fmt(ride.m) : '0 公尺'}`} note={`${ride.mins} 分鐘`} />
               <Btn css size="lg" className="mt-2.5 w-full" onClick={() => run(mv.stop)}>下車了</Btn>
@@ -91,7 +99,7 @@ export default function MovePanel({ onClose }) {
           <span>今天省 <b className="text-[17px] text-forest tabular-nums">{g(d.kg)} 公克</b>碳</span>
           <button type="button" aria-expanded={how} onClick={() => setHow(!how)} className="min-h-9 border-0 bg-transparent px-1 text-[14px] font-bold text-line-soft underline">怎麼算的？</button>
         </div>
-        {how && <p className="m-0 text-[13.5px] leading-relaxed text-line-soft">和開車比少排多少。每人每公里：開車 {g(mv.car)} 公克、公車 {(mv.rides.bus.kg * 1000).toFixed(1)}、捷運 {g(mv.rides.mrt.kg)}、走路 0。開車和公車是環境部的係數，捷運是台北捷運的碳足跡標籤。車站來自 OpenStreetMap，行車時間來自交通部 TDX。</p>}
+        {how && <p className="m-0 text-[13.5px] leading-relaxed text-line-soft">和開車比少排多少。每人每公里：開車 {g(mv.carKg)} 公克、公車 {(mv.rides.bus.kg * 1000).toFixed(1)}、捷運 {g(mv.rides.mrt.kg)}、走路 0。開車和公車是環境部的係數，捷運是台北捷運的碳足跡標籤。車站來自 OpenStreetMap，行車時間來自交通部 TDX。</p>}
       </Card>
     </div>, document.body);
 }

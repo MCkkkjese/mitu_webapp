@@ -51,6 +51,7 @@ export const IconBottle = (p) => <Line {...p}><path d="M10 2.500h4v3h-4ZM10 5.50
 export const IconCoin = (p) => <Line {...p}><circle cx="12" cy="12" r="9" /><path d="M12 6.800v10.400M14.800 9.200c-.5-.8-1.500-1.200-2.800-1.200-1.700 0-2.900.7-2.900 2s1.200 1.800 2.900 2 2.900.8 2.900 2.100-1.200 2-2.900 2c-1.400 0-2.500-.5-3-1.400" /></Line>;
 export const IconMetro = (p) => <Line {...p}><path d="M8 3.500h8a3 3 0 0 1 3 3V15a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6.500a3 3 0 0 1 3-3ZM5 11.500h14M9 3.500v8M8.500 14.800v.1M15.500 14.800v.1M8 18l-2 3M16 18l2 3" /></Line>;
 export const IconBus = (p) => <Line {...p}><path d="M6 4h12a2 2 0 0 1 2 2v11H4V6a2 2 0 0 1 2-2ZM4 11.500h16M12 4v7.500M6.500 17v2.500M17.500 17v2.500M7.800 14.300v.1M16.200 14.300v.1M2 8v3M22 8v3" /></Line>;
+export const IconCar = (p) => <Line {...p}><path d="M4 16.500v-4l2.200-5.500a2 2 0 0 1 1.900-1.300h7.800a2 2 0 0 1 1.900 1.300L20 12.500v4ZM4.600 12h14.800M5 16.500v2h2.500v-2M16.500 16.500v2H19v-2M7.500 14.300v.1M16.500 14.300v.1" /></Line>;
 // 撿垃圾：菸蒂和保特瓶的統稱
 export const IconTrash = (p) => <Line {...p}><path d="M4 7h16M9 7V4.500h6V7M6 7l1 13.500h10L18 7M10 11v5.500M14 11v5.500" /></Line>;
 export const IconPuzzle = (p) => <Line {...p}><path d="M9 5a2 2 0 1 1 4 0h5v5a2 2 0 1 0 0 4v5h-5a2 2 0 1 0-4 0H4v-5a2 2 0 1 0 0-4V5Z" /></Line>;

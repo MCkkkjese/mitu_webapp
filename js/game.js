@@ -90,6 +90,7 @@ const STEP_M = 8;              // 每幾公尺留一個腳印
 const RECENT_STEPS = 15;       // 只顯示最近 15 步極簡鞋印，越舊越淡（不留滿地舊點）
 const STEP_CELL_M = 4;         // 同一個 4 公尺方格只留一個腳印
 const PICK_AUTO_M = 22;        // 走到多近自動撿起
+const SEE_M = 45;              // 菸蒂、保特瓶、獅仔…走到多近才看得到；遠的不顯示，才不會有人搭車直接衝過去撿
 const PICK_TAP_M = 45;         // 點一下可以撿的距離
 const PIECE_M = 30;            // 走到地點多近拿到記憶碎片
 const SPEED_LIMIT_KMH = 25;    // 時速上限 25 km/h（超過視為汽機車或高速騎乘，暫停收集與計步以策安全）
@@ -408,12 +409,12 @@ const map = new maplibregl.Map({
 fitTarget = map;
 const emptyFC = () => ({ type: 'FeatureCollection', features: [] });
 
-let shownPoints = [], bikePoints = [], modelPoints = []; // modelPoints：可以立成模型的（地點＋YouBike 站），換篩選或站點更新時重排
-const mixModels = () => { modelPoints = [...shownPoints, ...bikePoints]; };
+let shownPoints = [], bikePoints = [], spawnPoints = [], modelPoints = []; // modelPoints：可以立成模型的（地點＋YouBike 站），換篩選或站點更新時重排
+const mixModels = () => { modelPoints = [...spawnPoints, ...bikePoints, ...shownPoints]; };
 // 立體模式：有模型的景點不畫圓點，改成點模型；名稱照樣顯示（js/poi3d.js 挑好後呼叫）
 function markModels(now, old) {
   if (!map.getSource('pois')) return;
-  const set = (id, m) => { const bike = id.startsWith('yb-'); map.setFeatureState({ source: bike ? 'youbike' : 'pois', id: bike ? id.slice(3) : id }, { m }); };
+  const set = (id, m) => { if (id.startsWith('sp|')) return; const bike = id.startsWith('yb-'); map.setFeatureState({ source: bike ? 'youbike' : 'pois', id: bike ? id.slice(3) : id }, { m }); };
   for (const id of old) if (!now.has(id)) set(id, false);
   for (const id of now) if (!old.has(id)) set(id, true);
 }
@@ -633,6 +634,19 @@ function markDim() {
     b.classList.toggle('is-active', now); b.setAttribute('aria-pressed', String(now));
   });
 }
+// 混搭：近看時全部都是立體模型，平面圖示整個不畫；拉遠或全平面才用圖示
+function flatIcons() {
+  if (!map.getLayer('spawns')) return;
+  const m = ['boolean', ['feature-state', 'm'], false], near = (far, close) => (map3d ? ['step', ['zoom'], far, 15.3, close] : far);
+  map.setPaintProperty('pois-pt', 'icon-opacity', near(1, 0));
+  map.setPaintProperty('pois-label', 'text-opacity', map3d ? ['case', m, 1, 0] : 1);
+  map.setPaintProperty('youbike-pt', 'icon-opacity', map3d ? 0 : 1);
+  map.setPaintProperty('youbike-lbl', 'text-opacity', map3d ? ['case', m, 1, 0] : 1);
+  map.setPaintProperty('spawns', 'icon-opacity', map3d ? 0 : 1);
+  map.setPaintProperty('spawn-glow', 'circle-opacity', map3d ? 0 : 0.16);
+}
+// 看不見的圖示不能點（點模型另外有 pois-body、youbike-body）
+const iconSeen = (f) => !map3d || (f.layer.id === 'pois-pt' && map.getZoom() < 15.3);
 async function setMap3d(next, quiet = false) {
   map3d = next;
   try { localStorage.setItem(MAP_3D_KEY, next ? '1' : '0'); } catch (e) {}
@@ -643,12 +657,13 @@ async function setMap3d(next, quiet = false) {
       city3d ||= addCity3d(map, maplibregl, { getItems: () => modelPoints, onShow: markModels });
     }
     city3d?.set(map3d);
+    flatIcons();
     for (const id of ['trip-casing', 'trip-line', 'route-casing', 'route']) if (map.getLayer(id) && map.getLayer('pois-cluster')) map.moveLayer(id, 'pois-cluster'); // 路線畫在模型上面，視角低也看得到
     // 等載入時又切回平面的話，以最後一次為準
     if (!quiet) toast(map3d ? '店家、廟、YouBike 站立起來了' : '整張地圖都是平面');
   } catch (e) {
     console.error(e);
-    map3d = false; markDim();
+    map3d = false; markDim(); flatIcons();
     toast('立體模型載入失敗，先用平面地圖');
   }
 }
@@ -843,6 +858,7 @@ map.on('load', async () => {
   });
   // 光暈不再做呼吸動畫：每 0.12 秒改一次會讓整張地圖一直重畫，iPhone 點按鈕會變慢
 
+  flatIcons();
   refreshPois();
   addQuestPins();
   map.on('moveend', updateCount);
@@ -855,8 +871,8 @@ map.on('load', async () => {
     const zoom = await map.getSource('pois').getClusterExpansionZoom(f.properties.cluster_id);
     map.easeTo({ center: f.geometry.coordinates, zoom: zoom + 0.3 });
   });
-  map.on('click', 'pois-pt', (e) => openSheet(e.features[0]));
-  map.on('click', 'pois-body', (e) => { if (!map.queryRenderedFeatures(e.point, { layers: ['pois-pt', 'spawns', 'youbike-pt'] }).length) openSheet(e.features[0]); });
+  map.on('click', 'pois-pt', (e) => { if (iconSeen(e.features[0])) openSheet(e.features[0]); });
+  map.on('click', 'pois-body', (e) => { if (map3d ? !map.queryRenderedFeatures(e.point, { layers: ['spawns'] }).length : !map.queryRenderedFeatures(e.point, { layers: ['pois-pt', 'spawns', 'youbike-pt'] }).length) openSheet(e.features[0]); });
   const openBike = (f) => {
     const p = f.properties;
     playSfx('tap');
@@ -871,8 +887,8 @@ map.on('load', async () => {
       },
     });
   };
-  map.on('click', 'youbike-pt', (e) => openBike(e.features[0]));
-  map.on('click', 'youbike-body', (e) => { if (!map.queryRenderedFeatures(e.point, { layers: ['pois-pt', 'pois-body', 'spawns', 'youbike-pt'] }).length) openBike(e.features[0]); });
+  map.on('click', 'youbike-pt', (e) => { if (!map3d) openBike(e.features[0]); });
+  map.on('click', 'youbike-body', (e) => { if (!map.queryRenderedFeatures(e.point, { layers: ['pois-body', 'spawns'] }).length) openBike(e.features[0]); });
   map.on('click', 'spawns', (e) => tapSpawn(e.features[0]));
   for (const id of ['pois-cluster', 'pois-pt', 'pois-body', 'youbike-pt', 'youbike-body', 'spawns']) {
     map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'));
@@ -932,6 +948,7 @@ async function refreshYouBikeLayer() {
 /* ========== 地點卡片 ========== */
 let sheetFeature = null;
 function openSheet(f) {
+  if (checkSpeedLock()) return;
   closeMenu(); closeQuest();
   sheetFeature = f;
   const p = f.properties, k = KINDS[p.k];
@@ -1131,7 +1148,7 @@ function addClue(label) {
 }
 
 /* ========== 地標任務入口：地圖上的旗子、任務面板 ========== */
-const openQuestCard = (q) => { closeSheet(); closeQuest(); closeMenu(); dispatchEvent(new CustomEvent('mitu-quest-open', { detail: q.id })); }; // 接任務視窗（src/ui/QuestCard.jsx）
+const openQuestCard = (q) => { if (checkSpeedLock()) return; closeSheet(); closeQuest(); closeMenu(); dispatchEvent(new CustomEvent('mitu-quest-open', { detail: q.id })); }; // 接任務視窗（src/ui/QuestCard.jsx）
 window.mituNavQuest = (id) => { const q = questById(id); if (q) navigateTo(q.stops[0].at, `${q.name}的起點`); };
 function addQuestPins() {
   // 磚紅色大標（js/quest-mark.js），名字點開才看得到。只放畫面附近的，全台灣幾十個才不會拖慢地圖
@@ -1808,12 +1825,18 @@ let speedKmh = 0, overSpeed = false, inTransit = false, lastGpsFix = null, slowS
 let moveState = classifyMovement({ speedKmh: 0 });
 startMotionSensor();
 
-// 測速安全警告條與大眾運輸辨識條
-const speedWarn = document.createElement('div');
-speedWarn.className = 'gm-speed-warn';
-speedWarn.setAttribute('role', 'alert');
-speedWarn.hidden = true;
-document.body.appendChild(speedWarn);
+// 走路模式卻跑得比 25 km/h 還快：當成在開車或騎機車，地圖變黑白、不能互動，請玩家選真正的交通方式（畫面在 src/ui/SpeedLock.jsx）
+let fastSince = 0;
+const nowKmh = () => (lastGpsFix && Date.now() - lastGpsFix.ts > 20000 ? 0 : speedKmh); // 太久沒有新定位就當作停下來了
+function setFast(on) {
+  if (overSpeed === on) return;
+  overSpeed = on; fastSince = slowSince = 0;
+  document.body.classList.toggle('is-overspeed', on);
+  if (on) { stage.setWalking(false); closeTip(); closeSheet(); navigator.vibrate?.([60, 60, 60]); }
+  refreshSpawns();
+  dispatchEvent(new Event('mitu-move'));
+}
+const locked = () => overSpeed || inTransit || (!sim && getRide().k === 'car') || simRide?.k === 'car';
 
 function applyMovementState(ts = Date.now()) {
   const nextState = classifyMovement({ speedKmh, lng: me?.[0], lat: me?.[1], ride: sim ? 'walk' : getRide().k });
@@ -1823,36 +1846,23 @@ function applyMovementState(ts = Date.now()) {
   if (subEl) subEl.textContent = `目前：${nextState.icon} ${nextState.label}`;
 
   if (nextState.isTransit) {
-    slowSince = 0;
-    overSpeed = false;
     inTransit = true;
-    document.body.classList.remove('is-overspeed');
+    setFast(false);
     stage.setWalking(false);
-    speedWarn.hidden = true;
+    if (!prevTransit) refreshSpawns();
     if (!prevTransit && getRide().k === 'walk') pop('搭車中', nextState.label, nextState.detail, null);
     return;
   }
 
   inTransit = false;
+  if (rideNow().k === 'car') { setFast(false); return; } // 已經說自己在開車了
   if (nextState.overSpeed) {
-    slowSince = 0;
-    if (!overSpeed) {
-      overSpeed = true;
-      document.body.classList.add('is-overspeed');
-      stage.setWalking(false);
-    }
-    speedWarn.textContent = `時速 ${Math.round(speedKmh)} km/h（超過 ${SPEED_LIMIT_KMH} km/h 上限）— 先暫停收集。在搭捷運或公車的話，按右下角「交通」`;
-    speedWarn.hidden = false;
-  } else if (overSpeed) {
-    if (!slowSince) slowSince = ts;
-    if (ts - slowSince >= 2000) {
-      overSpeed = false;
-      document.body.classList.remove('is-overspeed');
-      speedWarn.hidden = true;
-      toast(`車速已降至 ${SPEED_LIMIT_KMH} km/h 以下，恢復探索收集！`);
-    }
+    fastSince ||= ts; slowSince = 0;
+    if (ts - fastSince >= 4000) setFast(true); // 連續 4 秒才算，定位跳一下不會誤判
   } else {
-    speedWarn.hidden = true;
+    fastSince = 0;
+    if (overSpeed && speedKmh < 12) { slowSince ||= ts; if (ts - slowSince >= 60000) { setFast(false); toast('慢下來了，繼續走路探險吧'); } } // 停紅燈不算，慢一分鐘才恢復
+    else slowSince = 0;
   }
 }
 
@@ -1915,7 +1925,7 @@ function syncTransitModal() {
 
 function updateSpeed(p, coords, ts) {
   if (sim) return;
-  let raw = null;
+  let raw = null; const wait = lastGpsFix ? ts - lastGpsFix.ts : 0;
   if (typeof coords?.speed === 'number' && coords.speed >= 0) {
     raw = coords.speed * 3.6;
   } else if (lastGpsFix) {
@@ -1926,7 +1936,7 @@ function updateSpeed(p, coords, ts) {
   lastGpsFix = { p, ts };
   setTimeout(() => watchRide(p, coords, ts), 0); // 等這次的速度算好
   if (raw === null || !Number.isFinite(raw)) return;
-  speedKmh = speedKmh ? speedKmh * 0.4 + raw * 0.6 : raw;
+  speedKmh = speedKmh && wait < 4000 ? speedKmh * 0.4 + raw * 0.6 : raw; // 隔很久才有新定位：舊的時速不算數
   if (speedKmh > 12) refreshTdxBuses(nearestCounty(p));
   applyMovementState(ts);
 }
@@ -1985,6 +1995,22 @@ function exitMetro(at = null, t = Date.now()) {
   setTimeout(() => popNow('搭捷運', `${r.from} → ${r.to}`, `${fmtDist(r.m)}・${r.real} 分鐘，${rideText('mrt', r.m)}`), 90);
   return {};
 }
+function startCar() { startRide({ k: 'car', t: Date.now() }); setFast(false); refreshSpawns(); setTimeout(() => toast('開車模式：可以看地圖，不會累積獎勵'), 90); }
+function backToWalk() { // 改回走路：現在還很快就先不行
+  if (!sim && nowKmh() > 15) return { no: `現在時速 ${Math.round(nowKmh())} 公里，停下來再改回走路` };
+  if (rideNow().k === 'walk') { setFast(false); return {}; }
+  stopRide(); setFast(false); refreshSpawns();
+  return {};
+}
+// 被判成開車，其實是在搭捷運：從剛才最後經過的車站開始算
+function rideMetroNow() {
+  const last = metro?.last(), s = last && Date.now() - last.t < 40 * 60000 ? last : nearStop();
+  if (!s) return { no: '還沒抓到你的位置' };
+  const from = s.i, t = s.t || Date.now();
+  startRide({ k: 'mrt', t, from }); setFast(false);
+  setTimeout(() => popNow('搭捷運中', `從「${net.name(from)}」開始算`, '下車出站後，按「捷運」再按「出站」'), 90);
+  return {};
+}
 function startBus() { startRide({ k: 'bus', t: Date.now() }); setTimeout(() => toast('開始算這一趟公車，下車再按一次'), 90); }
 function stopRide() { // 公車下車，或取消這一趟捷運
   const was = rideNow().k, m = sim ? 2000 : bus.m;
@@ -2000,6 +2026,10 @@ function watchRide(p, coords, ts) { // 每次真的收到定位
     if (speedKmh > 1.5 && speedKmh < 7) { bus.slow ||= ts; if (bus.m > 200 && ts - bus.slow > 180000) stopRide(); } else if (speedKmh >= 7) bus.slow = 0;
     return;
   }
+  if (ride.k === 'car') { // 停好車、走了兩分鐘：自動改回走路
+    if (speedKmh > 1.5 && speedKmh < 7) { bus.slow ||= ts; if (ts - bus.slow > 120000) backToWalk(); } else if (speedKmh >= 7) bus.slow = 0;
+    return;
+  }
   if (ride.k === 'mrt') { // 忘了按出站：已經從別的站走出去一段路了，就用那一站算
     const x = net?.nearest(p);
     if (!x) return;
@@ -2012,12 +2042,13 @@ function watchRide(p, coords, ts) { // 每次真的收到定位
   addRide('mrt', r.m);
   pop('搭捷運', `${r.from} → ${r.to}`, `${fmtDist(r.m)}，${rideText('mrt', r.m)}`, null);
 }
-window.mituMove = { get: () => rideNow().k, near: nearStop, enter: enterMetro, exit: () => exitMetro(), bus: startBus, stop: stopRide, sim: () => sim,
+window.mituMove = { get: () => rideNow().k, near: nearStop, enter: enterMetro, exit: () => exitMetro(), bus: startBus, car: startCar, walk: backToWalk, metroNow: rideMetroNow, stop: stopRide, fast: () => overSpeed, kmh: () => Math.round(nowKmh()), locked: checkSpeedLock, sim: () => sim,
   ride: () => { const r = rideNow(); return r.k === 'walk' ? null : { k: r.k, mins: Math.floor((Date.now() - r.t) / 60000), m: bus.m, from: r.k === 'mrt' && net ? net.name(r.from) : '', colors: r.k === 'mrt' && net ? net.colors(r.from) : [] }; },
-  today: () => dayStats(save), car: CAR_KG_PER_KM, rides: RIDES,
+  today: () => dayStats(save), carKg: CAR_KG_PER_KM, rides: RIDES,
   gps: () => (sim ? { ok: true, text: '展示模式' } : me && !firstFix ? { ok: true, text: '有' } : { ok: false, text: '還沒抓到' }) };
 dispatchEvent(new Event('mitu-move'));
 function checkSpeedLock() {
+  if (rideNow().k === 'car') { toast('開車模式只能看地圖，停好車、改回走路再玩'); return true; }
   if (!overSpeed) return false;
   toast(`車速過快（${Math.round(speedKmh)} km/h，限 ${SPEED_LIMIT_KMH} km/h 以下），請停妥後再操作`);
   return true;
@@ -2078,7 +2109,7 @@ function moveTo(next) {
     trip?.moved(0);
     return;
   }
-  if (overSpeed) { stepFrom = next; stage.setWalking(false); trip?.moved(0); return; } // 超過 25 km/h 時暫停計步、迷霧、腳印與收集
+  if (overSpeed || fastSince || rideNow().k === 'car') { stepFrom = next; stage.setWalking(false); trip?.moved(0); return; } // 超過 25 km/h 時暫停計步、迷霧、腳印與收集
   markVisited(next); // 迷霧：走過的地方點亮
   const curCounty = nearestCounty(next);
   if (!sim && !firstFix && curCounty !== seenCounty) { seenCounty = curCounty; try { localStorage.setItem('mitu-county', curCounty); } catch (e) {} } // 活動頁：你所在的地區
@@ -2262,23 +2293,26 @@ function cellSpawns(cx, cy) {
 const visibleSpawn = (s) => !save.taken[s.id] && !(s.t === 'buddy' && save.buddies >= MAX_BUDDIES) && !s.hidden;
 let spawnsShown = null, spawnTry = 0, spawnTimer = 0;
 function refreshSpawns() {
-  if (!me || !map.getSource('spawns') || map.getZoom() < 15) return;
+  if (!me || !map.getSource('spawns')) return;
   const cx = Math.floor(me[0] / CELL), cy = Math.floor(me[1] / CELL);
-  const out = [];
-  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { // 只放身邊的，走過去才會出現，地圖才不會滿滿都是
+  const out = [], idle = locked(); let loaded = false; // 開車、搭車時路邊的東西都不出現
+  if (!idle) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { // 只放身邊的，走過去才會出現，地圖才不會滿滿都是
     const list = cellSpawns(cx + dx, cy + dy);
-    if (list) for (const s of list) if (visibleSpawn(s) && meters(me, s.pos) < 130) out.push(s);
+    if (list?.length) loaded = true;
+    if (list) for (const s of list) if (visibleSpawn(s) && meters(me, s.pos) < SEE_M) out.push(s);
   }
-  if (!out.length && spawnTry < 12) { spawnTry++; clearTimeout(spawnTimer); spawnTimer = setTimeout(() => { roadCache = null; refreshSpawns(); }, 1200); } else if (out.length) spawnTry = 0; // 剛到一個新地方，道路可能還在下載
+  if (!idle && !loaded && spawnTry < 12) { spawnTry++; clearTimeout(spawnTimer); spawnTimer = setTimeout(() => { roadCache = null; refreshSpawns(); }, 1200); } else if (loaded) spawnTry = 0; // 剛到一個新地方，道路可能還在下載
   // 內容沒變就不要重放：setData 會讓地圖重畫，畫完又觸發 idle 回到這裡，地圖就永遠停不下來
   const key = out.map((s) => s.id).join();
   if (key === spawnsShown) return;
   spawnsShown = key;
+  spawnPoints = out.map((s) => ({ geometry: { coordinates: s.pos }, properties: { id: `sp|${s.id}`, k: 'spawn', t: s.t } }));
+  mixModels();
   map.getSource('spawns').setData({ type: 'FeatureCollection', features: out.map((s) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: s.pos }, properties: { id: s.id, t: s.t, pick: s.pick } })) });
 }
 let lastSpawnAt = null;
 function checkPickups() {
-  if (!lastSpawnAt || meters(lastSpawnAt, me) > 40) { lastSpawnAt = me; refreshSpawns(); }
+  if (!lastSpawnAt || meters(lastSpawnAt, me) > 4) { lastSpawnAt = me; refreshSpawns(); }
   // 路邊東西：走近自動撿
   for (const list of spawnCache.values()) for (const s of list) {
     if (visibleSpawn(s) && meters(me, s.pos) < PICK_AUTO_M) collect(s);

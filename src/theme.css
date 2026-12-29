@@ -131,6 +131,7 @@ body.gm-home.sheet-open .gm-side { opacity: 0 !important; pointer-events: none !
 @keyframes st-drop { from { opacity: 0; transform: translate(-50%, -46px) scale(.8); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 .gm-toast button { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; background: none; color: inherit; }
 .gm-toast button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.gm-driving { background: #4a4f4c !important; color: #fbf8f0 !important; }
 .gm-riding { background: #3e6b4f !important; color: #fbf8f0 !important; }
 /* 交通的對話框（src/ui/MovePanel.jsx）：從按鈕上面冒出來，尾巴指著按鈕 */
 .mv-box { transform-origin: var(--tail) 100%; animation: mv-in .34s cubic-bezier(.2, 1.4, .35, 1) both; }
@@ -336,7 +337,10 @@ html, body { overflow-x: clip; overscroll-behavior: none; -webkit-text-size-adju
 /* 主頁遊戲中：設定放在右邊直排，和環視一樣是圖示加字 */
 .gm-layer-wrap .gm-gear > span, .gm-layer-wrap .gm-gear { flex-direction: column; gap: 2px; }
 .gm-layer-wrap .gm-gear small { font-size: 12px; font-weight: 700; line-height: 1; }
-.gm-home .gm-speed-warn { top: calc(env(safe-area-inset-top) + var(--next-h, 130px) + 20px) !important; }
+/* 速度太快：地圖變黑白、不能點（src/ui/SpeedLock.jsx） */
+body.is-overspeed .gm-map { filter: grayscale(1) contrast(.92) brightness(.96); pointer-events: none; }
+body.is-overspeed .gm-side, body.is-overspeed .gm-layer-wrap { opacity: .35; pointer-events: none; }
+body.is-overspeed .st-tip, body.is-overspeed .gm-toast { display: none !important; }
 .gm-layer-wrap .gm-look svg, .gm-layer-wrap .gm-gear svg { width: 18px !important; height: 18px !important; }
 .gm-layer-wrap .gm-look small, .gm-layer-wrap .gm-gear small { font-size: 11px !important; }
 /* 接任務視窗（src/ui/QuestCard.jsx） */

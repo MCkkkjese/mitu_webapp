@@ -10,11 +10,17 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-20';
+const VERSION = '2026.12.29-21';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-21', items: [
+    '地圖近看全部變成立體：YouBike 站、菸蒂、保特瓶、寶盒、線索和獅仔都有自己的模型',
+    '菸蒂、保特瓶、獅仔要走到身邊才會出現，邊走邊找更有趣',
+    '速度太快會變成黑白地圖並暫停，請你選是在搭捷運、公車，還是開車',
+    '新增「開車」模式：可以看地圖，但不會有獎勵；隨時能改回走路',
+  ] },
   { version: '2026.12.29-20', items: [
     '「交通」改成按鈕上方的小對話框，不會蓋住整張地圖',
     '捷運可以按「進站」「出站」了：會顯示離你最近的車站，再和官方的行車時間比對，對得上才算減碳',
@@ -603,27 +609,27 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-D1NNCoTX.js',
-  './assets/QrScan-TN8d5tAk.js',
-  './assets/QuestList-PxOwuDfL.js',
-  './assets/TabBar-CwR1srhl.js',
-  './assets/UpdateBanner-Cw-odx_w.js',
+  './assets/GameScreen-5Q9insMe.js',
+  './assets/QrScan-DbJUlnJB.js',
+  './assets/QuestList-BRnp3Xdk.js',
+  './assets/TabBar-BUlXyFXH.js',
+  './assets/UpdateBanner-6R5mi3g0.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/daily-BMFXOlUS.js',
-  './assets/firebase-app-joUF6upo.js',
-  './assets/friends-B3Xijsc3.js',
-  './assets/friends-CO7xOLj8.js',
-  './assets/game-BbHuoTCL.js',
-  './assets/index-DdcEuyv-.js',
+  './assets/daily-Bya7Sb05.js',
+  './assets/firebase-app-BqPvr7Mn.js',
+  './assets/friends-CZ2V22Fe.js',
+  './assets/friends-CzlOeR5c.js',
+  './assets/game-oiD6rfa2.js',
+  './assets/index-Bf84QmeI.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-TvZde4o4.js',
+  './assets/missions-UGhTEHk1.js',
   './assets/mitu-nav.js',
-  './assets/profile-DS6u6mIj.js',
-  './assets/quest-BXBK_Svg.js',
-  './assets/theme-CGPJhwdG.css',
-  './assets/theme-DACgm6-V.js',
-  './assets/trip-Cg4g_h_E.js',
+  './assets/profile-DKUOmaLN.js',
+  './assets/quest-DWB9WXnA.js',
+  './assets/theme-IiZ1ZLl2.css',
+  './assets/theme-zaraiTW2.js',
+  './assets/trip-DmcUAv-u.js',
   // @build-assets-end
 ];
 

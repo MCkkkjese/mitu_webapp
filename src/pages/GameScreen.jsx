@@ -5,7 +5,7 @@
   ⚠️ 遊戲引擎是用 id 找元素（gmScore、gmStamp、gmSheet…），這裡的 id／class／data-act 不能隨便改。
     React 畫好之後（useEffect）才載入 js/game-boot.js，引擎才找得到這些元素。
 
-  mode="home"：主頁＝遊戲畫面。右下角三顆大圓鈕：交通（走路、捷運、公車，MovePanel.jsx）、獅仔（我的獅仔、派獅仔、集合）、背包（背包、兌換所、圖鑑），點開往上展開；右上角是圖層、環視、定位。任務在主導覽列的「活動」，按「去地圖解」過來時上方會有任務提示（MissionBanner）。
+  mode="home"：主頁＝遊戲畫面。右下角三顆大圓鈕：交通（走路、捷運、公車、開車，MovePanel.jsx）、獅仔（我的獅仔、派獅仔、集合）、背包（背包、兌換所、圖鑑），點開往上展開；右上角是圖層、環視、定位。任務在主導覽列的「活動」，按「去地圖解」過來時上方會有任務提示（MissionBanner）。
     還沒開始遊戲：上方「附近探索」卡片；從組隊頁出發（index.html?start=team）：先跑載入畫面，之後上方是計分板和遊戲選單（遊戲中，sessionStorage mitu-playing）。
   mode="game"：遊戲頁。大廳（載入畫面）→ 計分板＋下方遊戲按鍵，中間是「拍照驗證」（原本的蓋章）。
 */
@@ -18,6 +18,7 @@ import { getNow } from '../../js/daily.js';
 import { dayStats } from '../../js/week.js';
 import { IconButt, IconBottle, IconCoin, IconMission } from '../ui/icons';
 import StatusTip from '../ui/StatusTip';
+import SpeedLock from '../ui/SpeedLock';
 import MovePanel, { MOVES } from '../ui/MovePanel';
 import PhotoCheck from './PhotoCheck';
 import Keep from './Keep';
@@ -225,7 +226,7 @@ export default function GameScreen({ mode = 'game' }) {
   );
 
   useEffect(() => {
-    const onOpenPhoto = (e) => setPhoto(e.detail?.place ? e.detail : true); // 有 place：地點卡片按的「拍照，開始解謎」
+    const onOpenPhoto = (e) => window.mituMove?.locked() || setPhoto(e.detail?.place ? e.detail : true); // 有 place：地點卡片按的「拍照，開始解謎」
     addEventListener('mitu-open-photo', onOpenPhoto);
     return () => removeEventListener('mitu-open-photo', onOpenPhoto);
   }, []);
@@ -356,7 +357,7 @@ export default function GameScreen({ mode = 'game' }) {
       <div className="gm-side">
         {home && (
           <>
-            <div className="gm-group"><RoundBtn css label={`交通方式，現在是${MOVES[move].name}`} aria-expanded={movePanel} data-move-btn="" onClick={() => { setGroup(null); setMovePanel((v) => !v); }} className={`gm-group-btn ${movePanel ? 'is-open' : ''} ${move !== 'walk' ? 'gm-riding' : ''}`}><Move size={30} /><small>{move === 'walk' ? '交通' : MOVES[move].name}</small></RoundBtn></div>
+            <div className="gm-group"><RoundBtn css label={`交通方式，現在是${MOVES[move].name}`} aria-expanded={movePanel} data-move-btn="" onClick={() => { setGroup(null); setMovePanel((v) => !v); }} className={`gm-group-btn ${movePanel ? 'is-open' : ''} ${move === 'car' ? 'gm-driving' : move !== 'walk' ? 'gm-riding' : ''}`}><Move size={30} /><small>{move === 'walk' ? '交通' : MOVES[move].name}</small></RoundBtn></div>
             {playing && <div className="gm-group"><RoundBtn css label="任務：我現在要做什麼" onClick={() => { setGroup(null); dispatchEvent(new Event('mitu-tasks-open')); }} className="gm-group-btn gm-quest-btn"><IconMission size={32} /><small>任務</small></RoundBtn></div>}
             <SideGroup id="gmGroupLion" label="獅仔" open={group === 'lion'} onToggle={() => setGroup((g) => (g === 'lion' ? null : 'lion'))}
               icon={<IconLion size={34} />} badge={<b className="gm-badge" id="gmBuddyN">0</b>}>
@@ -450,7 +451,8 @@ export default function GameScreen({ mode = 'game' }) {
       {/* 獅仔的家、兌換所、背包、圖鑑 */}
       <Keep />
       {home && <QuestCard />}
-      {movePanel && <MovePanel onClose={() => setMovePanel(false)} />}
+      {movePanel && <MovePanel start={movePanel} onClose={() => setMovePanel(false)} />}
+      <SpeedLock onBus={() => setMovePanel('photo')} />
 
       {/* 遊戲選單 */}
       <GlassCard data-glass-skip="" tint={0.88} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-menu !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmMenu" role="dialog" aria-modal="true" aria-labelledby="gmMenuTitle" hidden>
