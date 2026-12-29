@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-18';
+const VERSION = '2026.12.29-19';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-19', items: [
+    '獅仔裝備新增 3 款手繪配件：平安香火袋、茄芷袋斜背包、復古小相機，兌換後可在獅仔的家實際穿戴',
+  ] },
   { version: '2026.12.29-18', items: [
     '上方的提示更醒目：撿到東西時，金色卡片會從上面彈下來發亮',
     '提示右邊多了叉叉，不想看按一下就收掉，往上滑也可以',
@@ -558,8 +561,11 @@ const ASSETS = [
   './icons/game/coin.svg',
   './icons/game/tea.png',
   './icons/game/gear/bell.png',
-  './icons/game/gear/cape.png',
+  './icons/game/gear/amulet.png',
   './icons/game/gear/scarf.png',
+  './icons/game/gear/gaji.png',
+  './icons/game/gear/cape.png',
+  './icons/game/gear/camera.png',
   './icons/game/lions/kh_umbrella.webp',
   './icons/game/lions/kinmen.webp',
   './icons/game/lions/lg_dance.webp',

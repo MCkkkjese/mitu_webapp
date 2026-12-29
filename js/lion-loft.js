@@ -89,6 +89,35 @@ export function buildGear(id) {
     add(new THREE.CylinderGeometry(0.262, 0.275, 0.028, 30, 1, true, from, open), paint('#E9B23F'), [0, 0.066, -0.045]);
     ring('#E9B23F', 0.019);
     add(new THREE.CylinderGeometry(0.03, 0.03, 0.014, 20), paint('#FFF1C9'), [0, 0.268, 0.158], [Math.PI / 2 - 0.2, 0, 0]);
+  } else if (id === 'amulet') {
+    ring('#B5482E', 0.014);
+    const gold = paint('#E9B23F', { metalness: 0.25, roughness: 0.4 });
+    add(new THREE.BoxGeometry(0.082, 0.098, 0.022), paint('#C23528'), [0, 0.222, 0.168], [-0.14, 0, 0]);
+    add(new THREE.BoxGeometry(0.088, 0.104, 0.014), gold, [0, 0.222, 0.165], [-0.14, 0, 0]);
+    add(new THREE.CylinderGeometry(0.022, 0.022, 0.008, 18), gold, [0, 0.222, 0.179], [Math.PI / 2 - 0.14, 0, 0]);
+    add(new THREE.SphereGeometry(0.011, 10, 8), gold, [0, 0.276, 0.16]);
+    add(new THREE.ConeGeometry(0.015, 0.042, 12), paint('#E69B38'), [0, 0.15, 0.178], [-0.14, 0, 0]);
+  } else if (id === 'gaji') {
+    add(new THREE.TorusGeometry(0.168, 0.013, 8, 36), paint('#DFC293'), [0.02, 0.245, 0.01], [0.22, 0.18, -0.68]);
+    const bag = new THREE.Group(); bag.position.set(0.168, 0.165, 0.035); bag.rotation.set(0, -0.25, 0.18);
+    const put = (geo, mat, p = [0, 0, 0]) => { const m = new THREE.Mesh(geo, mat); m.position.set(...p); bag.add(m); };
+    const cols = ['#C94238', '#3467B0', '#3F8A52', '#C94238', '#3467B0', '#3F8A52'];
+    cols.forEach((c, i) => put(new THREE.BoxGeometry(0.054, 0.018, 0.115), paint(c), [0, 0.045 - i * 0.018, 0]));
+    put(new THREE.BoxGeometry(0.06, 0.014, 0.12), paint('#DFC293'), [0, 0.056, 0]);
+    put(new THREE.TorusGeometry(0.028, 0.007, 8, 18, Math.PI), paint('#DFC293'), [0.022, 0.062, 0]);
+    put(new THREE.TorusGeometry(0.028, 0.007, 8, 18, Math.PI), paint('#DFC293'), [-0.022, 0.062, 0]);
+    g.add(bag);
+  } else if (id === 'camera') {
+    ring('#7A4B2A', 0.013);
+    const metal = paint('#D6CBB8', { metalness: 0.4, roughness: 0.35 });
+    const leather = paint('#9C5E35', { roughness: 0.8 });
+    add(new THREE.BoxGeometry(0.115, 0.072, 0.042), leather, [0, 0.224, 0.176], [-0.12, 0, 0]);
+    add(new THREE.BoxGeometry(0.118, 0.022, 0.044), metal, [0, 0.254, 0.172], [-0.12, 0, 0]);
+    add(new THREE.BoxGeometry(0.118, 0.01, 0.044), metal, [0, 0.188, 0.18], [-0.12, 0, 0]);
+    add(new THREE.CylinderGeometry(0.028, 0.031, 0.028, 22), metal, [0.008, 0.22, 0.205], [Math.PI / 2 - 0.12, 0, 0]);
+    add(new THREE.CylinderGeometry(0.02, 0.02, 0.008, 18), paint('#2A4A54', { metalness: 0.5, roughness: 0.2 }), [0.008, 0.218, 0.219], [Math.PI / 2 - 0.12, 0, 0]);
+    add(new THREE.CylinderGeometry(0.009, 0.009, 0.012, 12), metal, [-0.036, 0.269, 0.17], [-0.12, 0, 0]);
+    add(new THREE.BoxGeometry(0.018, 0.012, 0.008), paint('#2D363D'), [0.038, 0.254, 0.194], [-0.12, 0, 0]);
   }
   return g;
 }

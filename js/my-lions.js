@@ -27,8 +27,11 @@ export const FOODS = [
 ];
 export const GEARS = [
   { id: 'bell', name: '平安鈴鐺', pt: 10, img: 'icons/game/gear/bell.png' },
+  { id: 'amulet', name: '平安香火袋', pt: 15, img: 'icons/game/gear/amulet.png' },
   { id: 'scarf', name: '花布領巾', pt: 25, img: 'icons/game/gear/scarf.png' },
+  { id: 'gaji', name: '茄芷袋斜背包', pt: 35, img: 'icons/game/gear/gaji.png' },
   { id: 'cape', name: '廟會披風', pt: 60, img: 'icons/game/gear/cape.png' },
+  { id: 'camera', name: '復古小相機', pt: 100, img: 'icons/game/gear/camera.png' },
 ];
 export const BUTT_COINS = 10; // 一根菸蒂換幾個金幣
 // 賽鴿場每一級：升到這級要幾個保特瓶、獅仔成長加多少、多了什麼（模型在 js/lion-loft.js）
