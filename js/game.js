@@ -14,7 +14,7 @@
     收藏存在 localStorage 的 mitu-game
   - 導航：FOSSGIS 的 OSRM 步行路線（routing.openstreetmap.de，免費、不用金鑰），路線畫在我們的地圖上
   - 離線：sw.js 會把看過的地圖圖磚存起來；「下載這一區」預先抓周圍 3 公里；繼續冒險會自動下載關卡範圍
-  - 沒有定位（或 demo=1）時是示範模式：點地圖任一處，小人會自己沿著路走過去
+  - 沒有定位權限時是展示模式：點地圖任一處，小人會自己沿著路走過去
 */
 import * as maplibregl from './vendor/maplibre/maplibre-gl.mjs';
 import { FESTIVALS, twDay, festivalsOn, nextFestival, fmtDay, AIRPORTS, airportAt } from './lion-special.js';
@@ -35,7 +35,7 @@ import { shareOrDownloadCard } from './share-card.js';
 import { openArPhotoModal } from './ar-photo.js';
 import { QUESTS, REWARD_KEY, RESUME_URL, PHOTO_M, runSummary, questById } from './quests.js';
 import { addWalk, addNews, addDay, addRoute, dayKey, dayStats, co2Of, rideCo2, allCo2, CAR_KG_PER_KM, RIDES } from './week.js';
-import { getMove, setMove, metroNet, metroWatch, busLeg } from './ride.js';
+import { getRide, setRide, metroNet, metroWatch, judge, busLeg, STATION_M } from './ride.js';
 import { todayMissions, progressOf } from './daily.js';
 import { buildQuiz, storyText } from './place-quiz.js';
 import { shopQuiz } from './shop-quiz.js';
@@ -162,9 +162,9 @@ function nearestCounty(pos) {
   }
   return best;
 }
-// 今天的日期（台灣時間）。示範模式可以加 &day=2027-02-06 試別的節日
+// 今天的日期（台灣時間）。展示模式可以在網址加 ?day=2027-02-06 試別的節日
 function lionDay() {
-  const d = params.get('demo') === '1' && /^\d{4}-\d{2}-\d{2}$/.test(params.get('day') || '') ? new Date(`${params.get('day')}T12:00:00+08:00`) : new Date();
+  const d = window.mituIsSim?.() && /^\d{4}-\d{2}-\d{2}$/.test(params.get('day') || '') ? new Date(`${params.get('day')}T12:00:00+08:00`) : new Date();
   return twDay(isNaN(d) ? new Date() : d);
 }
 // 這隻獅仔的分類名稱：春節限定／機場限定／台北市限定／全台通用
@@ -313,6 +313,7 @@ function toast(msg, ms = 3000) {
   tipQ = [{ kind: 'toast', title: msg, ms }, ...tipQ.filter((t) => t.kind !== 'toast')];
   nextTip();
 }
+const popNow = (label, title, sub) => { tipQ = [{ kind: 'pop', label, title, sub, icon: null, ms: 3800 }, ...tipQ]; nextTip(); }; // 按了按鈕的結果：不用排隊
 function pop(label, title, sub, icon) {
   const t = { kind: 'pop', label, title, sub, icon, ms: 3800 }, same = tipQ.findIndex((x) => x.label === label && /^撿到(菸蒂|保特瓶)$/.test(label));
   if (same >= 0) tipQ[same] = t; else tipQ.push(t); // 一次撿好幾個同樣的垃圾，只說最新的數量
@@ -1040,7 +1041,7 @@ $('gmCouponForm').addEventListener('submit', async (e) => {
   const p = sheetFeature?.properties, s = cloud.shops.find((x) => `shop-${x.id}` === p?.id), code = $('gmCouponCode').value;
   if (!s?.coupon) return;
   if (!code.trim()) { toast('先輸入優惠碼'); return; }
-  if (!realPlay()) { toast('示範模式不能兌換'); return; }
+  if (!realPlay()) { toast('展示模式不能兌換'); return; }
   $('gmCouponMsg').textContent = '確認中…';
   const r = await redeem(s.id, s.coupon.salt, code);
   if (r.ok) { (save.coupons ||= {})[s.coupon.salt] = today(); persist(); $('gmCouponCode').value = ''; playSfx('redeem'); }
@@ -1117,7 +1118,7 @@ $('gmPlay').addEventListener('click', () => { // 一顆大按鈕：帶路 → �
 });
 window.mituPlaceGps = () => {
   const d = sheetFeature ? farFrom(sheetFeature) : Infinity;
-  return d === Infinity ? { ok: false, text: '還沒抓到位置' } : d <= PHOTO_M ? { ok: true, text: sim ? '通過（示範位置）' : '通過' } : { ok: false, text: `還差 ${fmtDist(d - PHOTO_M)}` };
+  return d === Infinity ? { ok: false, text: '還沒抓到位置' } : d <= PHOTO_M ? { ok: true, text: sim ? '通過（展示位置）' : '通過' } : { ok: false, text: `還差 ${fmtDist(d - PHOTO_M)}` };
 };
 addEventListener('mitu-place-photo', () => { const f = sheetFeature; if (f) { stamp(PHOTO_M, f, true); renderSteps(); setTimeout(() => { if (sheetFeature === f) openQuiz(); }, 500); } });
 // 線索卡 +1，集滿就解開一道謎題
@@ -1798,7 +1799,7 @@ stage.setPitch(55);
 
 let me = null;            // 小人現在的位置
 let following = true;     // 鏡頭跟著小人
-let sim = params.get('demo') === '1';
+let sim = false; // 展示模式：只有沒開定位權限（或人不在台灣）才會進來，見 enterSim
 let walkingTimer;
 let speedKmh = 0, overSpeed = false, inTransit = false, lastGpsFix = null, slowSince = 0;
 let moveState = classifyMovement({ speedKmh: 0 });
@@ -1812,7 +1813,7 @@ speedWarn.hidden = true;
 document.body.appendChild(speedWarn);
 
 function applyMovementState(ts = Date.now()) {
-  const nextState = classifyMovement({ speedKmh, lng: me?.[0], lat: me?.[1], ride: sim ? 'walk' : getMove() });
+  const nextState = classifyMovement({ speedKmh, lng: me?.[0], lat: me?.[1], ride: sim ? 'walk' : getRide().k });
   const prevTransit = inTransit;
   moveState = nextState;
   const subEl = $('gmTransitSub');
@@ -1825,7 +1826,7 @@ function applyMovementState(ts = Date.now()) {
     document.body.classList.remove('is-overspeed');
     stage.setWalking(false);
     speedWarn.hidden = true;
-    if (!prevTransit && getMove() === 'walk') pop('搭車中', nextState.label, nextState.detail, null);
+    if (!prevTransit && getRide().k === 'walk') pop('搭車中', nextState.label, nextState.detail, null);
     return;
   }
 
@@ -1864,12 +1865,6 @@ function openTransitModal() {
         <h3>大眾運輸與體感辨識</h3>
         <div class="gm-transit-status" id="gmTrStatus"></div>
         <button type="button" class="gm-btn w-full mb-2" id="gmTrSensorBtn">開啟手機動態感測（Activity / Core Motion）</button>
-        <div style="font-size:12px;font-weight:700;color:#4A5A50;margin-top:6px;">示範模式（評審 Demo 可直接切換測試）</div>
-        <div class="gm-transit-demos" id="gmTrDemos">
-          <button type="button" data-demo="off">真實偵測</button>
-          <button type="button" data-demo="bus">模擬公車</button>
-          <button type="button" data-demo="metro">模擬捷運</button>
-        </div>
         <label class="gm-transit-field">TDX Client ID（選填，即時公車比對）
           <input type="text" id="gmTrId" placeholder="填入交通部 TDX Client ID" autocomplete="off">
         </label>
@@ -1887,13 +1882,6 @@ function openTransitModal() {
     transitModal.querySelector('#gmTrSensorBtn').addEventListener('click', async () => {
       const r = await requestMotionPermission();
       toast(r.ok ? '已開啟手機動態感測！' : r.reason);
-      syncTransitModal();
-    });
-    transitModal.querySelector('#gmTrDemos').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-demo]');
-      if (!b) return;
-      saveTransitConfig({ demoMode: b.dataset.demo });
-      applyMovementState();
       syncTransitModal();
     });
     transitModal.querySelector('#gmTrSave').addEventListener('click', () => {
@@ -1916,7 +1904,6 @@ function syncTransitModal() {
   const ms = getMotionState();
   transitModal.querySelector('#gmTrId').value = cfg.clientId || '';
   transitModal.querySelector('#gmTrSec').value = cfg.clientSecret || '';
-  transitModal.querySelectorAll('#gmTrDemos [data-demo]').forEach((b) => b.classList.toggle('is-on', b.dataset.demo === (cfg.demoMode || 'off')));
   transitModal.querySelector('#gmTrStatus').innerHTML =
     `<b>移動判讀：</b>${moveState.icon} ${moveState.label}<br>` +
     `<b>動態感測：</b>${ms.active ? `運作中（${ms.label}）` : (ms.supported ? '待授權或尚未晃動' : '此瀏覽器不支援')}<br>` +
@@ -1941,9 +1928,17 @@ function updateSpeed(p, coords, ts) {
   applyMovementState(ts);
 }
 /* ---------- 搭捷運、公車（規則在 js/ride.js，畫面在 src/ui/MovePanel.jsx） ---------- */
-let metro = null;
+let net = null, metro = null, simRide = null, rideWalk = 0, seenStop = null;
 const bus = { m: 0, slow: 0, at: null, t: 0 }; // 這一趟公車坐了多遠、從什麼時候開始像在走路、上一次的定位
-fetch('data/game/metro.json').then((r) => r.json()).then((d) => { metro = metroWatch(metroNet(d)); }).catch(() => {}); // 沒抓到就先不判斷捷運
+fetch('data/game/metro.json').then((r) => r.json()).then((d) => { net = metroNet(d); metro = metroWatch(net); dispatchEvent(new Event('mitu-move')); }).catch(() => {}); // 沒抓到就先不判斷捷運
+const rideNow = () => (sim ? simRide || { k: 'walk' } : getRide()); // 展示模式的搭車只留在這個畫面，不存檔
+function startRide(x) {
+  if (sim) simRide = x; else setRide(x);
+  bus.m = 0; bus.slow = 0; bus.at = null; rideWalk = 0; seenStop = null;
+  metro?.reset();
+  applyMovementState();
+  dispatchEvent(new Event('mitu-move'));
+}
 function addRide(k, m) {
   if (!(m > 0)) return;
   const kg = rideCo2(k, m);
@@ -1954,32 +1949,70 @@ function addRide(k, m) {
   persist();
   dispatchEvent(new Event('mitu-move'));
 }
-const rideText = (k, m) => `比開車少 ${Math.round(rideCo2(k, m) * 1000)} 公克碳`;
-function pickMove(k) {
-  const was = getMove(), off = was === 'bus' && k !== 'bus' && bus.m > 50;
-  if (off) pop('下車了', `搭公車 ${fmtDist(bus.m)}`, rideText('bus', bus.m), null);
-  setMove(k); bus.m = 0; bus.slow = 0; bus.at = null;
-  applyMovementState();
-  if (!off && was !== k) toast(k === 'walk' ? '改成走路' : sim ? `${RIDES[k].name}：展示模式不會累積，真的搭車才算` : k === 'mrt' ? '進站、出站時打開謎途，就會算出這一段' : '開始算這一趟公車');
-  dispatchEvent(new Event('mitu-move'));
+const rideText = (k, m) => `${sim ? '展示不計算，' : ''}比開車少 ${Math.round(rideCo2(k, m) * 1000)} 公克碳`;
+// 離我最近的捷運站；展示模式固定在西門站
+function nearStop() {
+  if (!net) return null;
+  const i = sim ? net.find('西門') : -1, x = sim ? { i, d: 80 } : me && !firstFix ? net.nearest(me) : null;
+  return x && { ...x, name: net.name(x.i), colors: net.colors(x.i), ok: x.d <= STATION_M };
+}
+function enterMetro() {
+  const s = nearStop();
+  if (!s?.ok) return { no: s ? `「${s.name}」還有 ${fmtDist(s.d)}，走到車站旁邊再按` : '還沒抓到你的位置' };
+  startRide({ k: 'mrt', t: Date.now(), from: s.i });
+  playSfx('unlock');
+  setTimeout(() => popNow('進站', `從「${s.name}」出發`, '下車出站後，按「捷運」再按「出站」'), 90);
+  return {};
+}
+// 出站：和官方行車時間比對，對得上才算
+function exitMetro(at = null, t = Date.now()) {
+  const ride = rideNow();
+  if (ride.k !== 'mrt' || !net) return { no: '還沒進站' };
+  let r;
+  if (sim) { const to = net.hop(ride.from, 4), x = net.trip(ride.from, to); r = judge(net, ride.from, to, x.sec + 180); }
+  else {
+    const s = at ?? nearStop();
+    if (!s) return { no: '還沒抓到你的位置' };
+    if (!at && !s.ok) return { no: `最近的「${s.name}」還有 ${fmtDist(s.d)}。要在下車的站旁邊按` };
+    r = judge(net, ride.from, s.i, (t - ride.t) / 1000, rideWalk);
+  }
+  if (r.no) return r;
+  startRide(null);
+  if (!sim) addRide('mrt', r.m);
+  setTimeout(() => popNow('搭捷運', `${r.from} → ${r.to}`, `${fmtDist(r.m)}・${r.real} 分鐘，${rideText('mrt', r.m)}`), 90);
+  return {};
+}
+function startBus() { startRide({ k: 'bus', t: Date.now() }); setTimeout(() => toast('開始算這一趟公車，下車再按一次'), 90); }
+function stopRide() { // 公車下車，或取消這一趟捷運
+  const was = rideNow().k, m = sim ? 2000 : bus.m;
+  startRide(null);
+  setTimeout(() => (was === 'bus' && m > 50 ? popNow('下車了', `搭公車 ${fmtDist(m)}`, rideText('bus', m)) : toast(was === 'mrt' ? '這一趟捷運取消了' : '改成走路')), 90);
 }
 function watchRide(p, coords, ts) { // 每次真的收到定位
-  const k = getMove();
-  if (k === 'bus') {
+  const ride = getRide();
+  if (ride.k === 'bus') {
     if (bus.at) addRide('bus', busLeg(meters(bus.at, p), (ts - bus.t) / 1000, bus.m));
     bus.at = p; bus.t = ts;
     // 走路的速度連續 3 分鐘：應該下車了
-    if (speedKmh > 1.5 && speedKmh < 7) { bus.slow ||= ts; if (bus.m > 200 && ts - bus.slow > 180000) pickMove('walk'); } else if (speedKmh >= 7) bus.slow = 0;
-    metro?.reset();
+    if (speedKmh > 1.5 && speedKmh < 7) { bus.slow ||= ts; if (bus.m > 200 && ts - bus.slow > 180000) stopRide(); } else if (speedKmh >= 7) bus.slow = 0;
     return;
   }
-  const r = metro?.fix(p, ts, speedKmh, coords?.accuracy || 0, k === 'mrt');
+  if (ride.k === 'mrt') { // 忘了按出站：已經從別的站走出去一段路了，就用那一站算
+    const x = net?.nearest(p);
+    if (!x) return;
+    if (x.i !== ride.from && x.d <= STATION_M) seenStop = { i: x.i, t: seenStop?.i === x.i ? seenStop.t : ts, ok: true };
+    else if (seenStop && x.d > STATION_M && speedKmh > 1 && speedKmh < 7) { const at = seenStop; seenStop = null; if (exitMetro(at, at.t).no) stopRide(); }
+    return;
+  }
+  const r = metro?.fix(p, ts, speedKmh, coords?.accuracy || 0);
   if (!r) return;
   addRide('mrt', r.m);
   pop('搭捷運', `${r.from} → ${r.to}`, `${fmtDist(r.m)}，${rideText('mrt', r.m)}`, null);
 }
-window.mituMove = { get: getMove, set: pickMove, today: () => dayStats(save), car: CAR_KG_PER_KM, rides: RIDES, bus: () => bus.m,
-  gps: () => (me && !sim ? { ok: true, text: '有' } : sim ? { ok: true, text: '展示模式' } : { ok: false, text: '還沒抓到' }) };
+window.mituMove = { get: () => rideNow().k, near: nearStop, enter: enterMetro, exit: () => exitMetro(), bus: startBus, stop: stopRide, sim: () => sim,
+  ride: () => { const r = rideNow(); return r.k === 'walk' ? null : { k: r.k, mins: Math.floor((Date.now() - r.t) / 60000), m: bus.m, from: r.k === 'mrt' && net ? net.name(r.from) : '', colors: r.k === 'mrt' && net ? net.colors(r.from) : [] }; },
+  today: () => dayStats(save), car: CAR_KG_PER_KM, rides: RIDES,
+  gps: () => (sim ? { ok: true, text: '展示模式' } : me && !firstFix ? { ok: true, text: '有' } : { ok: false, text: '還沒抓到' }) };
 dispatchEvent(new Event('mitu-move'));
 function checkSpeedLock() {
   if (!overSpeed) return false;
@@ -2018,6 +2051,7 @@ addEventListener('mitu-tab-change', onTabChange);
 onTabChange();
 $('gmLocate').addEventListener('click', () => {
   if (!me) { startGps(); return; }
+  if (sim && navigator.geolocation) navigator.geolocation.getCurrentPosition((p) => { if (inTaiwan([p.coords.longitude, p.coords.latitude])) { saveNow(); location.reload(); } }, () => toast('現在是展示模式。到手機設定打開定位，就能真的玩', 4200), { timeout: 8000 });
   setFollow(true);
   look.set(true);
   const v = look.home(true);
@@ -2063,7 +2097,7 @@ function moveTo(next) {
   clearTimeout(walkingTimer);
   walkingTimer = setTimeout(() => stage.setWalking(false), sim ? 250 : 1600);
   const before = Math.floor(save.meters / 100);
-  save.meters += d;
+  save.meters += d; rideWalk += d;
   if (!sim) { addWalk(save, d); addDay(save, 'm', d, curCounty); addRoute(next); } // 排行、活動、今天的路線只算真的走的，示範模式不算
   daily().meters += d;
   bumpDaily('co2', co2Of(d));
@@ -2107,8 +2141,8 @@ function startGps() {
     glideTo(p);
   }, (err) => {
     $('gmLocate').classList.add('is-off');
-    if (firstFix) enterSim(err.code === 1 ? '沒有定位權限' : '暫時抓不到位置');
-    firstFix = false;
+    if (err.code === 1) { if (firstFix) enterSim('沒有定位權限'); firstFix = false; } // 只有沒給權限才是展示模式
+    else if (firstFix) toast('還在找你的位置，到空曠一點的地方會比較快', 4200);
   }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 });
 }
 function enterSim(reason) {
@@ -2116,9 +2150,11 @@ function enterSim(reason) {
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   if (!me) moveTo(DEFAULT_CENTER);
   simAtQuest();
-  toast(`${reason ? reason + '，' : ''}先用示範模式：點地圖任一處，小人會走過去`, 4200);
+  toast(`${reason ? reason + '，' : ''}先用展示模式：點地圖任一處，小人會走過去。打開定位就能真的玩`, 5200);
   refreshSpawns();
 }
+// 玩家後來打開或關掉定位權限：直接換成真的玩或展示模式
+navigator.permissions?.query({ name: 'geolocation' }).then((p) => { p.onchange = () => { if (p.state === 'granted' && sim) { saveNow(); location.reload(); } else if (p.state === 'denied' && !sim) enterSim('定位關掉了'); }; }).catch(() => {});
 function startPlayer() {
   setFollow(true);
   if (sim) enterSim('');
@@ -2669,7 +2705,7 @@ addEventListener('mitu-photo-ok', () => stamp(PHOTO_M));
 window.mituPhotoGps = () => {
   if (!me) return { ok: false, text: '還沒抓到位置' };
   const n = nearestPlace(PHOTO_M);
-  return n ? { ok: true, text: `${n.f.properties.n}${sim ? '（示範位置）' : ''}` } : { ok: false, text: '附近沒有地點' };
+  return n ? { ok: true, text: `${n.f.properties.n}${sim ? '（展示位置）' : ''}` } : { ok: false, text: '附近沒有地點' };
 };
 // 拍照時半透明疊在鏡頭上的老照片（這個地點有收錄才會有）
 window.mituPhotoOverlay = () => {
@@ -2718,11 +2754,11 @@ function startTrip() {
     getMe: () => (sim || !firstFix ? me : null), // 還沒抓到定位前是預設位置，不能拿來排路線
     places: () => allPoints.filter((f) => f.properties.k === 'heritage' || overlayFor(f.properties.id)), oldOf: overlayFor, navigateTo, endNav, toast,
     onRoute: drawTrip,
-    onFinal: () => { if (!sim) save.bonus = (save.bonus || 0) + 100; playSfx('unlock'); pop('最後的謎題解開了！', '你們太厲害了', sim ? '示範不計分' : '+100 分', iconUrl('sp-clue')); renderStats(); persist(); },
+    onFinal: () => { if (!sim) save.bonus = (save.bonus || 0) + 100; playSfx('unlock'); pop('最後的謎題解開了！', '你們太厲害了', sim ? '展示不計分' : '+100 分', iconUrl('sp-clue')); renderStats(); persist(); },
     onAward: (s, pts, quest) => {
       if (quest) { // 地標任務：解開一題算 100 分（save.puzzles），看過提示、用回報的少一點
         if (!sim) { if (pts >= 80) { save.puzzles++; save.bonus = (save.bonus || 0) + pts - 100; } else save.bonus = (save.bonus || 0) + pts; }
-        playSfx('unlock'); pop('過關！', s.n, sim ? '示範不計分' : `+${pts} 分`, iconUrl('sp-clue')); renderStats(); persist();
+        playSfx('unlock'); pop('過關！', s.n, sim ? '展示不計分' : `+${pts} 分`, iconUrl('sp-clue')); renderStats(); persist();
         return;
       }
       const f = allPoints.find((x) => x.properties.id === s.id);
@@ -2832,7 +2868,7 @@ function sideDone(id) {
   if (!side?.ids.includes(id)) return;
   drawSide();
   const n = side.list.filter((f) => save.quiz[f.properties.id]).length;
-  if (n === side.list.length) pop('支線完成！', '沿途的店家都認識了', sim ? '示範不計分' : `${giveSnack('kueh', 2)}`, foodOf('kueh').img);
+  if (n === side.list.length) pop('支線完成！', '沿途的店家都認識了', sim ? '展示不計分' : `${giveSnack('kueh', 2)}`, foodOf('kueh').img);
   else pop('支線', `認識了 ${n} / ${side.list.length} 間店`, '沿路繼續找', iconUrl('sp-clue'));
 }
 window.mituSide = () => (side?.list.length ? side.list.map((f) => ({ id: f.properties.id, n: f.properties.n, t: f.properties.t, done: !!save.quiz[f.properties.id], d: me ? farFrom(f) : null })) : []);
@@ -2849,7 +2885,7 @@ window.mituTripOverview = () => { // 看整條路線
 window.mituTripGps = () => {
   const v = trip?.view();
   if (!v?.way) return { ok: false, text: '還沒抓到位置' };
-  return v.way.d <= PHOTO_M ? { ok: true, text: sim ? '通過（示範位置）' : '通過' } : { ok: false, text: `還差 ${fmtDist(v.way.d - PHOTO_M)}` };
+  return v.way.d <= PHOTO_M ? { ok: true, text: sim ? '通過（展示位置）' : '通過' } : { ok: false, text: `還差 ${fmtDist(v.way.d - PHOTO_M)}` };
 };
 export function beginGame(team) {
   if (team?.length) {

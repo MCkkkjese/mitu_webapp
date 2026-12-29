@@ -10,9 +10,9 @@ const CFG_KEY = 'mitu-transit-cfg';
 
 export function getTransitConfig() {
   try {
-    return Object.assign({ clientId: '', clientSecret: '', demoMode: 'off' }, JSON.parse(localStorage.getItem(CFG_KEY) || 'null') || {});
+    return Object.assign({ clientId: '', clientSecret: '' }, JSON.parse(localStorage.getItem(CFG_KEY) || 'null') || {});
   } catch (e) {
-    return { clientId: '', clientSecret: '', demoMode: 'off' };
+    return { clientId: '', clientSecret: '' };
   }
 }
 
@@ -183,26 +183,10 @@ export function matchNearbyTransit(lng, lat) {
 /* ---------- 3. 綜合移動狀態判讀 ---------- */
 // ride：玩家選的搭車方式（js/ride.js 的 getMove）；公車已經拍過車內照片
 export function classifyMovement({ speedKmh = 0, lng, lat, motion, ride = 'walk' }) {
-  const cfg = getTransitConfig();
   if (ride === 'bus' || (ride === 'mrt' && speedKmh > 12)) {
     const bus = ride === 'bus';
-    return { mode: bus ? 'transit_bus' : 'transit_metro', icon: '', label: bus ? '搭公車中' : '搭捷運中', isTransit: true, overSpeed: false, allowStep: false, allowCollect: false, detail: bus ? '下車後按「交通」改回走路' : '到站後會算出這一段省下的碳' };
+    return { mode: bus ? 'transit_bus' : 'transit_metro', icon: '', label: bus ? '搭公車中' : '搭捷運中', isTransit: true, overSpeed: false, allowStep: false, allowCollect: false, detail: bus ? '下車後按「公車」，再按「下車了」' : '下車出站後，按「捷運」再按「出站」' };
   }
-  if (cfg.demoMode === 'bus') {
-    return {
-      mode: 'transit_bus', icon: '', label: '公車搭乘中（Demo）',
-      isTransit: true, overSpeed: false, allowStep: false, allowCollect: false,
-      detail: 'TDX 公車比對：紅幹線（示範）— 持續累積減碳',
-    };
-  }
-  if (cfg.demoMode === 'metro') {
-    return {
-      mode: 'transit_metro', icon: '', label: '捷運搭乘中（Demo）',
-      isTransit: true, overSpeed: false, allowStep: false, allowCollect: false,
-      detail: '捷運（示範）— 持續累積減碳',
-    };
-  }
-
   const m = motion || getMotionState();
   const match = (lng && lat && speedKmh > 15) ? matchNearbyTransit(lng, lat) : null;
 

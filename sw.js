@@ -10,11 +10,16 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-18';
+const VERSION = '2026.12.29-20';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-20', items: [
+    '「交通」改成按鈕上方的小對話框，不會蓋住整張地圖',
+    '捷運可以按「進站」「出站」了：會顯示離你最近的車站，再和官方的行車時間比對，對得上才算減碳',
+    '展示模式只留給沒開定位的人：打開定位權限，就會自動換成真的玩',
+  ] },
   { version: '2026.12.29-18', items: [
     '上方的提示更醒目：撿到東西時，金色卡片會從上面彈下來發亮',
     '提示右邊多了叉叉，不想看按一下就收掉，往上滑也可以',
@@ -592,7 +597,7 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-CmKY7kR7.js',
+  './assets/GameScreen-D1NNCoTX.js',
   './assets/QrScan-TN8d5tAk.js',
   './assets/QuestList-PxOwuDfL.js',
   './assets/TabBar-CwR1srhl.js',
@@ -601,17 +606,17 @@ const ASSETS = [
   './assets/daily-BMFXOlUS.js',
   './assets/firebase-app-joUF6upo.js',
   './assets/friends-B3Xijsc3.js',
-  './assets/friends-CISY28iG.js',
-  './assets/game-BmifDjNu.js',
-  './assets/index-C7yZxB4r.js',
+  './assets/friends-CO7xOLj8.js',
+  './assets/game-BbHuoTCL.js',
+  './assets/index-DdcEuyv-.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-CqMT-lJq.js',
+  './assets/missions-TvZde4o4.js',
   './assets/mitu-nav.js',
-  './assets/profile-DTmhztfc.js',
-  './assets/quest-CzDEcf7s.js',
-  './assets/theme-B2AMouQV.css',
-  './assets/theme-Ck25EZge.js',
+  './assets/profile-DS6u6mIj.js',
+  './assets/quest-BXBK_Svg.js',
+  './assets/theme-CGPJhwdG.css',
+  './assets/theme-DACgm6-V.js',
   './assets/trip-Cg4g_h_E.js',
   // @build-assets-end
 ];

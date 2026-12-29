@@ -356,7 +356,7 @@ export default function GameScreen({ mode = 'game' }) {
       <div className="gm-side">
         {home && (
           <>
-            <div className="gm-group"><RoundBtn css label={`交通方式，現在是${MOVES[move].name}`} onClick={() => { setGroup(null); setMovePanel(true); }} className={`gm-group-btn ${move !== 'walk' ? 'gm-riding' : ''}`}><Move size={30} /><small>{move === 'walk' ? '交通' : MOVES[move].name}</small></RoundBtn></div>
+            <div className="gm-group"><RoundBtn css label={`交通方式，現在是${MOVES[move].name}`} aria-expanded={movePanel} data-move-btn="" onClick={() => { setGroup(null); setMovePanel((v) => !v); }} className={`gm-group-btn ${movePanel ? 'is-open' : ''} ${move !== 'walk' ? 'gm-riding' : ''}`}><Move size={30} /><small>{move === 'walk' ? '交通' : MOVES[move].name}</small></RoundBtn></div>
             {playing && <div className="gm-group"><RoundBtn css label="任務：我現在要做什麼" onClick={() => { setGroup(null); dispatchEvent(new Event('mitu-tasks-open')); }} className="gm-group-btn gm-quest-btn"><IconMission size={32} /><small>任務</small></RoundBtn></div>}
             <SideGroup id="gmGroupLion" label="獅仔" open={group === 'lion'} onToggle={() => setGroup((g) => (g === 'lion' ? null : 'lion'))}
               icon={<IconLion size={34} />} badge={<b className="gm-badge" id="gmBuddyN">0</b>}>
@@ -462,7 +462,7 @@ export default function GameScreen({ mode = 'game' }) {
           <div className="gm-menu-list">
             <button type="button" data-menu="download" className="gm-menu-item">下載這一區的離線地圖<small>方圓 3 公里，沒網路也能看</small></button>
             <button type="button" data-menu="ar" className="gm-menu-item">AR 相機與 3D 獅仔合照<small>開啟相機把 3D 夥伴放進實景拍紀念照</small></button>
-            <button type="button" data-menu="transit" className="gm-menu-item">大眾運輸與體感辨識<small id="gmTransitSub">TDX 公車／捷運比對、手機動態感測與 Demo 切換</small></button>
+            <button type="button" data-menu="transit" className="gm-menu-item">大眾運輸與體感辨識<small id="gmTransitSub">TDX 公車比對、手機動態感測</small></button>
             <a className="gm-menu-item" href="avatar.html?from=game">做我的 3D 小人<small>用照片或手動調整外觀</small></a>
             <button type="button" data-menu="summary" className="gm-menu-item">本趟結算慶祝<small>看 3D 隊伍歡呼、減碳量與星等印章</small></button>
             <button type="button" data-menu="exit" className="gm-menu-item">退出遊戲<small>進度會自動保存</small></button>

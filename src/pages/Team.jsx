@@ -168,12 +168,12 @@ export default function Team({ q, setQ }) {
     if (way === 'team' && step === 'mode') { setStep('room'); return; }
     if (problem) { toast(problem); return; }
     if (!quest || !navigator.geolocation) { launch(); return; }
-    setBusy('gps'); // 地標任務要走到起點；拿不到定位的是展示模式，直接開始
+    setBusy('gps'); // 地標任務要走到起點；沒給定位權限的是展示模式，直接開始
     navigator.geolocation.getCurrentPosition((p) => {
       setBusy('');
       const d = distM([p.coords.longitude, p.coords.latitude], theQuest.stops[0].at);
       if (d <= START_M) launch(); else setFar(fmtM(d));
-    }, () => { setBusy(''); launch(); }, { enableHighAccuracy: true, timeout: 9000, maximumAge: 4000 });
+    }, (e) => { setBusy(''); if (e.code === 1) launch(); else toast('還沒抓到你的位置，到空曠一點的地方再按一次'); }, { enableHighAccuracy: true, timeout: 9000, maximumAge: 4000 });
   };
   const guest = room && !room.isHost;
 
