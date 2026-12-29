@@ -178,7 +178,7 @@ function renderTargetOptions() {
   sel.innerHTML = '<option value="__local__">目前這支手機（本機存檔）</option>' +
     cloudUsers.map((u) => {
       const roleTag = u.role === 'merchant' ? '商家' : '玩家';
-      return `<option value="${esc(u.id)}">[${roleTag}] ${esc(u.displayName || '未命名')} (${esc(u.email || u.id.slice(0, 8))}) — Lv.${u.level || 8}</option>`;
+      return `<option value="${esc(u.id)}">[${roleTag}] ${esc(u.displayName || '未命名')} (${esc(u.email || u.id.slice(0, 8))}) — Lv.${u.level || 1}</option>`;
     }).join('');
   if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
 }
@@ -199,16 +199,16 @@ function updateRankPreview() {
 }
 
 function loadTargetIntoEditor(targetId) {
-  let lv = 8, xp = 266, game = {};
+  let lv = 1, xp = 0, game = {};
   if (targetId === '__local__') {
-    const lvObj = readJSON('mitu-level', { lv: 8, xp: 266 });
-    lv = Number(lvObj.lv) || 8;
+    const lvObj = readJSON('mitu-level', { lv: 1, xp: 0 });
+    lv = Number(lvObj.lv) || 1;
     xp = Number(lvObj.xp) || 0;
     game = readJSON('mitu-game', {}) || {};
   } else {
     const u = cloudUsers.find((x) => x.id === targetId);
     if (!u) return;
-    lv = Number(u.level) || 8;
+    lv = Number(u.level) || 1;
     xp = Number(u.xp) || 0;
     game = JSON.parse(JSON.stringify(u.game || {}));
   }
@@ -258,7 +258,7 @@ function updateBackupUI() {
   const hint = $('adBackupHint');
   if (bk && bk.savedAt) {
     btn.disabled = false;
-    hint.textContent = `已有修改前備份（${new Date(bk.savedAt).toLocaleString('zh-TW')}・Lv.${bk.level || 8}），可隨時一鍵恢復`;
+    hint.textContent = `已有修改前備份（${new Date(bk.savedAt).toLocaleString('zh-TW')}・Lv.${bk.level || 1}），可隨時一鍵恢復`;
   } else {
     btn.disabled = true;
     hint.textContent = '修改並儲存時會自動備份修改前的數據，方便隨時還原';
@@ -337,7 +337,7 @@ $('btnSaveValues').addEventListener('click', async () => {
   } else {
     const u = cloudUsers.find((x) => x.id === targetId);
     if (u) {
-      prevSnapshot = { savedAt: Date.now(), level: Number(u.level) || 8, xp: Number(u.xp) || 0, game: JSON.parse(JSON.stringify(u.game || {})) };
+      prevSnapshot = { savedAt: Date.now(), level: Number(u.level) || 1, xp: Number(u.xp) || 0, game: JSON.parse(JSON.stringify(u.game || {})) };
     }
   }
 
@@ -411,7 +411,7 @@ $('btnRestoreBackup').addEventListener('click', async () => {
   btn.disabled = true;
   btn.textContent = '恢復中…';
   try {
-    const lv = Number(bk.level) || 8;
+    const lv = Number(bk.level) || 1;
     const xp = Number(bk.xp) || 0;
     const g = JSON.parse(JSON.stringify(bk.game || {}));
     if (targetId === '__local__') {
@@ -567,7 +567,7 @@ function renderUserList() {
     const role = u.role === 'merchant'
       ? `商家（${u.merchantStatus === 'approved' ? '已核准' : u.merchantStatus === 'rejected' ? '已退回' : '審核中'}）`
       : '玩家';
-    const rank = window.mituRank ? window.mituRank(u.level || 8) : `Lv.${u.level || 8}`;
+    const rank = window.mituRank ? window.mituRank(u.level || 1) : `Lv.${u.level || 1}`;
     return `
       <div class="card ad-ucard">
         <div>

@@ -249,14 +249,14 @@ export async function logoutAccount() {
 export function collectLocalSaveBundle() {
   const localGame = readJSON(GAME_KEY, {}) || {};
   const localProf = readJSON(PROFILE_KEY, { name: '偵探', look: {} }) || { name: '偵探', look: {} };
-  const localLv = readJSON(LEVEL_KEY, { lv: 8, xp: 266 }) || { lv: 8, xp: 266 };
+  const localLv = readJSON(LEVEL_KEY, { lv: 1, xp: 0 }) || { lv: 1, xp: 0 };
   const history = (readJSON(HISTORY_KEY, []) || []).slice(0, 60);
   const settings = readJSON(SETTINGS_KEY, {}) || {};
   const customTeams = (readJSON(TEAMS_KEY, []) || []).slice(0, 30);
   const addedFriends = (readJSON(FRIENDS_KEY, []) || []).slice(0, 100);
   const wishlist = (readJSON(WISHLIST_KEY, []) || []).slice(0, 30);
   return {
-    level: Math.max(1, Math.min(50, Number(localLv.lv) || 8)),
+    level: Math.max(1, Math.min(50, Number(localLv.lv) || 1)),
     xp: Math.max(0, Number(localLv.xp) || 0),
     profile: localProf,
     game: localGame,
@@ -337,9 +337,9 @@ export async function ensureUserDoc(user, role = 'player') {
 export function applyCloudToLocal(data) {
   if (!data) return;
   if (typeof data.level === 'number' || typeof data.xp === 'number') {
-    const cur = readJSON(LEVEL_KEY, { lv: 8, xp: 266 });
+    const cur = readJSON(LEVEL_KEY, { lv: 1, xp: 0 });
     writeJSON(LEVEL_KEY, {
-      lv: Math.max(1, Math.min(50, Number(data.level ?? cur.lv) || 8)),
+      lv: Math.max(1, Math.min(50, Number(data.level ?? cur.lv) || 1)),
       xp: Math.max(0, Number(data.xp ?? cur.xp) || 0),
     });
   }

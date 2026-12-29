@@ -42,7 +42,7 @@ async function makeEvents() {
 }
 
 export const EVENT_LIMIT = 3000;
-export const readJSON = (k, fb = null) => fb, writeJSON = () => {}, applyCloudToLocal = () => {}, collectLocalSaveBundle = () => ({ level: 8, xp: 0, game: {} });
+export const readJSON = (k, fb = null) => fb, writeJSON = () => {}, applyCloudToLocal = () => {}, collectLocalSaveBundle = () => ({ level: 1, xp: 0, game: {} });
 export const authErrorText = (e) => e?.message || '操作失敗';
 export const whoAmI = async () => ({ user: {}, admin: true });
 export const loginAdmin = async () => ({ user: {}, mustChange: false }), changeAdminPassword = async () => {}, logoutAccount = async () => {};

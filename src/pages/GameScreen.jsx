@@ -31,9 +31,9 @@ const readLS = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || '
 function readPlayerSummary() {
   const prof = readLS('mitu-profile', {}) || {};
   const auth = readLS('mitu-auth-user', null);
-  const lvObj = readLS('mitu-level', { lv: 8, xp: 266 }) || { lv: 8, xp: 266 };
+  const lvObj = readLS('mitu-level', { lv: 1, xp: 0 }) || { lv: 1, xp: 0 };
   const game = window.mituKeep?.save || readLS('mitu-game', {}) || {}; // 遊戲引擎載好後直接讀它的，數字才會馬上變
-  const lv = Math.max(1, Math.min(50, Math.round(Number(lvObj.lv) || 8)));
+  const lv = Math.max(1, Math.min(50, Math.round(Number(lvObj.lv) || 1)));
   const buddies = Array.isArray(game.buddyList) ? game.buddyList.length : (Number(game.buddies) || 0);
   return {
     name: prof.name || auth?.displayName || '探險偵探',

@@ -1482,8 +1482,8 @@ function grantLevelXp(amount) {
   const gained = Math.max(0, Math.round(amount * mult));
   if (!gained) return 0;
   try {
-    const raw = JSON.parse(localStorage.getItem('mitu-level') || 'null') || { lv: 8, xp: 266 };
-    let lv = Math.max(1, Math.min(50, Number(raw.lv) || 8));
+    const raw = JSON.parse(localStorage.getItem('mitu-level') || 'null') || { lv: 1, xp: 0 };
+    let lv = Math.max(1, Math.min(50, Number(raw.lv) || 1));
     let xp = Math.max(0, Number(raw.xp) || 0) + gained;
     while (lv < 50) {
       const need = 250 + (lv - 1) * 80;

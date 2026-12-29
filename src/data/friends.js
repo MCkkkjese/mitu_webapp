@@ -39,9 +39,9 @@ export function loadFriends() {
 }
 
 export function loadMe() {
-  const save = read('mitu-game', {}), prof = read('mitu-profile', {}), lv = read('mitu-level', { lv: 8 });
+  const save = read('mitu-game', {}), prof = read('mitu-profile', {}), lv = read('mitu-level', { lv: 1 });
   const w = weekWalk(save);
-  return { id: 'me', me: true, name: '你', nick: prof.name || '偵探', lv: Math.max(1, Math.min(50, Number(lv.lv) || 8)),
+  return { id: 'me', me: true, name: '你', nick: prof.name || '偵探', lv: Math.max(1, Math.min(50, Number(lv.lv) || 1)),
     look: { hat: true, ...(prof.look || {}) }, lions: arr(save.buddyList), pets: save.pets || {}, weekM: w.week, todayM: w.today, save };
 }
 

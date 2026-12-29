@@ -24,7 +24,7 @@ const lib = (f) => import(/* @vite-ignore */ new URL(f, new URL('.', location.hr
 const hidden = () => { try { return window.frameElement?.style.visibility === 'hidden'; } catch (e) { return false; } };
 function load() {
   const game = read('mitu-game', {}) || {}, prof = read('mitu-profile', {}) || {}, lv = read('mitu-level', {}) || {};
-  return { game, prof, lv: Math.max(1, Math.min(50, Number(lv.lv) || 8)), xp: Math.max(0, Number(lv.xp) || 0), history: read('mitu-game-history', []) || [], auth: read('mitu-auth-user', null) };
+  return { game, prof, lv: Math.max(1, Math.min(50, Number(lv.lv) || 1)), xp: Math.max(0, Number(lv.xp) || 0), history: read('mitu-game-history', []) || [], auth: read('mitu-auth-user', null) };
 }
 
 /* ---------- 上方大圖：人和獅仔走在今天的路線上 ---------- */

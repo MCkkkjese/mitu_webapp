@@ -26,6 +26,15 @@
     game: '#CFE0D3',
   };
 
+  // 新玩家從 Lv.1 開始（以前預設 Lv.8）。玩過但還沒存過等級的舊玩家，先把原本看到的 Lv.8 存下來，才不會突然掉級。
+  // 放在這裡是因為每一頁最先載入的就是這支
+  try {
+    if (!localStorage.getItem('mitu-level')) {
+      const g = JSON.parse(localStorage.getItem('mitu-game') || 'null');
+      if (g && !g.starter && (g.buddyList?.length || g.meters >= 300 || g.puzzles)) localStorage.setItem('mitu-level', JSON.stringify({ lv: 8, xp: 266 }));
+    }
+  } catch (e) {}
+
   function getTheme() {
     try {
       const saved = localStorage.getItem(THEME_KEY);

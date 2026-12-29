@@ -26,11 +26,11 @@
   function mituRank(lv) { return 'Lv.' + lv + ' ' + tierOf(lv).name; }
 
   // 優先讀本機儲存的等級與經驗（管理員後台調整或雲端同步後全站即時生效）
-  var savedLv = { lv: 8, xp: 266 };
+  var savedLv = { lv: 1, xp: 0 };
   try {
     var raw = JSON.parse(localStorage.getItem('mitu-level') || 'null');
     if (raw && typeof raw === 'object') {
-      savedLv.lv = Math.max(1, Math.min(MAX_LV, Math.round(Number(raw.lv) || 8)));
+      savedLv.lv = Math.max(1, Math.min(MAX_LV, Math.round(Number(raw.lv) || 1)));
       savedLv.xp = Math.max(0, Math.round(Number(raw.xp) || 0));
     }
   } catch (e) {}

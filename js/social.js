@@ -65,7 +65,7 @@ export function cleanCard(c) { // 別人寫的內容：只留認得的欄位和�
 async function myCard() {
   const save = read('mitu-game', {}), prof = read('mitu-profile', {}), lv = read('mitu-level', {}), { topLions } = await import('./lion-rank.js');
   const news = read('mitu-settings', {}).showNews === false ? [] : [...arr(save.news), ...arr(read('mitu-my-posts', []))].filter((x) => x?.t && x.k).sort((a, b) => b.t - a.t).slice(0, 10).map((x) => ({ t: x.t, k: x.k, x: String(x.x ?? '').slice(0, 40) }));
-  return { name: String(prof.name || '偵探').trim().slice(0, 20) || '偵探', look: JSON.stringify({ hat: true, ...(prof.look || {}) }).slice(0, 1500), lv: Math.max(1, Math.min(50, Math.round(lv.lv) || 8)),
+  return { name: String(prof.name || '偵探').trim().slice(0, 20) || '偵探', look: JSON.stringify({ hat: true, ...(prof.look || {}) }).slice(0, 1500), lv: Math.max(1, Math.min(50, Math.round(lv.lv) || 1)),
     lions: topLions(arr(save.buddyList), save.pets), week: weekKeys()[0], weekM: Math.min(700000, Math.round(weekWalk(save).week)), news: JSON.stringify(news) };
 }
 async function linkWaiting(c) { // 掃過條碼、還沒連上雲端的好友
