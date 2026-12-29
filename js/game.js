@@ -90,7 +90,7 @@ const STEP_M = 8;              // 每幾公尺留一個腳印
 const RECENT_STEPS = 15;       // 只顯示最近 15 步極簡鞋印，越舊越淡（不留滿地舊點）
 const STEP_CELL_M = 4;         // 同一個 4 公尺方格只留一個腳印
 const PICK_AUTO_M = 22;        // 走到多近自動撿起
-const SEE_M = 45;              // 菸蒂、保特瓶、獅仔…走到多近才看得到；遠的不顯示，才不會有人搭車直接衝過去撿
+const SEE_M = 100, SEE_MIN = 3, SEE_MAX_M = 200; // 菸蒂、保特瓶、獅仔…100 公尺內看得到，引玩家走過去；不到 3 個就補最近的（最遠 200 公尺）；再遠的不顯示，才不會有人搭車直接衝過去撿
 const PICK_TAP_M = 45;         // 點一下可以撿的距離
 const PIECE_M = 30;            // 走到地點多近拿到記憶碎片
 const SPEED_LIMIT_KMH = 25;    // 時速上限 25 km/h（超過視為汽機車或高速騎乘，暫停收集與計步以策安全）
@@ -2295,12 +2295,13 @@ let spawnsShown = null, spawnTry = 0, spawnTimer = 0;
 function refreshSpawns() {
   if (!me || !map.getSource('spawns')) return;
   const cx = Math.floor(me[0] / CELL), cy = Math.floor(me[1] / CELL);
-  const out = [], idle = locked(); let loaded = false; // 開車、搭車時路邊的東西都不出現
+  let out = []; const idle = locked(); let loaded = false; // 開車、搭車時路邊的東西都不出現
   if (!idle) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { // 只放身邊的，走過去才會出現，地圖才不會滿滿都是
     const list = cellSpawns(cx + dx, cy + dy);
     if (list?.length) loaded = true;
-    if (list) for (const s of list) if (visibleSpawn(s) && meters(me, s.pos) < SEE_M) out.push(s);
+    if (list) for (const s of list) { const d = visibleSpawn(s) ? meters(me, s.pos) : Infinity; if (d < SEE_MAX_M) out.push({ s, d }); }
   }
+  out = out.sort((a, b) => a.d - b.d).filter((x, i) => x.d < SEE_M || i < SEE_MIN).map((x) => x.s);
   if (!idle && !loaded && spawnTry < 12) { spawnTry++; clearTimeout(spawnTimer); spawnTimer = setTimeout(() => { roadCache = null; refreshSpawns(); }, 1200); } else if (loaded) spawnTry = 0; // 剛到一個新地方，道路可能還在下載
   // 內容沒變就不要重放：setData 會讓地圖重畫，畫完又觸發 idle 回到這裡，地圖就永遠停不下來
   const key = out.map((s) => s.id).join();

@@ -292,7 +292,7 @@ export function poiLayer({ map, scene, mat, getItems, taken, onShow }) {
     for (const o of put) {
       const m = mesh(o.kind);
       if (m.count >= PER_KIND) continue;
-      dummy.position.set(o.x, 0, -o.y); dummy.scale.setScalar(g); dummy.updateMatrix();
+      dummy.position.set(o.x, 0, -o.y); dummy.scale.setScalar(o.f.properties.k === 'spawn' ? g * 1.5 : g); dummy.updateMatrix();
       m.setMatrixAt(m.count++, dummy.matrix); m.instanceMatrix.needsUpdate = true;
     }
     tell(new Set(put.map((o) => o.f.properties.id)));
