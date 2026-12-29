@@ -176,6 +176,8 @@ function lionDay() {
 const buddyGroup = (st) => (st.county === 'festival' ? `${FESTIVALS[st.id].name}限定` : st.county === 'airport' ? '機場限定' : st.county === 'community' ? '全台通用' : `${COUNTY_NAMES[st.county]}限定`);
 // 有沒有組隊：f 是地標任務的獎勵時看那次任務有幾個人，其他看現在的探索隊伍（js/lion-rarity.js）
 const inTeam = (f) => f?.properties.team ?? partyNow().length > 1;
+// 新獅仔加進收藏
+function keepLion(st) { save.buddyList.push(st.id); save.newLions.push(st.id); careFor(save, st.id); addNews(save, 'lion', st.name.replace(/^[^・]+・/, '')); addDay(save, 'lion', 1); petBadge(); }
 // f：玩家聽完故事、答對題的地點，獅仔在這裡想起自己的家；沒給就是兌換所換的，只會來全台通用款
 // 單人只遇得到普通和一半的稀有；另一半稀有和非常稀有要組隊
 function addBuddyFromPool(f = null) {
@@ -200,7 +202,7 @@ function addBuddyFromPool(f = null) {
   if (!pool.length) pool = countyBuddies('community').filter((st) => have.has(st.id)); // 這裡能遇見的都收集完了：老朋友來打招呼
   const st = pickByRarity(pool, true) || pool[0] || buddyStyle('classic');
   const isNew = !have.has(st.id);
-  if (isNew) { save.buddyList.push(st.id); save.newLions.push(st.id); careFor(save, st.id); addNews(save, 'lion', st.name.replace(/^[^・]+・/, '')); addDay(save, 'lion', 1); petBadge(); }
+  if (isNew) keepLion(st);
   save.buddies = save.buddyList.length;
   stage.setCompanions(save.buddyList);
   // 單人時，家就在這裡、但要組隊才肯出來的獅仔
@@ -1637,7 +1639,27 @@ function markGot() {
   for (const c of Object.values(save.care)) for (const g of c?.own || []) save.got[g] = 1;
 }
 const act = (fn) => (...a) => { markGot(); const v = fn(...a); markGot(); renderStats(); persist(); dispatchEvent(new Event('mitu-keep')); return v; };
+// 新玩家的兩隻獅仔（src/ui/Tour.jsx）：先送原版小獅仔，教學完再抽一隻。save.starter：1 拿到原版、2 抽過了；一個存檔只有一次
+function giveStarter() {
+  if (save.starter) return false;
+  save.starter = 1;
+  const st = buddyStyle('classic'), isNew = !save.buddyList.includes(st.id);
+  if (isNew) { keepLion(st); save.buddies = save.buddyList.length; stage.setCompanions(save.buddyList); showUnlockLion(st, false); }
+  saveNow();
+  return isNew;
+}
+function drawStarter() {
+  if (save.starter >= 2) return false;
+  save.starter = 2;
+  const { st, isLocal, isNew } = addBuddyFromPool(); // 全台通用款和正在過的節日款
+  if (isNew) showUnlockLion(st, isLocal);
+  saveNow();
+  return isNew;
+}
 window.mituKeep = {
+  needTour: () => !save.tour && (!!save.starter || (!save.buddyList.length && save.meters < 300 && !save.puzzles)),
+  starter: () => save.starter || 0, giveStarter: act(giveStarter), drawStarter: act(drawStarter),
+  tourDone: () => { save.tour = 1; saveNow(); setTimeout(persist, 16000); }, // 雲端 15 秒才收一次，過一會再存一次才不會漏
   unlockStage: createBuddyUnlockStage, lionPic: buddyThumb,
   save, styles: BUDDY_STYLES, style: buddyStyle, counties: COUNTY_NAMES, byCounty: countyBuddies, rarities: RARITIES, rarityOf, rarityName, teamOnly,
   foods: FOODS, gears: GEARS, shop: REDEEM_ITEMS, tools: BACKPACK_ITEMS, charms: EQUIP_CHARMS, relics: OLD_ITEM_ICONS,

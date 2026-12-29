@@ -13,6 +13,7 @@ import TabBar from './ui/TabBar';
 import PlayMenu from './ui/PlayMenu';
 import ToastHost from './ui/Toast';
 import UpdateBanner from './ui/UpdateBanner';
+import Tour from './ui/Tour';
 import { startSocial, unreadCount } from '../js/social.js';
 
 const TAB_PAGES = {
@@ -183,6 +184,7 @@ function AppShell() {
       <TabBar active={tab} onSwitch={switchTab} warm={warmNav} />
       <ToastHost />
       <UpdateBanner />
+      <Tour />
     </>
   );
 }

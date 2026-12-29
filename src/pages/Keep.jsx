@@ -2,7 +2,7 @@
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   四個全螢幕頁面：獅仔的家、兌換所、背包、圖鑑
   - 資料和動作都在遊戲引擎：window.mituKeep（js/game.js），改了什麼會發出 mitu-keep 事件，這裡就重畫
-  - 任何地方呼叫 window.mituPage('lions' | 'shop' | 'bag' | 'dex') 就會打開；可以一頁疊一頁，返回會回到上一頁
+  - 任何地方呼叫 window.mituPage('lions' | 'shop' | 'bag' | 'dex') 就會打開；可以一頁疊一頁，返回會回到上一頁；mituPage(null) 全部關掉
   - 養成規則在 js/my-lions.js，鴿舍 3D 在 js/lion-loft.js
 */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -315,7 +315,7 @@ const PAGES = { lions: Lions, shop: Shop, bag: Bag, dex: Dex }, TITLE = { lions:
 export default function Keep() {
   const [stack, setStack] = useState([]), [, redraw] = useState(0), top = stack.at(-1);
   const back = useCallback(() => setStack((s) => s.slice(0, -1)), []);
-  const open = useCallback((name) => { if (PAGES[name]) setStack((s) => (s.includes(name) ? s.slice(0, s.indexOf(name) + 1) : [...s, name])); }, []); // 已經開過的就退回那一頁，不會越疊越多
+  const open = useCallback((name) => { if (!name) setStack([]); else if (PAGES[name]) setStack((s) => (s.includes(name) ? s.slice(0, s.indexOf(name) + 1) : [...s, name])); }, []); // 已經開過的就退回那一頁，不會越疊越多
   useEffect(() => {
     window.mituPage = open;
     const on = () => redraw((n) => n + 1);

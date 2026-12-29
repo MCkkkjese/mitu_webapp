@@ -14,6 +14,9 @@
 }
 .lg-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
 .lg-back { text-decoration: none; }
+.lg-back[hidden] { display: none; }
+.lg-first { margin: -4px 0 16px; font-size: 15px; line-height: 1.65; color: var(--ink); }
+.lg-first[hidden] { display: none; }
 .lg-brand { display: flex; align-items: center; gap: 10px; }
 .lg-brand img { border-radius: 12px; box-shadow: 0 4px 12px rgba(35, 48, 42, .14); }
 .lg-brand h1 { font-family: var(--sans); font-size: 21px; font-weight: 900; color: var(--green); line-height: 1.1; }
@@ -147,3 +150,20 @@
 .lg-note-box strong { display: block; margin-bottom: 4px; }
 .lg-status-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
 .lg-status-btns .fr-btn { display: grid; place-items: center; text-decoration: none; }
+
+/* 登入中 */
+.lg-wait { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: #F3EEE2; text-align: center; }
+.lg-wait-box { width: 100%; max-width: 320px; }
+.lg-wait img { border-radius: 22px; box-shadow: 0 8px 22px rgba(35, 48, 42, .16); animation: lg-wait 1.4s ease-in-out infinite alternate; }
+@keyframes lg-wait { from { transform: none; } to { transform: translateY(-8px); } }
+.lg-wait h2 { margin-top: 22px; font-family: var(--serif); font-size: 24px; font-weight: 900; color: var(--ink); }
+.lg-wait p { margin-top: 8px; min-height: 48px; font-size: 15px; line-height: 1.6; color: var(--ink); }
+.lg-wait ol { list-style: none; margin: 18px auto 14px; padding: 0; width: fit-content; text-align: left; }
+.lg-wait li { display: flex; align-items: center; gap: 12px; padding: 7px 0; font-size: 16px; color: var(--muted); }
+.lg-wait li::before { content: ''; flex: none; display: grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 3px solid rgba(35, 48, 42, .14); font-size: 14px; font-weight: 900; }
+.lg-wait li.is-now { color: var(--ink); font-weight: 700; }
+.lg-wait li.is-now::before { border-top-color: var(--green); animation: lg-spin .8s linear infinite; }
+.lg-wait li.is-ok { color: var(--ink); }
+.lg-wait li.is-ok::before { content: '✓'; border: 0; background: var(--green); color: #fff; }
+@keyframes lg-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .lg-wait img { animation: none; } .lg-wait li.is-now::before { animation-duration: 2.4s; } }

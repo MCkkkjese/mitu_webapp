@@ -196,7 +196,7 @@ export default function GameScreen({ mode = 'game' }) {
   }, [playing]);
   useEffect(() => {
     if (!group) return undefined;
-    const shut = (e) => { if (!e.target.closest?.('.gm-side')) setGroup(null); };
+    const shut = (e) => { if (!e.target.closest?.('.gm-side, .tour')) setGroup(null); };
     addEventListener('pointerdown', shut, true);
     return () => removeEventListener('pointerdown', shut, true);
   }, [group]);

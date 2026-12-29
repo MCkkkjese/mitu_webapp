@@ -28,6 +28,17 @@
   <script src="js/theme.js"></script>
 </head>
 <body class="lg-page">
+  <!-- ===== 登入中：從 Google 回來、按下登入之後蓋住整頁，讓人知道正在處理（文字和步驟由 js/login.js 的 busy() 換） ===== -->
+  <div class="lg-wait" id="lgWait" role="status" aria-live="polite" hidden>
+    <div class="lg-wait-box">
+      <img src="icons/icon-192.png" alt="" width="84" height="84" />
+      <h2 id="lgWaitTitle">正在驗證登入</h2>
+      <p id="lgWaitSub">Google 已經回來了，請等一下，不用再按</p>
+      <ol id="lgWaitSteps"><li class="is-now">驗證帳號</li><li>讀取你的紀錄</li><li>打開地圖</li></ol>
+      <button type="button" class="lg-link-btn" id="lgWaitBack" hidden>回到登入頁</button>
+    </div>
+  </div>
+  <script>if (/google_(id|access)_token=/.test(location.hash)) document.getElementById('lgWait').hidden = false; /* 帶著 Google 憑證回來：程式還沒載好就先顯示 */</script>
   <main class="lg-main">
     <header class="lg-head">
       <a class="fr-icon-btn lg-back" id="lgBackBtn" href="index.html?guest=1" aria-label="返回首頁">
@@ -51,6 +62,7 @@
         </div>
 
         <h2 class="lg-title" id="authTitle">登入</h2>
+        <p class="lg-first" id="authFirst" hidden>登入後送你一隻原版小獅仔，再抽一隻新夥伴。走過的路和獅仔都會存在你的帳號裡。</p>
 
         <button class="lg-google-btn" type="button" id="btnGoogle">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">

@@ -476,3 +476,22 @@ body.qr-open .st-tip, body.qr-open .gm-toast { display: none !important; }
 .dx.is-off .dx-pic img { filter: brightness(0) opacity(.24); }
 .dx.is-off.is-rare .dx-pic img, .dx.is-off.is-very .dx-pic img { filter: brightness(0) opacity(.55); }
 .dx.is-off.is-rare .dx-bg, .dx.is-off.is-very .dx-bg { filter: saturate(.7) brightness(.82); }
+
+/* ===== 第一次進來的操作教學（src/ui/Tour.jsx） ===== */
+.tour-hole { position: absolute; pointer-events: none; box-shadow: 0 0 0 4px #F2C661, 0 0 26px 8px rgba(242, 198, 97, .6), 0 0 0 200vmax rgba(24, 34, 28, .55); transition: left .4s cubic-bezier(.3, .9, .3, 1), top .4s cubic-bezier(.3, .9, .3, 1), width .4s cubic-bezier(.3, .9, .3, 1), height .4s cubic-bezier(.3, .9, .3, 1); }
+.tour-hole.is-tap::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; border: 4px solid #F2C661; animation: tour-ring 1.3s ease-out infinite; }
+@keyframes tour-ring { from { transform: scale(1); opacity: .9; } to { transform: scale(1.28); opacity: 0; } }
+.tour-say { animation: tour-say .3s .12s ease-out both; }
+@keyframes tour-say { from { opacity: 0; transform: translateY(10px); } }
+.tour-fog { position: relative; display: grid; place-items: center; width: 104px; height: 116px; margin: 0 auto; }
+.tour-fog.is-big { width: 210px; height: 190px; }
+.tour-fog i { position: absolute; width: 74%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 0%, rgba(255, 255, 255, .82) 42%, rgba(255, 255, 255, 0) 72%); animation: tour-fog 3.6s ease-in-out infinite alternate; }
+.tour-fog i:nth-child(1) { left: -4%; top: 26%; }
+.tour-fog i:nth-child(2) { right: -4%; top: 20%; animation-delay: -1.2s; }
+.tour-fog i:nth-child(3) { left: 14%; top: 0; animation-delay: -2.4s; }
+.tour-fog b { position: relative; font-family: 'Noto Serif TC', serif; font-size: 38px; font-weight: 900; color: #B9812F; }
+.tour-fog.is-big b { font-size: 64px; }
+@keyframes tour-fog { from { transform: translate(-4%, 3%) scale(.96); } to { transform: translate(5%, -4%) scale(1.06); } }
+@layer base { .tour-say > * { background: #FBF8F0 !important; } } /* 說明卡不透明；放在 base 層才蓋得過配色主題的 !important */
+body.tour-on #gmToast, body.tour-on .st-tip, body.tour-on #gmUnlockDex, body.tour-on [aria-labelledby="updateTitle"] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .tour-hole { transition: none; } .tour-hole.is-tap::after, .tour-say, .tour-fog i { animation: none; } }

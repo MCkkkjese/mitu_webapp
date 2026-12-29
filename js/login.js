@@ -63,6 +63,23 @@ function showErr(elId, msg) {
   el.hidden = !msg;
 }
 
+/* ---------- 登入中的整頁提示：0 驗證帳號、1 讀取紀錄、2 打開地圖；null 收起來 ---------- */
+let slowT = 0;
+function busy(step, title = '', sub = '', back = false) {
+  const el = $('lgWait');
+  clearTimeout(slowT);
+  el.hidden = step === null;
+  if (step === null) return;
+  $('lgWaitTitle').textContent = title;
+  $('lgWaitSub').textContent = sub;
+  $('lgWaitBack').hidden = !back;
+  [...$('lgWaitSteps').children].forEach((li, i) => { li.className = i < step ? 'is-ok' : i === step ? 'is-now' : ''; });
+  if (!back) slowT = setTimeout(() => { $('lgWaitSub').textContent = '網路有點慢，還在處理。等太久的話，可以回到登入頁再試一次'; $('lgWaitBack').hidden = false; }, 12000);
+}
+const VERIFY = ['正在驗證登入', '請等一下，不用再按'];
+$('lgWaitBack').addEventListener('click', () => { if (routing) location.reload(); else { busy(null); $('btnGoogle').disabled = false; } });
+addEventListener('pageshow', (e) => { if (e.persisted) { busy(null); $('btnGoogle').disabled = false; } }); // 在 Google 那頁按上一頁回來
+
 /* ---------- 自動確保登入頁跑最新版 SW（避免手機卡在舊快取登入頁看不到更新提示） ---------- */
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistration('./').then((reg) => {
@@ -119,6 +136,7 @@ function renderAuthView() {
     : (isMerchant ? '下一步：填寫店家資料' : '註冊');
   $('modeSwitchText').textContent = isLogin ? '還沒註冊嗎？' : '已經有帳號？';
   $('btnToggleMode').textContent = isLogin ? '歡迎註冊' : '立即登入';
+  $('authFirst').hidden = isMerchant || params.get('first') !== '1';
   showErr('authErr', '');
 }
 
@@ -133,6 +151,8 @@ $('btnToggleMode')?.addEventListener('click', () => {
   renderAuthView();
 });
 renderAuthView();
+// 第一次打開（主頁發現沒有登入資料，帶 first=1 過來）：說明登入有什麼好處，沒有上一頁可以回
+if (params.get('first') === '1') $('lgBackBtn').hidden = true;
 
 let routing = false;
 /* ---------- 登入成功後的分流 ---------- */
@@ -140,6 +160,7 @@ async function routeAfterAuth(user) {
   if (!user || routing) return;
   routing = true;
   currentUser = user;
+  busy(1, '登入成功', '正在讀取你的紀錄和獅仔');
   try {
     if (user.email === ADMIN_EMAIL) {
       location.replace('admin.html');
@@ -155,13 +176,13 @@ async function routeAfterAuth(user) {
       if (app) {
         renderMerchantStatus(app);
         showView('viewMerchantStatus');
-        routing = false;
+        routing = false; busy(null);
         return;
       }
       // 還沒填過商家申請表 → 帶入基本資料顯示商家表單
       if (user.displayName && !$('mOwner').value) $('mOwner').value = user.displayName;
       showView('viewMerchantForm');
-      routing = false;
+      routing = false; busy(null);
       return;
     }
 
@@ -174,10 +195,11 @@ async function routeAfterAuth(user) {
       // 即使 Firestore 暫時寫入失敗，也確保使用者能進入遊戲不卡死
     }
     try { sessionStorage.removeItem('mitu-guest'); } catch (e) {}
-    toast('歡迎回來！正在進入謎途…');
+    busy(2, '登入成功', '正在打開地圖');
+    try { sessionStorage.setItem('mitu-entering', '1'); } catch (e) {} // 主頁接著顯示同一個畫面，直到地圖出來（src/index.html）
     setTimeout(() => { location.replace(NEXT_URL); }, 350);
   } catch (err) {
-    routing = false;
+    routing = false; busy(null);
     showErr('authErr', authErrorText(err));
   }
 }
@@ -187,14 +209,22 @@ $('btnGoogle').addEventListener('click', async () => {
   const btn = $('btnGoogle');
   btn.disabled = true;
   showErr('authErr', '');
+  busy(0, '在 Google 選你的帳號', '選好之後會自動回到這裡', true);
+  const back = () => busy(0, '正在驗證登入', '不用再按。如果 Google 的視窗還開著，先在那裡選好帳號', true); // 視窗關掉、回到這一頁
+  addEventListener('focus', back);
+  let left = false;
   try {
     if (pickedRole) sessionStorage.setItem('mitu-login-role', pickedRole);
     const user = await loginWithGoogle(pickedRole || 'player');
+    removeEventListener('focus', back);
+    left = !user; // 手機：整頁換到 Google，等一下帶著憑證回來
     if (user) await routeAfterAuth(user);
   } catch (err) {
+    busy(null);
     showErr('authErr', authErrorText(err));
   } finally {
-    btn.disabled = false;
+    removeEventListener('focus', back);
+    btn.disabled = left;
   }
 });
 
@@ -210,6 +240,7 @@ $('authForm').addEventListener('submit', async (e) => {
 
   const btn = $('btnAuthSubmit');
   btn.disabled = true;
+  busy(0, ...VERIFY);
   try {
     let user;
     if (authMode === 'register') {
@@ -220,6 +251,7 @@ $('authForm').addEventListener('submit', async (e) => {
     }
     await routeAfterAuth(user);
   } catch (err) {
+    busy(null);
     showErr('authErr', authErrorText(err));
   } finally {
     btn.disabled = false;
@@ -427,11 +459,11 @@ $('btnStatusLogout').addEventListener('click', async () => {
   const hadRedirect = sessionStorage.getItem('mitu-redirect-pending') === '1';
   if (hadRedirect) sessionStorage.removeItem('mitu-redirect-pending');
 
+  if (!$('lgWait').hidden) busy(0, ...VERIFY);
   // 1. 優先處理從 Firebase Hosting 同源橋接頁帶回的 Google 登入憑證
   try {
     const bridgeUser = await consumeBridgeGoogleLogin();
     if (bridgeUser) {
-      toast('Google 登入成功，正在進入謎途…');
       await routeAfterAuth(bridgeUser);
       return;
     }
@@ -439,6 +471,7 @@ $('btnStatusLogout').addEventListener('click', async () => {
     enterAuth(pickedRole || 'player', 'login');
     showErr('authErr', authErrorText(err));
   }
+  if (!routing) busy(null);
 
   // 2. 相容一般 Firebase Redirect 登入
   const redirectUser = await consumeRedirectLogin();

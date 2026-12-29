@@ -128,7 +128,7 @@
           var acc = getCookieAccount();
           // 瀏覽器 cookie 沒有存帳號（第一次進入）→ Logo 進場結束後前往登入／註冊頁
           if (!acc) {
-            location.replace('login.html');
+            location.replace('login.html?first=1');
             return;
           }
           // 商家尚未通過管理員審查 → 留在審查狀態頁
@@ -163,6 +163,29 @@
         window.addEventListener('mitu-app-ready', leave);
         setTimeout(leave, 3100);
       }, still ? 1200 : 4900);
+    })();
+  </script>
+  <!-- 剛登入完：接著登入頁的「登入成功」畫面，地圖出來才收掉（最多 10 秒） -->
+  <div id="entering" role="status" hidden><div><img src="icons/icon-192.png" alt="" width="84" height="84"><h2>登入成功</h2><p>正在打開地圖</p><i></i></div></div>
+  <style>
+    #entering { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: #F3EEE2; color: #23302A; text-align: center; transition: opacity .35s; }
+    #entering[hidden] { display: none; }
+    #entering.is-out { opacity: 0; }
+    #entering img { display: inline-block; border-radius: 22px; box-shadow: 0 8px 22px rgba(35, 48, 42, .16); }
+    #entering h2 { margin: 22px 0 0; font: 900 24px 'Noto Serif TC', serif; }
+    #entering p { margin: 8px 0 20px; font-size: 15px; line-height: 1.6; }
+    #entering i { display: inline-block; box-sizing: border-box; width: 34px; height: 34px; border-radius: 50%; border: 4px solid rgba(35, 48, 42, .14); border-top-color: #3E6B4F; animation: entering .8s linear infinite; }
+    @keyframes entering { to { transform: rotate(360deg); } }
+  </style>
+  <script>
+    (function () {
+      var el = document.getElementById('entering'), on = false;
+      try { on = sessionStorage.getItem('mitu-entering') === '1'; sessionStorage.removeItem('mitu-entering'); } catch (e) {}
+      if (!on || document.getElementById('splash')) { el.remove(); return; }
+      el.hidden = false;
+      var out = function () { el.classList.add('is-out'); setTimeout(function () { el.remove(); }, 380); };
+      window.addEventListener('mitu-map-ready', out, { once: true });
+      setTimeout(out, 10000);
     })();
   </script>
   <div id="root"></div>

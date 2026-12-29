@@ -10,11 +10,16 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-39';
+const VERSION = '2026.12.29-40';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-40', items: [
+    '新玩家第一次進來：送一隻原版小獅仔，牠會帶你把每一頁點過一次，最後再抽一隻新夥伴',
+    '想再看一次教學：設定裡的「重看操作教學」',
+    '登入時會清楚顯示正在驗證、讀取紀錄、打開地圖，不會再停在登入頁沒反應',
+  ] },
   { version: '2026.12.29-39', items: [
     '派獅仔撿東西的範圍變大：200 公尺內的菸蒂、保特瓶和寶物都叼得回來，等級越高跑得越遠',
   ] },
@@ -704,27 +709,27 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
+  './assets/GameScreen-BnhcOAws.js',
+  './assets/QuestList-D91LuY-U.js',
+  './assets/TabBar-CclPuhaJ.js',
+  './assets/UpdateBanner-DqncsF1w.js',
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-BbVzOZ_4.js',
   './assets/firebase-app-B0cC95l6.js',
-  './assets/friends-BJw0H3hD.js',
+  './assets/friends-Bj1oBkUR.js',
   './assets/friends-o927XrEM.js',
-  './assets/game-DQZ27JKG.js',
-  './assets/GameScreen-Bg4IbBt8.js',
-  './assets/index-DEDw-64d.js',
+  './assets/game-Bd-fXlUB.js',
+  './assets/index-CGO-cz16.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-Dk-B8kUy.js',
+  './assets/missions-y0xCs0f1.js',
   './assets/mitu-nav.js',
-  './assets/profile-BjgrGum4.js',
-  './assets/quest-NhFYYGz0.js',
-  './assets/QuestList-D91LuY-U.js',
+  './assets/profile-J75dj1cL.js',
+  './assets/quest-BuiUsglp.js',
   './assets/room-B2om4n_w.js',
-  './assets/TabBar-CclPuhaJ.js',
-  './assets/theme-cxxOULLJ.css',
-  './assets/theme-DDVnvIiI.js',
+  './assets/theme-VPiCKTSV.css',
+  './assets/theme-WndnK0jG.js',
   './assets/trip-CcIa8sLg.js',
-  './assets/UpdateBanner-DqncsF1w.js',
   // @build-assets-end
 ];
 
