@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-31';
+const VERSION = '2026.12.29-32';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-32', items: [
+    '保特瓶換成手繪水彩圖示',
+  ] },
   { version: '2026.12.29-31', items: [
     '地標任務過關時，地圖會刷回原本的顏色，全畫面慶祝',
     '新的結算畫面：總分、誰拿幾分、排名，還有每個人遇到的獅仔',
@@ -624,7 +627,7 @@ const ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/game/butt.png',
-  './icons/game/bottle.svg',
+  './icons/game/bottle.png',
   './icons/game/coin.svg',
   './icons/game/tea.png',
   './icons/game/gear/bell.png',
@@ -665,27 +668,27 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-4E6xkBH0.js',
-  './assets/QrScan-BCtHdnQG.js',
-  './assets/QuestList-CYRMKq0F.js',
-  './assets/TabBar-CWEnv0G3.js',
-  './assets/UpdateBanner-Dunzu5g-.js',
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-DUonmGrk.js',
   './assets/firebase-app-CAOMSjiN.js',
+  './assets/friends-C1YrSrOB.js',
   './assets/friends-D30Vx8Ik.js',
-  './assets/friends-F2gig9c4.js',
-  './assets/game-CkdMZDh3.js',
-  './assets/index-DTwsBaZS.js',
+  './assets/game-B3O5a1gt.js',
+  './assets/GameScreen-DqZl3ju2.js',
+  './assets/index-BQZrifaq.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-CNGj4QOB.js',
+  './assets/missions-C3xeK6EO.js',
   './assets/mitu-nav.js',
-  './assets/profile-CNvNAJfL.js',
-  './assets/quest-VJJaIyla.js',
-  './assets/theme-5ox--hJc.js',
-  './assets/theme-B5Ah9xKU.css',
+  './assets/profile-Djtmkskv.js',
+  './assets/QrScan-BCtHdnQG.js',
+  './assets/quest-D0uPo8kK.js',
+  './assets/QuestList-CYRMKq0F.js',
+  './assets/TabBar-CWEnv0G3.js',
+  './assets/theme-D8yj9KCa.js',
+  './assets/theme-D_NNbmwq.css',
   './assets/trip-C5GU1o0M.js',
+  './assets/UpdateBanner-Dunzu5g-.js',
   // @build-assets-end
 ];
 
