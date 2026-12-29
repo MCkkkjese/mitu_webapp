@@ -431,27 +431,44 @@ function nearPath([x, y], m) { // 離要走的路多近
   }
   return false;
 }
-// 從主角的位置像水彩一樣「刷」開，蓋滿的瞬間換成新的畫面，再淡掉
+// 從主角的位置像水彩一樣「刷」開：先蓋滿 → 蓋住時才換畫面（最花時間的事玩家看不到）→ 畫好了再慢慢透出新地圖。
+// 只動 transform 和 opacity，手機的顯示晶片自己就能播，地圖正在忙也不會卡
+let wiping = null, wipeAfter = [];
+const whenWiped = (fn) => { if (wiping) wipeAfter.push(fn); else fn(); }; // 轉鏡頭等會搶效能的事，等刷完再做
 function wipe(change) {
+  if (wiping) { wiping = change; return; } // 還在刷：只換最新的那個
   if (document.body.matches('.lobby-open, .tab-away, .page-open') || matchMedia('(prefers-reduced-motion: reduce)').matches) { change(); return; }
-  const box = $('gmMap'), at = me ? map.project(me) : { x: box.clientWidth / 2, y: box.clientHeight / 2 }, el = document.createElement('div');
-  el.className = 'gm-wipe'; el.style.setProperty('--x', `${at.x}px`); el.style.setProperty('--y', `${at.y}px`);
-  el.innerHTML = '<i></i><b></b>';
+  wiping = change;
+  const box = $('gmMap'), w = box.clientWidth, h = box.clientHeight, p = me ? map.project(me) : { x: w / 2, y: h / 2 }, x = Math.max(0, Math.min(w, p.x)), y = Math.max(0, Math.min(h, p.y));
+  const el = document.createElement('div'), far = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) / 200; // 200＝圓裡實心部分的半徑（src/theme.css）
+  el.className = 'gm-wipe'; el.innerHTML = '<i></i>';
+  el.firstChild.style.left = `${x}px`; el.firstChild.style.top = `${y}px`;
   box.appendChild(el);
-  let done = false;
-  const next = () => { if (done) return; done = true; change(); map.once('render', () => setTimeout(() => { el.classList.add('is-off'); setTimeout(() => el.remove(), 420); }, 60)); map.triggerRepaint(); setTimeout(() => el.remove(), 1500); };
-  el.lastChild.addEventListener('animationend', next); setTimeout(next, 800);
+  let covered = false, shown = false;
+  const reveal = () => {
+    if (shown) return; shown = true;
+    el.classList.add('is-off'); setTimeout(() => el.remove(), 650);
+    wiping = null; for (const fn of wipeAfter.splice(0)) fn();
+  };
+  const cover = () => {
+    if (covered) return; covered = true;
+    el.classList.add('is-full');
+    requestAnimationFrame(() => { try { wiping(); } finally { map.once('idle', reveal); setTimeout(reveal, 300); map.triggerRepaint(); } });
+  };
+  requestAnimationFrame(() => requestAnimationFrame(() => el.firstChild.animate([{ transform: 'scale(.02)' }, { transform: `scale(${far.toFixed(2)})` }], { duration: 640, easing: 'cubic-bezier(.5, .05, .35, 1)', fill: 'forwards' }).onfinish = cover)); // 等兩格：剛按下去那一下的停頓過了才開始刷
+  setTimeout(cover, 1400);
 }
 // path：現在要走的路；key：目標（換了目標才刷一次）；id：目的地
 function setFocus(path, key = '', id = '') {
   if (!map.getLayer('focus-veil')) return;
   const on = path?.length > 1, fresh = on && key !== focusKey;
-  if (!on && !focusPath) return;
+  if (!on && !focusPath && !wiping) return;
   focusKey = on ? key : '';
   const change = () => {
     focusPath = on ? path : null; focusId = on ? id : '';
     focusBox = on ? path.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [180, 90, -180, -90]) : null;
     document.body.classList.toggle('is-focus', on);
+    map.setPaintProperty('focus-veil', 'background-opacity-transition', { duration: on ? 0 : 700, delay: 0 }); // 結束時顏色慢慢回來
     map.setPaintProperty('focus-veil', 'background-opacity', on ? 0.8 : 0);
     if (on && !quietText) { // 其他地名先收起來，路名留淡淡的
       quietText = [];
@@ -459,7 +476,7 @@ function setFocus(path, key = '', id = '') {
     } else if (!on && quietText) { for (const [i, v] of quietText) map.setPaintProperty(i, 'text-opacity', v ?? 1); quietText = null; }
     refreshPois(); spawnsShown = null; refreshSpawns();
   };
-  if (fresh) wipe(change); else change();
+  if (fresh || wiping) wipe(change); else change();
 }
 // 現在該專注在哪一段：導航中的路最優先，再來是這一趟的下一站
 function focusNow() {
@@ -2506,7 +2523,7 @@ async function navigateTo(dest, name, place = null) { // place：從地點卡片
     setFollow(true);
     drawLeg(); focusNow();
     updateNav();
-    faceTo(route.coords.find((c) => meters(me, c) > 25) || dest); // 按「帶我去」：面向要走的那條路
+    whenWiped(() => { if (nav?.route === route) faceTo(route.coords.find((c) => meters(me, c) > 25) || dest); }); // 按「帶我去」：面向要走的那條路
     if (sim) simWalk(route.coords);
   } catch (e) {
     console.error(e);
@@ -2906,7 +2923,7 @@ function faceTo(at, ms = 900) {
   turnRaf = requestAnimationFrame(step);
 }
 map.getCanvasContainer().addEventListener('pointerdown', () => cancelAnimationFrame(turnRaf));
-addEventListener('mitu-trip', () => { if (facing && me && (sim || !firstFix) && !document.body.matches('.lobby-open')) { facing = false; faceTo(trip?.target()?.at, 1300); } });
+addEventListener('mitu-trip', () => { if (facing && me && (sim || !firstFix) && !document.body.matches('.lobby-open')) { facing = false; whenWiped(() => faceTo(trip?.target()?.at, 1300)); } });
 
 /* ---------- 把接下來的路線畫在地圖上：現在這一段是粗實線、後面幾站淡色細線＋每一站的號碼 ---------- */
 let tripPins = [], tripKey = '', tripPts = [], tripLeg = [], tripNext = '', legAt = null;

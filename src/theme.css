@@ -339,12 +339,12 @@ html, body { overflow-x: clip; overscroll-behavior: none; -webkit-text-size-adju
 .gm-layer-wrap .gm-gear > span, .gm-layer-wrap .gm-gear { flex-direction: column; gap: 2px; }
 .gm-layer-wrap .gm-gear small { font-size: 12px; font-weight: 700; line-height: 1; }
 /* 專注模式的「刷」：從主角的位置往外蓋滿，換好畫面再淡掉（js/game.js 的 wipe） */
-.gm-wipe { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; transition: opacity .38s ease; }
+.gm-wipe { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; transition: opacity .6s ease-out; will-change: opacity; }
+.gm-wipe i { position: absolute; width: 480px; height: 480px; margin: -240px 0 0 -240px; border-radius: 50%; will-change: transform; transform: scale(.02);
+  background: radial-gradient(closest-side, #fbf7ee 0 85%, #f3c9a6 90%, rgba(229, 154, 99, .75) 94%, rgba(229, 154, 99, 0) 100%); }
+.gm-wipe.is-full { background: #fbf7ee; }
+.gm-wipe.is-full i { display: none; }
 .gm-wipe.is-off { opacity: 0; }
-.gm-wipe i, .gm-wipe b { position: absolute; inset: 0; animation: gm-wipe .52s cubic-bezier(.45, .05, .55, .95) both; }
-.gm-wipe i { background: #e59a63; }
-.gm-wipe b { background: #fbf7ee; animation-delay: .09s; }
-@keyframes gm-wipe { from { clip-path: circle(0 at var(--x) var(--y)); } to { clip-path: circle(150vmax at var(--x) var(--y)); } }
 .is-focus .gm-quest-pin { display: none; } /* 專注時別的任務先收起來 */
 .is-focus .gm-stop-pin:not(.is-next) { opacity: .55; }
 /* 速度太快：地圖變黑白、不能點（src/ui/SpeedLock.jsx） */

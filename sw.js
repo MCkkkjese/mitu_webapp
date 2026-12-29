@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-24';
+const VERSION = '2026.12.29-25';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-25', items: [
+    '開始導航時，地圖刷成淡色的動畫更順：從你身上柔柔地刷開，再慢慢透出要走的路',
+  ] },
   { version: '2026.12.29-24', items: [
     '有目標時地圖會刷成淡色，只留你要走的路和沿路的店家，店家照樣可以點',
     '修好沒在玩地標任務，也一直跳出「隊友撿到東西」的問題',
@@ -632,18 +635,18 @@ const ASSETS = [
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-BGmEAzC8.js',
   './assets/firebase-app-BqPvr7Mn.js',
-  './assets/friends-C46wBWbz.js',
+  './assets/friends-BvUbiKGv.js',
   './assets/friends-CZ2V22Fe.js',
-  './assets/game-kz-c-mC5.js',
-  './assets/index-CvE0HFzz.js',
+  './assets/game-CzpBp092.js',
+  './assets/index-riyN77B9.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-DLdtnFOL.js',
+  './assets/missions-CXHozUcY.js',
   './assets/mitu-nav.js',
-  './assets/profile-DJrLtVro.js',
-  './assets/quest-Bealpejs.js',
-  './assets/theme-BzXSjRBD.css',
-  './assets/theme-CdDWdp-c.js',
+  './assets/profile-CN0T9XmD.js',
+  './assets/quest-Blr5skeH.js',
+  './assets/theme-CLRRB0El.css',
+  './assets/theme-LPChb4qq.js',
   './assets/trip-DmcUAv-u.js',
   // @build-assets-end
 ];
