@@ -82,7 +82,7 @@ export function addCity3d(map, maplibregl, pois = null) {
     if (!on || map.getZoom() < MIN_ZOOM) return [];
     const b = map.getBounds(), dx = (b.getEast() - b.getWest()) * 0.3 + 0.002, dy = (b.getNorth() - b.getSouth()) * 0.3 + 0.002;
     const z = map.getZoom();
-    return items.filter((o) => z >= o.from && o.lng > b.getWest() - dx && o.lng < b.getEast() + dx && o.lat > b.getSouth() - dy && o.lat < b.getNorth() + dy);
+    return items.filter((o) => z >= o.from && (!pois?.only || pois.only([o.lng, o.lat])) && o.lng > b.getWest() - dx && o.lng < b.getEast() + dx && o.lat > b.getSouth() - dy && o.lat < b.getNorth() + dy);
   };
   // 其他景點的公版模型；特色地標旁邊 90 公尺內不重複放
   const poi = pois && poiLayer({ map, scene, mat: mat.clone(), getItems: pois.getItems, onShow: pois.onShow,

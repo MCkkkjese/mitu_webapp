@@ -39,7 +39,7 @@ const STEPS = ['走過去', '找到它', '拍照過關'];
 export function stepOf(v) {
   const what = v.kind === 'quest' ? v.name : v.known ? `到「${v.name}」` : '找照片裡的地方';
   if (!v.way) return { at: 0, title: '正在抓你的位置…', tip: '到空曠一點的地方會比較快' };
-  if (v.way.d > NEAR) return { at: 0, title: `往${v.way.dir}走 ${fmt(v.way.d)}，${what}`, tip: '沿著地圖上的橘色虛線走' };
+  if (v.way.d > NEAR) return { at: 0, title: `往${v.way.dir}走 ${fmt(v.way.d)}，${what}`, tip: '沿著地圖上的橘色線走' };
   return { at: v.way.d > 35 ? 1 : 2, near: true, title: v.way.d > 35 ? '快到了！找到照片裡的地方' : '就是這裡，拍一張照過關', tip: v.stop.img ? '站到和照片一樣的角度再拍' : '看線索找到它，把它拍下來' };
 }
 const Tick = () => <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;

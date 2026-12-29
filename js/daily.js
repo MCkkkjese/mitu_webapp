@@ -11,7 +11,7 @@ export const MISSION_POOL = [
   { id: 'walk2', name: '走 1.5 公里', key: 'meters', goal: 1500, icon: 'walk', how: '帶著手機走路就會累積' },
   { id: 'co2', name: '減碳 0.10 公斤', key: 'co2', goal: 0.1, icon: 'leaf', how: '走路大約 900 公尺，或搭捷運、公車 2.5 公里' },
   { id: 'audio', name: '聽 1 個在地故事', key: 'audio', goal: 1, icon: 'sound', how: '點地圖上的地點，按「聽介紹」' },
-  { id: 'safenav', name: '用 1 次大字導航', key: 'safenav', goal: 1, icon: 'nav', how: '點一個地點，按「走路過去」，再按「大字安全」' },
+  { id: 'safenav', name: '導航走到 1 個地點', key: 'safenav', goal: 1, icon: 'nav', how: '點一個店家或景點，按「導航到這裡」，走到就完成' },
   { id: 'items', name: '撿 3 個老物件', key: 'items', goal: 3, icon: 'item', how: '走近路邊的老物件，或派獅仔叼回來' },
   { id: 'butts', name: '撿 5 個垃圾', key: 'trash', goal: 5, icon: 'butt', how: '走近路邊的菸蒂或保特瓶，或派獅仔叼回來' },
   { id: 'stamp', name: '蓋 1 個紀念章', key: 'stamps', goal: 1, icon: 'stamp', how: '走到古蹟、老店旁邊，點開它拍一張照' },

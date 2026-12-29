@@ -51,7 +51,7 @@ export default function MovePanel({ start, onClose }) {
   const ride = mv.ride(), near = tab === 'mrt' ? mv.near() : null, d = mv.today(), run = (fn) => { const r = fn(); if (r?.no) setMsg(r.no); else onClose(); };
   const other = ride && ride.k !== tab; // 正在搭另一種車
   // 點「走路」就直接改回走路；捷運搭到一半的先問，才不會不小心把這一趟弄丟
-  const pick = (v) => { setTab(v); setMsg(v === 'walk' && ride && ride.k !== 'mrt' ? mv.walk()?.no || '' : ''); };
+  const pick = (v) => { setTab(v); setMsg(v === 'walk' && ride?.k !== 'mrt' ? mv.walk()?.no || '' : ''); };
   return createPortal(
     <div ref={box} role="dialog" aria-label="交通方式" className="mv-box fixed inset-x-3 z-30 mx-auto max-w-[420px]" style={{ bottom: at.bottom, '--tail': `${at.tail}px` }}>
       <Card css blur={12} tint={0.96} className="relative z-[1] !rounded-[26px] p-3.5 text-line">

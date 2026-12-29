@@ -87,11 +87,26 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
   box-shadow: 0 10px 30px rgba(20, 30, 20, .3);
 }
 .gm-nav[hidden] { display: none; }
-.gm-nav-arrow { width: 46px; height: 46px; flex: none; border-radius: 14px; background: var(--gold); display: grid; place-items: center; }
-.gm-nav-arrow svg { width: 30px; height: 30px; fill: none; stroke: #24342A; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+/* 導航卡：上面一眼看到「多遠、往哪轉」，中間是走了多少，下面是目的地和下一個轉彎 */
+.gm-nav-main { display: flex; align-items: center; gap: 14px; padding-right: 44px; }
+.gm-nav-arrow { width: 66px; height: 66px; flex: none; border-radius: 20px; background: #D8703F; display: grid; place-items: center; }
+.gm-nav-arrow svg { width: 44px; height: 44px; fill: none; stroke: #fff; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 .gm-nav-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.gm-nav-text strong { font-size: 16.5px; line-height: 1.3; }
-.gm-nav-text span { font-size: 12.5px; opacity: .75; margin-top: 2px; }
+.gm-nav-text strong { font-size: 30px; font-weight: 900; line-height: 1.12; letter-spacing: -.3px; }
+.gm-nav-text span { margin-top: 3px; font-size: 18px; font-weight: 700; line-height: 1.3; }
+.gm-nav-bar { height: 8px; margin: 12px 0 9px; border-radius: 8px; background: rgba(60, 50, 30, .12); overflow: hidden; }
+.gm-nav-bar i { display: block; width: 0; height: 100%; border-radius: 8px; background: #D8703F; transition: width .5s ease; }
+.gm-nav-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gm-nav-goal { min-width: 0; line-height: 1.3; }
+.gm-nav-goal b { display: block; overflow: hidden; font-size: 15px; white-space: nowrap; text-overflow: ellipsis; }
+.gm-nav-goal small { font-size: 14px; color: var(--muted); }
+.gm-nav-then { display: flex; align-items: center; gap: 5px; flex: none; padding: 7px 12px; border-radius: 999px; background: rgba(60, 50, 30, .08); font-size: 14px; white-space: nowrap; }
+.gm-nav-then[hidden] { display: none; }
+.gm-nav-then svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.gm-nav.is-now .gm-nav-arrow { background: #B5381F; animation: gm-nav-now .9s ease-in-out infinite; } /* 該轉彎了 */
+.gm-nav.is-now .gm-nav-text strong { color: #B5381F; }
+@keyframes gm-nav-now { 50% { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .gm-nav.is-now .gm-nav-arrow { animation: none; } }
 .gm-nav-end { width: 38px; height: 38px; flex: none; border-radius: 50%; border: none; background: rgba(251, 246, 234, .15); color: #FBF8F0; display: grid; place-items: center; cursor: pointer; }
 .gm-nav-end svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 
@@ -224,18 +239,6 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 .gm-ar-preview-acts button { flex: 1; }
 
 /* ===== 步行安全大字導航模式 ===== */
-.gm-nav-safe-btn {
-  flex-shrink: 0; margin-right: 36px; border: none; border-radius: 999px; padding: 5px 10px;
-  font-size: 11.5px; font-weight: 700; background: var(--bg); color: var(--green); cursor: pointer;
-}
-.gm-nav-safe-btn.is-on { background: var(--green); color: var(--cream); }
-.gm-nav-safe-tip { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: #BF4733; }
-body.is-safe-nav .gm-map { opacity: .45; filter: saturate(.6); transition: opacity .25s ease; }
-body.is-safe-nav .gm-nav { padding: 16px 18px; border-radius: 26px; }
-body.is-safe-nav .gm-nav-arrow { width: 54px; height: 54px; }
-body.is-safe-nav .gm-nav-arrow svg { width: 34px; height: 34px; }
-body.is-safe-nav .gm-nav-text strong { font-size: 22px; line-height: 1.25; }
-body.is-safe-nav .gm-nav-text span { font-size: 15px; }
 
 /* ===== 地點卡片與各彈出面板（z-index: 40 高於導覽列 z-30；外框 overflow:hidden 讓液態玻璃 canvas 貼齊圓角、捲動交給 .gm-body） ===== */
 .gm-sheet {
@@ -282,6 +285,9 @@ body.is-safe-nav .gm-nav-text span { font-size: 15px; }
 .gm-steps .is-done i::before { content: ""; width: 6px; height: 12px; margin-top: -3px; border: solid #FBF8F0; border-width: 0 3px 3px 0; transform: rotate(45deg); }
 .gm-steps li.is-done + li.is-done::before { background: var(--green); }
 .gm-play-btn { background: var(--green) !important; color: #FBF8F0 !important; width: 100%; min-height: 58px; border: 0; border-radius: 20px; font-size: 19px !important; font-weight: 900; cursor: pointer; }
+.gm-play.is-far .gm-steps { display: none; } /* 還沒走到：先只看得到「導航到這裡」 */
+.gm-play-btn[data-go=nav] { background: #D8703F !important; }
+.gm-play-btn[data-go=stop] { background: #FBF8F0 !important; color: var(--ink) !important; box-shadow: inset 0 0 0 2px rgba(60, 50, 30, .25); }
 .gm-play-btn:disabled { background: rgba(60, 50, 30, .12) !important; color: var(--muted) !important; cursor: default; }
 .gm-play-tip { margin: 7px 0 0 !important; text-align: center; font-size: 14px; color: var(--muted); }
 .gm-gains { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }

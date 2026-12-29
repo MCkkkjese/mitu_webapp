@@ -410,7 +410,7 @@ fitTarget = map;
 const emptyFC = () => ({ type: 'FeatureCollection', features: [] });
 
 let shownPoints = [], bikePoints = [], spawnPoints = [], modelPoints = []; // modelPoints：可以立成模型的（地點＋YouBike 站），換篩選或站點更新時重排
-const mixModels = () => { modelPoints = [...spawnPoints, ...bikePoints, ...shownPoints]; };
+const mixModels = () => { modelPoints = [...spawnPoints, ...(focusPath ? bikePoints.filter((f) => nearPath(f.geometry.coordinates, 70)) : bikePoints), ...shownPoints]; };
 // 立體模式：有模型的景點不畫圓點，改成點模型；名稱照樣顯示（js/poi3d.js 挑好後呼叫）
 function markModels(now, old) {
   if (!map.getSource('pois')) return;
@@ -418,9 +418,58 @@ function markModels(now, old) {
   for (const id of old) if (!now.has(id)) set(id, false);
   for (const id of now) if (!old.has(id)) set(id, true);
 }
+/* ---------- 專注模式：有目標時，地圖刷成淡色，只留要走的路和沿路的店家 ---------- */
+let focusPath = null, focusBox = null, focusKey = '', focusId = '', quietText = null;
+function nearPath([x, y], m) { // 離要走的路多近
+  const b = focusBox, pad = m / 100000;
+  if (!b || x < b[0] - pad || x > b[2] + pad || y < b[1] - pad || y > b[3] + pad) return false;
+  const kx = 111320 * Math.cos((y * Math.PI) / 180), ky = 111320;
+  for (let i = 1; i < focusPath.length; i++) {
+    const ax = (focusPath[i - 1][0] - x) * kx, ay = (focusPath[i - 1][1] - y) * ky, dx = (focusPath[i][0] - x) * kx - ax, dy = (focusPath[i][1] - y) * ky - ay, L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+    if (Math.hypot(ax + dx * t, ay + dy * t) < m) return true;
+  }
+  return false;
+}
+// 從主角的位置像水彩一樣「刷」開，蓋滿的瞬間換成新的畫面，再淡掉
+function wipe(change) {
+  if (document.body.matches('.lobby-open, .tab-away, .page-open') || matchMedia('(prefers-reduced-motion: reduce)').matches) { change(); return; }
+  const box = $('gmMap'), at = me ? map.project(me) : { x: box.clientWidth / 2, y: box.clientHeight / 2 }, el = document.createElement('div');
+  el.className = 'gm-wipe'; el.style.setProperty('--x', `${at.x}px`); el.style.setProperty('--y', `${at.y}px`);
+  el.innerHTML = '<i></i><b></b>';
+  box.appendChild(el);
+  let done = false;
+  const next = () => { if (done) return; done = true; change(); map.once('render', () => setTimeout(() => { el.classList.add('is-off'); setTimeout(() => el.remove(), 420); }, 60)); map.triggerRepaint(); setTimeout(() => el.remove(), 1500); };
+  el.lastChild.addEventListener('animationend', next); setTimeout(next, 800);
+}
+// path：現在要走的路；key：目標（換了目標才刷一次）；id：目的地
+function setFocus(path, key = '', id = '') {
+  if (!map.getLayer('focus-veil')) return;
+  const on = path?.length > 1, fresh = on && key !== focusKey;
+  if (!on && !focusPath) return;
+  focusKey = on ? key : '';
+  const change = () => {
+    focusPath = on ? path : null; focusId = on ? id : '';
+    focusBox = on ? path.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)], [180, 90, -180, -90]) : null;
+    document.body.classList.toggle('is-focus', on);
+    map.setPaintProperty('focus-veil', 'background-opacity', on ? 0.8 : 0);
+    if (on && !quietText) { // 其他地名先收起來，路名留淡淡的
+      quietText = [];
+      for (const l of map.getStyle().layers) if (l.type === 'symbol' && l['source-layer']) { quietText.push([l.id, map.getPaintProperty(l.id, 'text-opacity')]); map.setPaintProperty(l.id, 'text-opacity', l.id.startsWith('highway-name') ? 0.5 : 0); }
+    } else if (!on && quietText) { for (const [i, v] of quietText) map.setPaintProperty(i, 'text-opacity', v ?? 1); quietText = null; }
+    refreshPois(); spawnsShown = null; refreshSpawns();
+  };
+  if (fresh) wipe(change); else change();
+}
+// 現在該專注在哪一段：導航中的路最優先，再來是這一趟的下一站
+function focusNow() {
+  if (nav?.route) setFocus(nav.route.coords, `nav|${nav.dest}`, nav.place?.properties.id || '');
+  else if (tripLeg.length > 1) setFocus(tripLeg, tripKey, tripNext);
+  else setFocus(null);
+}
 function refreshPois() {
   const src = map.getSource('pois');
-  shownPoints = allPoints.filter((f) => shown.has(f.properties.k));
+  shownPoints = allPoints.filter((f) => shown.has(f.properties.k) && (!focusPath || f.properties.id === focusId || nearPath(f.geometry.coordinates, 55))); // 專注模式：只留沿路的
   mixModels();
   if (src) src.setData({ type: 'FeatureCollection', features: shownPoints });
   updateCount();
@@ -654,11 +703,11 @@ async function setMap3d(next, quiet = false) {
   try {
     if (next && !city3d) {
       const { addCity3d } = await import('./city3d.js');
-      city3d ||= addCity3d(map, maplibregl, { getItems: () => modelPoints, onShow: markModels });
+      city3d ||= addCity3d(map, maplibregl, { only: (at) => !focusPath || nearPath(at, 150), getItems: () => modelPoints, onShow: markModels });
     }
     city3d?.set(map3d);
     flatIcons();
-    for (const id of ['trip-casing', 'trip-line', 'route-casing', 'route']) if (map.getLayer(id) && map.getLayer('pois-cluster')) map.moveLayer(id, 'pois-cluster'); // 路線畫在模型上面，視角低也看得到
+    for (const id of ['trip-next', 'trip-casing', 'trip-line', 'route-casing', 'route']) if (map.getLayer(id) && map.getLayer('pois-cluster')) map.moveLayer(id, 'pois-cluster'); // 路線畫在模型上面，視角低也看得到
     // 等載入時又切回平面的話，以最後一次為準
     if (!quiet) toast(map3d ? '店家、廟、YouBike 站立起來了' : '整張地圖都是平面');
   } catch (e) {
@@ -779,7 +828,7 @@ map.on('load', async () => {
     paint: { 'icon-opacity': flat(1) },
   });
   map.addLayer({ id: 'youbike-body', type: 'circle', source: 'youbike', minzoom: 15,
-    paint: { 'circle-opacity': 0, 'circle-translate': [0, -16], 'circle-radius': ['case', ['boolean', ['feature-state', 'm'], false], 26, 0] } });
+    paint: { 'circle-opacity': 0, 'circle-translate': [0, -16], 'circle-translate-anchor': 'viewport', 'circle-radius': ['case', ['boolean', ['feature-state', 'm'], false], 26, 0] } });
   map.addLayer({
     id: 'youbike-lbl', type: 'symbol', source: 'youbike', minzoom: 17,
     layout: { 'text-field': ['concat', 'YB ', ['to-string', ['get', 'bikes']]], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, 1.9], 'text-optional': true },
@@ -800,12 +849,17 @@ map.on('load', async () => {
 
   // 導航路線
   map.addSource('route', { type: 'geojson', data: emptyFC() });
+  // 專注模式：一層淡色蓋在地圖底圖上，模型、路線、店名在它上面（setFocus）
+  map.addLayer({ id: 'focus-veil', type: 'background', paint: { 'background-color': '#F9F5EB', 'background-opacity': 0, 'background-opacity-transition': { duration: 0 } } }, map.getLayer('b3-landmarks') ? 'b3-landmarks' : 'highway-name-path');
+  // 再後面幾站的路：淡淡的細線
+  map.addSource('trip-next', { type: 'geojson', data: emptyFC() });
+  map.addLayer({ id: 'trip-next', type: 'line', source: 'trip-next', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#E9BFA3', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2.5, 17, 6, 19.5, 12] } });
   // 這一趟接下來的路線（下面的 drawTrip）
   map.addSource('trip-line', { type: 'geojson', data: emptyFC() });
   map.addLayer({ id: 'trip-casing', type: 'line', source: 'trip-line', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': CREAM, 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 6, 17, 15, 19.5, 30] } });
-  map.addLayer({ id: 'trip-line', type: 'line', source: 'trip-line', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#D8703F', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 3.5, 17, 9, 19.5, 20], 'line-dasharray': [0.1, 1.7] } });
-  map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': CREAM, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 6, 18, 14] } });
-  map.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': GREEN, 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 8], 'line-dasharray': [1, 1.6] } });
+  map.addLayer({ id: 'trip-line', type: 'line', source: 'trip-line', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#D8703F', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 4, 17, 11, 19.5, 24] } });
+  map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 7, 17, 18, 19.5, 36] } });
+  map.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#D8703F', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 4, 17, 11, 19.5, 24] } });
 
   // 腳印（貼在地面上，只留最近 15 步淡出，走過的路交給迷霧散開記錄）
   map.addSource('trail', { type: 'geojson', data: trailFC() });
@@ -842,7 +896,7 @@ map.on('load', async () => {
   });
   // 看不見的點按範圍：點模型的屋身也算點到這個地點
   map.addLayer({ id: 'pois-body', type: 'circle', source: 'pois', filter: ['!', ['has', 'point_count']], minzoom: 15,
-    paint: { 'circle-opacity': 0, 'circle-translate': [0, -30], 'circle-radius': ['case', ['boolean', ['feature-state', 'm'], false], 30, 0] } });
+    paint: { 'circle-opacity': 0, 'circle-translate': [0, -22], 'circle-translate-anchor': 'viewport', 'circle-radius': ['case', ['boolean', ['feature-state', 'm'], false], 30, 0] } });
   map.addLayer({
     id: 'pois-label', type: 'symbol', source: 'pois', filter: ['!', ['has', 'point_count']], minzoom: 16.8,
     layout: { 'text-padding': 14, 'text-field': ['case', ['==', ['get', 'c'], 1], ['concat', '★ ', ['get', 'n']], ['get', 'n']], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, 1.9], 'text-max-width': 8, 'text-optional': true },
@@ -1030,9 +1084,13 @@ function renderSteps() { // 大按鈕、進度、可以得到什麼
   const p = f.properties, d = farFrom(f), shot = !!save.stamps[p.id], ok = !!save.quiz[p.id], near = d <= PHOTO_M, shop = isShop(p);
   const c = p.k === 'shop' ? cloud.shops.find((s) => `shop-${s.id}` === p.id)?.coupon : null;
   const b = $('gmPlay');
-  b.textContent = ok ? '這裡解完了' : shot ? '回答問題' : near ? '拍照，開始解謎' : '帶我去解謎';
+  const here = nav && meters(nav.dest, f.geometry.coordinates) < 5, far = d > (shot ? QUIZ_M : PHOTO_M); // 不在附近：先導航過去；走到了才叫玩家拍照
+  $('gmPlayBox').classList.toggle('is-far', far && !ok);
+  b.dataset.go = far && !ok ? (here ? 'stop' : 'nav') : '';
+  b.textContent = ok ? '這裡解完了' : far ? (here ? '停止導航' : '導航到這裡') : shot ? '回答問題' : '拍照，開始解謎';
   b.disabled = ok;
-  $('gmPlayTip').textContent = ok ? (c && !save.coupons?.[c.salt] ? '下面可以兌換優惠券' : '去下一個地方看看吧') : shot ? '答對就能拿到獎勵' : near ? '先拍照證明你在這裡，再回答一題' : `走到 ${PHOTO_M} 公尺內就能解謎${d === Infinity ? '' : `，離你 ${fmtDist(d)}`}`;
+  $('gmGo').hidden = !(ok && d > 40); $('gmGo').textContent = here ? '停止導航' : '導航到這裡';
+  $('gmPlayTip').textContent = ok ? (c && !save.coupons?.[c.salt] ? '下面可以兌換優惠券' : '去下一個地方看看吧') : far ? (d === Infinity ? '走到了就能拍照解謎' : `離你 ${fmtDist(d)}，走路約 ${Math.max(1, Math.round((d * 1.3) / 75))} 分鐘。到了就能${shot ? '答題' : '拍照解謎'}`) : shot ? '答對就能拿到獎勵' : near ? '先拍照證明你在這裡，再回答一題' : `走到 ${PHOTO_M} 公尺內就能解謎${d === Infinity ? '' : `，離你 ${fmtDist(d)}`}`;
   $('gmSteps').innerHTML = [['拍照', shot], ['答題', ok], ['拿獎勵', ok]].map(([t, on], i) => `<li class="${on ? 'is-done' : ''}"><i>${on ? '' : i + 1}</i>${t}</li>`).join('');
   $('gmGains').innerHTML = [
     ...(c ? [['', '', '拍照、答對題就能兌換', !!save.coupons?.[c.salt], 1]] : []),
@@ -1127,10 +1185,10 @@ $('gmQuizBack').addEventListener('click', closeQuiz);
 $('gmPlay').addEventListener('click', () => { // 一顆大按鈕：帶路 → 拍照 → 答題
   const f = sheetFeature;
   if (!f) return;
-  const id = f.properties.id;
+  const id = f.properties.id, go = $('gmPlay').dataset.go;
+  if (go) { closeSheet(); if (go === 'stop') endNav(); else navigateTo(f.geometry.coordinates, f.properties.n, f); return; }
   if (save.stamps[id] && !save.quiz[id]) { openQuiz(); return; }
   if (save.stamps[id]) return;
-  if (farFrom(f) > PHOTO_M) { closeSheet(); navigateTo(f.geometry.coordinates, f.properties.n); return; }
   dispatchEvent(new CustomEvent('mitu-open-photo', { detail: { place: f.properties.n, overlay: overlayFor(id) } }));
 });
 window.mituPlaceGps = () => {
@@ -1201,7 +1259,7 @@ $('gmGo').addEventListener('click', () => {
   if (!sheetFeature) return;
   const f = sheetFeature;
   closeSheet();
-  navigateTo(f.geometry.coordinates, f.properties.n);
+  if (nav && meters(nav.dest, f.geometry.coordinates) < 5) endNav(); else navigateTo(f.geometry.coordinates, f.properties.n, f);
 });
 
 /* ========== 20 秒在地語音導覽（Web Speech API） ========== */
@@ -1944,6 +2002,7 @@ function updateSpeed(p, coords, ts) {
 let net = null, metro = null, simRide = null, rideWalk = 0, seenStop = null;
 const bus = { m: 0, slow: 0, at: null, t: 0 }; // 這一趟公車坐了多遠、從什麼時候開始像在走路、上一次的定位
 fetch('data/game/metro.json').then((r) => r.json()).then((d) => { net = metroNet(d); metro = metroWatch(net); dispatchEvent(new Event('mitu-move')); }).catch(() => {}); // 沒抓到就先不判斷捷運
+{ const x = getRide(); if (x.k === 'bus' && Date.now() - (x.last || x.t) > 10 * 60000) setRide(null); } // 重新打開時，公車已經超過 10 分鐘沒在動：當作下車了
 const rideNow = () => (sim ? simRide || { k: 'walk' } : getRide()); // 展示模式的搭車只留在這個畫面，不存檔
 function startRide(x) {
   if (sim) simRide = x; else setRide(x);
@@ -1958,7 +2017,7 @@ function addRide(k, m) {
   save.transitMeters += m; save.transitCo2 += kg;
   addDay(save, k, m);
   bumpDaily('co2', kg);
-  if (k === 'bus') bus.m += m;
+  if (k === 'bus') { bus.m += m; const x = getRide(); if (x.k === 'bus') setRide({ ...x, last: Date.now() }); }
   persist();
   dispatchEvent(new Event('mitu-move'));
 }
@@ -1998,7 +2057,7 @@ function exitMetro(at = null, t = Date.now()) {
 function startCar() { startRide({ k: 'car', t: Date.now() }); setFast(false); refreshSpawns(); setTimeout(() => toast('開車模式：可以看地圖，不會累積獎勵'), 90); }
 function backToWalk() { // 改回走路：現在還很快就先不行
   if (!sim && nowKmh() > 15) return { no: `現在時速 ${Math.round(nowKmh())} 公里，停下來再改回走路` };
-  if (rideNow().k === 'walk') { setFast(false); return {}; }
+  if (rideNow().k === 'walk') { setFast(false); dispatchEvent(new Event('mitu-move')); return {}; }
   stopRide(); setFast(false); refreshSpawns();
   return {};
 }
@@ -2138,6 +2197,7 @@ function moveTo(next) {
   if (Math.floor(save.meters / 100) !== before) { renderStats(); bumpDaily('meters', 0); } // 每走 100 公尺加分
   addFootprints(prev, next, d);
   checkPickups();
+  if (!nav && tripLeg.length > 1 && (!legAt || meters(legAt, me) > 6)) drawLeg();
   if (nav) updateNav();
   if (!sim) trip?.moved(d); else trip?.moved(0);
   persist();
@@ -2170,7 +2230,7 @@ function startGps() {
     $('gmLocate').classList.remove('is-off');
     const ts = pos.timestamp || Date.now(), was = lastGpsFix, far = was ? meters(was.p, p) : 0;
     updateSpeed(p, pos.coords, ts);
-    if (firstFix) { firstFix = false; me = null; stepFrom = null; moveTo(p); map.jumpTo({ center: p }); roadCache = null; refreshSpawns(); return; }
+    if (firstFix) { firstFix = false; me = null; stepFrom = null; moveTo(p); map.jumpTo({ center: p }); roadCache = null; refreshSpawns(); redrawTrip(); return; }
     if (far > 150 && far / Math.max(1, (ts - was.ts) / 1000) > 2.5) { glide = null; stepFrom = null; moveTo(p); roadCache = null; refreshSpawns(); return; } // 一下子跳很遠、又比走路快：剛搭完車，不能算成走路
     glideTo(p);
   }, (err) => {
@@ -2181,6 +2241,7 @@ function startGps() {
 }
 function enterSim(reason) {
   sim = true;
+  setRide(null); simRide = null; dispatchEvent(new Event('mitu-move')); // 展示模式一律從走路開始，之前留下的公車、捷運紀錄清掉，按鈕也要跟著變
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   if (!me) moveTo(DEFAULT_CENTER);
   simAtQuest();
@@ -2299,7 +2360,7 @@ function refreshSpawns() {
   if (!idle) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { // 只放身邊的，走過去才會出現，地圖才不會滿滿都是
     const list = cellSpawns(cx + dx, cy + dy);
     if (list?.length) loaded = true;
-    if (list) for (const s of list) { const d = visibleSpawn(s) ? meters(me, s.pos) : Infinity; if (d < SEE_MAX_M) out.push({ s, d }); }
+    if (list) for (const s of list) { const d = visibleSpawn(s) ? meters(me, s.pos) : Infinity; if (d < SEE_MAX_M) if (d < 40 || !focusPath || nearPath(s.pos, 45)) out.push({ s, d }); }
   }
   out = out.sort((a, b) => a.d - b.d).filter((x, i) => x.d < SEE_M || i < SEE_MIN).map((x) => x.s);
   if (!idle && !loaded && spawnTry < 12) { spawnTry++; clearTimeout(spawnTimer); spawnTimer = setTimeout(() => { roadCache = null; refreshSpawns(); }, 1200); } else if (loaded) spawnTry = 0; // 剛到一個新地方，道路可能還在下載
@@ -2431,19 +2492,19 @@ async function fetchRoute(from, to) {
   const steps = r.legs[0].steps.map((s) => ({ ...stepText(s), at: nearestIdx(s.maneuver.location) }));
   return { coords, cum, steps, total: cum[cum.length - 1] };
 }
-async function navigateTo(dest, name) {
+async function navigateTo(dest, name, place = null) { // place：從地點卡片來的，走到了就打開它
   if (!me) { toast('還沒找到你的位置'); return; }
   stopWalk();
   $('gmNav').hidden = false;
   document.body.classList.add('nav-open');
-  $('gmNavStep').textContent = '規劃路線中…';
-  $('gmNavLeft').textContent = `前往 ${name}`;
-  $('gmNavArrow').innerHTML = `<svg viewBox="0 0 24 24">${ARROWS.straight}</svg>`;
+  $('gmNavTo').textContent = name;
+  drawNav({ dist: '找路中…', step: '正在找好走的路' });
   try {
     const route = await fetchRoute(me, dest);
-    nav = { dest, name, route, idx: 0, rerouteAt: performance.now() };
+    nav = { dest, name, place, route, idx: 0, rerouteAt: performance.now() };
     map.getSource('route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: route.coords }, properties: {} });
     setFollow(true);
+    drawLeg(); focusNow();
     updateNav();
     faceTo(route.coords.find((c) => meters(me, c) > 25) || dest); // 按「帶我去」：面向要走的那條路
     if (sim) simWalk(route.coords);
@@ -2468,44 +2529,48 @@ async function updateNav() {
   nav.idx = bi;
   const left = r.total - r.cum[bi] + bd;
   if (meters(me, nav.dest) < 20 || left < 15) {
-    const name = nav.name;
+    const { name, place } = nav, todo = place && isPlace(place.properties) && !save.quiz[place.properties.id];
     endNav();
-    pop('抵達', name, '到了！看看附近有什麼', null);
+    bumpDaily('safenav'); // 每日任務「導航走到 1 個地點」
+    pop('抵達', name, todo ? '到了！拍一張照，開始解謎' : '到了！看看附近有什麼', null);
+    if (todo) setTimeout(() => { if (!nav && !document.querySelector('.gm-sheet.is-show') && !document.body.matches('.tab-away, .page-open')) openSheet(place); }, 1500);
     checkPickups();
     return;
   }
   // 走偏 35 公尺以上就重新規劃（15 秒最多一次）
   if (!sim && bd > 35 && performance.now() - nav.rerouteAt > 15000) {
     nav.rerouteAt = performance.now();
-    try { const nr = await fetchRoute(me, nav.dest); if (nav) { nav.route = nr; nav.idx = 0; map.getSource('route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: nr.coords }, properties: {} }); } } catch (e) {}
+    try { const nr = await fetchRoute(me, nav.dest); if (nav) { nav.route = nr; nav.idx = 0; focusNow(); map.getSource('route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: nr.coords }, properties: {} }); } } catch (e) {}
     return;
   }
   const next = r.steps.find((s) => s.at > bi) || r.steps[r.steps.length - 1];
   const toNext = r.cum[next.at] - r.cum[bi];
-  $('gmNavStep').textContent = next.arrow === 'arrive' ? `${fmtDist(toNext)}後抵達` : `${fmtDist(toNext)}後${next.text}`;
-  $('gmNavLeft').textContent = `前往 ${nav.name}・還有 ${fmtDist(left)}，走路約 ${Math.max(1, Math.round(left / 75))} 分鐘`;
-  $('gmNavArrow').innerHTML = `<svg viewBox="0 0 24 24">${ARROWS[next.arrow]}</svg>`;
+  const ni = r.steps.indexOf(next), then = r.steps[ni + 1], close = toNext <= 25, arrive = next.arrow === 'arrive', short = (t) => t.split('進入')[0].replace(/，.*/, '');
+  drawNav({
+    arrow: next.arrow, dist: close && arrive ? '快到了' : toNext <= 12 ? '就是現在' : fmtDist(toNext), step: arrive ? '目的地就在前面' : next.text.replace(/(左轉|右轉|直走|靠左|靠右|迴轉)進入/, '$1，走'),
+    now: close, done: Math.max(0, Math.min(100, (1 - left / Math.max(1, nav.whole ||= r.total)) * 100)),
+    left: `${fmtDist(left)}・走路 ${Math.max(1, Math.round(left / 75))} 分鐘`, then: then && !arrive ? { arrow: then.arrow, text: then.arrow === 'arrive' ? '就到了' : short(then.text) } : null,
+  });
+  if (close && nav.told !== next.at) { nav.told = next.at; navigator.vibrate?.(arrive ? [40, 60, 40] : 60); } // 快轉彎時震一下，不用一直盯著看
 }
-function setSafeNav(on) {
-  document.body.classList.toggle('is-safe-nav', on);
-  const btn = $('gmSafeNav');
-  if (btn) {
-    btn.classList.toggle('is-on', on);
-    btn.setAttribute('aria-pressed', String(on));
-  }
-  const tip = $('gmNavSafeTip');
-  if (tip) tip.hidden = !on;
-  if (on) { bumpDaily('safenav'); persist(); }
+const navIcon = (a) => `<svg viewBox="0 0 24 24">${ARROWS[a] || ARROWS.straight}</svg>`;
+function drawNav({ arrow = 'straight', dist = '', step = '', left = '', then = null, now = false, done = 0 }) {
+  $('gmNavArrow').innerHTML = navIcon(arrow);
+  $('gmNavDist').textContent = dist; $('gmNavStep').textContent = step; $('gmNavLeft').textContent = left;
+  $('gmNavBar').style.width = `${done}%`;
+  $('gmNavThen').hidden = !then;
+  if (then) { $('gmNavThen').innerHTML = `接著${navIcon(then.arrow)}<b></b>`; $('gmNavThen').lastChild.textContent = then.text; }
+  $('gmNav').classList.toggle('is-now', now);
+  document.body.style.setProperty('--nav-h', `${$('gmNav').offsetHeight}px`); // 右下角的按鈕排在它上面
 }
-$('gmSafeNav')?.addEventListener('click', () => setSafeNav(!document.body.classList.contains('is-safe-nav')));
 
 function endNav() {
   nav = null;
   stopWalk();
-  setSafeNav(false);
   $('gmNav').hidden = true;
   document.body.classList.remove('nav-open');
   map.getSource('route')?.setData(emptyFC());
+  drawLeg(); focusNow();
 }
 $('gmNavEnd').addEventListener('click', endNav);
 
@@ -2571,6 +2636,7 @@ async function downloadArea(center, { radius = 3000, quiet = false, onProgress =
 let nextMateAt = 0;
 function mateTick() {
   const now = performance.now();
+  if (trip?.view()?.kind !== 'quest' || !trip.target()) return; // 只有地標任務進行中，隊員才會出聲；平常探索、導航都不會
   if (document.hidden || !me || now < nextMateAt || now - lastMoveAt > 60000) return; // 站著不動，隊員也休息
   nextMateAt = now + 18000 + Math.random() * 22000;
   const ms = mates();
@@ -2827,7 +2893,7 @@ function simAtQuest() {
   const s = sim && trip?.view()?.kind === 'quest' && trip.target();
   if (!s || (me && meters(me, s.at) < 1500)) return;
   const p = offsetM(s.at, -110, -80);
-  me = null; stepFrom = null; setFollow(true); moveTo(p); refreshSpawns();
+  me = null; stepFrom = null; setFollow(true); moveTo(p); refreshSpawns(); redrawTrip();
 }
 
 /* ---------- 鏡頭轉向下一站：走的方向就是畫面的前方 ---------- */
@@ -2842,13 +2908,30 @@ function faceTo(at, ms = 900) {
 map.getCanvasContainer().addEventListener('pointerdown', () => cancelAnimationFrame(turnRaf));
 addEventListener('mitu-trip', () => { if (facing && me && (sim || !firstFix) && !document.body.matches('.lobby-open')) { facing = false; faceTo(trip?.target()?.at, 1300); } });
 
-/* ---------- 把接下來的路線畫在地圖上：虛線＋每一站的號碼 ---------- */
-let tripPins = [], tripKey = '', tripPts = [];
+/* ---------- 把接下來的路線畫在地圖上：現在這一段是粗實線、後面幾站淡色細線＋每一站的號碼 ---------- */
+let tripPins = [], tripKey = '', tripPts = [], tripLeg = [], tripNext = '', legAt = null;
+const lineOf = (c) => (c.length > 1 ? { type: 'Feature', geometry: { type: 'LineString', coordinates: c }, properties: {} } : emptyFC());
+// 現在這一段：走過的收掉；導航中有自己的線，就不重複畫
+function drawLeg() {
+  let c = tripLeg;
+  if (c.length > 1 && me && (sim || !firstFix)) {
+    let bi = 0, bd = Infinity;
+    c.forEach((p, i) => { const d = meters(me, p); if (d < bd) { bd = d; bi = i; } });
+    if (bd < 45) c = [me, ...c.slice(bi + 1)];
+    else if (bd > 70 && Date.now() - offAt > 20000) { offAt = Date.now(); setTimeout(redrawTrip, 0); }
+  }
+  legAt = me;
+  map.getSource('trip-line')?.setData(lineOf(nav ? [] : c));
+}
+let tripOf = null, offAt = 0, lastTurn = '';
+// 剛抓到定位、或走偏了：從現在的位置重新排這一段
+function redrawTrip() { if (tripOf) { tripKey = ''; drawTrip(tripOf); } }
 async function drawTrip(t) {
+  tripOf = t;
   const left = t ? t.stops.slice(t.idx) : [], key = t ? `${t.t}:${t.idx}:${left.map((s) => s.id).join()}` : '';
   if (key === tripKey) return;
   tripKey = key;
-  facing = !!left.length; // 換了一站：鏡頭轉向下一站
+  if (key !== lastTurn) { lastTurn = key; facing = !!left.length; } // 換了一站：鏡頭轉向下一站
   startSide(t);
   tripPins.forEach((m) => m.remove());
   tripPins = (t?.stops || []).map((s, i) => {
@@ -2859,7 +2942,14 @@ async function drawTrip(t) {
     el.addEventListener('click', (e) => { e.stopPropagation(); if (i === t.idx) dispatchEvent(new Event('mitu-trip-open')); });
     return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(s.at).addTo(map);
   });
-  const show = (line) => { tripPts = line.filter((_, i) => i % Math.max(1, Math.ceil(line.length / 70)) === 0); map.getSource('trip-line')?.setData(line.length > 1 ? { type: 'Feature', geometry: { type: 'LineString', coordinates: line }, properties: {} } : emptyFC()); };
+  const show = (line) => {
+    tripPts = line.filter((_, i) => i % Math.max(1, Math.ceil(line.length / 70)) === 0);
+    const to = left[0]?.at; let cut = 0, bd = Infinity; // 切成「現在這一段」和「後面幾站」
+    if (to) line.forEach((p, i) => { const d = meters(to, p); if (d < bd - 1) { bd = d; cut = i; } });
+    tripLeg = line.slice(0, cut + 1); tripNext = left[0]?.id || '';
+    map.getSource('trip-next')?.setData(lineOf(line.slice(cut)));
+    drawLeg(); focusNow();
+  };
   const from = sim || !firstFix ? me : null, pts = [...(from && left.length && meters(from, left[0].at) < 6000 ? [from] : []), ...left.map((s) => s.at)];
   show(pts); // 先用直線，真正的走路路線算好再換
   if (pts.length < 2) return;

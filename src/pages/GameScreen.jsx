@@ -396,13 +396,15 @@ export default function GameScreen({ mode = 'game' }) {
 
       {/* 導航面板 */}
       <GlassCard data-glass-skip="" tint={0.88} optics={{ tintColor: '#FBF8F0' }} className="gm-nav !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmNav" hidden>
-        <div className="gm-nav-arrow" id="gmNavArrow" aria-hidden="true" />
-        <div className="gm-nav-text">
-          <strong id="gmNavStep">規劃路線中…</strong>
-          <span id="gmNavLeft" />
-          <small className="gm-nav-safe-tip" id="gmNavSafeTip" hidden>步行中請注意路況，少低頭看手機</small>
+        <div className="gm-nav-main">
+          <div className="gm-nav-arrow" id="gmNavArrow" aria-hidden="true" />
+          <div className="gm-nav-text" role="status"><strong id="gmNavDist">找路中…</strong><span id="gmNavStep" /></div>
         </div>
-        <button type="button" id="gmSafeNav" className="gm-nav-safe-btn" aria-pressed="false">大字安全</button>
+        <div className="gm-nav-bar" aria-hidden="true"><i id="gmNavBar" /></div>
+        <div className="gm-nav-foot">
+          <span className="gm-nav-goal"><b id="gmNavTo" /><small id="gmNavLeft" /></span>
+          <span className="gm-nav-then" id="gmNavThen" hidden />
+        </div>
         <CloseBtn id="gmNavEnd" aria-label="結束導航" />
       </GlassCard>
 
@@ -442,7 +444,7 @@ export default function GameScreen({ mode = 'game' }) {
           </div>
           <div className="gm-actions">
             <button type="button" id="gmQuestGo" className="gm-btn gm-btn-primary" hidden>進入地標任務</button>
-            <button type="button" id="gmGo" className="gm-btn gm-btn-primary">走路過去</button>
+            <button type="button" id="gmGo" className="gm-btn gm-btn-primary">導航到這裡</button>
           </div>
           <p className="gm-source" id="gmSource"><span />{' '}<a id="gmMore" target="_blank" rel="noopener">詳細資料</a></p>
         </div>

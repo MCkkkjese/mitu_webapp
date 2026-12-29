@@ -10,11 +10,20 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-23';
+const VERSION = '2026.12.29-24';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-24', items: [
+    '有目標時地圖會刷成淡色，只留你要走的路和沿路的店家，店家照樣可以點',
+    '修好沒在玩地標任務，也一直跳出「隊友撿到東西」的問題',
+    '導航提示重新設計：大大寫出還有多遠、往哪轉，看得到走了多少和下一個轉彎；拿掉「大字安全」',
+    '修好地圖轉了方向之後，店家和 YouBike 站不容易點到的問題',
+    '修好沒開定位時，交通按鈕一打開會停在「公車」的問題',
+    '點遠一點的店家或景點，會先出現「導航到這裡」；走到了才會叫你拍照解謎',
+    '路線改成清楚的實線，走過的會收掉，後面幾站用淡色細線表示',
+  ] },
   { version: '2026.12.29-23', items: [
     '交通方式點「走路」就直接切換，按鈕也會寫著你現在是走路、捷運、公車還是開車',
   ] },
@@ -615,26 +624,26 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-DlcEGwM8.js',
+  './assets/GameScreen-DvEJ7G4A.js',
   './assets/QrScan-DbJUlnJB.js',
   './assets/QuestList-BRnp3Xdk.js',
   './assets/TabBar-BUlXyFXH.js',
   './assets/UpdateBanner-6R5mi3g0.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/daily-Bya7Sb05.js',
+  './assets/daily-BGmEAzC8.js',
   './assets/firebase-app-BqPvr7Mn.js',
+  './assets/friends-C46wBWbz.js',
   './assets/friends-CZ2V22Fe.js',
-  './assets/friends-CzlOeR5c.js',
-  './assets/game-Gvdwx5DP.js',
-  './assets/index-DbQ8H_S5.js',
+  './assets/game-kz-c-mC5.js',
+  './assets/index-CvE0HFzz.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-UGhTEHk1.js',
+  './assets/missions-DLdtnFOL.js',
   './assets/mitu-nav.js',
-  './assets/profile-DKUOmaLN.js',
-  './assets/quest-DWB9WXnA.js',
-  './assets/theme-IiZ1ZLl2.css',
-  './assets/theme-zaraiTW2.js',
+  './assets/profile-DJrLtVro.js',
+  './assets/quest-Bealpejs.js',
+  './assets/theme-BzXSjRBD.css',
+  './assets/theme-CdDWdp-c.js',
   './assets/trip-DmcUAv-u.js',
   // @build-assets-end
 ];
