@@ -20,6 +20,9 @@ const CHANGES = [
     '捷運可以按「進站」「出站」了：會顯示離你最近的車站，再和官方的行車時間比對，對得上才算減碳',
     '展示模式只留給沒開定位的人：打開定位權限，就會自動換成真的玩',
   ] },
+  { version: '2026.12.29-19', items: [
+    '獅仔裝備新增 3 款手繪配件：平安香火袋、茄芷袋斜背包、復古小相機，兌換後可在獅仔的家實際穿戴',
+  ] },
   { version: '2026.12.29-18', items: [
     '上方的提示更醒目：撿到東西時，金色卡片會從上面彈下來發亮',
     '提示右邊多了叉叉，不想看按一下就收掉，往上滑也可以',
@@ -563,8 +566,11 @@ const ASSETS = [
   './icons/game/coin.svg',
   './icons/game/tea.png',
   './icons/game/gear/bell.png',
-  './icons/game/gear/cape.png',
+  './icons/game/gear/amulet.png',
   './icons/game/gear/scarf.png',
+  './icons/game/gear/gaji.png',
+  './icons/game/gear/cape.png',
+  './icons/game/gear/camera.png',
   './icons/game/lions/kh_umbrella.webp',
   './icons/game/lions/kinmen.webp',
   './icons/game/lions/lg_dance.webp',
