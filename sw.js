@@ -24,6 +24,9 @@ const CHANGES = [
     '在地圖上接任務，會先讓你選一個人或組隊',
     '修正：切換組隊後按鈕沒有字、從組隊返回後不能一個人玩',
   ] },
+  { version: '2026.12.29-32', items: [
+    '保特瓶換成手繪水彩圖示',
+  ] },
   { version: '2026.12.29-31', items: [
     '地標任務過關時，地圖會刷回原本的顏色，全畫面慶祝',
     '新的結算畫面：總分、誰拿幾分、排名，還有每個人遇到的獅仔',
@@ -633,7 +636,7 @@ const ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/game/butt.png',
-  './icons/game/bottle.svg',
+  './icons/game/bottle.png',
   './icons/game/coin.svg',
   './icons/game/tea.png',
   './icons/game/gear/bell.png',
@@ -674,7 +677,7 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-CmszPyMf.js',
+  './assets/GameScreen-YBxgnHv3.js',
   './assets/QuestList-D91LuY-U.js',
   './assets/TabBar-CclPuhaJ.js',
   './assets/UpdateBanner-DqncsF1w.js',
@@ -683,8 +686,8 @@ const ASSETS = [
   './assets/firebase-app-B0cC95l6.js',
   './assets/friends-CEQyXiiN.js',
   './assets/friends-o927XrEM.js',
-  './assets/game-6n_YaETQ.js',
-  './assets/index-BB9aaIis.js',
+  './assets/game-9KWUoRzm.js',
+  './assets/index-D_qkXrlq.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
   './assets/missions-B0Pz_ynA.js',

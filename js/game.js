@@ -851,7 +851,7 @@ map.on('load', async () => {
 
   // 保特瓶：SVG 先畫到畫布上，收集物的圖層才用得到
   const bottle = new Image();
-  bottle.src = 'icons/game/bottle.svg';
+  bottle.src = 'icons/game/bottle.png';
   const bottleP = bottle.decode().then(() => {
     const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = 144;
     g.drawImage(bottle, 0, 0, 144, 144); map.addImage('sp-bottle', g.getImageData(0, 0, 144, 144), { pixelRatio: 2.6 });
@@ -2526,7 +2526,7 @@ function collect(s) {
     addDay(save, 'p', 1, realCounty());
     playSfx('butt');
     const next = LOFTS[loftLv(save)];
-    pop('撿到保特瓶', `保特瓶 +1，現在有 ${save.bottles} 個`, !next ? '街道更乾淨了' : save.bottles >= next.need ? '夠了！去獅仔的家升級賽鴿場' : `再 ${next.need - save.bottles} 個，賽鴿場就能升級`, 'icons/game/bottle.svg');
+    pop('撿到保特瓶', `保特瓶 +1，現在有 ${save.bottles} 個`, !next ? '街道更乾淨了' : save.bottles >= next.need ? '夠了！去獅仔的家升級賽鴿場' : `再 ${next.need - save.bottles} 個，賽鴿場就能升級`, 'icons/game/bottle.png');
   } else if (s.t === 'item') {
     const name = OLD_ITEMS[s.pick % OLD_ITEMS.length];
     save.items[name] = (save.items[name] || 0) + 1;

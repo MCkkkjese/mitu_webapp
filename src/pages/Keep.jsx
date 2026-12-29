@@ -78,7 +78,7 @@ function LoftCard({ k, lv, onUp }) {
       </ol>
       {next ? (
         <>
-          <div className="mt-3 flex items-center gap-2.5"><img src="icons/game/bottle.svg" alt="" className="size-10 shrink-0" />
+          <div className="mt-3 flex items-center gap-2.5"><img src="icons/game/bottle.png" alt="" className="size-10 shrink-0" />
             <div className="min-w-0 flex-1"><div className="flex items-baseline justify-between text-[14px]"><b className="text-[15px]">保特瓶</b><span className="font-bold text-line-soft tabular-nums">{have} / {next.need}</span></div>
               <div className="mt-1 h-3 overflow-hidden rounded-full bg-line/10" role="progressbar" aria-label="保特瓶" aria-valuemin={0} aria-valuemax={next.need} aria-valuenow={Math.min(have, next.need)}><i className="block h-full rounded-full bg-[#4F9A9E] transition-[width] duration-500" style={{ width: `${Math.min(100, (have / next.need) * 100)}%` }} /></div></div></div>
           <Btn css size="md" tone={have >= next.need ? 'forest' : 'cream'} className="mt-3 w-full" onClick={onUp}>{have >= next.need ? `回收 ${next.need} 個，升到 Lv.${lv + 1}` : `再撿 ${next.need - have} 個就能升級`}</Btn>
