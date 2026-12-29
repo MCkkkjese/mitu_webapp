@@ -15,10 +15,10 @@ const TABS = { className: '!grid w-full !bg-white/60 [&_[role=radio]]:!px-1 [&_[
 const nameOf = (st) => st.name.replace(/^[^・]+・/, '');
 
 /* ---------- 共用：方塊 ---------- */
-function Thumb({ id, dark = false, className = 'size-16' }) { // 3D 獅仔縮圖：捲到才拍（js/game.js 的 dexIO）
+function Thumb({ id, className = 'size-16' }) { // 3D 獅仔縮圖：捲到才拍（js/game.js 的 dexIO）
   const ref = useRef(null);
   useEffect(() => { const img = ref.current; if (img.src) return; img.dataset.thumb = id; img.hidden = true; window.mituKeep.thumb(img); }, [id]);
-  return <span className={`grid place-items-center ${className}`}><img key={id} ref={ref} alt="" className="size-full object-contain" style={dark ? { filter: 'brightness(0) opacity(.24)' } : undefined} /></span>;
+  return <span className={`grid place-items-center ${className}`}><img key={id} ref={ref} alt="" className="size-full object-contain" /></span>;
 }
 function Tile({ img, pic, name, sub, n, on, dim, badge, onClick, label, children }) {
   return (
@@ -253,6 +253,21 @@ function Bag({ k, back, open }) {
 
 /* ---------- 圖鑑：所有可以收集的東西 ---------- */
 const DEX = [{ value: 'lion', label: '獅仔' }, { value: 'goods', label: '兌換品' }, { value: 'relic', label: '老物件' }, { value: 'mark', label: '章和碎片' }];
+// 獅仔卡片：背景照稀有度分（普通米白、稀有藍色光暈、非常稀有紫色放射光加金框），樣式在 src/theme.css 的 .dx-*
+function LionTile({ k, s, on }) {
+  const r = k.rarityOf(s.id);
+  return (
+    <Card css flat blur={0} tint={0.7} className={`dx is-${r} ${on ? '' : 'is-off'} relative !rounded-[18px]`} style={{ contentVisibility: 'auto', containIntrinsicSize: '110px 158px' }}>
+      <span className="dx-bg" aria-hidden="true" />
+      <button type="button" onClick={() => k.tapLion(s.id)} className="relative flex h-full w-full flex-col items-center rounded-[18px] border-0 bg-transparent px-1 pt-2 pb-2.5 text-center active:scale-95">
+        <Thumb id={s.id} className="dx-pic size-[92px]" />
+        <b className="dx-name line-clamp-2 w-full font-serif text-[15px] leading-[1.25] font-black">{on ? nameOf(s) : '？？？'}</b>
+        <small className="dx-sub mt-0.5 text-[12px] leading-[1.35]"><span className="inline-block"><i className="dx-dot" aria-hidden="true" />{on ? `${k.counties[s.county] || k.group(s)}・` : k.rarityName(s.id)}</span>{on && <span className="inline-block">{k.rarityName(s.id)}</span>}</small>
+        {!on && <small className="dx-sub text-[12px] leading-[1.35]"><span className="inline-block">{k.hint(s)}</span>{k.teamOnly(s.id) && <span className="block">要組隊</span>}</small>}
+      </button>
+    </Card>
+  );
+}
 function LionDex({ k }) {
   const here = useMemo(() => k.here(), []), [area, setArea] = useState(here), [rar, setRar] = useState('');
   const have = new Set(k.save.buddyList), got = (l) => l.filter((s) => have.has(s.id)).length;
@@ -268,7 +283,7 @@ function LionDex({ k }) {
       <Card css flat blur={0} tint={0.6} className="mt-2.5 flex items-center gap-3 !rounded-2xl px-3.5 py-2.5 text-[14px] leading-snug">
         <span className="flex-1">{k.inParty() ? `組隊中（${k.inParty()} 人），三種稀有度都遇得到` : '一個人遇得到普通和一半的稀有，其他要組隊'}</span>{!k.inParty() && <a href="quest.html?for=explore#team" className="shrink-0 rounded-full bg-forest px-4 py-2 font-bold text-cream no-underline">去組隊</a>}
       </Card>
-      <div className="mt-3">{list.length ? <Grid cols="grid-cols-3">{list.map((s) => { const on = have.has(s.id); return <Tile key={s.id} pic={<Thumb id={s.id} dark={!on} />} name={on ? nameOf(s) : '？？？'} sub={<><span className={`gm-rar is-${k.rarityOf(s.id)}`}>{k.rarityName(s.id)}</span>{!on && <span className="mt-0.5 block">{k.hint(s)}{k.teamOnly(s.id) ? '・要組隊' : ''}</span>}</>} onClick={() => k.tapLion(s.id)} />; })}</Grid> : <Empty>這裡沒有這種稀有度的獅仔</Empty>}</div>
+      <div className="mt-3">{list.length ? <Grid cols="grid-cols-3">{list.map((s) => <LionTile key={s.id} k={k} s={s} on={have.has(s.id)} />)}</Grid> : <Empty>這裡沒有這種稀有度的獅仔</Empty>}</div>
     </>
   );
 }

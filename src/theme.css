@@ -462,3 +462,17 @@ body.qr-open .st-tip, body.qr-open .gm-toast { display: none !important; }
 @keyframes ln-flash { to { opacity: 0; } }
 .ln-rays { position: absolute; left: 50%; top: 50%; width: 560px; height: 560px; margin: -280px; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 255, 255, .5) 0 9deg, transparent 9deg 18deg); -webkit-mask: radial-gradient(closest-side, #000 20%, transparent 78%); mask: radial-gradient(closest-side, #000 20%, transparent 78%); animation: qr-spin 26s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .pc-scan::after, .pc-hit, .pc-go, .pc-tick, .pc-sheet, .pc-win, .pc-stamp, .pc-stamp small, .pc-tile, .pc-bump, .qc-next, .ln-egg, .ln-rays { animation: none; } .pc-ring, .ln-flash { display: none; } }
+/* 圖鑑的獅仔卡片（src/pages/Keep.jsx 的 LionTile）：背景照稀有度分 */
+.dx { color: #23302A; }
+.dx-bg { position: absolute; inset: 0; border-radius: inherit; background: #FCFAF0; box-shadow: inset 0 0 0 1.5px #E9DFC8; }
+.dx.is-rare .dx-bg { background: radial-gradient(62% 44% at 50% 38%, rgba(226, 241, 252, .95), rgba(150, 197, 232, .6) 48%, transparent 100%), linear-gradient(180deg, #4F92CB, #2B69A6 58%, #1D4A80); box-shadow: inset 0 0 0 1.5px #A9CDEA; }
+.dx.is-very .dx-bg { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 160' preserveAspectRatio='none'%3E%3Cg fill='%23F6DC9A'%3E%3Cpath d='M14 20l1.300 3.700 3.700 1.300-3.700 1.300L14 30l-1.300-3.700L9 25l3.700-1.300zM95 32l1.100 2.900L99 36l-2.900 1.100L95 40l-1.100-2.900L91 36l2.900-1.100zM12 74l1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1zM98 80l1.200 3.300 3.300 1.200-3.300 1.200L98 89l-1.200-3.300-3.300-1.200 3.300-1.200z'/%3E%3Ccircle cx='84' cy='16' r='1'/%3E%3Ccircle cx='24' cy='50' r='1'/%3E%3Ccircle cx='88' cy='60' r='1'/%3E%3Ccircle cx='20' cy='98' r='1'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat, radial-gradient(56% 40% at 50% 38%, rgba(214, 178, 240, .9), rgba(150, 98, 196, .5) 52%, transparent 100%), radial-gradient(90% 74% at 50% 38%, transparent 30%, rgba(38, 16, 72, .82) 100%), repeating-conic-gradient(from 4deg at 50% 38%, #7B4BA8 0 8deg, #57308A 8deg 16deg); box-shadow: inset 0 0 0 2px #D9B565, inset 0 0 0 4px #3A1C62, inset 0 0 0 5px rgba(217, 181, 101, .65); }
+.dx-sub { color: #556059; }
+.dx-dot { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 50%; background: #3E6B4F; }
+.dx.is-rare { color: #fff; } .dx.is-rare .dx-sub { color: #EDF6FD; } .dx.is-rare .dx-dot { background: #7DB8EC; box-shadow: 0 0 0 1.2px #fff; }
+.dx.is-very { color: #FFE7AE; } .dx.is-very .dx-sub { color: #F4E9FB; } .dx.is-very .dx-dot { background: #A066D3; box-shadow: 0 0 0 1.2px #FFE7AE; }
+.dx.is-rare .dx-name, .dx.is-very .dx-name { text-shadow: 0 1px 3px rgba(12, 14, 50, .55); }
+/* 還沒收集到：背景收暗一點，獅仔只留影子 */
+.dx.is-off .dx-pic img { filter: brightness(0) opacity(.24); }
+.dx.is-off.is-rare .dx-pic img, .dx.is-off.is-very .dx-pic img { filter: brightness(0) opacity(.55); }
+.dx.is-off.is-rare .dx-bg, .dx.is-off.is-very .dx-bg { filter: saturate(.7) brightness(.82); }
