@@ -8,7 +8,11 @@ import { renderDash, bindDash } from './admin-dash.js';
 import { initContent } from './admin-content.js';
 import { initActivities } from './admin-activities.js';
 
-if (window.top !== window.self) { document.body.textContent = ''; throw new Error('後台不能放在別的網頁裡'); } // 防止被別的網站框起來騙點擊
+if (window.top !== window.self) {
+  document.body.textContent = '';
+  try { if (window.top.location.origin === location.origin) window.top.location.href = location.href; } catch (e) {} // 謎途自己的框（個人頁 → 設定）：跳成整頁；別的網站會進 catch，維持空白
+  throw new Error('後台不能放在別的網頁裡');
+} // 防止被別的網站框起來騙點擊
 
 const DEMO = new URLSearchParams(location.search).get('demo') === '1';
 const api = await import(DEMO ? './backend-demo.js' : './firebase-app.js');
