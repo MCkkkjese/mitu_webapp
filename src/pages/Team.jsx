@@ -111,11 +111,12 @@ function Invite({ code }) {
 
 const START_M = 300; // 離起點多近才能開始地標任務
 export default function Team({ q, setQ }) {
-  const [room, setRoom] = useState(null), [code, setCode] = useState(() => JOIN || myRoom()?.code || '');
+  const [room, setRoom] = useState(null), [code, setCode] = useState(() => JOIN || (TEAM || !params.get('id') ? myRoom()?.code : '') || '');
   const [way, setWay] = useState(code || TEAM ? 'team' : 'solo'), [step, setStep] = useState(code || TEAM ? 'room' : 'mode'), [relog, setRelog] = useState(false), [me, setMe] = useState(meNow);
   const [busy, setBusy] = useState(''), [err, setErr] = useState(''), [consent, setConsent] = useState(false), [far, setFar] = useState(''), [swap, setSwap] = useState(() => !JOIN && !params.get('id') && params.get('for') !== 'explore' && !myRoom());
   const quest = room ? room.mode === 'quest' : params.get('for') !== 'explore', login = !account() || relog;
-  const left = useRef(false);
+  const left = useRef(false), opening = useRef(0); // opening：第幾次開房間，按了返回就不算數
+  useEffect(() => { if (JOIN) return; const u = new URL(location.href); if (step === 'room') u.searchParams.set('way', 'team'); else u.searchParams.delete('way'); history.replaceState(null, '', u); }, [step]); // 重新整理時還在房間裡
   useEffect(() => write('mitu-team-me', { age: me.age, role: me.role }), [me.age, me.role]);
 
   /* 房間 */
@@ -133,15 +134,17 @@ export default function Team({ q, setQ }) {
     return () => { dead = true; stop?.(); };
   }, [code, login]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = async () => {
+    const k = ++opening.current, off = () => k !== opening.current;
     setBusy('open'); setErr('');
-    try { setCode(await openRoom(quest ? 'quest' : 'explore', quest ? q.id : '', me)); } catch (e) { if (e.login) setRelog(true); else setErr('開不了房間，請檢查網路再試一次'); }
+    try { const c = await openRoom(quest ? 'quest' : 'explore', quest ? q.id : '', me); if (off()) { quitRoom(); return; } setCode(c); } catch (e) { if (off()) return; if (e.login) setRelog(true); else setErr('開不了房間，請檢查網路再試一次'); }
     setBusy('');
   };
   // 組隊：一進來就把房間開好
   useEffect(() => { if (step === 'room' && !JOIN && !code && !login && !err && !busy) open(); }, [step, code, login, err]); // eslint-disable-line react-hooks/exhaustive-deps
   const change = async (m) => { if (m.me) setMe({ name: m.name, age: m.age, role: m.role }); try { await setMember(code, m.id, m); } catch (e) { toast('沒有改成功，請檢查網路'); } };
   const addLocal = () => { const used = room.members.map((m) => m.id), id = ['x1', 'x2', 'x3', 'x4'].find((x) => !used.includes(x)); setMember(code, id, { name: `隊員${room.members.length + 1}`, age: 'kid', role: 'observe', local: true }).catch(() => toast('沒有加成功，請檢查網路')); };
-  const leave = async () => { left.current = true; await quitRoom(); if (JOIN) goPage('index.html'); else { setRoom(null); setCode(''); setErr(''); setStep('mode'); left.current = false; } };
+  // 返回：畫面馬上回到「選擇玩法」，房間在背景關掉。不等網路，也不留下「忙碌中」，才能改選一個人繼續玩
+  const leave = async () => { opening.current++; setBusy(''); if (JOIN) { left.current = true; await Promise.race([quitRoom(), new Promise((r) => setTimeout(r, 1200))]); goPage('index.html'); return; } quitRoom(); setRoom(null); setCode(''); setErr(''); setRelog(false); setStep('mode'); };
 
   /* 出發 */
   const team = room ? room.members : [{ ...me, id: 'me', me: true }], minors = team.some((m) => m.age === 'kid' || m.age === 'teen');
@@ -236,7 +239,7 @@ export default function Team({ q, setQ }) {
           </div>
         </div>
       )}
-      {!far && !(inRoom && !room) && <Footer>{guest ? <Btn tone="cream" className="flex-1" disabled>等房主出發…</Btn> : <Btn tone="coral" className="flex-1" disabled={!!busy} onClick={go}>{busy === 'gps' ? '確認位置…' : busy === 'go' ? '出發中…' : !inRoom && way === 'team' ? '確定，開房間' : inRoom ? '出發！' : '確定，開始玩'}</Btn>}</Footer>}
+      {!far && !(inRoom && !room) && <Footer>{guest ? <Btn css tone="cream" className="flex-1 !h-14" disabled>等房主出發…</Btn> : <Btn css tone="coral" className="flex-1 !h-14 !text-[18px]" disabled={!!busy} onClick={go}>{busy === 'gps' ? '確認位置…' : busy === 'go' ? '出發中…' : !inRoom && way === 'team' ? '確定，開房間' : inRoom ? '出發！' : '確定，開始玩'}</Btn>}</Footer>}
     </>
   );
 }

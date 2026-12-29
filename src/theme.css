@@ -424,3 +424,41 @@ body.is-overspeed .st-tip, body.is-overspeed .gm-toast { display: none !importan
 @keyframes qr-glow { 50% { transform: scale(1.12); opacity: .7; } }
 body.qr-open .st-tip, body.qr-open .gm-toast { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .qr-title, .qr-rays, .qr-page, .qr-rise, .qr-bar, .qr-glow, .qr-egg, .qr-pop, .qr-name { animation: none; } .qr-burst { display: none; } }
+/* 拍照驗證（src/pages/PhotoCheck.jsx） */
+.pc-scan { position: absolute; inset: 0; overflow: hidden; border-radius: 10px; }
+.pc-scan::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 60%, rgba(142, 219, 156, .55) 97%, #E9FFE9 100%); animation: pc-scan 1s ease-in-out infinite alternate; }
+@keyframes pc-scan { from { transform: translateY(-100%); } to { transform: none; } }
+.pc-hit { animation: pc-hit .8s ease-in-out infinite alternate; }
+@keyframes pc-hit { to { opacity: .55; } }
+.pc-go { animation: mitu-shoot 1.1s ease-in-out infinite; }
+.pc-tick { animation: qc-node .36s cubic-bezier(.3, 1.7, .5, 1) both; }
+.pc-sheet { animation: pc-sheet .36s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes pc-sheet { from { transform: translateY(60%); opacity: 0; } }
+.pc-win { animation: pc-win .5s cubic-bezier(.3, 1.6, .5, 1) .18s both; }
+@keyframes pc-win { 40% { transform: scale(.95) rotate(-1deg); } }
+.pc-stamp { display: grid; place-items: center; padding: 14px 30px 16px; border: 6px solid #C8402F; border-radius: 22px; background: rgba(255, 249, 236, .95); color: #C8402F; box-shadow: 0 14px 40px rgba(0, 0, 0, .35); animation: pc-stamp .5s cubic-bezier(.2, 1.2, .4, 1) both; }
+.pc-stamp b { font-family: var(--font-serif); font-size: 50px; font-weight: 900; line-height: 1.1; white-space: nowrap; }
+.pc-stamp small { font-size: 24px; font-weight: 900; color: #2F5A43; animation: qr-in .4s ease-out .45s both; }
+@keyframes pc-stamp { from { opacity: 0; transform: scale(2.6) rotate(6deg); } 60% { opacity: 1; transform: scale(.93) rotate(-8deg); } to { transform: rotate(-6deg); } }
+.pc-ring { position: absolute; left: 50%; top: 40%; width: 90px; height: 90px; margin: -45px; border-radius: 50%; border: 10px solid #F2C766; pointer-events: none; animation: pc-ring .8s ease-out .2s both; }
+@keyframes pc-ring { from { transform: scale(.4); opacity: 1; } to { transform: scale(7); opacity: 0; } }
+.pc-tile { animation: pc-tile .4s cubic-bezier(.2, 1.2, .4, 1) both; }
+@keyframes pc-tile { from { opacity: 0; transform: translateY(18px) scale(.94); } }
+.pc-bump { animation: pc-bump .5s cubic-bezier(.3, 1.7, .5, 1) both; }
+@keyframes pc-bump { 40% { transform: scale(1.45); } }
+.qc-next { animation: qc-go 1.7s ease-in-out .9s infinite; }
+/* 獅仔登場（src/ui/QuestResult.jsx 的第二頁） */
+.ln-page { background: radial-gradient(circle at 50% 44%, #5C6E57 0, #2B3A31 46%, #141C17 100%); }
+.ln-page.is-open { background: radial-gradient(circle at 50% 40%, #FFFDF4 0, #FBEBC2 55%, #EBCB86 100%); }
+.ln-page.is-open.is-rare { background: radial-gradient(circle at 50% 40%, #FBFEFF 0, #D3E7F2 55%, #9CC4DC 100%); }
+.ln-page.is-open.is-very { background: radial-gradient(circle at 50% 40%, #FFFDF2 0, #F6D9EC 52%, #C79BDB 100%); }
+.ln-floor { position: absolute; left: 50%; bottom: 7%; width: 230px; height: 34px; margin-left: -115px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .42), transparent); }
+.ln-egg { animation: ln-egg 3.4s linear both; will-change: transform; filter: drop-shadow(0 0 16px rgba(246, 213, 139, .75)); }
+@keyframes ln-egg {
+  0% { transform: scale(.4); } 5% { transform: scale(.44) rotate(-9deg); } 10% { transform: scale(.47) rotate(9deg); } 15% { transform: scale(.5) rotate(-8deg); } 20% { transform: scale(.54) rotate(0); }
+  32% { transform: scale(.54); } 37% { transform: scale(.62) rotate(-13deg); } 42% { transform: scale(.65) rotate(13deg); } 47% { transform: scale(.69) rotate(-11deg); } 52% { transform: scale(.74) rotate(0); }
+  64% { transform: scale(.74); } 68% { transform: scale(.84) rotate(-16deg); } 72% { transform: scale(.89) rotate(16deg); } 76% { transform: scale(.94) rotate(-16deg); } 80% { transform: scale(1) rotate(15deg); } 84% { transform: scale(1.05) rotate(-13deg); } 88% { transform: scale(1.1) rotate(11deg); } 100% { transform: scale(1.24) rotate(0); } }
+.ln-flash { position: fixed; z-index: 9; inset: 0; background: #fff; pointer-events: none; animation: ln-flash .8s ease-out both; }
+@keyframes ln-flash { to { opacity: 0; } }
+.ln-rays { position: absolute; left: 50%; top: 50%; width: 560px; height: 560px; margin: -280px; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 255, 255, .5) 0 9deg, transparent 9deg 18deg); -webkit-mask: radial-gradient(closest-side, #000 20%, transparent 78%); mask: radial-gradient(closest-side, #000 20%, transparent 78%); animation: qr-spin 26s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .pc-scan::after, .pc-hit, .pc-go, .pc-tick, .pc-sheet, .pc-win, .pc-stamp, .pc-stamp small, .pc-tile, .pc-bump, .qc-next, .ln-egg, .ln-rays { animation: none; } .pc-ring, .ln-flash { display: none; } }

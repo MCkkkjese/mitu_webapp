@@ -173,6 +173,7 @@ if (START) {
 export default function GameScreen({ mode = 'game' }) {
   const [photo, setPhoto] = useState(false);
   const next = useMemo(() => { const v = photo === true && window.mituTrip?.view(); return v?.state === 'on' ? v : null; }, [photo]); // 正在找下一站：拍的是那一站
+  const passStop = (how) => { setPhoto(false); if (window.mituTrip.view()?.stop?.id === next.stop.id) window.mituTrip.pass(how); }; // 拍的時候隊友已經找到這一站，就不要算到下一站
   const [avatarReady, setAvatarReady] = useState(false);
   const [fogHint, setFogHint] = useState(() => sessionStorage.getItem('mitu-fog-hint-off') !== '1');
   const home = mode === 'home';
@@ -539,18 +540,18 @@ export default function GameScreen({ mode = 'game' }) {
 
       {/* 拍照驗證（照繪本風原型 05）：通過後在附近地點蓋章 */}
       {photo && (
-        <div data-glass-backdrop="" data-glass-skip="" className="paper-dots fixed inset-0 z-[60] overflow-x-hidden overflow-y-auto bg-sage pb-[calc(env(safe-area-inset-bottom)+110px)]">
-          {photo.place ? <PhotoCheck demo={!!window.mituIsSim?.()} back={() => setPhoto(false)} title={photo.place} passLabel="答題去" tip="把店面或招牌、建築的正面拍進去。" overlay={photo.overlay || null}
+        <>
+          {photo.place ? <PhotoCheck demo={!!window.mituIsSim?.()} back={() => setPhoto(false)} title={photo.place} passLabel="去答題" passTitle="拍到了！" tip="把店面或招牌、建築的正面拍進去。" overlay={photo.overlay || null}
             gps={() => window.mituPlaceGps?.() || { ok: false, text: '地圖還沒載好' }} onPass={() => { setPhoto(false); dispatchEvent(new Event('mitu-place-photo')); }} />
-          : next ? <PhotoCheck key={next.stop.id} demo={!!window.mituIsSim?.()} back={() => setPhoto(false)} title={next.name} passLabel="過關" tip={next.stop.img ? '站到和照片一樣的角度，讓輪廓重疊再拍。' : next.clues.find((c) => c.k === 'observe')?.text || '走到這一站，把它拍下來。'}
+          : next ? <PhotoCheck key={next.stop.id} demo={!!window.mituIsSim?.()} back={() => setPhoto(false)} title={next.name} step={{ no: next.no, total: next.total }} pts={next.list[next.no - 1]?.pts || 0} reportPts={40} passLabel={next.kind === 'quest' ? '聽這裡的故事' : next.no < next.total ? '去下一站' : '看結算'} gpsLabel="你真的走到這一站" tip={next.clues.find((c) => c.k === 'observe')?.text || '走到這一站，把它拍下來。'}
             overlay={next.stop.img ? { src: next.stop.img.startsWith('http') ? `${next.stop.img}?mitu=1` : next.stop.img, label: next.stop.label, credit: next.stop.credit } : null}
             gps={() => window.mituTripGps?.() || { ok: false, text: '地圖還沒載好' }}
-            onPass={() => { setPhoto(false); window.mituTrip.pass('pass'); }} onReport={() => { setPhoto(false); window.mituTrip.pass('report'); }} />
-          : <PhotoCheck demo={!!window.mituIsSim?.()} back={() => setPhoto(false)} passLabel="蓋紀念章" tip="走到古蹟、老店或景點附近，把它拍下來就能蓋紀念章。"
+            onPass={() => passStop('pass')} onReport={() => passStop('report')} />
+          : <PhotoCheck demo={!!window.mituIsSim?.()} back={() => setPhoto(false)} passLabel="蓋紀念章" passTitle="拍到了！" tip="走到古蹟、老店或景點附近，把它拍下來就能蓋紀念章。"
             overlay={window.mituPhotoOverlay?.() || null}
             gps={() => window.mituPhotoGps?.() || { ok: false, text: '地圖還沒載好' }}
             onPass={() => { setPhoto(false); dispatchEvent(new Event('mitu-photo-ok')); }} />}
-        </div>
+        </>
       )}
     </>
   );

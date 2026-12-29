@@ -10,16 +10,30 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-33';
+const VERSION = '2026.12.29-35';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
-  { version: '2026.12.29-33', items: [
+  { version: '2026.12.29-35', items: [
     '路上會隨機遇見獅仔：沒收集過的會跟著你找家，老朋友會送你點心',
     '路上多了獅仔的點心：雞蛋糕、烤香腸、紅龜粿，走過去就撿得到',
     '撿到東西時，畫面中間會跳出「你撿到了…」的動畫',
     '菸蒂和保特瓶每 1 分 30 秒換一次位置',
+  ] },
+  { version: '2026.12.29-34', items: [
+    '地圖上的廟、店家和 YouBike 站都轉向馬路，不再歪七扭八',
+    '建築擋到小人時會變半透明，走開就恢復',
+    '路邊多了十種東西：行道樹、機車、小吃攤、公車亭、郵筒、電線桿、廟口燈籠、夾娃娃機…',
+  ] },
+  { version: '2026.12.29-33', items: [
+    '拍照驗證重新做：從對準、拍照到過關都在同一個畫面，老照片和白色輪廓線會疊在鏡頭上',
+    '每通過一站都有過關動畫，看得到加了幾分、還剩幾站',
+    '積分按鈕改成「看排名」：每個隊友一張卡片，左右滑看名次、分數和會遇到哪種獅仔',
+    '點卡片左邊的「第幾站」，就能看整條路線每一站幾分',
+    '過關後先看總分和排名，下一頁才是獅仔登場：黑影邊抖邊放大，最後現身',
+    '在地圖上接任務，會先讓你選一個人或組隊',
+    '修正：切換組隊後按鈕沒有字、從組隊返回後不能一個人玩',
   ] },
   { version: '2026.12.29-32', items: [
     '保特瓶換成手繪水彩圖示',
@@ -603,6 +617,7 @@ const ASSETS = [
   './js/lions/airport.js',
   './js/lions/stories.js',
   './js/speech.js',
+  './js/street.js',
   './js/lion-special.js',
   './avatar.html',
   './css/avatar-maker.css',
@@ -676,26 +691,26 @@ const ASSETS = [
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
   './assets/announce-Bgi2X_K2.js',
-  './assets/daily-DUonmGrk.js',
-  './assets/firebase-app-CAOMSjiN.js',
-  './assets/friends-D30Vx8Ik.js',
-  './assets/friends-o2FKOpLT.js',
-  './assets/game-7dItrLQu.js',
-  './assets/GameScreen-DqZl3ju2.js',
-  './assets/index-CBkuiAwS.js',
+  './assets/daily-BbVzOZ_4.js',
+  './assets/firebase-app-B0cC95l6.js',
+  './assets/friends-B7ibXR-H.js',
+  './assets/friends-o927XrEM.js',
+  './assets/game-CHtyPwXJ.js',
+  './assets/GameScreen-YBxgnHv3.js',
+  './assets/index-BQ0ie4uJ.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-m0Pcdn3w.js',
+  './assets/missions-CTkoIm4l.js',
   './assets/mitu-nav.js',
-  './assets/profile-BPv4DuZP.js',
-  './assets/QrScan-BCtHdnQG.js',
-  './assets/quest-C3c-c8On.js',
-  './assets/QuestList-CYRMKq0F.js',
-  './assets/TabBar-CWEnv0G3.js',
-  './assets/theme-C1D0rXZ8.js',
-  './assets/theme-C9ykITyu.css',
-  './assets/trip-C5GU1o0M.js',
-  './assets/UpdateBanner-Dunzu5g-.js',
+  './assets/profile-D6kgmHdW.js',
+  './assets/quest-BEt9Nh4V.js',
+  './assets/QuestList-D91LuY-U.js',
+  './assets/room-B2om4n_w.js',
+  './assets/TabBar-CclPuhaJ.js',
+  './assets/theme-C4dY0Pv6.js',
+  './assets/theme-jpSqQWwj.css',
+  './assets/trip-CcIa8sLg.js',
+  './assets/UpdateBanner-DqncsF1w.js',
   // @build-assets-end
 ];
 
