@@ -75,7 +75,7 @@ export function addCity3d(map, maplibregl, pois = null) {
   const scene = new THREE.Scene(), cam = new THREE.Camera(), rotX = new THREE.Matrix4().makeRotationX(Math.PI / 2);
   scene.add(new THREE.HemisphereLight(0xfff6e2, 0x8a7a5c, 1.9));
   const sun = new THREE.DirectionalLight(0xffecc8, 2.2); sun.position.set(-0.6, 1, 0.8); scene.add(sun);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, side: THREE.DoubleSide });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
   const items = LANDMARKS.map(([, name, lng, lat, id, tall, half, big = 1, from = MIN_ZOOM]) => ({ name, from, lng, lat, id, tall: tall * big, half: half * big, big, mesh: null, at: maplibregl.MercatorCoordinate.fromLngLat([lng, lat], 0) }));
   // 畫面附近的地標；第一次靠近才做模型
   const near = () => {

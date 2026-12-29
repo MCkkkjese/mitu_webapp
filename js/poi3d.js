@@ -159,22 +159,41 @@ POI.youbike = (k) => {
   k.box('#D8CFBC', 27, 0.7, 14); k.box('#8E9A97', 26, 0.3, 1.6, 0, 0.7, -5);
   k.box(W, 3.4, 12, 1.6, -11.6, 0.7, -4.6); k.box(Y, 3.9, 3.6, 2, -11.6, 11.6, -4.6); k.box(O, 3.9, 0.9, 2.1, -11.6, 10.8, -4.6); k.box(D, 2.2, 2.6, 0.3, -11.6, 6, -3.7); // 站牌
   k.add(new THREE.TorusGeometry(0.75, 0.2, 5, 12), W, -12.4, 13.4, -3.5); k.add(new THREE.TorusGeometry(0.75, 0.2, 5, 12), W, -10.8, 13.4, -3.5);
-  const bar = (c, x, y1, z1, y2, z2, w = 0.55) => { const L = Math.hypot(y2 - y1, z2 - z1); k.add(new THREE.BoxGeometry(w, w, L), c, x, (y1 + y2) / 2, (z1 + z2) / 2, 0, -Math.atan2(y2 - y1, z2 - z1)); };
+  const bar = (c, x, y1, z1, y2, z2, w = 0.55) => { const L = Math.hypot(y2 - y1, z2 - z1); k.add(new THREE.CylinderGeometry(w * 0.56, w * 0.56, L, 10), c, x, (y1 + y2) / 2, (z1 + z2) / 2, 0, Math.PI / 2 - Math.atan2(y2 - y1, z2 - z1)); };
   for (let i = 0; i < 4; i++) {
-    const x = -6.6 + i * 5.6; k.box('#A9B3B0', 1.3, 3.6, 1.3, x, 0.9, -5); k.box(O, 1.4, 0.7, 1.4, x, 4.4, -5); // 停車柱
-    for (const z of [-2.7, 4]) { k.add(new THREE.TorusGeometry(2.1, 0.42, 6, 16), D, x, 3.3, z, Math.PI / 2); k.add(new THREE.CylinderGeometry(0.5, 0.5, 0.7, 8), W, x, 3.3, z, 0, 0, Math.PI / 2); }
-    k.add(new THREE.TorusGeometry(2.6, 0.38, 5, 10, Math.PI * 0.8), Y, x, 3.3, 4, Math.PI / 2, 0, 0.4); k.add(new THREE.TorusGeometry(2.6, 0.38, 5, 10, Math.PI * 0.8), Y, x, 3.3, -2.7, Math.PI / 2, 0, 0.4); // 擋泥板
+    const x = -6.6 + i * 5.6; k.rbox('#A9B3B0', 1.3, 3.6, 1.3, x, 0.9, -5, 0.3); k.box(O, 1.4, 0.7, 1.4, x, 4.4, -5); // 停車柱
+    for (const z of [-2.7, 4]) { k.add(new THREE.TorusGeometry(2.1, 0.34, 8, 26), D, x, 3.3, z, Math.PI / 2); for (let a = 0; a < 6; a++) k.add(new THREE.CylinderGeometry(0.07, 0.07, 4, 4), '#C9CFCC', x, 3.3, z, 0, (a * Math.PI) / 6); k.add(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 18), W, x, 3.3, z, 0, 0, Math.PI / 2); }
+    k.add(new THREE.TorusGeometry(2.6, 0.3, 6, 16, Math.PI * 0.8), Y, x, 3.3, 4, Math.PI / 2, 0, 0.4); k.add(new THREE.TorusGeometry(2.6, 0.3, 6, 16, Math.PI * 0.8), Y, x, 3.3, -2.7, Math.PI / 2, 0, 0.4); // 擋泥板
     bar(W, x, 3.3, 4, 7.6, 2.6, 0.7); bar(W, x, 6.6, 2.8, 3, 0.5, 0.9); bar(W, x, 3, 0.5, 3.3, -2.7); bar(W, x, 3, 0.5, 7, -0.9, 0.7);
-    k.box(D, 1.3, 0.7, 2.4, x, 7, -1); bar(D, x, 7.6, 2.6, 8.7, 2.2); k.box(D, 3.6, 0.5, 0.5, x, 8.6, 2.2); k.box(O, 2.4, 1.9, 2, x, 6.6, 4.6); // 坐墊、龍頭、車籃
+    k.ball(D, 0.95, x, 7.4, -1.2, 0.75, 0.4, 1.35); bar(D, x, 7.6, 2.6, 8.7, 2.2); k.box(D, 3.6, 0.5, 0.5, x, 8.6, 2.2); k.rbox(O, 2.3, 1.8, 1.9, x, 6.6, 4.6, 0.3); // 坐墊、龍頭、車籃
   }
 };
 
 /* 路邊撿得到的東西：做大一點才看得清楚，只在玩家身邊出現（js/game.js 的 SEE_M） */
-const ring = (k, c) => { k.cyl('#FFF3D0', 4.4, 4.4, 0.2, 0, 0.05, 0, 20); k.add(new THREE.TorusGeometry(4.4, 0.28, 5, 24), c, 0, 0.35, 0, 0, Math.PI / 2); };
-POI.p_butt = (k) => { ring(k, '#BF5B46'); k.add(new THREE.CylinderGeometry(0.95, 0.95, 4.4, 12), '#FBF8F0', -0.79, 1.5, 0.43, 0.5, 0, Math.PI / 2); k.add(new THREE.CylinderGeometry(0.98, 0.98, 2.2, 12), '#E39A3B', 2.1, 1.5, -1.15, 0.5, 0, Math.PI / 2); k.add(new THREE.CylinderGeometry(0.98, 0.8, 0.9, 12), '#6B645A', -3.07, 1.5, 1.68, 0.5, 0, Math.PI / 2); for (const [x, z] of [[-3.4, 1.4], [-2.4, 2.2], [-3, -2.6]]) k.ball('#8A8378', 0.4, x, 0.4, z); };
-POI.p_bottle = (k) => { ring(k, '#4F9A9E'); const B = '#A9DCEA'; k.cyl(B, 1.7, 1.75, 4.6, 0, 0.3, 0, 14); k.cyl('#3F9A63', 1.82, 1.82, 2, 0, 1.7, 0, 14); k.cyl('#FBF8F0', 1.86, 1.86, 0.4, 0, 2.5, 0, 14); k.cyl(B, 1.75, 0.75, 1.7, 0, 4.9, 0, 14); k.cyl(B, 0.75, 0.75, 0.8, 0, 6.6, 0, 12); k.cyl('#2F7FC2', 1, 1, 1, 0, 7.3, 0, 12); };
-POI.p_item = (k) => { ring(k, '#D9A04A'); k.box('#B5482E', 5, 3.2, 3.8, 0, 0.3); k.box('#D9A04A', 5.2, 0.5, 4, 0, 3.3); k.box('#8E3521', 5.2, 1.5, 4, 0, 3.8); k.box('#E9C46A', 1, 5.1, 4.1, 0, 0.3); k.box('#FBE3A1', 1.7, 1.5, 0.5, 0, 2.7, 2); for (const s of [-1, 1]) k.box('#D9A04A', 0.5, 5.1, 4.1, s * 2.3, 0.3); };
-POI.p_clue = (k) => { ring(k, '#3E6B4F'); k.box('#FBF3DF', 4, 5, 0.5, 0, 1.4, 0, 0.3, 0.08); for (const y of [1.2, 6.2]) k.add(new THREE.CylinderGeometry(0.55, 0.55, 5.2, 10), '#B5482E', 0, y, 0, 0.3, 0, Math.PI / 2 + 0.08); k.add(new THREE.TorusGeometry(0.9, 0.24, 6, 12, Math.PI * 1.4), '#3E6B4F', 0.1, 4.5, 0.45, 0.3, 0, -0.6); k.ball('#3E6B4F', 0.32, 0.1, 2.6, 0.45); };
+const ring = (k, c) => { k.cyl('#FFF3D0', 4.4, 4.4, 0.2, 0, 0.05, 0, 40); k.add(new THREE.TorusGeometry(4.4, 0.3, 10, 48), c, 0, 0.35, 0, 0, Math.PI / 2); };
+POI.p_butt = (k) => { // 菸蒂：濾嘴、金線、白紙、捻熄的菸頭
+  ring(k, '#BF5B46'); const at = (c, r0, r1, h, t) => k.add(new THREE.CylinderGeometry(r1, r0, h, 28), c, Math.cos(0.5) * t, 1.35, -Math.sin(0.5) * t, 0.5, 0, -Math.PI / 2); // 沿著菸的方向排
+  at('#E2A04A', 1.05, 1.05, 2.3, 2.1); at('#F0C98A', 0.72, 0.72, 0.12, 3.3); at('#D9B24A', 1.075, 1.075, 0.22, 0.86); at('#FBF8F0', 1.02, 1.03, 3, -0.7); at('#C9C2B4', 1.0, 1.01, 0.35, -2.35); at('#6B645A', 0.72, 0.98, 0.7, -2.85); at('#3E3A35', 0.4, 0.72, 0.35, -3.35);
+  for (let i = 0; i < 5; i++) k.ball('#C98A3A', 0.13, Math.cos(0.5) * (1.4 + i * 0.4) + 0.2 * (i % 2 ? 1 : -1), 2.36, -Math.sin(0.5) * (1.4 + i * 0.4) + 0.25 * (i % 2 ? 1 : -1), 1, 0.35, 1);
+  for (const [x, z, r] of [[-3.3, 2.5, 0.34], [-2.5, 2.9, 0.22], [-3.5, 1.3, 0.26], [-2.9, 3.3, 0.16]]) k.ball('#9A9388', r, x, 0.32, z, 1.2, 0.6, 1);
+};
+POI.p_bottle = (k) => { // 保特瓶：一條曲線轉出來的瓶身、標籤、瓶蓋的直紋
+  ring(k, '#4F9A9E'); const B = '#BFE6F0';
+  k.lathe(B, [[0, 0.3], [1.35, 0.3], [1.7, 0.6], [1.75, 1.1], [1.62, 1.35], [1.75, 1.6], [1.75, 4.6], [1.62, 4.85], [1.75, 5.1], [1.7, 5.6], [1.45, 6.3], [1, 7], [0.78, 7.5], [0.76, 8]], 0, 0, 0, 36);
+  k.lathe('#3F9A63', [[1.8, 2], [1.83, 2.05], [1.83, 4.35], [1.8, 4.4]], 0, 0, 0, 36); k.lathe('#FBF8F0', [[1.85, 2.85], [1.86, 2.9], [1.86, 3.5], [1.85, 3.55]], 0, 0, 0, 36);
+  for (let i = 0; i < 3; i++) k.add(new THREE.TorusGeometry(0.42, 0.11, 8, 14, Math.PI * 0.55), '#3F9A63', 0, 3.2, 1.87, 0, 0, (i * Math.PI * 2) / 3); // 回收標誌
+  k.lathe('#E9F8FC', [[0.95, 7.55], [1, 7.6], [1, 7.75], [0.95, 7.8]], 0, 0, 0, 28); k.lathe('#2F7FC2', [[0.98, 7.95], [1.02, 8], [1.02, 8.9], [0.92, 9.05], [0, 9.05]], 0, 0, 0, 32); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; k.box('#4A97D6', 0.1, 0.8, 0.1, Math.cos(a) * 1.03, 8.05, Math.sin(a) * 1.03, -a); }
+  k.box('#F4FCFE', 0.16, 0.9, 0.05, -0.75, 5.1, 1.52); k.box('#F4FCFE', 0.16, 0.55, 0.05, -0.78, 1.7, 1.55); // 反光
+};
+POI.p_item = (k) => { // 寶盒：圓角木箱、弧形箱蓋、金屬包角
+  ring(k, '#D9A04A'); k.rbox('#B5482E', 5.2, 3, 3.8, 0, 0.3, 0, 0.3); const lid = new THREE.CylinderGeometry(1.9, 1.9, 5.2, 28, 1, false, 0, Math.PI); k.add(lid, '#A03E28', 0, 3.4, 0, 0, 0, Math.PI / 2, 0.95, 1, 1);
+  k.rbox('#D9A04A', 5.4, 0.5, 4, 0, 3.05, 0, 0.16); for (const x of [-2.2, 0, 2.2]) { const b = new THREE.CylinderGeometry(1.98, 1.98, 0.6, 28, 1, false, 0, Math.PI); k.add(b, '#E9C46A', x, 3.4, 0, 0, 0, Math.PI / 2, 0.95, 1, 1); k.rbox('#E9C46A', 0.6, 3, 0.2, x, 0.3, 1.92, 0.08); }
+  k.rbox('#FBE3A1', 1.5, 1.5, 0.45, 0, 2.3, 2.02, 0.2); k.cyl('#6B4A20', 0.2, 0.2, 0.1, 0, 3, 2.28, 16); k.box('#6B4A20', 0.16, 0.45, 0.06, 0, 2.6, 2.27);
+};
+POI.p_clue = (k) => { // 線索卷軸：攤開的紙、兩端木軸、問號
+  ring(k, '#3E6B4F'); k.rbox('#FBF3DF', 4.2, 5, 0.35, 0, 1.4, 0, 0.12, 0.3); for (const y of [1.2, 6.5]) { k.add(new THREE.CylinderGeometry(0.55, 0.55, 5, 24), '#F0E1BC', 0, y, 0, 0.3, 0, Math.PI / 2); for (const s of [-1, 1]) { k.add(new THREE.CylinderGeometry(0.42, 0.42, 0.7, 20), '#B5482E', s * 2.8 * Math.cos(0.3), y, -s * 2.8 * Math.sin(0.3), 0.3, 0, Math.PI / 2); k.ball('#D9A04A', 0.5, s * 3.25 * Math.cos(0.3), y, -s * 3.25 * Math.sin(0.3)); } }
+  k.add(new THREE.TorusGeometry(0.95, 0.25, 10, 28, Math.PI * 1.35), '#3E6B4F', 0.12, 4.75, 0.38, 0.3, 0, -0.55); k.add(new THREE.CylinderGeometry(0.25, 0.25, 0.8, 14), '#3E6B4F', 0.12, 3.5, 0.36, 0.3); k.ball('#3E6B4F', 0.34, 0.12, 2.5, 0.4);
+};
 // 獅仔的點心：雞蛋糕、烤香腸、紅龜粿
 POI.p_cake = (k) => { ring(k, '#E0982B'); k.box('#B5482E', 5.6, 1.6, 4.2, 0, 0.3); k.box('#FBF3DF', 5.8, 0.4, 4.4, 0, 1.8); for (const [x, y, z] of [[-1.5, 3, 0.8], [1.5, 3, 0.8], [-1.5, 3, -1], [1.5, 3, -1], [0, 4.6, 0]]) { k.ball('#F0B24C', 1.45, x, y, z, 1, 0.85, 0.9); k.ball('#FBDD93', 0.9, x, y + 0.65, z + 0.25, 1, 0.6, 1); } };
 POI.p_sausage = (k) => { ring(k, '#C8402F'); for (const [x, y] of [[-1.5, 3.2], [1.5, 4]]) { k.cyl('#D9B27A', 0.25, 0.25, 7, x, 0.3, 0, 6); k.cyl('#B8402C', 1.05, 1.05, 3.4, x, y - 1.2, 0, 12); k.ball('#B8402C', 1.05, x, y - 1.2, 0); k.ball('#B8402C', 1.05, x, y + 2.2, 0); for (const h of [-0.6, 0.4, 1.4]) k.box('#6E2418', 1.5, 0.28, 0.4, x, y + h, 0.88); } };
@@ -236,7 +255,7 @@ export function poiIcon(kind, color, shop = '') {
   if (!studio) {
     const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffecc8, 2.2);
     r.setSize(S, S, false); sun.position.set(-0.6, 1, 0.8); scene.add(new THREE.HemisphereLight(0xfff6e2, 0x8a7a5c, 1.9), sun);
-    studio = { r, scene, cam: new THREE.PerspectiveCamera(26, 1, 1, 900), mat: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, side: THREE.DoubleSide }) };
+    studio = { r, scene, cam: new THREE.PerspectiveCamera(26, 1, 1, 900), mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }) };
   }
   clearTimeout(rest);
   rest = setTimeout(() => { studio?.r.dispose(); studio?.r.forceContextLoss(); studio = null; }, 6000);
@@ -282,7 +301,7 @@ export function kindOf({ n = '', k = '', t = '' }) {
   const name = String(n).replace(/\s/g, '').replace(/[(（][^)）]*[)）]/g, ''), hit = BY_NAME.find(([re]) => re.test(name)) || (k === 'heritage' && BY_TYPE.find(([re]) => re.test(t)));
   return hit ? hit[1] : k === 'heritage' ? 'mansion' : k === 'culture' ? 'museum' : 'park';
 }
-export function poiGeometry(kind) { const k = maker(8, 6); POI[kind](k); return k.done(); }
+export function poiGeometry(kind) { const k = maker(16, 12); POI[kind](k); return k.done(); }
 
 /* ---------- 畫在地圖上（js/city3d.js 的圖層呼叫） ---------- */
 export const POI_ZOOM = 15.3;
@@ -299,6 +318,8 @@ export function poiLayer({ map, scene, mat, getItems, taken, onShow, shrink, str
   const tell = (next) => { if (next.size !== shown.size || [...next].some((id) => !shown.has(id))) { const old = shown; shown = next; onShow(next, old); } };
   /* 半透明：擋到小人的那幾個不跟大家一起畫，單獨畫成淡的。先只畫深度再上色，才不會看到模型裡面 */
   const fades = new Map(), ghosts = [], depth = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
+  const blob = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'), r = c.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, 'rgba(40,34,22,.5)'); r.addColorStop(0.55, 'rgba(40,34,22,.3)'); r.addColorStop(1, 'rgba(40,34,22,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
+  const shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false }), 150); shade.frustumCulled = false; shade.visible = false; shade.renderOrder = -1; scene.add(shade);
   let last = 0;
   function ghost(i) {
     if (!ghosts[i]) { const m = mat.clone(); m.transparent = true; m.depthWrite = false; const a = new THREE.Mesh(undefined, depth), b = new THREE.Mesh(undefined, m); for (const x of [a, b]) { x.frustumCulled = false; x.visible = false; x.matrixAutoUpdate = false; scene.add(x); } a.renderOrder = 1; b.renderOrder = 2; ghosts[i] = { a, b, on: false }; }
@@ -308,10 +329,12 @@ export function poiLayer({ map, scene, mat, getItems, taken, onShow, shrink, str
   function place(small) { // small：專注模式染過去時，不在路邊的慢慢縮小
     for (const m of meshes.values()) m.count = 0;
     for (const x of ghosts) x.on = false;
+    shade.count = 0;
     let n = 0;
     for (const o of stood) {
       const m = mesh(o.kind), k = small ? small(o.f) : 1, a = fades.get(o.f.properties.id) ?? 1;
       if (k <= 0.02) continue;
+      if (shade.count < 150 && o.f.properties.k !== 'spawn') { const bb = m.geometry.boundingBox; pose(o, k); dummy.scale.set(Math.max(bb.max.x, -bb.min.x) * g * k * 1.28, 1, Math.max(bb.max.z, -bb.min.z) * g * k * 1.28); dummy.position.y = 0.05; dummy.updateMatrix(); dummy.position.y = 0; shade.setMatrixAt(shade.count++, dummy.matrix); shade.instanceMatrix.needsUpdate = true; }
       if (a < 0.995 && n < 10) { const x = ghost(n++); x.on = true; x.a.geometry = x.b.geometry = m.geometry; x.a.matrix.copy(pose(o, k)); x.b.matrix.copy(dummy.matrix); x.a.matrixWorldNeedsUpdate = x.b.matrixWorldNeedsUpdate = true; x.b.material.opacity = a; continue; }
       if (m.count >= PER_KIND) continue;
       m.setMatrixAt(m.count++, pose(o, k)); m.instanceMatrix.needsUpdate = true;
@@ -388,5 +411,5 @@ export function poiLayer({ map, scene, mat, getItems, taken, onShow, shrink, str
     tell(names);
     return put.length > 0;
   }
-  return { pick, anchor: () => anchor, show: (v) => { for (const m of meshes.values()) m.visible = v && m.count > 0; for (const x of ghosts) x.a.visible = x.b.visible = v && x.on; }, stood: () => stood, fades };
+  return { pick, anchor: () => anchor, show: (v) => { for (const m of meshes.values()) m.visible = v && m.count > 0; shade.visible = v && shade.count > 0; for (const x of ghosts) x.a.visible = x.b.visible = v && x.on; }, stood: () => stood, fades };
 }
