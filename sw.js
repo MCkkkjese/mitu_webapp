@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-22';
+const VERSION = '2026.12.29-23';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-23', items: [
+    '交通方式點「走路」就直接切換，按鈕也會寫著你現在是走路、捷運、公車還是開車',
+  ] },
   { version: '2026.12.29-22', items: [
     '主角附近 100 公尺的菸蒂、保特瓶、獅仔都看得到，跟著走過去就能撿',
   ] },
@@ -612,7 +615,7 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-5Q9insMe.js',
+  './assets/GameScreen-DlcEGwM8.js',
   './assets/QrScan-DbJUlnJB.js',
   './assets/QuestList-BRnp3Xdk.js',
   './assets/TabBar-BUlXyFXH.js',
@@ -622,8 +625,8 @@ const ASSETS = [
   './assets/firebase-app-BqPvr7Mn.js',
   './assets/friends-CZ2V22Fe.js',
   './assets/friends-CzlOeR5c.js',
-  './assets/game-oiD6rfa2.js',
-  './assets/index-Bf84QmeI.js',
+  './assets/game-Gvdwx5DP.js',
+  './assets/index-DbQ8H_S5.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
   './assets/missions-UGhTEHk1.js',

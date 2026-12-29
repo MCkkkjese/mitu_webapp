@@ -357,7 +357,7 @@ export default function GameScreen({ mode = 'game' }) {
       <div className="gm-side">
         {home && (
           <>
-            <div className="gm-group"><RoundBtn css label={`交通方式，現在是${MOVES[move].name}`} aria-expanded={movePanel} data-move-btn="" onClick={() => { setGroup(null); setMovePanel((v) => !v); }} className={`gm-group-btn ${movePanel ? 'is-open' : ''} ${move === 'car' ? 'gm-driving' : move !== 'walk' ? 'gm-riding' : ''}`}><Move size={30} /><small>{move === 'walk' ? '交通' : MOVES[move].name}</small></RoundBtn></div>
+            <div className="gm-group"><RoundBtn css label={`交通方式，現在是${MOVES[move].name}`} aria-expanded={movePanel} data-move-btn="" onClick={() => { setGroup(null); setMovePanel((v) => !v); }} className={`gm-group-btn ${movePanel ? 'is-open' : ''} ${move === 'car' ? 'gm-driving' : move !== 'walk' ? 'gm-riding' : ''}`}><Move size={30} /><small>{MOVES[move].name}</small></RoundBtn></div>
             {playing && <div className="gm-group"><RoundBtn css label="任務：我現在要做什麼" onClick={() => { setGroup(null); dispatchEvent(new Event('mitu-tasks-open')); }} className="gm-group-btn gm-quest-btn"><IconMission size={32} /><small>任務</small></RoundBtn></div>}
             <SideGroup id="gmGroupLion" label="獅仔" open={group === 'lion'} onToggle={() => setGroup((g) => (g === 'lion' ? null : 'lion'))}
               icon={<IconLion size={34} />} badge={<b className="gm-badge" id="gmBuddyN">0</b>}>
