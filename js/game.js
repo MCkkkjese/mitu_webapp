@@ -451,7 +451,7 @@ const waveSize = (at, m, id) => { const d = wiping && veil.passed(at); return d 
 // path：現在要走的路；key：目標（換了目標才刷一次）；id：目的地
 function setFocus(path, key = '', id = '') {
   if (!veil) return;
-  const on = path?.length > 1, fresh = on && key !== focusKey;
+  const on = path?.length > 1, fresh = on && key !== focusKey && focusKey !== 'play'; // 一開始已經刷過了，路線排好時不用再刷一次
   if (!on && !focusPath && !wiping) return;
   focusKey = on ? key : '';
   const change = () => {
@@ -473,6 +473,7 @@ function setFocus(path, key = '', id = '') {
 function focusNow() {
   if (nav?.route) setFocus(nav.route.coords, `nav|${nav.dest}`, nav.place?.properties.id || '');
   else if (tripLeg.length > 1) setFocus(tripLeg, tripKey, tripNext);
+  else if (me && ['on', 'wait', 'host'].includes(trip?.view()?.state)) setFocus([me, me], 'play', tripNext); // 剛開始、路線還沒排好或離起點很遠：也先進入尋找的畫面
   else setFocus(null);
 }
 function refreshPois() {
@@ -1870,7 +1871,7 @@ function exitGame() {
   trip = window.mituTrip = null;
   old?.quit()?.catch?.(() => {});
   closeMenu(); closeSheet(); closeTip(); endNav();
-  drawTrip(null);
+  drawTrip(null); focusNow();
   document.body.classList.remove('gm-playing');
   $('gmTitle').textContent = '平常探索・隊伍分數';
   startSession();
@@ -2336,7 +2337,7 @@ function startGps() {
     $('gmLocate').classList.remove('is-off');
     const ts = pos.timestamp || Date.now(), was = lastGpsFix, far = was ? meters(was.p, p) : 0;
     updateSpeed(p, pos.coords, ts);
-    if (firstFix) { firstFix = false; me = null; stepFrom = null; moveTo(p); map.jumpTo({ center: p }); roadCache = null; refreshSpawns(); redrawTrip(); return; }
+    if (firstFix) { firstFix = false; me = null; stepFrom = null; moveTo(p); map.jumpTo({ center: p }); veil?.move(p); roadCache = null; refreshSpawns(); redrawTrip(); return; }
     if (far > 150 && far / Math.max(1, (ts - was.ts) / 1000) > 2.5) { glide = null; stepFrom = null; moveTo(p); roadCache = null; refreshSpawns(); return; } // 一下子跳很遠、又比走路快：剛搭完車，不能算成走路
     glideTo(p);
   }, (err) => {
@@ -2738,31 +2739,6 @@ async function downloadArea(center, { radius = 3000, quiet = false, onProgress =
   return offline && !fail;
 }
 
-/* ========== AI 隊員：你有在走，他們就會在附近找到東西加分 ========== */
-let nextMateAt = 0;
-function mateTick() {
-  const now = performance.now();
-  if (trip?.view()?.kind !== 'quest' || !trip.target()) return; // 只有地標任務進行中，隊員才會出聲；平常探索、導航都不會
-  if (document.hidden || !me || now < nextMateAt || now - lastMoveAt > 60000) return; // 站著不動，隊員也休息
-  nextMateAt = now + 18000 + Math.random() * 22000;
-  const ms = mates();
-  if (!ms.length) return;
-  const m = ms[Math.floor(Math.random() * ms.length)];
-  const r = Math.random();
-  let text, pts;
-  const near = r < 0.45 ? allPoints.filter((f) => Math.abs(f.geometry.coordinates[1] - me[1]) < 0.008 && meters(me, f.geometry.coordinates) < 800) : [];
-  if (near.length) { const f = near[Math.floor(Math.random() * near.length)]; text = `${m.name} 在「${f.properties.n}」拿到記憶碎片`; pts = POINTS.piece; }
-  else if (r < 0.65) { text = `${m.name} 撿到 1 根菸蒂，街道更乾淨了`; pts = POINTS.butt; }
-  else if (r < 0.83) { text = `${m.name} 撿到一張謎題線索卡`; pts = POINTS.clue; }
-  else { text = `${m.name} 撿到${OLD_ITEMS[Math.floor(Math.random() * OLD_ITEMS.length)]}`; pts = POINTS.item; }
-  const got = Math.round(pts * m.rate);
-  save.mates[m.id] = (save.mates[m.id] || 0) + got;
-  feed(`${text}　+${got}`);
-  renderStats();
-  persist();
-}
-
-
 /* ========== 遊戲按鍵：派獅仔、集合、背包、圖鑑（主頁在右側，game.html 在下方） ========== */
 // 獅仔等級越高聞得越遠：150 公尺起，最高等級那隻每升一級多 10 公尺
 const sendRange = () => 150 + (Math.max(1, ...save.buddyList.map((id) => petLv(save.pets[id]))) - 1) * 10;
@@ -2990,6 +2966,7 @@ function startTrip() {
     },
   });
   trip.begin();
+  focusNow(); // 一回到地圖就刷
   const v = trip.view();
   if (v?.kind === 'quest' && session) { session.mode = 'quest'; session.title = `地標任務・${v.title}`; }
   if (sim) simAtQuest();
@@ -3011,6 +2988,11 @@ function faceTo(at) {
   if (map.getPitch() < PITCH.home - 3 || map.getZoom() < 16.4 || map.getZoom() > 19.4) cam.settle = look.home(true); // 剛看完整張地圖：回到背後
   camRun();
 }
+let playState = '';
+addEventListener('mitu-trip', () => {
+  const st = trip?.view()?.state || '';
+  if (st !== playState || (focusKey === 'play' && focusPath && me && meters(focusPath[0], me) > 40)) { playState = st; focusNow(); }
+});
 addEventListener('mitu-trip', () => { if (facing && me && (sim || !firstFix) && !document.body.matches('.lobby-open')) { facing = false; whenWiped(() => faceTo(trip?.target()?.at)); } });
 
 /* ---------- 把接下來的路線畫在地圖上：現在這一段是粗實線、後面幾站淡色細線＋每一站的號碼 ---------- */
@@ -3121,7 +3103,8 @@ window.mituTripGps = () => {
   return v.way.d <= PHOTO_M ? { ok: true, text: sim ? '通過（展示位置）' : '通過' } : { ok: false, text: `還差 ${fmtDist(v.way.d - PHOTO_M)}` };
 };
 export function beginGame(team) {
-  if (team?.length) {
+  if (MODE === 'home') save.team = []; // 主頁沒有電腦隊友，只有真的一起組隊的人（js/room.js）
+  else if (team?.length) {
     save.team = team;
     for (const id of team) save.mates[id] ||= 0;
   }
@@ -3137,7 +3120,6 @@ export function beginGame(team) {
     let n = 0;
     const wait = setInterval(() => { if ((sim || !firstFix) && me) { clearInterval(wait); navigateTo(q.stops[0].at, `${q.name}的起點`); } else if (++n > 30) clearInterval(wait); }, 500);
   }
-  setInterval(mateTick, 4000);
 }
 export { lobbyLoad };
 takeQuestReward();

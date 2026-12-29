@@ -10,11 +10,17 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-27';
+const VERSION = '2026.12.29-28';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-28', items: [
+    '一個人玩不會再跳隊友通知，遊戲裡的電腦隊友拿掉了',
+    '「現在要做」看得到總積分，也寫清楚找到這一站加幾分',
+    '組隊時多一個「隊友」按鈕：看每個人在路上還是到附近了、找到幾站、拿幾分',
+    '按「開始玩」回到地圖就馬上變成尋找的畫面，不用等路線排好',
+  ] },
   { version: '2026.12.29-27', items: [
     '選好人數按「開始玩」會直接進地圖，不用再等過場動畫',
     '一開始鏡頭就會在你背後，朝著要走的路',
@@ -637,7 +643,7 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-Cnbm5yR_.js',
+  './assets/GameScreen-YyoDoF8g.js',
   './assets/QrScan-CoSzmzxX.js',
   './assets/QuestList-D5HxG1YD.js',
   './assets/TabBar-CKEa58JQ.js',
@@ -645,18 +651,18 @@ const ASSETS = [
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-yjWUEnBk.js',
   './assets/firebase-app-CXFughsK.js',
-  './assets/friends-CGTH1RgF.js',
   './assets/friends-C_Vc4tDD.js',
-  './assets/game-T013w3JG.js',
-  './assets/index-C81k4Y_w.js',
+  './assets/friends-quuJNw-K.js',
+  './assets/game-C7AeEXHA.js',
+  './assets/index-CUUheman.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-jDZ6NS58.js',
+  './assets/missions-BjrvEiu1.js',
   './assets/mitu-nav.js',
-  './assets/profile-CdSwQ4Mq.js',
-  './assets/quest-BVI2Heyk.js',
-  './assets/theme-C5BCHL2j.css',
-  './assets/theme-CLtrD4UJ.js',
+  './assets/profile-Z0jdINZK.js',
+  './assets/quest-D0v5keCi.js',
+  './assets/theme-BxVqecGG.css',
+  './assets/theme-CIV7zwKs.js',
   './assets/trip-xB_76Y1S.js',
   // @build-assets-end
 ];

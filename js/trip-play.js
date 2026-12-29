@@ -4,7 +4,7 @@
   規則在 js/trip.js，房間在 js/room.js；畫面是 src/ui/NextStop.jsx，用 window.mituTrip 溝通，內容變了會送出 mitu-trip 事件
   兩種玩法同一套：平常探索（自動挑附近的古蹟）、地標任務（固定路線、看線索找，出發前由 src/pages/Team.jsx 存好）
 */
-import { loadTrip, saveTrip, newTrip, pass, giveUp, current, nameOf, hints, wayTo, scoreOf, clean, slim, cluesOf, PTS } from './trip.js';
+import { loadTrip, saveTrip, newTrip, pass, giveUp, current, nameOf, hints, wayTo, scoreOf, clean, slim, cluesOf, PTS, FINAL_BONUS } from './trip.js';
 import { myRoom, watchRoom, patchRoom, quitRoom } from './room.js';
 import { questById } from './quests.js';
 
@@ -13,10 +13,22 @@ export const playMode = () => { try { return sessionStorage.getItem(PLAY) === 'q
 const paid = (t) => { try { const p = JSON.parse(localStorage.getItem(PAID) || 'null'); return p?.t === t ? p.n : 0; } catch (e) { return 0; } };
 
 export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, onEnd, onFinal, onRoute, toast }) {
-  let trip = null, on = false, state = 'wait', unsub = null, room = null, alone = false, story = null;
+  let trip = null, on = false, state = 'wait', unsub = null, room = null, alone = false, story = null, seen = {}, told = { k: '', t: 0 };
   const opt = () => ({ oldOf });
   const tell = () => dispatchEvent(new Event('mitu-trip'));
-  const share = () => { const r = myRoom(); if (r && trip) patchRoom(r.code, { trip: JSON.stringify(slim(trip)), stage: trip.idx }).catch(() => toast('連線不穩，隊友晚一點才會看到')); };
+  // 隊友狀態：只說「在路上／到附近了」和時間，不傳位置；跟路線放在同一格
+  const mine = () => { const me = getMe(), s = current(trip); return me && s && wayTo(me, s).d <= 100 ? 'near' : 'way'; };
+  const pack = () => { if (room) { told = { k: mine(), t: Date.now() }; seen = { ...seen, [room.uid]: told }; } return JSON.stringify({ ...slim(trip), st: seen }); };
+  function beat() { // 狀態變了馬上說，沒變每兩分鐘說一次
+    if (!room || !trip || state !== 'on' || room.members.filter((m) => !m.local).length < 2) return;
+    if (mine() === told.k && Date.now() - told.t < 120000) return;
+    patchRoom(room.code, { trip: pack(), stage: trip.idx }).catch(() => {});
+  }
+  function hear(st) {
+    if (!st || typeof st !== 'object') return;
+    for (const m of room.members) { const x = st[m.id]; if (x && Number.isFinite(x.t) && x.t <= Date.now() + 60000 && x.t > (seen[m.id]?.t || 0)) seen[m.id] = { k: x.k === 'near' ? 'near' : 'way', t: x.t }; }
+  }
+  const share = () => { const r = myRoom(); if (r && trip) patchRoom(r.code, { trip: pack(), stage: trip.idx }).catch(() => toast('連線不穩，隊友晚一點才會看到')); };
   // 還沒領的獎勵：自己拍過的、隊友拍過的都算大家的
   function award() {
     if (!trip) return;
@@ -44,14 +56,14 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
   function heard(r) { // 房間有變化
     room = r;
     let t = null;
-    try { t = clean(JSON.parse(r.trip || 'null')); } catch (e) {}
+    try { const raw = JSON.parse(r.trip || 'null'); hear(raw?.st); t = clean(raw); } catch (e) {}
     if (!t) { if (r.isHost && trip) share(); else { if (!r.isHost) { trip = null; saveTrip(null); state = 'wait'; onRoute(null); } build(); } return; }
     // 走得比較後面的算數；一樣後面就以房間為準
     if (trip && trip.t === t.t && trip.log.length > t.log.length) { share(); return; }
-    if (JSON.stringify(slim(t)) === JSON.stringify(slim(trip))) return;
+    if (JSON.stringify(slim(t)) === JSON.stringify(slim(trip))) { tell(); return; }
     const mates = trip && t.log.length > trip.log.length;
     set(t, { send: false });
-    if (mates) { endNav(); toast(t.log.at(-1)?.r === 'skip' ? (t.q ? '隊友決定跳過上一站' : '隊友決定放棄上一站，路線換了') : '隊友拍到了，往下一站！'); }
+    if (mates) { endNav(); toast(t.log.at(-1)?.r === 'skip' ? (t.q ? '隊友決定跳過上一站' : '隊友決定放棄上一站，路線換了') : `${r.members.find((m) => m.id === t.log.at(-1)?.by)?.name || '隊友'} 找到第 ${t.log.length} 站了！小組 +${PTS[t.log.at(-1)?.r] || 0} 分`); }
   }
   return {
     begin() {
@@ -65,24 +77,28 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
       onRoute(trip);
       tell();
     },
-    moved() { if (!on) return; if (state === 'wait') build(); tell(); }, // 每次定位更新
+    moved() { if (!on) return; if (state === 'wait') build(); beat(); tell(); }, // 每次定位更新
     view() {
       if (!on) return null;
       const me = getMe(), kind = playMode(), q = trip?.q ? questById(trip.q) : null, s = current(trip), old = s && trip.q ? oldOf(s.id) : null;
       const list = trip ? trip.stops.map((x, i) => { // 主線：每一站走到哪了；還沒到的，任務只說線索標題，難度變高後先不說地名
-        const r = trip.log.find((l) => l.id === x.id)?.r, done = i < trip.idx;
-        return { no: i + 1, st: done ? (r === 'skip' ? 'skip' : 'done') : i === trip.idx ? 'now' : 'next', name: done ? x.n : i === trip.idx ? nameOf(trip) : trip.q ? x.t : trip.level ? '走到了才知道' : x.n };
+        const l = trip.log.find((y) => y.id === x.id), r = l?.r, done = i < trip.idx;
+        return { pts: done ? PTS[r] || 0 : i === trip.idx && trip.q && trip.hint ? PTS.hint : PTS.pass, by: l?.by || '', no: i + 1, st: done ? (r === 'skip' ? 'skip' : 'done') : i === trip.idx ? 'now' : 'next', name: done ? x.n : i === trip.idx ? nameOf(trip) : trip.q ? x.t : trip.level ? '走到了才知道' : x.n };
       }) : [];
-      const base = { kind, room: room ? room.members.length : 0, title: q ? q.name : '平常探索', story, list };
+      const finalPts = q?.final ? FINAL_BONUS : 0, team = (room?.members || []).map((m) => {
+        const got = (trip?.log || []).filter((l) => l.by === m.id && l.r !== 'skip');
+        return { id: m.id, name: m.name, me: m.me, local: m.local, found: got.length, score: got.reduce((a, l) => a + (PTS[l.r] || 0), 0), ...(m.me ? { k: mine(), t: 1 } : seen[m.id]) };
+      });
+      const base = { kind, team, score: scoreOf(trip), max: list.length * PTS.pass + finalPts, finalPts, finalDone: trip?.final || '', room: room ? room.members.length : 0, title: q ? q.name : '平常探索', story, list };
       if (state !== 'on') return { ...base, state };
-      if (!s) return { ...base, state: 'end', score: scoreOf(trip), log: trip.log, final: q?.final && !trip.final ? { ...q.final, pieces: trip.stops.map((x) => x.piece) } : null };
+      if (!s) return { ...base, state: 'end', log: trip.log, final: q?.final && !trip.final ? { ...q.final, pieces: trip.stops.map((x) => x.piece) } : null };
       return { ...base, state: 'on', no: trip.idx + 1, total: trip.stops.length, level: trip.level, name: nameOf(trip), known: trip.q ? !!trip.hint : !trip.level || !!trip.hint,
         stop: old ? { ...s, img: old.src, old: true, label: old.label, credit: old.credit } : s, way: me ? wayTo(me, s) : null, hints: hints(trip), hint: trip.hint, clues: trip.q ? cluesOf(s) : [] };
     },
     target: () => (state === 'on' ? current(trip) : null),
     seeHint() { if (trip && !trip.hint) set({ ...trip, hint: 1 }); },
     go() { const s = current(trip); if (s) navigateTo(s.at, nameOf(trip) === s.n ? s.n : '下一站'); },
-    pass(how) { endNav(); set(pass(trip, how === 'pass' && trip.q && trip.hint ? 'hint' : how)); },
+    pass(how) { endNav(); set(pass(trip, how === 'pass' && trip.q && trip.hint ? 'hint' : how, room?.uid)); },
     skip() {
       const me = getMe();
       if (!trip || !me) { toast('還沒抓到你的位置，等一下再試'); return; }

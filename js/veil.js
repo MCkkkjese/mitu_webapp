@@ -55,6 +55,7 @@ a=max(a*${ALPHA.toFixed(2)},o)*k;c=vec4(mix(vec3(.976,.961,.922),vec3(.92,.66,.4
       wave = { at, done, far: mpp * map.getCanvas().clientHeight * 3.2, t0: performance.now(), timer: setTimeout(finish, MS + 500) }; // 畫面沒在畫（切到背景）也要做完
       map.triggerRepaint();
     },
+    move(at) { if (wave) wave.at = at; }, // 刷到一半才抓到真正的位置：中心跟著小人
     passed: (p) => (wave ? metres(p, wave.at) - radius() * 0.8 : null), // 小於 0：已經染過了
     full() { if (wave) return; offAt = 0; base = 1; map.triggerRepaint(); },
     off() { if (wave) { clearTimeout(wave.timer); wave = null; base = 1; } if (!base || offAt) return; from = 1; offAt = performance.now(); map.triggerRepaint(); },

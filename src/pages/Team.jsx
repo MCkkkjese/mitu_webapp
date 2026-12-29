@@ -150,7 +150,7 @@ export default function Team({ q, setQ }) {
     // 線索分給每個人；沒帶手機的人，線索在房主的手機上看
     const deal = dealClues(list), host = list.find((x) => x.me)?.host, mine = list.flatMap((m, i) => (!together || m.me || (m.local && host) ? deal[i] : []));
     saveMine([...new Set(mine)], list.find((x) => x.me)?.age === 'kid');
-    if (together && list.length > 1) startParty(list); else endParty();
+    if (together && list.length > 1) startParty(list); else { endParty(); if (myRoom()) quitRoom(); } // 一個人玩：離開之前的房間，才不會收到隊友的消息
     saveTrip(quest ? questTrip(theQuest) : null);
     left.current = true;
     goPage(`index.html?start=team&mode=${quest ? 'quest' : 'explore'}${together && list.length > 1 ? '&with=party' : ''}`);

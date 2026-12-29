@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom';
 import { Card, Btn } from './book';
 import { QuestMark } from './icons';
 import { StoryPanel, FinalPanel } from './QuestEnd';
+import TeamPanel from './TeamPanel';
 
 const fmt = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} 公尺` : `${(m / 1000).toFixed(1)} 公里`);
 const TURN = { 北: 0, 東北: 45, 東: 90, 東南: 135, 南: 180, 西南: 225, 西: 270, 西北: 315 };
@@ -39,7 +40,7 @@ const STEPS = ['走過去', '找到它', '拍照過關'];
 export function stepOf(v) {
   const what = v.kind === 'quest' ? v.name : v.known ? `到「${v.name}」` : '找照片裡的地方';
   if (!v.way) return { at: 0, title: '正在抓你的位置…', tip: '到空曠一點的地方會比較快' };
-  if (v.way.d > NEAR) return { at: 0, title: `往${v.way.dir}走 ${fmt(v.way.d)}，${what}`, tip: '沿著地圖上的橘色線走' };
+  if (v.way.d > NEAR) return { at: 0, title: `往${v.way.dir}走 ${fmt(v.way.d)}，${what}`, tip: v.way.d > 6000 ? '有點遠，先搭車到附近再走' : '沿著地圖上的橘色線走' };
   return { at: v.way.d > 35 ? 1 : 2, near: true, title: v.way.d > 35 ? '快到了！找到照片裡的地方' : '就是這裡，拍一張照過關', tip: v.stop.img ? '站到和照片一樣的角度再拍' : '看線索找到它，把它拍下來' };
 }
 const Tick = () => <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
@@ -78,11 +79,11 @@ function TaskPanel({ v, onClose, onClue }) {
             {i < all.length - 1 && <i className={`absolute top-1/2 left-[17px] h-full w-[3px] ${x.st === 'done' || x.st === 'skip' ? 'bg-forest/40' : 'bg-line/12'}`} aria-hidden="true" />}
             <span className={`relative z-[1] grid size-9 shrink-0 place-items-center rounded-full text-[16px] font-black ${x.st === 'done' ? 'bg-forest text-cream' : x.st === 'now' ? 'bg-[#D8703F] text-white' : 'bg-sage text-line-soft'}`}>{x.st === 'done' ? <Tick /> : x.no}</span>
             <span className="min-w-0 flex-1"><b className={`block truncate text-[17px] ${x.st === 'next' ? 'text-line-soft' : ''}`}>{x.name}</b></span>
-            <span className={`shrink-0 text-[14px] font-bold ${x.st === 'now' ? 'text-[#A3441A]' : 'text-line-soft'}`}>{{ done: '過關', skip: '跳過了', now: '現在', next: '' }[x.st]}</span>
+            <span className={`shrink-0 text-[14px] font-bold ${x.st === 'now' ? 'text-[#A3441A]' : 'text-line-soft'}`}>{x.st === 'skip' ? '跳過 0 分' : x.st === 'done' ? `+${x.pts} 分` : `找到 +${x.pts} 分`}</span>
           </li>
         ))}
       </ol>
-      <p className="m-0 mt-1 rounded-2xl bg-sage px-3.5 py-2.5 text-[15px]">{quest ? '全部走完，會有一隻迷路的獅仔跟你回家' : '每拍到一站就有 100 分，還可能遇到獅仔'}</p>
+      <p className="m-0 mt-1 rounded-2xl bg-sage px-3.5 py-2.5 text-[15px]">{quest ? `${v?.list?.length || 4} 站都走完就過關，迷路的獅仔會跟你回家` : `${v?.list?.length || 4} 站都走完就過關，還可能遇到獅仔`}</p>
       {side.length > 0 && (
         <section className="mt-5">
           <h3 className="m-0 flex items-baseline justify-between text-[18px] font-black">支線：認識沿途店家<span className="text-[15px] text-line-soft">{side.length - left.length} / {side.length}</span></h3>
@@ -132,7 +133,7 @@ function Detail({ v, onClose }) {
 }
 
 export default function NextStop() {
-  const [v, setV] = useState(null), [open, setOpen] = useState(false), [final, setFinal] = useState(false), [tasks, setTasks] = useState(false), [lost, setLost] = useState(false);
+  const [v, setV] = useState(null), [open, setOpen] = useState(false), [final, setFinal] = useState(false), [tasks, setTasks] = useState(false), [lost, setLost] = useState(false), [team, setTeam] = useState(false);
   const box = useRef(null);
   useEffect(() => {
     let key = '';
@@ -155,24 +156,26 @@ export default function NextStop() {
   else if (v.state === 'host') body = note('等房主的手機排好路線…', '', exit);
   else if (v.state === 'none') body = v.kind === 'quest' ? note('這個任務已經結束了', '退出後可以重新選一條路線', exit) : note('附近沒有適合的古蹟', '走到熱鬧一點的地方再試', <Btn css size="sm" onClick={() => t.again()}>再找一次</Btn>);
   else if (v.state === 'end') body = v.final ? note('每一站都走完了！', '最後一題，把碎片拼起來', <Btn css size="sm" onClick={() => setFinal(true)}>去解謎</Btn>)
-    : note(v.kind === 'quest' ? `${v.title}完成！` : '這一趟走完了！', `拿到 ${v.score} 分`, v.kind === 'quest' ? <Btn css size="sm" onClick={() => window.mituExit?.()}>完成</Btn> : <span className="flex shrink-0 gap-1.5">{exit}<Btn css size="sm" onClick={() => t.again()}>再走一趟</Btn></span>);
+    : note(v.kind === 'quest' ? `${v.title}完成！` : '這一趟走完了！', `${v.room > 1 ? '小組' : ''}拿到 ${v.score} / ${v.max} 分`, v.kind === 'quest' ? <Btn css size="sm" onClick={() => window.mituExit?.()}>完成</Btn> : <span className="flex shrink-0 gap-1.5">{exit}<Btn css size="sm" onClick={() => t.again()}>再走一趟</Btn></span>);
   else {
     const st = stepOf(v);
     body = (
       <Card css tint={0.86} className={`overflow-hidden ${st.near ? 'gm-near' : ''}`}>
         <div data-tip-area=""><div className="px-3 pt-2.5 pb-2">
-          <span className="flex items-center gap-1.5 text-[13px] font-bold text-line-soft"><b className="rounded-full bg-[#D8703F] px-2.5 py-0.5 text-white">現在要做</b><span className="truncate">第 {v.no} / {v.total} 站{v.level ? `・難度 ${v.level + 1}` : ''}{v.room > 1 ? `・${v.room} 人` : ''}</span></span>
+          <span className="flex items-center gap-1.5 text-[13px] font-bold text-line-soft"><b className="rounded-full bg-[#D8703F] px-2.5 py-0.5 text-white">現在要做</b><span className="min-w-0 flex-1 truncate">第 {v.no} / {v.total} 站{v.level ? `・難度 ${v.level + 1}` : ''}</span>
+            <button type="button" onClick={() => setTeam(true)} aria-label={`${v.room > 1 ? '小組' : '我的'}積分 ${v.score} 分，滿分 ${v.max} 分，看每一站幾分`} className="relative flex shrink-0 items-baseline gap-1 rounded-full border-0 bg-[#F6D58B] px-2.5 py-0.5 text-[13px] font-bold text-[#3A2606] before:absolute before:-inset-2.5 before:content-['']">{v.room > 1 ? '小組' : '積分'}<b className="text-[15px] tabular-nums">{v.score}</b><span className="text-[12px]">/ {v.max}</span></button></span>
           <p className="m-0 mt-1 flex items-start gap-1.5 font-serif text-[18px] leading-[1.25] font-black" role="status">{v.way && !st.near && <span className="mt-0.5 text-[#D8703F]"><Arrow dir={v.way.dir} size={19} /></span>}{st.title}</p>
         </div>
         <div className="flex items-center gap-2.5 px-3 pb-2">
           <button type="button" onClick={() => setOpen(true)} aria-label="看照片和線索" className="relative grid size-[58px] shrink-0 place-items-center overflow-hidden rounded-xl border-0 bg-sage p-0 text-forest">{v.stop.img ? <img src={v.stop.img} alt="" className="size-full object-cover" /> : <NoPhoto />}{v.stop.old && <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[12px] text-white">老照片</span>}</button>
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5"><span className="text-[14px] leading-snug">{st.tip}</span><StepBar at={st.at} /></div>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5"><span className="flex items-center justify-between gap-2 text-[14px] leading-snug"><span className="min-w-0">{st.tip}</span><b className="shrink-0 rounded-full bg-forest/14 px-2 py-0.5 text-[13px] whitespace-nowrap text-forest">找到 +{v.list[v.no - 1]?.pts} 分</b></span><StepBar at={st.at} /></div>
         </div></div>
-        <div className="grid grid-cols-4 gap-1.5 px-2 pb-2">
+        <div className={`grid gap-1.5 px-2 pb-2 ${v.room > 1 ? 'grid-cols-5' : 'grid-cols-4'}`}>
           {st.near ? <Act main icon={<><path d="M4 8h3l2-3h6l2 3h3v11H4Z" /><circle cx="12" cy="13" r="3.5" /></>} label="拍照" onClick={openCamera} /> : <Act main icon={<path d="M20.5 3.5 3.5 10.5l7 3 3 7Z" />} label="帶我去" onClick={() => t.go()} />}
           <Act icon={<><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></>} label={v.kind === 'quest' ? '看線索' : '看介紹'} onClick={() => setOpen(true)} />
           <Act icon={<><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="5.5" r="2.5" /><path d="M8 18.5h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7" /></>} label="整條路線" onClick={() => window.mituTripOverview?.()} />
           <Act icon={<><circle cx="12" cy="12" r="9" /><path d="M9.2 9.3a2.9 2.9 0 1 1 4 2.7c-.8.4-1.2 1-1.2 2M12 17.3v.1" /></>} label="找不到" onClick={() => setLost(true)} />
+          {v.room > 1 && <Act icon={<><circle cx="9" cy="8" r="3.4" /><path d="M2.8 20c.3-3.6 2.800-5.700 6.200-5.700s5.900 2.100 6.200 5.700M15.600 4.900a3.400 3.400 0 0 1 0 6.200M17.800 14.800c2 .7 3.200 2.500 3.400 5.200" /></>} label="隊友" onClick={() => setTeam(true)} />}
         </div>
       </Card>
     );
@@ -189,6 +192,7 @@ export default function NextStop() {
       {v?.state === 'on' && sides.length > 0 && <button type="button" onClick={() => setTasks(true)} className="mt-1.5 flex min-h-8 items-center gap-1.5 rounded-full border-0 bg-[#E0982B] px-3 text-[13px] font-black text-[#3A2606] shadow-[0_3px_10px_rgba(35,48,42,.2)]">支線・沿途店家 {sides.filter((x) => x.done).length} / {sides.length}</button>}
       {v?.story && <StoryPanel key={v.story.name} s={v.story} onClose={() => t.closeStory()} />}
       {lost && !v?.story && v?.state === 'on' && <LostPanel v={v} onClose={() => setLost(false)} />}
+      {team && !v?.story && v?.list && <TeamPanel v={v} onClose={() => setTeam(false)} />}
       {tasks && !v?.story && <TaskPanel v={v} onClose={() => setTasks(false)} onClue={() => { setTasks(false); setOpen(true); }} />}
       {open && !v?.story && v?.state === 'on' && <Detail v={v} onClose={() => setOpen(false)} />}
       {final && v?.final && <FinalPanel f={v.final} onClose={() => setFinal(false)} onDone={(ok) => { setFinal(false); t.solve(ok); }} />}

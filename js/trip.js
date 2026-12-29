@@ -9,7 +9,7 @@
 import { distM, dirName, questById, CLUES } from './quests.js';
 
 export const TRIP_KEY = 'mitu-trip', TRIP_MS = 12 * 3600e3;
-export const PTS = { pass: 100, hint: 80, report: 40 }; // 拍照過關／比對不過但人在現場
+export const PTS = { pass: 100, hint: 80, report: 40 }, FINAL_BONUS = 100; // 拍照過關／比對不過但人在現場
 const FIRST = 4, MAX_STOPS = 8;
 const OPEN = /^https:\/\/data\.boch\.gov\.tw\//; // 允許網頁讀取像素的照片來源
 
@@ -60,9 +60,10 @@ export function cluesOf(s) {
   return s?.clues ? (keys.length ? keys : Object.keys(CLUES)).map((k) => ({ k, label: CLUES[k].label, text: s.clues[k][m?.kid ? 'kid' : 't'] })) : [];
 }
 export const current = (trip) => (trip && trip.idx < trip.stops.length ? trip.stops[trip.idx] : null);
-export function pass(trip, how = 'pass') {
+// by：組隊時是誰找到的（房間裡的代號）
+export function pass(trip, how = 'pass', by = '') {
   const s = current(trip);
-  return s ? { ...trip, idx: trip.idx + 1, hint: 0, log: [...trip.log, { id: s.id, r: how }] } : trip;
+  return s ? { ...trip, idx: trip.idx + 1, hint: 0, log: [...trip.log, { id: s.id, r: how, ...(by ? { by } : {}) }] } : trip;
 }
 // 放棄這一站：剩下的重新挑，更遠，而且多一站
 export function giveUp(trip, places, from, opt = {}) {
@@ -73,7 +74,7 @@ export function giveUp(trip, places, from, opt = {}) {
   const next = pickStops(places, from, { ...opt, level, n, used: trip.stops.slice(0, trip.idx + 1).map((x) => x.id) });
   return { ...trip, level, hint: 0, stops: [...trip.stops.slice(0, trip.idx + 1), ...(next.length ? next : trip.stops.slice(trip.idx + 1))], idx: trip.idx + 1, log: [...trip.log, { id: s.id, r: 'skip' }] };
 }
-export const scoreOf = (trip) => (trip?.log || []).reduce((a, x) => a + (PTS[x.r] || 0), 0);
+export const scoreOf = (trip) => (trip?.log || []).reduce((a, x) => a + (PTS[x.r] || 0), trip?.final === 'ok' ? FINAL_BONUS : 0);
 // 難度 0 直接說地名；難度 1 以上要先看提示
 export const nameOf = (trip) => { const s = current(trip); return !s ? '' : trip.q ? (trip.hint ? s.n : s.t) : trip.level && !trip.hint ? '這是哪裡？' : s.n; };
 export function wayTo(from, s) { const d = distM(from, s.at); return { d, dir: dirName(from, s.at) }; }
@@ -86,15 +87,16 @@ export function hints(trip) {
 }
 
 const okStop = (s) => s && typeof s.n === 'string' && Array.isArray(s.at) && s.at.every(Number.isFinite) && (OPEN.test(s.img) || /^img\/old\/[\w.]+$/.test(s.img) || /^data:image\/(jpeg|png|webp);base64,/.test(s.img));
+const cleanLog = (log, n) => (Array.isArray(log) ? log : []).slice(0, n).filter((x) => x && ['pass', 'hint', 'report', 'skip'].includes(x.r)).map((x) => ({ id: String(x.id).slice(0, 60), r: x.r, ...(typeof x.by === 'string' && x.by ? { by: x.by.slice(0, 40) } : {}) }));
 export function clean(t) { // 房間裡的路線是別人寫的，要檢查
   if (t?.q) {
     const q = questById(String(t.q));
     if (!q?.ready || !(t.t > 0) || Date.now() - t.t > TRIP_MS) return null;
-    const log = (Array.isArray(t.log) ? t.log : []).slice(0, q.stops.length).filter((x) => x && ['pass', 'hint', 'report', 'skip'].includes(x.r)).map((x) => ({ id: String(x.id).slice(0, 60), r: x.r }));
+    const log = cleanLog(t.log, q.stops.length);
     return { ...questTrip(q), t: t.t, idx: Math.max(0, Math.min(q.stops.length, t.idx | 0)), hint: t.hint ? 1 : 0, log, final: ['ok', 'skip'].includes(t.final) ? t.final : '' };
   }
   if (!t || !Array.isArray(t.stops) || !t.stops.length || !t.stops.every(okStop) || !(t.idx >= 0) || !(t.t > 0) || Date.now() - t.t > TRIP_MS) return null;
-  return { t: t.t, level: Math.max(0, Math.min(4, t.level | 0)), idx: Math.min(t.stops.length, t.idx | 0), hint: t.hint ? 1 : 0, stops: t.stops.slice(0, MAX_STOPS), log: Array.isArray(t.log) ? t.log.slice(0, MAX_STOPS) : [] };
+  return { t: t.t, level: Math.max(0, Math.min(4, t.level | 0)), idx: Math.min(t.stops.length, t.idx | 0), hint: t.hint ? 1 : 0, stops: t.stops.slice(0, MAX_STOPS), log: cleanLog(t.log, MAX_STOPS) };
 }
 export function loadTrip() { try { return clean(JSON.parse(localStorage.getItem(TRIP_KEY) || 'null')); } catch (e) { return null; } }
 export function saveTrip(t) { try { if (t) localStorage.setItem(TRIP_KEY, JSON.stringify(slim(t))); else localStorage.removeItem(TRIP_KEY); } catch (e) {} }
