@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-36';
+const VERSION = '2026.12.29-37';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-37', items: [
+    '修正：拍照時老照片有時候沒有輪廓線',
+  ] },
   { version: '2026.12.29-36', items: [
     '路上會隨機遇見獅仔：沒收集過的會跟著你找家，老朋友會送你點心',
     '路上多了獅仔的點心：雞蛋糕、烤香腸、紅龜粿，走過去就撿得到',
@@ -694,27 +697,27 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
+  './assets/GameScreen-MRxOHYhP.js',
+  './assets/QuestList-D91LuY-U.js',
+  './assets/TabBar-CclPuhaJ.js',
+  './assets/UpdateBanner-DqncsF1w.js',
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-BbVzOZ_4.js',
   './assets/firebase-app-B0cC95l6.js',
-  './assets/friends-B7ibXR-H.js',
+  './assets/friends-BgWV7ieZ.js',
   './assets/friends-o927XrEM.js',
-  './assets/game-CHtyPwXJ.js',
-  './assets/GameScreen-YBxgnHv3.js',
-  './assets/index-BQ0ie4uJ.js',
+  './assets/game-By53xr26.js',
+  './assets/index-D-tnCW5O.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-CTkoIm4l.js',
+  './assets/missions-LpKehdC2.js',
   './assets/mitu-nav.js',
-  './assets/profile-D6kgmHdW.js',
-  './assets/quest-BEt9Nh4V.js',
-  './assets/QuestList-D91LuY-U.js',
+  './assets/profile-BdMJ360u.js',
+  './assets/quest-B-pkEDut.js',
   './assets/room-B2om4n_w.js',
-  './assets/TabBar-CclPuhaJ.js',
-  './assets/theme-C4dY0Pv6.js',
-  './assets/theme-jpSqQWwj.css',
+  './assets/theme-BSEbuHpH.css',
+  './assets/theme-DZWlGvg4.js',
   './assets/trip-CcIa8sLg.js',
-  './assets/UpdateBanner-DqncsF1w.js',
   // @build-assets-end
 ];
 
@@ -860,7 +863,7 @@ let imgCount = -1;
 async function imageFetch(req) {
   const cache = await caches.open(IMG_CACHE);
   const hit = await cache.match(req);
-  if (hit) return hit;
+  if (hit && !(req.mode === 'cors' && hit.type === 'opaque')) return hit; // 拍照比對要讀像素，存過不能讀的版本就重新抓
   const res = await fetch(req);
   if (res && (res.ok || res.type === 'opaque')) {
     cache.put(req, res.clone()).then(() => trimCache(cache, MAX_IMGS, (n) => (imgCount = n), () => imgCount));

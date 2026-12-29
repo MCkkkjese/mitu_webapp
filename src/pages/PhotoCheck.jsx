@@ -107,7 +107,7 @@ export default function PhotoCheck({ title = '拍照驗證', tip, gps, gpsLabel 
     let on = true; const url = src || fallback;
     if (!url) return undefined;
     const put = (img, plain) => { if (!on) return; let art = null, ref = null; if (!plain) { try { art = artOf(img); ref = outline(img); } catch (e) {} } setPic({ img, w: img.naturalWidth, h: img.naturalHeight, art, ref, url: img.src }); };
-    loadImage(url).then((i) => put(i, false)).catch(() => { const i = new Image(); i.onload = () => put(i, true); i.onerror = () => { if (on && demo) loadImage(samplePhoto()).then((x) => put(x, false)); }; i.src = url; });
+    loadImage(url).catch(() => wait(600).then(() => loadImage(/^http/.test(url) ? `${url}${url.includes('?') ? '&' : '?'}again=1` : url))).then((i) => put(i, false)).catch(() => { const i = new Image(); i.onload = () => put(i, true); i.onerror = () => { if (on && demo) loadImage(samplePhoto()).then((x) => put(x, false)); }; i.src = url.replace(/[?&]mitu=1$/, ''); }); // 不能讀像素的版本用原本的網址，不和要比對的混在一起
     return () => { on = false; };
   }, [src, fallback, demo]);
   useEffect(() => {
