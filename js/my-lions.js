@@ -23,9 +23,9 @@ export const FOODS = [
   { id: 'kueh', name: '紅龜粿', pt: 60, img: 'icons/game/food/kueh.png' },
 ];
 export const GEARS = [
-  { id: 'bell', name: '平安鈴鐺', pt: 10, img: 'icons/game/gear/bell.svg' },
-  { id: 'scarf', name: '花布領巾', pt: 25, img: 'icons/game/gear/scarf.svg' },
-  { id: 'cape', name: '廟會披風', pt: 60, img: 'icons/game/gear/cape.svg' },
+  { id: 'bell', name: '平安鈴鐺', pt: 10, img: 'icons/game/gear/bell.png' },
+  { id: 'scarf', name: '花布領巾', pt: 25, img: 'icons/game/gear/scarf.png' },
+  { id: 'cape', name: '廟會披風', pt: 60, img: 'icons/game/gear/cape.png' },
 ];
 export const foodOf = (id) => FOODS.find((f) => f.id === id);
 export const gearOf = (id) => GEARS.find((g) => g.id === id);

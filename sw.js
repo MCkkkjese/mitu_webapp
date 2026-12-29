@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-14';
+const VERSION = '2026.12.29-15';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-15', items: [
+    '獅仔點心（雞蛋糕、烤香腸、紅龜粿）與獅仔裝備（平安鈴鐺、花布領巾、廟會披風）的介面圖示全面換成手繪水彩風格',
+  ] },
   { version: '2026.12.29-14', items: [
     '點地圖上的「地標任務」會跳出接任務的視窗：看得到難度、關卡和獎勵，在起點附近按一下就出發',
     '迷霧回來了，縮小地圖就看得到',
@@ -535,9 +538,9 @@ const ASSETS = [
   './icons/icon-512.png',
   './icons/game/butt.png',
   './icons/game/tea.png',
-  './icons/game/gear/bell.svg',
-  './icons/game/gear/cape.svg',
-  './icons/game/gear/scarf.svg',
+  './icons/game/gear/bell.png',
+  './icons/game/gear/cape.png',
+  './icons/game/gear/scarf.png',
   './icons/game/lions/kh_umbrella.webp',
   './icons/game/lions/kinmen.webp',
   './icons/game/lions/lg_dance.webp',
