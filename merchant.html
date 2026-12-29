@@ -36,6 +36,22 @@
     <section class="ad-panel" id="shApp" hidden>
       <div class="ch-tiles is-3" id="shTiles"></div>
       <figure class="card ad-card" id="shChart"></figure>
+      <section class="card ad-card ad-form" id="shAi">
+        <div class="ad-row-between"><h3>請 AI 幫忙寫故事、畫圖片</h3><span class="ad-badge">示範版</span></div>
+        <p class="ad-muted">跟 AI 說說你的店，它會寫成一段故事，再畫三張圖。你確認之後才會放進店家介紹。真的 AI 還沒接上，現在先用固定句型和遊戲裡的店面模型代替，只會用你寫的內容。</p>
+        <label class="ad-field"><span>這間店是怎麼開始的？</span><textarea id="aiFrom" rows="2" maxlength="200" placeholder="例如 1978 年，阿公在廟口擺攤賣冬瓜茶"></textarea></label>
+        <label class="ad-field"><span>招牌是什麼？怎麼做的？（可不填）</span><textarea id="aiSign" rows="2" maxlength="160" placeholder="例如 冬瓜每天早上現熬四個小時"></textarea></label>
+        <label class="ad-field"><span>想對客人說什麼？（可不填）</span><input type="text" id="aiSay" maxlength="80" placeholder="例如 熱的時候來喝一杯，不買也沒關係" /></label>
+        <label class="ad-field"><span>說故事的口氣</span><select class="ad-select" id="aiTone"><option value="warm">溫馨</option><option value="fun">活潑</option><option value="old">懷舊</option></select></label>
+        <button type="button" class="fr-cta ad-submit" id="aiGo">幫我產生</button>
+        <div class="ad-form" id="aiOut" hidden>
+          <label class="ad-field"><span>AI 寫的故事（可以直接改）</span><textarea id="aiStory" rows="5" maxlength="600"></textarea></label>
+          <div class="ad-field"><span>選一張喜歡的圖</span><div class="ai-pics" id="aiPics"></div></div>
+          <label class="ad-check"><input type="checkbox" id="aiOk" /><span>我看過了，故事內容是真的，可以給玩家看</span></label>
+          <div class="ad-bottom-btns"><button type="button" class="fr-btn fr-btn-line" id="aiUseStory" disabled>用這段故事</button><button type="button" class="fr-btn fr-btn-line" id="aiUsePic" disabled>用這張圖</button></div>
+        </div>
+      </section>
+      <section class="card ad-card" id="shSee"></section>
       <form class="ad-form" id="shForm" novalidate>
         <div class="card ad-card ad-form">
           <h3>店家介紹</h3>

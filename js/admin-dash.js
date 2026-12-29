@@ -24,7 +24,7 @@ export function stageStats(events, q) {
   return out;
 }
 
-let days = 14;
+let days = 14, stuckId = ''; // stuckId：自己選的任務；沒選就看最多人玩的那條
 export async function renderDash(api, { pending, shops }) {
   const box = $('tab-home');
   box.classList.add('is-loading');
@@ -44,9 +44,15 @@ export async function renderDash(api, { pending, shops }) {
     for (const e of stamps) hot[e.k] = (hot[e.k] || 0) + 1;
     const top = await Promise.all(Object.entries(hot).sort((a, b) => b[1] - a[1]).slice(0, 8).map(async ([k, v]) => ({ name: await placeName(k), v })));
     ranked($('chHot'), { title: '最熱門的地點', note: '蓋章次數最多的前 8 名', rows: top, head: ['地點', '蓋章次數'] });
-    const q = QUESTS.find((x) => x.ready), st = stageStats(events, q), worst = st.reduce((b, s, i) => (s.stuck > (st[b]?.stuck || 0) ? i : b), -1);
+    const runs = {}, ready = QUESTS.filter((x) => x.ready);
+    for (const e of events) if (e.t === 'start' || e.t === 'finish') (runs[e.k] ||= { start: 0, finish: 0 })[e.t]++;
+    const popular = Object.entries(runs).map(([id, r]) => ({ q: ready.find((x) => x.id === id), ...r })).filter((x) => x.q).sort((a, b) => b.start - a.start);
+    ranked($('chQuests'), { title: '最多人玩的任務', unit: '隊', note: '出發最多的前 8 條', head: ['任務', '出發', '走完'], empty: '還沒有隊伍出發', rows: popular.slice(0, 8).map((x) => ({ name: x.q.name, v: x.start, sub: `${x.q.area}・${x.finish} 隊走完`, cells: [x.start, x.finish] })) });
+    const q = ready.find((x) => x.id === stuckId) || popular[0]?.q || ready[0], qStarts = runs[q.id]?.start || 0;
+    $('adStuckQuest').innerHTML = [...popular.map((x) => x.q), ...ready.filter((x) => !runs[x.id])].map((x) => `<option value="${x.id}"${x === q ? ' selected' : ''}>${x.name}（${runs[x.id]?.start || 0} 隊）</option>`).join('');
+    const st = stageStats(events, q), worst = st.reduce((b, s, i) => (s.stuck > (st[b]?.stuck || 0) ? i : b), -1);
     ranked($('chStuck'), { title: '最多隊伍卡在哪一關', unit: '隊', hot: worst, note: worst < 0 ? `「${q.name}」目前沒有隊伍卡住` : `「${q.name}」最多隊伍停在${st[worst].name}`,
-      rows: starts ? st.map((s) => ({ name: s.name, v: s.stuck, sub: `${s.here} 隊走到這裡，${s.pass} 隊過關`, cells: [s.here, s.pass, s.stuck, s.retake, s.hint, s.report] })) : [],
+      rows: qStarts ? st.map((s) => ({ name: s.name, v: s.stuck, sub: `${s.here} 隊走到這裡，${s.pass} 隊過關`, cells: [s.here, s.pass, s.stuck, s.retake, s.hint, s.report] })) : [],
       head: ['關卡', '走到', '過關', '卡住', '重拍次數', '看提示', '回報'], empty: '還沒有隊伍出發' });
     $('adDashNote').textContent = events.length >= (api.EVENT_LIMIT || 3000) ? `紀錄很多，只算最近 ${api.EVENT_LIMIT} 筆。` : '只算有登入的玩家；示範模式不列入。數據不含姓名和位置。';
   } catch (e) {
@@ -56,6 +62,7 @@ export async function renderDash(api, { pending, shops }) {
   box.classList.remove('is-loading');
 }
 export function bindDash(reload) {
+  $('adStuckQuest').addEventListener('change', (e) => { stuckId = e.target.value; reload(); });
   $('adRange').addEventListener('click', (e) => {
     const b = e.target.closest('[data-days]');
     if (!b) return;

@@ -2939,7 +2939,7 @@ function startTrip() {
   trip = window.mituTrip = createTrip({
     getMe: () => (sim || !firstFix ? me : null), // 還沒抓到定位前是預設位置，不能拿來排路線
     places: () => allPoints.filter((f) => f.properties.k === 'heritage' || overlayFor(f.properties.id)), oldOf: overlayFor, navigateTo, endNav, toast,
-    onRoute: drawTrip,
+    onRoute: drawTrip, onEvent: (t, k) => { if (k && realPlay()) track(t, k); }, // 後台「卡在哪一關」用，不含姓名和位置
     onFinal: () => { if (!sim) save.bonus = (save.bonus || 0) + 100; playSfx('unlock'); pop('最後的謎題解開了！', '你們太厲害了', sim ? '展示不計分' : '+100 分', iconUrl('sp-clue')); renderStats(); persist(); },
     onAward: (s, pts, quest) => {
       if (quest) { // 地標任務：解開一題算 100 分（save.puzzles），看過提示、用回報的少一點

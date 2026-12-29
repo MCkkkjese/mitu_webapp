@@ -10,11 +10,16 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-28';
+const VERSION = '2026.12.29-29';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-29', items: [
+    '商家後台可以請 AI 寫店家故事、畫三張圖，店家確認後才使用（示範版）',
+    '商家後台看得到玩家看到的樣子，還有店在哪些任務路線旁邊',
+    '管理員後台多了 AI 排任務路線（示範版）、減碳與獅仔、每一條任務的卡關情況',
+  ] },
   { version: '2026.12.29-28', items: [
     '一個人玩不會再跳隊友通知，遊戲裡的電腦隊友拿掉了',
     '「現在要做」看得到總積分，也寫清楚找到這一站加幾分',
@@ -587,6 +592,10 @@ const ASSETS = [
   './js/admin.js',
   './js/admin-dash.js',
   './js/admin-content.js',
+  './js/admin-routes.js',
+  './js/admin-eco.js',
+  './js/merchant-ai.js',
+  './js/quest-maker.js',
   './js/backend-demo.js',
   './js/charts.js',
   './js/safe.js',

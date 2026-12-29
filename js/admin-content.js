@@ -15,7 +15,7 @@ export const loadPlaces = () => (placesP ||= Promise.all(['heritage', 'places', 
   .then((l) => new Map(l.flatMap((x) => x.items).map((x) => [x.id, x]))));
 export async function placeName(key) {
   if (key.startsWith('shop-')) return shopNames[key.slice(5)] || '合作店家（已移除）';
-  const m = /^(\w+)-(\d+)$/.exec(key), q = m && questById(m[1]), s = q?.stops.find((x) => x.n === +m[2]);
+  const m = /^(.+)-(\d+)$/.exec(key), q = m && questById(m[1]), s = q?.stops.find((x) => x.n === +m[2]);
   return s ? `${q.name}・第 ${s.n} 關 ${s.name}` : (await loadPlaces()).get(key)?.n || key;
 }
 // 搜尋地點：打字 → 選一個

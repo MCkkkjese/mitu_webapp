@@ -7,6 +7,9 @@ import { esc, safeImg, safeUrl, localDay, weakPassword } from './safe.js';
 import { renderDash, bindDash } from './admin-dash.js';
 import { initContent } from './admin-content.js';
 import { initActivities } from './admin-activities.js';
+import { initRoutes } from './admin-routes.js';
+import { renderEco } from './admin-eco.js';
+import { LOFTS, loftLv } from './my-lions.js';
 
 if (window.top !== window.self) {
   document.body.textContent = '';
@@ -59,7 +62,8 @@ function ask(title, text, yes) {
     d.oncancel = (e) => { e.preventDefault(); done(false); };
   });
 }
-const content = initContent(api, { toast, ask }), acts = initActivities(api, { toast, ask });
+const content = initContent(api, { toast, ask }), acts = initActivities(api, { toast, ask }), routes = initRoutes(api, { toast, ask });
+$('vLoft').max = LOFTS.length;
 
 /* ---------- 登入 ---------- */
 async function enter() {
@@ -133,6 +137,8 @@ function switchTab(name) {
   document.querySelector(`.ad-tabs [data-ad-tab="${name}"]`).scrollIntoView({ inline: 'center', block: 'nearest' });
   if (name === 'consents') content.loadConsents();
   if (name === 'acts') acts.load();
+  if (name === 'routes') routes.load();
+  if (name === 'eco') renderEco(cloudUsers);
 }
 $('viewAdminApp').addEventListener('click', (e) => { const b = e.target.closest('[data-ad-tab]'); if (b) switchTab(b.dataset.adTab); });
 
@@ -219,6 +225,8 @@ function loadTargetIntoEditor(targetId) {
   $('vButtsTotal').value = Number(game.buttsTotal) || 0;
   $('vCoins').value = Number(game.coins) || 0;
   $('vBottles').value = Number(game.bottles) || 0;
+  $('vBottlesTotal').value = Number(game.bottlesTotal) || 0;
+  $('vLoft').value = loftLv(game);
   $('vClues').value = Number(game.clues) || 0;
   $('vPuzzles').value = Number(game.puzzles) || 0;
   $('vBuddies').value = Number(game.buddies) || 0;
@@ -340,7 +348,8 @@ $('btnSaveValues').addEventListener('click', async () => {
   g.buttsTotal = Math.max(g.butts, Math.round(Number($('vButtsTotal').value) || 0));
   g.coins = Math.max(0, Math.round(Number($('vCoins').value) || 0));
   g.bottles = Math.max(0, Math.round(Number($('vBottles').value) || 0));
-  g.bottlesTotal = Math.max(g.bottles, Number(g.bottlesTotal) || 0);
+  g.bottlesTotal = Math.max(g.bottles, Math.round(Number($('vBottlesTotal').value) || 0));
+  g.loft = loftLv({ loft: $('vLoft').value });
   g.clues = Math.max(0, Math.round(Number($('vClues').value) || 0));
   g.puzzles = Math.max(0, Math.round(Number($('vPuzzles').value) || 0));
   g.buddies = Math.max(0, Math.min(ALL_BUDDY_IDS.length, Math.round(Number($('vBuddies').value) || 0)));

@@ -7,6 +7,9 @@
 */
 import { safeImg, fixUrl, shrinkImage, newCode, newSalt, localDay } from './safe.js';
 import { columns, tiles } from './charts.js';
+import { esc } from './safe.js';
+import { QUESTS, distM, fmtM } from './quests.js';
+import { initMerchantAi } from './merchant-ai.js';
 
 if (window.top !== window.self) { document.body.textContent = ''; throw new Error('後台不能放在別的網頁裡'); }
 const DEMO = new URLSearchParams(location.search).get('demo') === '1';
@@ -29,7 +32,7 @@ function fill(s) {
   const c = s.coupon;
   $('shHasC').checked = !!c; $('shCoupon').hidden = !c; v('shCT', c?.title); v('shCD', c?.desc); v('shCU', c?.until); salt = c?.salt || ''; code = '';
   $('shActive').checked = s.active !== false;
-  showCode();
+  showCode(); see();
 }
 async function numbers() {
   try {
@@ -39,15 +42,34 @@ async function numbers() {
   } catch (e) { console.warn(e); $('shTiles').innerHTML = ''; $('shChart').innerHTML = '<p class="ad-empty">人數讀不到，請稍後再試。</p>'; }
 }
 
+/* ---------- 玩家會看到什麼、會從哪裡走過來 ---------- */
+const shopAt = () => { const [lat, lng] = $('shLoc').value.trim().split(/[,，\s]+/).map(Number); return lat > 21.5 && lat < 26.6 && lng > 118 && lng < 122.3 ? [lng, lat] : null; };
+function offLine(at, line) { // 離路線最近幾公尺
+  const kx = 111320 * Math.cos((at[1] * Math.PI) / 180), xy = ([a, b]) => [(a - at[0]) * kx, (b - at[1]) * 111320];
+  let best = Infinity;
+  for (let i = 1; i < line.length; i++) { const [ax, ay] = xy(line[i - 1]), [bx, by] = xy(line[i]), dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))); best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy)); }
+  return best;
+}
+function see() {
+  const v = (id) => $(id).value.trim(), at = shopAt(), near = at ? QUESTS.filter((q) => q.ready && distM(at, q.stops[0].at) < 9000).map((q) => ({ q, d: offLine(at, q.stops.map((s) => s.at)) })).sort((a, b) => a.d - b.d) : [], on = near.filter((x) => x.d < 160);
+  $('shSee').innerHTML = `<h3>玩家會看到的樣子</h3><div class="sh-see">${photo ? `<img src="${esc(photo)}" alt="" />` : '<span class="sh-nopic">還沒有照片</span>'}
+    <div><b>${esc(v('shName') || '你的店名')}</b><small>${esc([v('shCat') || '在地小店', v('shHours')].filter(Boolean).join('・'))}</small><p>${esc(v('shIntro').slice(0, 90) || '店家故事會出現在這裡')}${v('shIntro').length > 90 ? '…' : ''}</p>${$('shHasC').checked && v('shCT') ? `<em>優惠：${esc(v('shCT'))}</em>` : ''}</div></div>
+    <p class="ad-muted">${!at ? '填好地圖位置，就能看到你的店在哪些任務路線旁邊。' : on.length ? `你的店在這些任務路線旁邊，玩家走過時可能會收到支線邀請：${on.map((x) => `「${esc(x.q.name)}」`).join('')}。${$('shHasC').checked ? '' : '有優惠券的店會優先出現。'}` : near[0] ? `目前沒有任務路線經過你的店。最近的是「${esc(near[0].q.name)}」，離你約 ${fmtM(near[0].d)}。玩家還是可以在地圖上找到你。` : '這附近還沒有任務路線。玩家還是可以在地圖上找到你。'}</p>`;
+}
+let seeTimer = 0;
+$('shForm').addEventListener('input', () => { clearTimeout(seeTimer); seeTimer = setTimeout(see, 250); });
+initMerchantAi({ toast, info: () => ({ name: $('shName').value.trim(), category: $('shCat').value.trim() }),
+  useStory: (t) => { $('shIntro').value = t; see(); }, usePhoto: (p) => { photo = safeImg(p); $('shPhoto').src = photo; $('shPhoto').hidden = false; $('shPhotoName').textContent = '換一張照片'; see(); } });
+
 $('shFile').addEventListener('change', async (e) => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
-  try { photo = await shrinkImage(f, 900, 440000); $('shPhoto').src = photo; $('shPhoto').hidden = false; $('shPhotoName').textContent = '換一張照片'; } catch (x) { toast(x.message); }
+  try { photo = await shrinkImage(f, 900, 440000); $('shPhoto').src = photo; $('shPhoto').hidden = false; $('shPhotoName').textContent = '換一張照片'; see(); } catch (x) { toast(x.message); }
 });
 $('shHere').addEventListener('click', () => {
   if (!navigator.geolocation) { toast('這台裝置不支援定位'); return; }
   toast('定位中…');
-  navigator.geolocation.getCurrentPosition((p) => { $('shLoc').value = `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`; toast(`位置填好了，誤差約 ${Math.round(p.coords.accuracy)} 公尺`); },
+  navigator.geolocation.getCurrentPosition((p) => { $('shLoc').value = `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`; see(); toast(`位置填好了，誤差約 ${Math.round(p.coords.accuracy)} 公尺`); },
     () => toast('拿不到位置，請允許定位，或自己貼上座標'), { enableHighAccuracy: true, timeout: 12000 });
 });
 $('shHasC').addEventListener('change', () => { $('shCoupon').hidden = !$('shHasC').checked; });

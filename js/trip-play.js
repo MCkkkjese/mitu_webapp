@@ -12,7 +12,7 @@ const PAID = 'mitu-trip-paid', PLAY = 'mitu-play';
 export const playMode = () => { try { return sessionStorage.getItem(PLAY) === 'quest' ? 'quest' : 'explore'; } catch (e) { return 'explore'; } };
 const paid = (t) => { try { const p = JSON.parse(localStorage.getItem(PAID) || 'null'); return p?.t === t ? p.n : 0; } catch (e) { return 0; } };
 
-export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, onEnd, onFinal, onRoute, toast }) {
+export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, onEnd, onFinal, onRoute, onEvent = () => {}, toast }) {
   let trip = null, on = false, state = 'wait', unsub = null, room = null, alone = false, story = null, seen = {}, told = { k: '', t: 0 };
   const opt = () => ({ oldOf });
   const tell = () => dispatchEvent(new Event('mitu-trip'));
@@ -96,13 +96,14 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
         stop: old ? { ...s, img: old.src, old: true, label: old.label, credit: old.credit } : s, way: me ? wayTo(me, s) : null, hints: hints(trip), hint: trip.hint, clues: trip.q ? cluesOf(s) : [] };
     },
     target: () => (state === 'on' ? current(trip) : null),
-    seeHint() { if (trip && !trip.hint) set({ ...trip, hint: 1 }); },
+    seeHint() { if (trip && !trip.hint) { if (trip.q) onEvent('hint', current(trip)?.id); set({ ...trip, hint: 1 }); } },
     go() { const s = current(trip); if (s) navigateTo(s.at, nameOf(trip) === s.n ? s.n : '下一站'); },
-    pass(how) { endNav(); set(pass(trip, how === 'pass' && trip.q && trip.hint ? 'hint' : how, room?.uid)); },
+    pass(how) { const s = current(trip); endNav(); if (trip?.q && s) { onEvent(how === 'report' ? 'report' : 'pass', s.id); if (trip.idx === trip.stops.length - 1) onEvent('finish', trip.q); } set(pass(trip, how === 'pass' && trip.q && trip.hint ? 'hint' : how, room?.uid)); },
     skip() {
       const me = getMe();
       if (!trip || !me) { toast('還沒抓到你的位置，等一下再試'); return; }
-      endNav(); set(giveUp(trip, places(), me, opt()));
+      endNav(); if (trip.q && trip.idx === trip.stops.length - 1) onEvent('finish', trip.q);
+      set(giveUp(trip, places(), me, opt()));
       toast(trip.q ? '跳過了，這一站沒有分數' : '換一條路線：會遠一點，也不會先告訴你地名');
     },
     closeStory() { story = null; tell(); },

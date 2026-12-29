@@ -74,9 +74,11 @@
     <section id="viewAdminApp" hidden>
       <nav class="ad-tabs" role="tablist" aria-label="後台功能">
         <button type="button" class="is-on" data-ad-tab="home" role="tab" aria-selected="true">總覽</button>
+        <button type="button" class="" data-ad-tab="eco" role="tab" aria-selected="false">減碳與獅仔</button>
         <button type="button" class="" data-ad-tab="users" role="tab" aria-selected="false">玩家</button>
         <button type="button" class="" data-ad-tab="values" role="tab" aria-selected="false">遊戲數值</button>
         <button type="button" class="" data-ad-tab="merchants" role="tab" aria-selected="false">商家審核 <em class="ad-dot" id="adPendingCount" hidden>0</em></button>
+        <button type="button" class="" data-ad-tab="routes" role="tab" aria-selected="false">任務路線・AI</button>
         <button type="button" class="" data-ad-tab="acts" role="tab" aria-selected="false">活動</button>
         <button type="button" class="" data-ad-tab="shops" role="tab" aria-selected="false">合作店家</button>
         <button type="button" class="" data-ad-tab="photos" role="tab" aria-selected="false">老照片</button>
@@ -96,9 +98,38 @@
         <figure class="card ad-card" id="chStamps"></figure>
         <div class="ad-two">
           <figure class="card ad-card" id="chHot"></figure>
-          <figure class="card ad-card" id="chStuck"></figure>
+          <div class="ad-stack"><label class="ad-field"><span>看哪一條任務卡關</span><select class="ad-select" id="adStuckQuest"></select></label><figure class="card ad-card" id="chStuck"></figure></div>
         </div>
+        <figure class="card ad-card" id="chQuests"></figure>
         <p class="ad-muted" id="adDashNote" role="status"></p>
+      </div>
+
+      <!-- 減碳與獅仔（js/admin-eco.js） -->
+      <div class="ad-panel" id="tab-eco" hidden>
+        <div class="ch-tiles" id="ecTiles"></div>
+        <figure class="card ad-card" id="ecSteps"></figure>
+        <div class="ad-two"><figure class="card ad-card" id="ecTrash"></figure><figure class="card ad-card" id="ecLoft"></figure></div>
+        <p class="ad-muted" id="ecNote" role="status"></p>
+      </div>
+
+      <!-- 任務路線、AI 排路線（js/admin-routes.js） -->
+      <div class="ad-panel" id="tab-routes" hidden>
+        <form class="card ad-card ad-form" id="arForm">
+          <div class="ad-row-between"><h3>請 AI 排一條任務路線</h3><span class="ad-badge">示範版</span></div>
+          <p class="ad-muted">真的 AI 還沒接上。地點、照片和故事是文化資產局的真資料，排路線和寫線索先用固定規則代替。</p>
+          <div class="ad-grid2">
+            <label class="ad-field"><span>縣市</span><select class="ad-select" id="arCounty"></select></label>
+            <label class="ad-field"><span>主題</span><select class="ad-select" id="arTheme"></select></label>
+            <label class="ad-field"><span>給誰玩</span><select class="ad-select" id="arWho"></select></label>
+            <label class="ad-field"><span>幾站</span><select class="ad-select" id="arWant"><option>3</option><option selected>4</option><option>5</option></select></label>
+          </div>
+          <button class="fr-cta ad-submit" type="submit" id="arGo">幫我排路線</button>
+          <ol class="ar-steps" id="arSteps" hidden></ol>
+        </form>
+        <div id="arOut"></div>
+        <h3 class="ad-h">我存的路線</h3>
+        <div class="ad-list" id="arSaved"></div>
+        <div class="card ad-card"><div class="ad-row-between"><h3>現有的任務</h3><select class="ad-select ar-city" id="rtCity" aria-label="縣市"></select></div><p class="ad-muted" id="rtNote" role="status"></p><div id="rtList"></div></div>
       </div>
 
       <!-- 頁籤 1：遊戲數值與等級調整 -->
@@ -155,6 +186,14 @@
             <label class="ad-field">
               <span>目前持有保特瓶（個）</span>
               <input type="number" id="vBottles" min="0" max="99999" />
+            </label>
+            <label class="ad-field">
+              <span>累積撿過保特瓶（個）</span>
+              <input type="number" id="vBottlesTotal" min="0" max="99999" />
+            </label>
+            <label class="ad-field">
+              <span>賽鴿場等級</span>
+              <input type="number" id="vLoft" min="1" step="1" />
             </label>
             <label class="ad-field">
               <span>謎題線索卡（張）</span>
