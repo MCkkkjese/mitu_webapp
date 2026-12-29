@@ -350,34 +350,9 @@ export function useGlassTempo(own?: GlassTempo): GlassTempo {
   return useSyncExternalStore(onGlassTempo, () => tempoOf(own), () => own ?? 'default')
 }
 
+// 2026-12-29：原本換字時每個字從模糊浮出來（filter 動畫），iPhone 上會停在看不見的那一格，按鈕變成沒有字。改成直接換，字一定看得到
 export function GlassSwap({ children }: { children?: ReactNode }) {
-  const [shown, setShown] = useState({ look: children, turn: 0 })
-  // Several things side by side (an icon and a word) each change by themselves, and stay the host's own children: its gap still lies between them.
-  const many = Array.isArray(children)
-  // (Derived during render: the new look is on the screen in the same paint as the change.)
-  if (!many && !sameLook(shown.look, children)) setShown({ look: children, turn: shown.turn + 1 })
-  if (many) return <>{children.map((child, i) => <GlassSwap key={i}>{child}</GlassSwap>)}</>
-  if (shown.turn === 0 || children === null || children === undefined || typeof children === 'boolean') return <>{children}</>
-  if (typeof children === 'string' || typeof children === 'number') {
-    const text = String(children)
-    return (
-      <>
-        <span key={shown.turn} aria-hidden>
-          {Array.from(text, (char, i) => (
-            <span key={i} data-glass-letter="" style={{ '--glass-c': i } as CSSProperties}>
-              {char}
-            </span>
-          ))}
-        </span>
-        <span className="sr-only">{text}</span>
-      </>
-    )
-  }
-  return (
-    <span key={shown.turn} data-glass-in="" style={{ display: 'inline-flex' }}>
-      {children}
-    </span>
-  )
+  return <>{children}</>
 }
 
 /**

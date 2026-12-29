@@ -1,18 +1,14 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   接任務視窗：點地圖上紅色的「地標任務」標誌就跳出來（js/game.js 發出 mitu-quest-open，detail 是任務代號）
-  - 一個人：在起點附近（或展示模式）直接出發，不用再過一頁；未成年要家長同意，所以先到選玩法頁
-  - 組隊：直接到 QR Code 房間（quest.html?way=team）；離起點還遠時，大按鈕改成帶路
+  - 接下任務：到「選擇玩法」頁選一個人或組隊（quest.html?id=…），和從開始遊戲進去的是同一頁
+  - 離起點還遠時，大按鈕改成帶路
 */
 import { leave } from '../data/leave';
 import { useEffect, useRef, useState } from 'react';
 import { Btn, Card } from './book';
 import { IconClose, IconPuzzle, QuestMark } from './icons';
-import { QUESTS, RESUME_URL, distM, fmtM } from '../data/quest';
-import { saveTrip, saveMine, questTrip } from '../../js/trip.js';
-import { endParty } from '../../js/lion-rarity.js';
-import { quitRoom } from '../../js/room.js';
-import { track } from '../../js/cloud-content.js';
+import { QUESTS, distM, fmtM } from '../data/quest';
 
 const START_M = 300; // 和 src/pages/Team.jsx 一樣
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } };
@@ -34,14 +30,7 @@ export default function QuestCard() {
   }, [id]);
   if (!q) return null;
   const me = window.mituMe?.(), sim = !!window.mituIsSim?.(), d = me && !sim ? distM(me, q.stops[0].at) : null, here = sim || (d != null && d <= START_M);
-  const hard = q.km > 2.2 ? 3 : q.km > 1.4 ? 2 : 1, cleared = !!read('mitu-game').questClear?.[q.id], minor = ['kid', 'teen'].includes(read('mitu-team-me').age);
-  const solo = async () => {
-    if (minor) { leave(`quest.html?id=${q.id}`); return; }
-    setBusy(true);
-    await Promise.race([quitRoom(), new Promise((r) => setTimeout(r, 1200))]); // 之前的房間先離開，不然會跟到別隊的路線
-    endParty(); saveMine([], false); saveTrip(questTrip(q)); track('start', q.id);
-    leave(RESUME_URL);
-  };
+  const hard = q.km > 2.2 ? 3 : q.km > 1.4 ? 2 : 1, cleared = !!read('mitu-game').questClear?.[q.id];
   return (
     <div className="fixed inset-0 z-[62] grid place-items-center overflow-x-hidden overflow-y-auto bg-[#1c120c]/65 px-5 py-10" onClick={() => setId('')}>
       <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`地標任務：${q.name}`} onClick={(e) => e.stopPropagation()} className="qc-in relative w-full max-w-[350px] pt-[50px] outline-none">
@@ -67,10 +56,9 @@ export default function QuestCard() {
               <span className="flex items-center gap-1.5 rounded-full bg-[#F6D58B]/60 px-3 py-1.5"><IconPuzzle size={18} />拿 {q.stops.length * 40} 分過關</span>
               <span className="flex items-center gap-1.5 rounded-full bg-[#F6D58B]/60 px-3 py-1.5"><img src="icons/game/food/kueh.png" alt="" className="size-5 object-contain" />支線送紅龜粿</span>
             </div>
-            {here ? <Btn css tone="coral" disabled={busy} onClick={solo} className="qc-go mt-4 !h-[60px] w-full !rounded-[20px] !bg-[#B5482E] !text-[21px] !font-black">{busy ? '出發中…' : '接下任務！'}</Btn>
+            {here ? <Btn css tone="coral" disabled={busy} onClick={() => { setBusy(true); leave(`quest.html?id=${q.id}`); }} className="qc-go mt-4 !h-[60px] w-full !rounded-[20px] !bg-[#B5482E] !text-[21px] !font-black">{busy ? '馬上開始…' : '接下任務！'}</Btn>
               : <Btn css tone="coral" onClick={() => { setId(''); window.mituNavQuest?.(q.id); }} className="qc-go mt-4 !h-[60px] w-full !rounded-[20px] !bg-[#B5482E] !text-[19px] !font-black">帶我去起點{d != null ? `（${fmtM(d)}）` : ''}</Btn>}
             {!here && <p className="m-0 mt-1.5 text-center text-[14px] text-line-soft">走到起點 {START_M} 公尺內，就能接下任務</p>}
-            <Btn css tone="cream" size="md" className="mt-2 w-full" onClick={() => { leave(`quest.html?id=${q.id}&way=team`); }}>約朋友一起解</Btn>
           </div>
         </Card>
       </div>

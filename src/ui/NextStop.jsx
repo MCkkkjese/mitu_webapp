@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import { Card, Btn } from './book';
 import { QuestMark } from './icons';
 import { StoryPanel, FinalPanel } from './QuestEnd';
-import TeamPanel from './TeamPanel';
+import TeamPanel, { RoutePanel } from './TeamPanel';
 import QuestResult from './QuestResult';
 
 const fmt = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} 公尺` : `${(m / 1000).toFixed(1)} 公里`);
@@ -136,7 +136,7 @@ function Detail({ v, onClose }) {
 }
 
 export default function NextStop() {
-  const [v, setV] = useState(null), [open, setOpen] = useState(false), [final, setFinal] = useState(false), [tasks, setTasks] = useState(false), [lost, setLost] = useState(false), [team, setTeam] = useState(false), [far, setFar] = useState(false); // far：正在看整條路線
+  const [v, setV] = useState(null), [open, setOpen] = useState(false), [final, setFinal] = useState(false), [tasks, setTasks] = useState(false), [lost, setLost] = useState(false), [team, setTeam] = useState(false), [route, setRoute] = useState(false), [far, setFar] = useState(false); // far：正在看整條路線
   const box = useRef(null);
   useEffect(() => {
     let key = '';
@@ -171,7 +171,7 @@ export default function NextStop() {
             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line/12"><i className={`block h-full rounded-full transition-[width] duration-700 ${v.score >= v.goal ? 'bg-forest' : 'bg-[#D8703F]'}`} style={{ width: `${Math.min(100, (v.score / v.goal) * 100)}%` }} /></div>
           </div>}
           <div className="flex items-center gap-2.5">
-            <span className="flex w-9 shrink-0 flex-col items-center leading-none text-line-soft" aria-label={`第 ${v.no} 站，總共 ${v.total} 站`}><b className="text-[22px] font-black text-[#C25A2B] tabular-nums">{v.no}</b><small className="mt-0.5 text-[12px] font-bold whitespace-nowrap">共 {v.total} 站</small></span>
+            <button type="button" onClick={() => setRoute(true)} aria-label={`第 ${v.no} 站，總共 ${v.total} 站，看每一站幾分`} className="flex h-[62px] w-[50px] shrink-0 flex-col items-center justify-center rounded-xl border-0 bg-[#D8703F]/16 p-0 leading-none text-line active:scale-95"><b className="text-[22px] font-black text-[#B4481F] tabular-nums">{v.no}</b><small className="mt-0.5 text-[12px] font-bold whitespace-nowrap">共 {v.total} 站</small><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#B4481F" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></button>
             <button type="button" onClick={() => setOpen(true)} aria-label="看照片和線索" className="relative grid size-[62px] shrink-0 place-items-center overflow-hidden rounded-xl border-0 bg-sage p-0 text-forest">{v.stop.img ? <img src={v.stop.img} alt="" className="size-full object-cover" /> : <NoPhoto />}{v.stop.old && <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[12px] text-white">老照片</span>}</button>
             <p className="m-0 flex min-w-0 flex-1 items-start gap-1.5 font-serif text-[19px] leading-[1.3] font-black" role="status">{v.way && !st.near && <span className="mt-1 text-[#D8703F]"><Arrow dir={v.way.dir} size={19} /></span>}<span className="min-w-0">{st.title}</span></p>
           </div>
@@ -182,7 +182,7 @@ export default function NextStop() {
           <Act icon={<><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></>} label={v.kind === 'quest' ? '看線索' : '看介紹'} onClick={() => setOpen(true)} />
           <Act icon={<><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="5.5" r="2.5" /><path d="M8 18.5h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7" /></>} label={far ? '回來' : '整條路線'} main={far} onClick={() => window.mituTripOverview?.()} />
           <Act icon={<><circle cx="12" cy="12" r="9" /><path d="M9.2 9.3a2.9 2.9 0 1 1 4 2.7c-.8.4-1.2 1-1.2 2M12 17.3v.1" /></>} label="找不到" onClick={() => setLost(true)} />
-          <button type="button" onClick={() => setTeam(true)} aria-label={`${v.room > 1 ? '小組' : '我的'}積分 ${v.score} 分，滿分 ${v.max} 分${v.room > 1 ? '，看隊友狀態' : ''}`} className="flex h-[48px] min-w-0 flex-col items-center justify-center gap-1 rounded-[14px] border-0 bg-[#F2C766] p-0 leading-none text-[#3A2606] shadow-[0_2px_8px_rgba(35,48,42,.12)] active:scale-95"><b className="text-[18px] font-black tabular-nums">{v.score}</b><span className="text-[12.5px] font-bold whitespace-nowrap">{v.room > 1 ? '小組積分' : '積分'}</span></button>
+          <button type="button" onClick={() => setTeam(true)} aria-label={`${v.room > 1 ? '小組' : '我的'}積分 ${v.score} 分，滿分 ${v.max} 分${v.room > 1 ? '，看隊友狀態' : ''}`} className="flex h-[48px] min-w-0 flex-col items-center justify-center gap-1 rounded-[14px] border-0 bg-gradient-to-b from-[#FBDD8C] to-[#EDB94C] p-0 leading-none text-[#3A2606] shadow-[0_3px_0_#B98423,0_5px_10px_rgba(35,48,42,.16)] active:translate-y-0.5 active:shadow-none"><span className="flex items-center gap-1"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M9 4h6v16H9zM2 10h6v10H2zM16 13h6v7h-6z" /></svg><b key={v.score} className="pc-bump text-[17px] font-black tabular-nums">{v.score}</b></span><span className="text-[12.5px] font-bold whitespace-nowrap">{v.room > 1 ? '看排名' : '看積分'}</span></button>
         </div>
       </Card>
     );
@@ -200,7 +200,8 @@ export default function NextStop() {
       {v?.state === 'end' && v.result && !v.final && !v.story && <QuestResult key={v.result.t} v={v} onAgain={() => t.again()} />}
       {v?.story && <StoryPanel key={v.story.name} s={v.story} onClose={() => t.closeStory()} />}
       {lost && !v?.story && v?.state === 'on' && <LostPanel v={v} onClose={() => setLost(false)} />}
-      {team && !v?.story && v?.list && <TeamPanel v={v} onClose={() => setTeam(false)} />}
+      {team && !v?.story && v?.list && <TeamPanel v={v} onClose={() => setTeam(false)} onRoute={() => { setTeam(false); setRoute(true); }} />}
+      {route && !v?.story && v?.list && <RoutePanel v={v} onClose={() => setRoute(false)} onMap={v.state === 'on' ? () => { setRoute(false); window.mituTripOverview?.(true); } : null} />}
       {tasks && !v?.story && <TaskPanel v={v} onClose={() => setTasks(false)} onClue={() => { setTasks(false); setOpen(true); }} />}
       {open && !v?.story && v?.state === 'on' && <Detail v={v} onClose={() => setOpen(false)} />}
       {final && v?.final && <FinalPanel f={v.final} onClose={() => setFinal(false)} onDone={(ok) => { setFinal(false); t.solve(ok); }} />}
