@@ -1,7 +1,7 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
-  立體地圖：立起來的樓房＋特色地標（22 縣市各一個，再加幾個大家都認得的）＋其他景點的公版模型（js/poi3d.js）；平面模式不會載入
-  - 樓房：用地圖資料的樓高（render_height），太高的壓矮才不會擋住小人；很多縣市只有預設高度，看起來會差不多高
+  地圖上立起來的東西：特色地標（22 縣市各一個，再加幾個大家都認得的）＋店家、廟、YouBike 站的公版模型（js/poi3d.js）；全平面模式不會載入
+  - 路邊普通的房子不立起來，維持地圖原本的平面色塊，重要的地方才看得清楚
   - 地標：Three.js 手刻，一個一個函式，單位是公尺（示意大小，不是真實比例）；每個合併成一個模型，一次畫完
     模型的 +z 朝南（地圖預設從南往北看，看到的就是正面）；要加新地標就在 LANDMARKS 加一行
   - 地標會從迷霧裡露出來：js/fog.js 用 peeks() 知道要擦掉哪裡
@@ -65,35 +65,13 @@ export const LANDMARKS = [
 ];
 export function landmarkGeometry(id) { const k = maker(); M[id](k); return k.done(); }
 
-/* ---------- 樓房的牆面貼圖 ---------- */
-const mix = (a, b, t) => `#${new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()}`;
-function wall(base, win, line) {
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.scale(2, 2);
-  g.fillStyle = base; g.fillRect(0, 0, 64, 64); g.fillStyle = win; g.strokeStyle = line; g.lineWidth = 2.5;
-  for (const x of [9, 39]) { g.fillRect(x, 16, 17, 26); g.strokeRect(x, 16, 17, 26); g.beginPath(); g.moveTo(x + 8.5, 16); g.lineTo(x + 8.5, 42); g.stroke(); }
-  g.globalAlpha = 0.5; g.beginPath(); g.moveTo(0, 62); g.lineTo(64, 62); g.stroke();
-  return g.getImageData(0, 0, 128, 128);
-}
-
 const MIN_ZOOM = 11; // 再拉遠地標會擠在一起
 // 拉遠時放大，才看得到
 const grow = (z) => 1.25 * Math.min(42, Math.max(1, 2 ** ((16.6 - z) * 0.96)));
 
 export function addCity3d(map, maplibregl, pois = null) {
   const before = map.getLayer('highway-name-path') ? 'highway-name-path' : undefined;
-  let on = false, ren = null, cfg = null;
-  function images() {
-    const b = cfg.building, w = { 'b3-w0': wall(mix(b, '#FFFFFF', 0.35), '#9FBCB4', '#4C6B57'), 'b3-w1': wall(mix(b, '#D99A6C', 0.35), '#F3E3B8', '#7A5638'), 'b3-w2': wall(mix(b, '#B9CDBB', 0.6), '#88AAA6', '#3E5E50') };
-    for (const [k, v] of Object.entries(w)) { if (map.hasImage(k)) map.updateImage(k, v); else map.addImage(k, v); }
-  }
-  const h0 = ['coalesce', ['get', 'render_height'], 5], kind = ['%', ['round', h0], 3];
-  // 太高的樓壓矮，才不會擋住小人和街道
-  const h = (add) => ['interpolate', ['linear'], h0, 0, 4 + add, 5, 9 + add, 20, 18 + add, 60, 30 + add, 200, 48 + add, 520, 60 + add];
-  const rise = (add) => ['interpolate', ['linear'], ['zoom'], 14.5, 0, 16, h(add)];
-  const layer = { type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14.5, filter: ['!=', ['get', 'hide_3d'], true], layout: { visibility: 'none' } };
-  const roofs = () => ['match', kind, 0, mix(cfg.building, '#B25F3A', 0.75), 1, mix(cfg.building, '#5E8A72', 0.7), mix(cfg.building, '#A98A55', 0.45)];
-
+  let on = false, ren = null;
   const scene = new THREE.Scene(), cam = new THREE.Camera(), rotX = new THREE.Matrix4().makeRotationX(Math.PI / 2);
   scene.add(new THREE.HemisphereLight(0xfff6e2, 0x8a7a5c, 1.9));
   const sun = new THREE.DirectionalLight(0xffecc8, 2.2); sun.position.set(-0.6, 1, 0.8); scene.add(sun);
@@ -124,7 +102,7 @@ export function addCity3d(map, maplibregl, pois = null) {
         ren.resetState(); ren.clearDepth(); ren.render(scene, cam);
         poi.show(false);
       }
-      // 遠的先畫；每個都先清掉深度，地標才不會被埋在同一塊地的真實樓房裡
+      // 遠的先畫；每個都先清掉深度，近的才會蓋在遠的上面
       const v = viewOf(map);
       for (const o of list) o.y = v.scale([o.lng, o.lat]); // 0 = 在鏡頭後面
       for (const o of list.sort((x, y) => x.y - y.y)) {
@@ -138,33 +116,13 @@ export function addCity3d(map, maplibregl, pois = null) {
       }
     },
   };
-  const ids = ['b3-wall', 'b3-roof', 'b3-landmarks'];
-  // 視角壓到最低時鏡頭會跑到別的樓房後面：樓房變半透明，才看得到小人和街道
-  let see = 1;
-  const fade = () => {
-    const o = 1 - Math.round(Math.max(0, Math.min(1, (map.getPitch() - 76) / 4)) * 8) / 8 * 0.62; // 平常走路的視角（75 度）樓房是實心的，街道才分明
-    if (o === see || !map.getLayer('b3-wall')) return;
-    see = o;
-    map.setPaintProperty('b3-wall', 'fill-extrusion-opacity', o);
-    map.setPaintProperty('b3-roof', 'fill-extrusion-opacity', o);
-  };
-  map.on('pitch', fade);
-
   return {
-    set(next, style) {
-      on = next; cfg = style;
-      if (on) images();
-      if (on && !map.getLayer('b3-wall')) {
-        map.addLayer({ ...layer, id: 'b3-wall', paint: { 'fill-extrusion-pattern': ['match', kind, 0, 'b3-w1', 1, 'b3-w2', 'b3-w0'], 'fill-extrusion-height': rise(0) } }, before);
-        map.addLayer({ ...layer, id: 'b3-roof', paint: { 'fill-extrusion-color': roofs(), 'fill-extrusion-height': rise(0.9), 'fill-extrusion-base': rise(0), 'fill-extrusion-vertical-gradient': false } }, before);
-        map.addLayer(custom, before);
-        map.setLight({ anchor: 'map', position: [1.3, 210, 40], intensity: 0.32, color: '#FFF3DC' });
-      }
-      if (!map.getLayer('b3-wall')) return;
-      for (const id of ids) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
-      if (on) map.setPaintProperty('b3-roof', 'fill-extrusion-color', roofs());
+    set(next) {
+      on = next;
+      if (on && !map.getLayer('b3-landmarks')) map.addLayer(custom, before);
+      if (!map.getLayer('b3-landmarks')) return;
+      map.setLayoutProperty('b3-landmarks', 'visibility', on ? 'visible' : 'none');
       if (!on) poi?.pick(false);
-      fade();
       map.triggerRepaint();
     },
     // 給迷霧用：哪些地方要讓地標露出來

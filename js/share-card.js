@@ -24,7 +24,7 @@ function loadImg(src) {
   });
 }
 
-export async function generateShareCard({ name = '偵探', look, co2Kg = 0, butts = 0, counties = 0, buddies = 0, maxBuddies = 0, meters = 0, stamps = 0 } = {}) {
+export async function generateShareCard({ name = '偵探', look, co2Kg = 0, trash = 0, counties = 0, buddies = 0, maxBuddies = 0, meters = 0, stamps = 0 } = {}) {
   const W = 720, H = 960;
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
@@ -82,7 +82,7 @@ export async function generateShareCard({ name = '偵探', look, co2Kg = 0, butt
   roundRect(ctx, 64, 376, W - 128, 196, 28); ctx.fill();
   ctx.fillStyle = '#EFE7D6';
   ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
-  ctx.fillText('累積減少碳排放量（以汽車 0.21 kg/km 為基準）', W / 2, 418);
+  ctx.fillText('累積減少碳排放量（以開車每人每公里 0.115 kg 為基準）', W / 2, 418);
   ctx.fillStyle = '#F7DF9C';
   ctx.font = '900 72px "Noto Sans TC", sans-serif';
   ctx.fillText(`${Number(co2Kg || 0).toFixed(2)} kg`, W / 2, 502);
@@ -94,7 +94,7 @@ export async function generateShareCard({ name = '偵探', look, co2Kg = 0, butt
   // 四格戰績
   const distText = meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`;
   const cells = [
-    ['撿拾菸蒂', `${butts} 根`],
+    ['撿垃圾', `${trash} 個`],
     ['點亮台灣', `${counties} / 22 縣市`],
     ['獅仔夥伴', maxBuddies ? `${buddies} / ${maxBuddies} 款` : `${buddies} 款`],
     ['低碳探索', `${distText}・${stamps} 章`],
@@ -133,7 +133,7 @@ export async function shareOrDownloadCard(opts) {
         await navigator.share({
           files: [file],
           title: '我的 MiTu 謎途減碳戰報',
-          text: `我在 MiTu 謎途累積減少了 ${Number(opts.co2Kg || 0).toFixed(2)} kg CO₂e 碳排，撿了 ${opts.butts || 0} 根菸蒂！`,
+          text: `我在 MiTu 謎途累積減少了 ${Number(opts.co2Kg || 0).toFixed(2)} kg CO₂e 碳排，撿了 ${opts.trash || 0} 個垃圾！`,
         });
         return { method: 'share' };
       }

@@ -72,7 +72,7 @@ function Ranking({ me, friends, onPick }) {
       <div className="mt-2 flex items-start justify-between gap-3">
         <details className="min-w-0 flex-1 text-[13px] text-line-soft">
           <summary className="cursor-pointer py-1.5 font-bold">怎麼算的？</summary>
-          <p className="m-0 pb-1 leading-relaxed">用手機定位量你走了多遠，{STEPS_PER_KM.toLocaleString()} 步算 1 公里。同一段路開車，每公里約排 {CAR_KG_PER_KM} 公斤二氧化碳，走路就省下來了。</p>
+          <p className="m-0 pb-1 leading-relaxed">用手機定位量你走了多遠，{STEPS_PER_KM.toLocaleString()} 步算 1 公里。同一段路開車，每公里約排 {CAR_KG_PER_KM} 公斤二氧化碳，走路就省下來了。排行只比走路，搭捷運、公車省下的看「活動」頁。</p>
         </details>
         {rows.length > 3 && <button type="button" className="shrink-0 border-0 bg-transparent py-1.5 text-[13px] font-bold text-forest" onClick={() => setAll(!all)}>{all ? '收起來' : `看全部 ${rows.length} 名`}</button>}
       </div>

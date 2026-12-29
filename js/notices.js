@@ -7,15 +7,15 @@
   設定頁可以關（mitu-settings 的 tDaily、tAct、tRank、tFriend），晚上 10 點到早上 8 點不產生提醒
   現在只會出現在 App 裡的「通知」。手機推播要有伺服器定時送，之後接上時沿用這些規則
 */
-import { dayKey, dayStats, weekKeys, weekWalk, stepsOf, co2Of } from './week.js';
+import { dayKey, dayStats, weekKeys, weekWalk, stepsOf } from './week.js';
 
 const KEEP = 60, WEEK = 7 * 864e5;
 const NEWS = { quest: (x) => `完成了地標任務「${x}」`, county: (x) => `點亮了${x}`, share: (x) => `達成成就「${x}」`, trip: (x) => `走完一趟平常探索，找到 ${x} 個古蹟` };
 const n = (v) => v.toLocaleString('en-US');
 
 function summary(s, when) {
-  const bits = [s.puz && `解了 ${s.puz} 題`, s.butts && `撿了 ${s.butts} 根菸蒂`, s.stamps && `蓋了 ${s.stamps} 個章`, s.lion && `遇到 ${s.lion} 隻新獅仔`].filter(Boolean);
-  return `${when}走了 ${n(s.steps)} 步，省下 ${co2Of(s.m).toFixed(2)} 公斤碳排${bits.length ? `，還${bits.join('、')}` : ''}。`;
+  const bits = [s.puz && `解了 ${s.puz} 題`, s.trash && `撿了 ${s.trash} 個垃圾`, s.stamps && `蓋了 ${s.stamps} 個章`, s.lion && `遇到 ${s.lion} 隻新獅仔`].filter(Boolean);
+  return `${when}走了 ${n(s.steps)} 步，省下 ${s.kg.toFixed(2)} 公斤碳排${bits.length ? `，還${bits.join('、')}` : ''}。`;
 }
 
 // friends：[{ uid, name, week, weekM, news, since, byMe }]；activities：[{ id, title, area, areaName, fromMs, toMs, target, n }]
@@ -26,7 +26,7 @@ export function makeNotices({ save, friends = [], activities = [], settings = {}
   const today = dayKey(now), yest = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
 
   if (on('tDaily') && !quiet) {
-    const a = dayStats(save, today), b = dayStats(save, yest), some = (s) => s.steps + s.butts + s.puz + s.stamps + s.lion > 0;
+    const a = dayStats(save, today), b = dayStats(save, yest), some = (s) => s.steps + s.kg + s.trash + s.puz + s.stamps + s.lion > 0;
     if (h >= 14 && h < 20 && a.steps < 100) add(`walk-${today}`, 'walk', '今天還沒出門走走', '走一小段路，獅仔也想透透氣。', 'map');
     if (h >= 20 && some(a)) add(`sum-${today}`, 'sum', '今天的總結', summary(a, '今天'), 'today');
     if (some(b) && !has.has(`sum-${yest}`)) add(`sum-${yest}`, 'sum', '昨天的總結', summary(b, '昨天'), 'today');

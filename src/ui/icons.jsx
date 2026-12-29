@@ -47,6 +47,12 @@ export const IconSteps = (p) => <Line {...p}><path d="M7.5 13.5c-1.8 0-3-2.2-3-5
 export const IconLeaf = (p) => <Line {...p}><path d="M5 19C4 10 9 4.5 20 4c.5 10-4.5 15.5-12 14.500M5 19c2-5 5-8 9.5-10M4 21l1-2" /></Line>;
 export const IconPawPrint = (p) => <Line {...p}><circle cx="5.8" cy="11" r="1.7" /><circle cx="9.8" cy="6.5" r="1.9" /><circle cx="14.2" cy="6.5" r="1.9" /><circle cx="18.2" cy="11" r="1.7" /><path d="M12 11.500c-2.9 0-5 3-5 5.3 0 2.5 2.8 2.1 5 2.100s5 .4 5-2.100c0-2.3-2.1-5.3-5-5.300Z" /></Line>;
 export const IconButt = (p) => <Line {...p}><path d="M3 15h13v4H3ZM7.5 15v4M18.5 15v4M21 15v4" /><path d="M18.5 12c0-2.5-3-2-3-4.5 0-1.7 1.5-2 1.5-3.500M21.5 12c0-2-1.3-2.7-2.2-3.5" /></Line>;
+export const IconBottle = (p) => <Line {...p}><path d="M10 2.500h4v3h-4ZM10 5.500v1.500c0 1.500-3 2-3 5v7.500a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V12c0-3-3-3.500-3-5V5.500M7 13h10M7 17.500h10" /></Line>;
+export const IconCoin = (p) => <Line {...p}><circle cx="12" cy="12" r="9" /><path d="M12 6.800v10.400M14.800 9.200c-.5-.8-1.500-1.200-2.800-1.200-1.700 0-2.900.7-2.900 2s1.200 1.800 2.900 2 2.900.8 2.900 2.100-1.200 2-2.900 2c-1.400 0-2.500-.5-3-1.400" /></Line>;
+export const IconMetro = (p) => <Line {...p}><path d="M8 3.500h8a3 3 0 0 1 3 3V15a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6.500a3 3 0 0 1 3-3ZM5 11.500h14M9 3.500v8M8.500 14.800v.1M15.500 14.800v.1M8 18l-2 3M16 18l2 3" /></Line>;
+export const IconBus = (p) => <Line {...p}><path d="M6 4h12a2 2 0 0 1 2 2v11H4V6a2 2 0 0 1 2-2ZM4 11.500h16M12 4v7.500M6.500 17v2.500M17.500 17v2.500M7.800 14.300v.1M16.200 14.300v.1M2 8v3M22 8v3" /></Line>;
+// 撿垃圾：菸蒂和保特瓶的統稱
+export const IconTrash = (p) => <Line {...p}><path d="M4 7h16M9 7V4.500h6V7M6 7l1 13.500h10L18 7M10 11v5.500M14 11v5.500" /></Line>;
 export const IconPuzzle = (p) => <Line {...p}><path d="M9 5a2 2 0 1 1 4 0h5v5a2 2 0 1 0 0 4v5h-5a2 2 0 1 0-4 0H4v-5a2 2 0 1 0 0-4V5Z" /></Line>;
 export const IconLandmark = (p) => <Line {...p}><path d="M3 9.5 12 4l9 5.500M5 10v8M10 10v8M14 10v8M19 10v8M3 20.500h18" /></Line>;
 export const IconSound = (p) => <Line {...p}><path d="M4 9.500v5h3.500L12 18.500v-13L7.5 9.500ZM15.5 9a4 4 0 0 1 0 6M18 6.500a7.5 7.5 0 0 1 0 11" /></Line>;
@@ -55,6 +61,6 @@ export const IconJar = (p) => <Line {...p}><path d="M8 3.500h8v3H8ZM8.5 6.500C6 
 export const IconStampMark = (p) => <Line {...p}><path d="M9.5 14c1-3-1.5-4-1.5-6.500a4 4 0 0 1 8 0C16 10 13.5 11 14.5 14M5 14h14v4H5ZM6 21h12" /></Line>;
 export const IconPiece = (p) => <Line {...p}><path d="M5 4h14v11.500l-3-1.5-3.5 3-3-2.500L5 17ZM5 20.500h14M9 8.500h6" /></Line>;
 export const IconClue = (p) => <Line {...p}><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M9 9.200c.2-1 .9-1.5 1.7-1.5 1 0 1.7.6 1.7 1.5 0 1.2-1.7 1.3-1.7 2.500M10.7 13.600v.1" /></Line>;
-export const MISSION_ICON = { walk: IconSteps, leaf: IconLeaf, sound: IconSound, nav: IconNavigate, item: IconJar, butt: IconButt, stamp: IconStampMark, piece: IconPiece, clue: IconClue };
+export const MISSION_ICON = { walk: IconSteps, leaf: IconLeaf, sound: IconSound, nav: IconNavigate, item: IconJar, butt: IconTrash, stamp: IconStampMark, piece: IconPiece, clue: IconClue };
 // 地標任務的標誌（和地圖上的一樣）
 export const QuestMark = ({ size = 48, className = '' }) => <span className={`inline-block shrink-0 leading-none ${className}`} dangerouslySetInnerHTML={{ __html: questMarkSvg(size) }} />;

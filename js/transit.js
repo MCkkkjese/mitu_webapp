@@ -2,8 +2,8 @@
   MiTu 謎途 — 大眾運輸辨識模組（企劃書 2-3、3-4）
   1. Web 活動狀態感測（DeviceMotionEvent）：以 3 秒滑動視窗分析加速度震動與步頻特徵，
      彌補網頁版無法直接讀取原生 Android Activity Recognition / iOS Core Motion 的限制。
-  2. 交通部 TDX 公車即時位置比對（支援填入 Client ID / Secret 取得 OAuth2 權杖查詢）＋
-     台灣主要捷運／輕軌走廊比對（免金鑰備援）＋ 評審 Demo 模擬切換。
+  2. 交通部 TDX 公車即時位置比對（支援填入 Client ID / Secret 取得 OAuth2 權杖查詢）＋ 評審 Demo 模擬切換。
+  玩家平常用的搭車判斷在 js/ride.js：捷運看車站、公車看車內照片；這裡負責「現在是走路、搭車還是開太快」
 */
 
 const CFG_KEY = 'mitu-transit-cfg';
@@ -32,19 +32,6 @@ const COUNTY_TO_TDX = {
   '宜蘭縣': 'YilanCounty', '花蓮縣': 'HualienCounty', '台東縣': 'TaitungCounty',
   '澎湖縣': 'PenghuCounty', '金門縣': 'KinmenCounty', '連江縣': 'LienchiangCounty',
 };
-
-// 台灣主要捷運／輕軌重點站點與路網走廊（免金鑰離線備援比對）
-const METRO_CORRIDORS = [
-  // 台北捷運 / 環狀線 / 機捷
-  { name: '台北捷運路網', lng: 121.5171, lat: 25.0478, r: 9500 },
-  { name: '桃園機場捷運', lng: 121.2330, lat: 25.0777, r: 6500 },
-  // 台中捷運綠線
-  { name: '台中捷運綠線', lng: 120.6469, lat: 24.1618, r: 5200 },
-  // 高雄捷運紅橘線 / 輕軌
-  { name: '高雄捷運／輕軌', lng: 120.3021, lat: 22.6314, r: 7500 },
-  // 安坑 / 淡海輕軌
-  { name: '淡海輕軌', lng: 121.4456, lat: 25.1825, r: 3200 },
-];
 
 function metersBetween(a, b) {
   const R = 6371000;
@@ -169,7 +156,7 @@ export async function refreshTdxBuses(countyName) {
   }
 }
 
-export function matchNearbyTransit(lng, lat, speedKmh) {
+export function matchNearbyTransit(lng, lat) {
   // 1) TDX 公車即時位置比對（140 公尺內）
   if (busCache.list.length) {
     let best = null, bestD = 140;
@@ -190,37 +177,34 @@ export function matchNearbyTransit(lng, lat, speedKmh) {
     }
     if (best) return best;
   }
-  // 2) 台灣主要捷運／輕軌路網走廊比對（速度 > 18 km/h）
-  if (speedKmh > 18) {
-    for (const c of METRO_CORRIDORS) {
-      if (metersBetween([lng, lat], [c.lng, c.lat]) <= c.r) {
-        return { type: 'metro', route: c.name, dist: 0, source: '路網走廊比對' };
-      }
-    }
-  }
   return null;
 }
 
 /* ---------- 3. 綜合移動狀態判讀 ---------- */
-export function classifyMovement({ speedKmh = 0, lng, lat, motion }) {
+// ride：玩家選的搭車方式（js/ride.js 的 getMove）；公車已經拍過車內照片
+export function classifyMovement({ speedKmh = 0, lng, lat, motion, ride = 'walk' }) {
   const cfg = getTransitConfig();
+  if (ride === 'bus' || (ride === 'mrt' && speedKmh > 12)) {
+    const bus = ride === 'bus';
+    return { mode: bus ? 'transit_bus' : 'transit_metro', icon: '', label: bus ? '搭公車中' : '搭捷運中', isTransit: true, overSpeed: false, allowStep: false, allowCollect: false, detail: bus ? '下車後按「交通」改回走路' : '到站後會算出這一段省下的碳' };
+  }
   if (cfg.demoMode === 'bus') {
     return {
       mode: 'transit_bus', icon: '', label: '公車搭乘中（Demo）',
       isTransit: true, overSpeed: false, allowStep: false, allowCollect: false,
-      co2Factor: 0.14, detail: 'TDX 公車比對：紅幹線（示範）— 持續累積減碳',
+      detail: 'TDX 公車比對：紅幹線（示範）— 持續累積減碳',
     };
   }
   if (cfg.demoMode === 'metro') {
     return {
       mode: 'transit_metro', icon: '', label: '捷運搭乘中（Demo）',
       isTransit: true, overSpeed: false, allowStep: false, allowCollect: false,
-      co2Factor: 0.17, detail: '捷運走廊比對（示範）— 持續累積減碳',
+      detail: '捷運（示範）— 持續累積減碳',
     };
   }
 
   const m = motion || getMotionState();
-  const match = (lng && lat && speedKmh > 15) ? matchNearbyTransit(lng, lat, speedKmh) : null;
+  const match = (lng && lat && speedKmh > 15) ? matchNearbyTransit(lng, lat) : null;
 
   // 若時速 > 18 km/h 且符合 TDX 公車／捷運比對（且非明顯步行節奏）→ 大眾運輸模式
   if (speedKmh > 18 && match && m.kind !== 'walking') {
@@ -230,7 +214,6 @@ export function classifyMovement({ speedKmh = 0, lng, lat, motion }) {
       icon: '',
       label: isBus ? `公車 ${match.route}` : match.route,
       isTransit: true, overSpeed: false, allowStep: false, allowCollect: false,
-      co2Factor: isBus ? 0.14 : 0.17,
       detail: `${match.source}（${Math.round(speedKmh)} km/h）— 已暫停計步與拾取，持續累積減碳`,
     };
   }
@@ -240,7 +223,7 @@ export function classifyMovement({ speedKmh = 0, lng, lat, motion }) {
     return {
       mode: 'vehicle', icon: '', label: `車速過快 ${Math.round(speedKmh)} km/h`,
       isTransit: false, overSpeed: true, allowStep: false, allowCollect: false,
-      co2Factor: 0, detail: '超過 25 km/h 上限 — 已暫停收集與計分，請注意行車安全！',
+      detail: '超過 25 km/h 上限 — 已暫停收集與計分，請注意行車安全！',
     };
   }
 
@@ -248,13 +231,13 @@ export function classifyMovement({ speedKmh = 0, lng, lat, motion }) {
     return {
       mode: 'bike', icon: '', label: '單車／電輔車',
       isTransit: false, overSpeed: false, allowStep: true, allowCollect: true,
-      co2Factor: 0.21, detail: `${Math.round(speedKmh)} km/h（${m.label}）`,
+      detail: `${Math.round(speedKmh)} km/h（${m.label}）`,
     };
   }
 
   return {
     mode: 'walking', icon: '', label: '步行探索',
     isTransit: false, overSpeed: false, allowStep: true, allowCollect: true,
-    co2Factor: 0.21, detail: m.active ? `感測：${m.label}` : 'GPS 步行偵測中',
+    detail: m.active ? `感測：${m.label}` : 'GPS 步行偵測中',
   };
 }

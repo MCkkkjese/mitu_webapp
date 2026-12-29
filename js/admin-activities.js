@@ -8,7 +8,7 @@ import { esc, localDay } from './safe.js';
 
 const $ = (id) => document.getElementById(id), num = (n) => Number(n || 0).toLocaleString('zh-TW');
 const DAY = 864e5, at = (day, end) => +new Date(`${day}T${end ? '23:59:59' : '00:00:00'}+08:00`); // 都用台灣時間
-const PER = { steps: [3000, '每人每天走 3,000 步'], butts: [5, '每人每天撿 5 根'], stamps: [1, '每人每天蓋 1 個章'] };
+const PER = { steps: [3000, '每人每天走 3,000 步'], butts: [5, '每人每天撿 5 個'], stamps: [1, '每人每天蓋 1 個章'] };
 
 export function initActivities(api, { toast, ask }) {
   let list = [], editing = '';

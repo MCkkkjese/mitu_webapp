@@ -50,6 +50,6 @@ export const getShop = async (id) => clone(shops.find((s) => s.id === id) || nul
 export const shopDays = async (id, n = 14) => lastDays(n).map((d) => { const visits = ri(2, 9) + ([0, 6].includes(new Date(`${d}T12:00`).getDay()) ? 8 : 0); return { day: d, visits, coupons: Math.round(visits * 0.4) }; });
 const night = new Date(); night.setHours(0, 0, 0, 0);
 let acts = [{ id: 'a1', title: '全台一起走 100 萬步', desc: '每個人走的每一步都算。', area: 'all', metric: 'steps', target: 1000000, fromMs: +night - 5 * day, toMs: +night + 9 * day - 1000, active: true, at: now, n: 612400, people: 87 },
-  { id: 'a2', title: '桃園撿菸蒂大作戰', desc: '', area: 'taoyuan', metric: 'butts', target: 500, fromMs: +night - 2 * day, toMs: +night + 5 * day - 1000, active: true, at: now, n: 138, people: 21 }];
+  { id: 'a2', title: '桃園撿垃圾大作戰', desc: '', area: 'taoyuan', metric: 'butts', target: 500, fromMs: +night - 2 * day, toMs: +night + 5 * day - 1000, active: true, at: now, n: 138, people: 21 }];
 export const listActivities = async () => clone(acts), deleteActivity = async (id) => { acts = acts.filter((a) => a.id !== id); };
 export const saveActivity = async (id, a) => { const old = acts.find((x) => x.id === id); acts = [...acts.filter((x) => x.id !== id), { n: 0, people: 0, ...old, ...clone(a), id: id || `a${Date.now()}`, at: Date.now() }]; };

@@ -125,7 +125,23 @@ body.has-notice .mission-dot { background: #c0492f; }
 body.lobby-open nav[aria-label="主導覽"], body.lobby-open .gm-side { visibility: hidden; }
 body.sheet-open nav[aria-label="主導覽"], body.playmenu-open nav[aria-label="主導覽"] { opacity: 0 !important; pointer-events: none !important; }
 body.gm-home.sheet-open .gm-side { opacity: 0 !important; pointer-events: none !important; }
-.gm-pop:empty, .gm-toast:empty, .gm-feed:empty { display: none !important; }
+.gm-toast:empty { display: none !important; }
+.gm-page .gm-toast { width: max-content; max-width: 88vw; border-radius: 20px; white-space: normal; text-align: center; font-size: 15px; line-height: 1.45; }
+.gm-riding { background: #3e6b4f !important; color: #fbf8f0 !important; }
+/* 上方狀態列的提示（src/ui/StatusTip.jsx）：蓋在卡片上，亮一圈再變回來 */
+.st-tip { position: absolute; inset: 0; z-index: 3; display: flex; border-radius: 22px; background: #fffaf0; color: var(--color-line); opacity: 0; transform: scale(.97); transition: opacity .2s ease, transform .2s ease; pointer-events: none; overflow: hidden; }
+.st-tip.is-on { opacity: 1; transform: none; }
+.st-tip.is-on.is-glow { animation: st-glow 1s ease-out; }
+.gm-home .gm-bar > .st-tip { bottom: auto; height: var(--tip-h, 82px); }
+.st-tip-in { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; padding: 8px 16px; animation: st-in .32s cubic-bezier(.2, 1.3, .4, 1) both; }
+.st-tip img { width: 52px; height: 52px; flex: none; object-fit: contain; }
+.st-tip small { display: block; font-size: 13px; font-weight: 700; color: #8a5d19; line-height: 1.3; }
+.st-tip b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; font-size: 18px; font-weight: 900; line-height: 1.3; }
+.st-tip b.is-text { -webkit-line-clamp: 3; font-size: 16px; font-weight: 700; line-height: 1.4; }
+.st-tip span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; font-size: 14px; line-height: 1.35; color: var(--color-line-soft); }
+@keyframes st-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes st-glow { 0% { box-shadow: 0 0 0 0 rgba(240, 185, 60, .95); } 35% { box-shadow: 0 0 0 5px rgba(240, 185, 60, .8), 0 0 26px 6px rgba(240, 185, 60, .5); } 100% { box-shadow: 0 0 0 9px rgba(240, 185, 60, 0); } }
+@media (prefers-reduced-motion: reduce) { .st-tip.is-on.is-glow { animation: none; box-shadow: 0 0 0 3px #f0b93c; } .st-tip-in { animation: none; } }
 /* 遊戲下方按鍵：用玻璃按鈕，拿掉舊的綠色圖示底 */
 .gm-dock { display: flex !important; height: auto !important; max-width: 520px; margin: 0 auto; }
 .gm-dock .gm-dock-ic { width: 32px; height: 28px; background: none; color: inherit; border-radius: 0; }

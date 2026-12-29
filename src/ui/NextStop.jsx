@@ -144,7 +144,7 @@ export default function NextStop() {
     return () => { removeEventListener('mitu-trip', on); removeEventListener('pageshow', on); removeEventListener('mitu-trip-open', show); removeEventListener('mitu-tasks-open', showTasks); };
   }, []);
   useEffect(() => { // 右上角的圖層按鈕要排在這張卡片下面
-    const ro = new ResizeObserver(() => document.body.style.setProperty('--next-h', `${box.current?.offsetHeight || 0}px`));
+    const ro = new ResizeObserver(() => { const s = document.body.style, h = box.current?.offsetHeight || 0; s.setProperty('--next-h', `${h}px`); s.setProperty('--tip-h', `${box.current?.querySelector('[data-tip-area]')?.offsetHeight || h}px`); }); // --tip-h：提示蓋住按鈕以上的部分
     ro.observe(box.current);
     return () => ro.disconnect();
   }, []);
@@ -160,14 +160,14 @@ export default function NextStop() {
     const st = stepOf(v);
     body = (
       <Card css tint={0.86} className={`overflow-hidden ${st.near ? 'gm-near' : ''}`}>
-        <div className="px-3 pt-2.5 pb-2">
+        <div data-tip-area=""><div className="px-3 pt-2.5 pb-2">
           <span className="flex items-center gap-1.5 text-[13px] font-bold text-line-soft"><b className="rounded-full bg-[#D8703F] px-2.5 py-0.5 text-white">現在要做</b><span className="truncate">第 {v.no} / {v.total} 站{v.level ? `・難度 ${v.level + 1}` : ''}{v.room > 1 ? `・${v.room} 人` : ''}</span></span>
           <p className="m-0 mt-1 flex items-start gap-1.5 font-serif text-[18px] leading-[1.25] font-black" role="status">{v.way && !st.near && <span className="mt-0.5 text-[#D8703F]"><Arrow dir={v.way.dir} size={19} /></span>}{st.title}</p>
         </div>
         <div className="flex items-center gap-2.5 px-3 pb-2">
           <button type="button" onClick={() => setOpen(true)} aria-label="看照片和線索" className="relative grid size-[58px] shrink-0 place-items-center overflow-hidden rounded-xl border-0 bg-sage p-0 text-forest">{v.stop.img ? <img src={v.stop.img} alt="" className="size-full object-cover" /> : <NoPhoto />}{v.stop.old && <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[12px] text-white">老照片</span>}</button>
           <div className="flex min-w-0 flex-1 flex-col gap-1.5"><span className="text-[14px] leading-snug">{st.tip}</span><StepBar at={st.at} /></div>
-        </div>
+        </div></div>
         <div className="grid grid-cols-4 gap-1.5 px-2 pb-2">
           {st.near ? <Act main icon={<><path d="M4 8h3l2-3h6l2 3h3v11H4Z" /><circle cx="12" cy="13" r="3.5" /></>} label="拍照" onClick={openCamera} /> : <Act main icon={<path d="M20.5 3.5 3.5 10.5l7 3 3 7Z" />} label="帶我去" onClick={() => t.go()} />}
           <Act icon={<><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></>} label={v.kind === 'quest' ? '看線索' : '看介紹'} onClick={() => setOpen(true)} />

@@ -10,11 +10,20 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.29-14';
+const VERSION = '2026.12.29-16';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.29-16', items: [
+    '路上除了菸蒂，還可以撿保特瓶',
+    '新增金幣：菸蒂到兌換所換金幣，金幣買獅仔的點心和裝備',
+    '賽鴿場可以升級了：回收保特瓶就能升，等級越高，獅仔長得越快',
+    '主頁右下角多了「交通」：搭捷運、公車也算減碳。捷運看進出站的位置，公車在車上拍一張車內照片',
+    '減碳改用環境部和台北捷運的數字重新計算，所以以前的總數會變小；獅仔的健康和減碳任務也跟著調整',
+    '走路時的提示改在最上面的卡片亮一下，不再擋住地圖',
+    '地圖更清楚：普通的房子是平面，店家、廟、YouBike 站和地標立起來',
+  ] },
   { version: '2026.12.29-14', items: [
     '點地圖上的「地標任務」會跳出接任務的視窗：看得到難度、關卡和獎勵，在起點附近按一下就出發',
     '迷霧回來了，縮小地圖就看得到',
@@ -445,6 +454,7 @@ const ASSETS = [
   './js/lion-loft.js',
   './js/shop-quiz.js',
   './js/quest-mark.js',
+  './js/ride.js',
   './js/social.js',
   './js/notices.js',
   './js/push.js',
@@ -534,6 +544,8 @@ const ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/game/butt.png',
+  './icons/game/bottle.svg',
+  './icons/game/coin.svg',
   './icons/game/tea.png',
   './icons/game/gear/bell.svg',
   './icons/game/gear/cape.svg',
@@ -570,27 +582,27 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-_hQhnG5U.js',
-  './assets/QrScan-Cy8hEhjo.js',
-  './assets/QuestList-TKJmdk1a.js',
-  './assets/TabBar-COkJzW7q.js',
-  './assets/UpdateBanner-Bn-j4bTk.js',
+  './assets/GameScreen-BlEI-BoO.js',
+  './assets/QrScan-TN8d5tAk.js',
+  './assets/QuestList-PxOwuDfL.js',
+  './assets/TabBar-CwR1srhl.js',
+  './assets/UpdateBanner-Cw-odx_w.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/daily-j6KdxV9f.js',
-  './assets/firebase-app-BwaL9afX.js',
-  './assets/friends-BO9wPWxw.js',
-  './assets/friends-BaHKDsB9.js',
-  './assets/game-BD3efDKm.js',
-  './assets/index-CWZ0aWG3.js',
+  './assets/daily-BMFXOlUS.js',
+  './assets/firebase-app-joUF6upo.js',
+  './assets/friends-B3Xijsc3.js',
+  './assets/friends-CRkT1dl7.js',
+  './assets/game-pPJAFRGe.js',
+  './assets/index-CHt6TGD0.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-Bh7GVxNP.js',
+  './assets/missions-oXQBzJxz.js',
   './assets/mitu-nav.js',
-  './assets/profile-BpeBK8hi.js',
-  './assets/quest-FJ2IIB6j.js',
-  './assets/theme-CFuwAvRw.js',
-  './assets/theme-MdJiDsnm.css',
-  './assets/trip-kEcy_DPk.js',
+  './assets/profile-CghPdmlw.js',
+  './assets/quest-CiUMZsUX.js',
+  './assets/theme-CKpfQv7R.css',
+  './assets/theme-DDEjGzro.js',
+  './assets/trip-Cg4g_h_E.js',
   // @build-assets-end
 ];
 

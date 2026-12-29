@@ -504,7 +504,7 @@ body:has(.update-banner.is-show) .play-fab { opacity: 0; pointer-events: none; }
    這些頁面之後會逐頁改成 React＋Liquid Glass 元件（src/components/liquid-glass）。
    ========================================================= */
 /* ⚠️ .fr-panel 與 .mp-sheet 是全螢幕容器／遮罩，不可套半透明毛玻璃與圓角，否則會透出上一頁的毛玻璃造成破圖 */
-:is(.card, .st-sheet-box, .st-tier, .gm-nav, .gm-pop, .gm-sheet, .gm-score, .fr-team, .fr-qr-card,
+:is(.card, .st-sheet-box, .st-tier, .gm-nav, .gm-sheet, .gm-score, .fr-team, .fr-qr-card,
     .mp-card, .mp-sheet-box, .nb-hero, .update-banner, .play-menu, .lb-mate) {
   background: rgba(251, 247, 238, .8) !important;
   -webkit-backdrop-filter: blur(18px) saturate(1.8);

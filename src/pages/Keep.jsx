@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GlassTabs } from '../components/liquid-glass';
 import { Btn, Card, RoundBtn } from '../ui/book';
-import { IconButt, IconClose } from '../ui/icons';
+import { IconClose } from '../ui/icons';
 
 const Back = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>;
 const TABS = { className: '!grid w-full !bg-white/60 [&_[role=radio]]:!px-1 [&_[role=radio]]:!text-[15px] [&_[role=radio]]:!text-line [&_[role=radio][aria-checked=true]]:!text-coral', highlightClassName: 'bg-white shadow-[0_2px_10px_rgba(35,48,42,.1)]' };
@@ -37,7 +37,8 @@ function Tile({ img, pic, name, sub, n, on, dim, badge, onClick, label, children
 const Grid = ({ children, cols = 'grid-cols-4' }) => <div className={`grid ${cols} gap-2`}>{children}</div>;
 const Sec = ({ title, note, children }) => <section className="mt-5 first:mt-1"><h3 className="m-0 mb-2 flex items-baseline justify-between gap-2 text-[17px] font-black">{title}{note && <span className="text-[13px] font-bold text-line-soft">{note}</span>}</h3>{children}</section>;
 const Empty = ({ children }) => <p className="m-0 rounded-2xl bg-white/50 px-4 py-4 text-center text-[15px] leading-relaxed text-line-soft">{children}</p>;
-const Butts = ({ n }) => <span className="flex h-12 items-center gap-1.5 rounded-full bg-white/75 px-4 text-[17px] font-black" aria-label={`菸蒂 ${n} 根`}><IconButt size={21} />{n}</span>;
+const Coin = ({ size = 22 }) => <img src="icons/game/coin.svg" alt="" width={size} height={size} />;
+const Coins = ({ n }) => <span className="flex h-12 items-center gap-1.5 rounded-full bg-white/80 px-4 text-[17px] font-black tabular-nums" aria-label={`金幣 ${n}`}><Coin />{n.toLocaleString('en-US')}</span>;
 
 function Page({ title, right, back, children }) {
   return (
@@ -66,6 +67,28 @@ function Bar({ icon, color, label, v, text }) {
   );
 }
 
+// 賽鴿場：保特瓶回收升級，寫清楚現在和下一級各加多少
+function LoftCard({ k, lv, onUp }) {
+  const have = k.save.bottles, next = k.lofts[lv], pct = (x) => `+${Math.round(x.plus * 100)}%`;
+  return (
+    <Card css flat blur={0} tint={0.75} className="p-3.5">
+      <div className="flex items-center justify-between gap-3"><h2 className="m-0 font-serif text-[21px] font-black">賽鴿場 Lv.{lv}</h2><span className="shrink-0 rounded-full bg-forest px-3 py-1 text-[15px] font-black text-cream">獅仔成長 {pct(k.lofts[lv - 1])}</span></div>
+      <ol className="m-0 mt-3 grid list-none grid-cols-5 gap-1.5 p-0" aria-label="每一級的加成">
+        {k.lofts.map((x, i) => <li key={i} className={`rounded-xl py-1.5 text-center leading-tight ${i + 1 === lv ? 'bg-mustard/50' : i + 1 < lv ? 'bg-forest/15' : 'bg-line/6 text-line-soft'}`}><small className="block text-[12px] font-bold">Lv.{i + 1}</small><b className="text-[15px]">{pct(x)}</b></li>)}
+      </ol>
+      {next ? (
+        <>
+          <div className="mt-3 flex items-center gap-2.5"><img src="icons/game/bottle.svg" alt="" className="size-10 shrink-0" />
+            <div className="min-w-0 flex-1"><div className="flex items-baseline justify-between text-[14px]"><b className="text-[15px]">保特瓶</b><span className="font-bold text-line-soft tabular-nums">{have} / {next.need}</span></div>
+              <div className="mt-1 h-3 overflow-hidden rounded-full bg-line/10" role="progressbar" aria-label="保特瓶" aria-valuemin={0} aria-valuemax={next.need} aria-valuenow={Math.min(have, next.need)}><i className="block h-full rounded-full bg-[#4F9A9E] transition-[width] duration-500" style={{ width: `${Math.min(100, (have / next.need) * 100)}%` }} /></div></div></div>
+          <Btn css size="md" tone={have >= next.need ? 'forest' : 'cream'} className="mt-3 w-full" onClick={onUp}>{have >= next.need ? `回收 ${next.need} 個，升到 Lv.${lv + 1}` : `再撿 ${next.need - have} 個就能升級`}</Btn>
+          <p className="m-0 mt-2 text-center text-[14px] text-line-soft">下一級多了{next.add}，獅仔成長 {pct(next)}</p>
+        </>
+      ) : <p className="m-0 mt-3 text-center text-[15px]">滿級了，這是全台灣最棒的賽鴿場！</p>}
+    </Card>
+  );
+}
+
 function Lions({ k, back, open }) {
   const { save } = k, cv = useRef(null), stageBox = useRef(null), loft = useRef(null), panel = useRef(null);
   const [sel, setSel] = useState(''), [float, setFloat] = useState(null), pickRef = useRef(null);
@@ -78,7 +101,7 @@ function Lions({ k, back, open }) {
   };
   pickRef.current = pick;
   useEffect(() => {
-    try { loft.current = k.makeLoft(cv.current, { onPick: (id) => pickRef.current(id) }); } catch (e) { return undefined; } // 手機不能畫 3D：下面還是可以照顧獅仔
+    try { loft.current = k.makeLoft(cv.current, { level: k.loft(), onPick: (id) => pickRef.current(id) }); } catch (e) { return undefined; } // 手機不能畫 3D：下面還是可以照顧獅仔
     return () => { loft.current?.destroy(); loft.current = null; };
   }, []);
   useEffect(() => { loft.current?.setLions(list); }, [list]);
@@ -108,23 +131,24 @@ function Lions({ k, back, open }) {
     const r = k.feed(sel, f.id);
     if (r.no === 'max') k.toast('牠已經滿級了，換一隻獅仔餵吧！');
     else if (r.no === 'full') k.toast(`${nameOf(st)}吃飽了，接著顧其他兩條吧`);
-    else if (r.no) { k.toast(`沒有${f.name}了，用菸蒂換吧`); open('shop'); }
+    else if (r.no) { k.toast(`沒有${f.name}了，用金幣買吧`); open('shop'); }
     else fly(e.currentTarget, () => { loft.current?.play('eat'); k.sfx('eat'); say(`吃飽 +${r.pt}`); });
   };
   const put = (g, e) => {
     const r = k.dress(sel, g.id);
-    if (r.no) { k.toast(`還沒有${g.name}，用菸蒂換吧`); open('shop'); }
+    if (r.no) { k.toast(`還沒有${g.name}，用金幣買吧`); open('shop'); }
     else if ('swap' in r) k.sfx('tap');
     else fly(e.currentTarget, () => { loft.current?.play('hi'); k.sfx('eat'); say(r.pt ? `裝備 +${r.pt}` : '好看！'); });
   };
-  const today = k.today();
+  const today = k.today(), lv = k.loft(), plus = Math.round(k.lofts[lv - 1].plus * 100);
+  const build = () => { const to = k.upLoft(); if (!to) return; loft.current?.setLevel(to); say(`賽鴿場 Lv.${to}！`, true); k.sfx('level'); navigator.vibrate?.([30, 40, 60]); };
   return (
     <div className="flex h-full flex-col">
       <div ref={stageBox} className="relative h-[43%] shrink-0 overflow-hidden bg-[linear-gradient(#9fd0dc,#dfeee6_58%,#f6e7c9)]">
         <canvas ref={cv} className="block size-full touch-none" aria-label={sel ? `${nameOf(st)}，可以左右拖著看` : '獅仔的家，點一隻獅仔'} />
         <div className="absolute inset-x-4 top-[calc(env(safe-area-inset-top)+10px)] mx-auto flex max-w-[528px] items-center justify-between">
           <RoundBtn css label={sel ? '回到獅仔的家' : '返回'} onClick={sel ? () => setSel('') : back}><Back /></RoundBtn>
-          <button type="button" onClick={() => open('shop')} aria-label="去兌換所" className="border-0 bg-transparent p-0 text-line"><Butts n={save.butts || 0} /></button>
+          <button type="button" onClick={() => open('shop')} aria-label="去兌換所" className="border-0 bg-transparent p-0 text-line"><Coins n={save.coins} /></button>
         </div>
         {float && <b key={float.t} role="status" className={`keep-float absolute left-1/2 whitespace-nowrap ${float.big ? 'bottom-3 rounded-full bg-coral px-4 py-1.5 text-lg text-cream' : 'top-[34%] text-xl font-black text-[#8a3422] [text-shadow:0_0_6px_#fff,0_0_6px_#fff]'}`}>{float.text}</b>}
       </div>
@@ -132,7 +156,8 @@ function Lions({ k, back, open }) {
         <div className="mx-auto max-w-[528px]">
           {!st ? (
             <>
-              <h2 className="m-0 mb-3 flex items-baseline justify-between font-serif text-[21px] font-black">我的獅仔<span className="font-sans text-[14px] font-bold text-line-soft">{list.length} 隻・點一隻來照顧</span></h2>
+              <LoftCard k={k} lv={lv} onUp={build} />
+              <h2 className="m-0 mt-5 mb-3 flex items-baseline justify-between font-serif text-[21px] font-black">我的獅仔<span className="font-sans text-[14px] font-bold text-line-soft">{list.length} 隻・點一隻來照顧</span></h2>
               {list.length ? <Grid>{list.map((id) => { const c = k.care(id), s = k.style(id); return <Tile key={id} pic={<Thumb id={id} />} name={nameOf(s)} sub={`Lv.${c.lv}${k.walking().includes(id) ? '・同行' : ''}`} badge={save.newLions.includes(id) ? '新' : c.ready ? '升級' : ''} onClick={() => pick(id)} />; })}</Grid>
                 : <Empty>還沒有獅仔。走近一個地方、聽完故事、答對題，迷路的獅仔就會跟你回家！</Empty>}
             </>
@@ -146,11 +171,11 @@ function Lions({ k, back, open }) {
                 <Bar icon={<FoodIcon />} color="#D98A2B" label="吃飽" v={t.food} text={`${t.food.cur} / ${t.food.need}`} />
                 <Bar icon={<CrossIcon />} color="#D13B35" label="健康" v={t.health} text={`${t.health.cur} / ${t.health.need} 公克碳`} />
                 <Bar icon={<GearIcon />} color="#3F7F9E" label="裝備" v={t.gear} text={`${t.gear.cur} / ${t.gear.need}`} />
-                <p className="m-0 text-center text-[14px] text-line-soft">{t.max ? '滿級了，牠是最棒的獅仔！' : `三條都滿就升到 Lv.${t.lv + 1}`}</p>
+                <p className="m-0 text-center text-[14px] text-line-soft">{t.max ? '滿級了，牠是最棒的獅仔！' : `三條都滿就升到 Lv.${t.lv + 1}`}{plus > 0 && !t.max && <b className="block text-forest">賽鴿場 Lv.{lv}：三條都多長 {plus}%</b>}</p>
               </Card>
-              <Sec title="餵點心"><Grid cols="grid-cols-3">{k.foods.map((f) => <Tile key={f.id} img={f.img} name={f.name} sub={`吃飽 +${f.pt}`} n={save.snacks[f.id] || 0} dim={!(save.snacks[f.id] > 0)} onClick={(e) => eat(f, e)} />)}</Grid></Sec>
-              <Sec title="穿裝備"><Grid cols="grid-cols-3">{k.gears.map((g) => { const own = t.own.includes(g.id); return <Tile key={g.id} img={g.img} name={g.name} sub={save.gears[g.id] > 0 && !t.gear.full && (t.wear === g.id || !own) ? `裝備 +${g.pt}` : t.wear === g.id ? '脫下' : own ? '換上' : `裝備 +${g.pt}`} n={save.gears[g.id] || 0} on={t.wear === g.id} dim={!own && !(save.gears[g.id] > 0)} onClick={(e) => put(g, e)} />; })}</Grid></Sec>
-              <Sec title="變健康"><Card css flat blur={0} tint={0.7} className="p-3.5 text-[15px] leading-relaxed">你走路省下的碳越多，空氣越乾淨，獅仔就越健康。今天走了 <b className="text-forest">{today.steps.toLocaleString('en-US')} 步</b>，省下 <b className="text-forest">{today.g} 公克</b>。</Card></Sec>
+              <Sec title="餵點心"><Grid cols="grid-cols-3">{k.foods.map((f) => <Tile key={f.id} img={f.img} name={f.name} sub={`吃飽 +${k.boost(f.pt)}`} n={save.snacks[f.id] || 0} dim={!(save.snacks[f.id] > 0)} onClick={(e) => eat(f, e)} />)}</Grid></Sec>
+              <Sec title="穿裝備"><Grid cols="grid-cols-3">{k.gears.map((g) => { const own = t.own.includes(g.id); return <Tile key={g.id} img={g.img} name={g.name} sub={save.gears[g.id] > 0 && !t.gear.full && (t.wear === g.id || !own) ? `裝備 +${k.boost(g.pt)}` : t.wear === g.id ? '脫下' : own ? '換上' : `裝備 +${k.boost(g.pt)}`} n={save.gears[g.id] || 0} on={t.wear === g.id} dim={!own && !(save.gears[g.id] > 0)} onClick={(e) => put(g, e)} />; })}</Grid></Sec>
+              <Sec title="變健康"><Card css flat blur={0} tint={0.7} className="p-3.5 text-[15px] leading-relaxed">你走路、搭捷運或公車省下的碳越多，空氣越乾淨，獅仔就越健康。今天走了 <b className="text-forest">{today.steps.toLocaleString('en-US')} 步</b>，省下 <b className="text-forest">{today.g} 公克</b>。</Card></Sec>
             </>
           )}
         </div>
@@ -161,11 +186,15 @@ function Lions({ k, back, open }) {
 
 /* ---------- 兌換所 ---------- */
 function Shop({ k, back }) {
-  const n = k.save.butts || 0, groups = [...new Set(k.shop.map((x) => x.group))];
+  const n = k.save.coins, butts = k.save.butts || 0, groups = [...new Set(k.shop.map((x) => x.group))];
   const have = (x) => (x.snack ? k.save.snacks[x.snack] : x.gear ? k.save.gears[x.gear] : x.gift ? k.save.redeemed?.[x.gift] : null);
   return (
-    <Page title="兌換所" back={back} right={<Butts n={n} />}>
-      <p className="m-0 mb-1 text-center text-[15px] text-line-soft">把路上撿到的菸蒂，換成獅仔的點心和裝備</p>
+    <Page title="兌換所" back={back} right={<Coins n={n} />}>
+      <Card css flat blur={0} tint={0.8} className="flex items-center gap-3 p-3.5">
+        <img src="icons/game/butt.png" alt="" className="size-12 shrink-0 object-contain" />
+        <span className="min-w-0 flex-1 leading-snug"><b className="block text-[17px]">菸蒂 {butts} 根</b><small className="text-[14px] text-line-soft">{butts ? `可以換 ${butts * k.buttCoins} 金幣` : `走路撿菸蒂，1 根換 ${k.buttCoins} 金幣`}</small></span>
+        <Btn css size="md" tone={butts ? 'forest' : 'cream'} className="shrink-0" onClick={() => k.sell()}>全部換</Btn>
+      </Card>
       {groups.map((g) => (
         <Sec key={g} title={g}>
           <Grid cols="grid-cols-3">
@@ -173,7 +202,7 @@ function Shop({ k, back }) {
               <Card key={x.id} css flat blur={0} tint={0.7} className="flex flex-col items-center !rounded-[20px] px-2 pt-3 pb-2 text-center">
                 <img src={x.icon} alt="" className="size-14 object-contain" />
                 <b className="mt-1.5 text-[14px] leading-tight">{x.name}</b><small className="mt-0.5 mb-2 text-[12px] text-line-soft">{x.desc}{have(x) ? `・有 ${have(x)}` : ''}</small>
-                <Btn css size="sm" tone={n >= x.cost ? 'forest' : 'cream'} className="mt-auto !h-10 w-full !px-1 !text-[15px]" aria-label={`用 ${x.cost} 根菸蒂換${x.name}`} onClick={() => k.redeem(x.id)}><IconButt size={18} />&nbsp;{x.cost}</Btn>
+                <Btn css size="sm" tone={n >= x.cost ? 'forest' : 'cream'} className="mt-auto !h-10 w-full !px-1 !text-[15px]" aria-label={`用 ${x.cost} 金幣買${x.name}`} onClick={() => k.redeem(x.id)}><Coin size={19} />&nbsp;{x.cost}</Btn>
               </Card>
             ))}
           </Grid>
@@ -189,12 +218,12 @@ function Bag({ k, back, open }) {
   const { save } = k, [tab, setTab] = useState('all'), [sel, setSel] = useState('');
   const has = ([, n]) => n > 0, charm = Object.fromEntries(k.charms.map((c) => [c.gift, c]));
   const groups = [
-    { id: 'lion', title: '獅仔的東西', empty: '點心和裝備都用完了，到兌換所用菸蒂換', go: 'shop', items: [
+    { id: 'lion', title: '獅仔的東西', empty: '點心和裝備都用完了，到兌換所用金幣買', go: 'shop', items: [
       ...k.foods.map((f) => ({ id: f.id, img: f.img, name: f.name, n: save.snacks[f.id] || 0, desc: `餵獅仔，吃飽 +${f.pt}`, act: ['去餵獅仔', () => open('lions')] })),
       ...k.gears.map((g) => ({ id: g.id, img: g.img, name: g.name, n: save.gears[g.id] || 0, desc: `給獅仔穿，裝備 +${g.pt}`, act: ['去幫獅仔穿', () => open('lions')] }))] },
     { id: 'tool', title: '道具', empty: '還沒有道具，撿寶盒有機會拿到', items: k.tools.map((x) => ({ id: x.id, img: x.img, name: x.name, n: k.toolCount(x), desc: x.desc, act: ['使用', () => k.useTool(x.id)] })) },
     { id: 'relic', title: '老物件', empty: '還沒有老物件，走在路上留意金色寶盒', items: Object.entries(save.items || {}).filter(has).map(([name, n]) => ({ id: name, img: k.relics[name] || 'icons/game/tools/medal.png', name, n, desc: n > 1 ? '有重複的，可以鑑定換 30 經驗和 50 分，會留下一件' : '只有一件，好好收著。撿到重複的可以鑑定換經驗', act: n > 1 ? ['鑑定一件', () => k.appraise(name)] : null })) },
-    { id: 'gift', title: '好禮', empty: '還沒有好禮，到兌換所用菸蒂換', go: 'shop', items: Object.entries(save.redeemed || {}).filter(has).filter(([n]) => !k.tools.some((x) => x.fromRedeemed === n)).map(([name, n]) => { const c = charm[name], on = c && save.equipped?.charm === c.id; return { id: name, img: c?.img || 'icons/game/bag.png', name, n, on, desc: c?.desc || '用菸蒂換到的台灣好禮', act: c ? [on ? '收起來' : '帶在身上', () => k.equip(c.id)] : null }; }) },
+    { id: 'gift', title: '好禮', empty: '還沒有好禮，到兌換所用金幣買', go: 'shop', items: Object.entries(save.redeemed || {}).filter(has).filter(([n]) => !k.tools.some((x) => x.fromRedeemed === n)).map(([name, n]) => { const c = charm[name], on = c && save.equipped?.charm === c.id; return { id: name, img: c?.img || 'icons/game/bag.png', name, n, on, desc: c?.desc || '在兌換所買的台灣好禮', act: c ? [on ? '收起來' : '帶在身上', () => k.equip(c.id)] : null }; }) },
   ].map((g) => ({ ...g, items: g.items.filter((x) => x.n > 0) }));
   const cur = groups.flatMap((g) => g.items).find((x) => x.id === sel), total = groups.reduce((a, g) => a + g.items.reduce((s, x) => s + x.n, 0), 0), boost = k.boostMins();
   return (

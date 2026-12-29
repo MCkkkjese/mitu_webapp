@@ -5,7 +5,7 @@
   ⚠️ 遊戲引擎是用 id 找元素（gmScore、gmStamp、gmSheet…），這裡的 id／class／data-act 不能隨便改。
     React 畫好之後（useEffect）才載入 js/game-boot.js，引擎才找得到這些元素。
 
-  mode="home"：主頁＝遊戲畫面。右下角兩顆大圓鈕：獅仔（我的獅仔、派獅仔、集合）、背包（背包、兌換所、圖鑑），點開往上展開；右上角是圖層、環視、定位。任務在主導覽列的「活動」，按「去地圖解」過來時上方會有任務提示（MissionBanner）。
+  mode="home"：主頁＝遊戲畫面。右下角三顆大圓鈕：交通（走路、捷運、公車，MovePanel.jsx）、獅仔（我的獅仔、派獅仔、集合）、背包（背包、兌換所、圖鑑），點開往上展開；右上角是圖層、環視、定位。任務在主導覽列的「活動」，按「去地圖解」過來時上方會有任務提示（MissionBanner）。
     還沒開始遊戲：上方「附近探索」卡片；從組隊頁出發（index.html?start=team）：先跑載入畫面，之後上方是計分板和遊戲選單（遊戲中，sessionStorage mitu-playing）。
   mode="game"：遊戲頁。大廳（載入畫面）→ 計分板＋下方遊戲按鍵，中間是「拍照驗證」（原本的蓋章）。
 */
@@ -15,8 +15,10 @@ import { Card, Btn, RoundBtn } from '../ui/book';
 import MissionBanner from '../ui/MissionBanner';
 import NextStop from '../ui/NextStop';
 import { getNow } from '../../js/daily.js';
-import { dayStats, co2Of } from '../../js/week.js';
-import { IconPawPrint, IconPuzzle, IconStampMark, IconButt, IconMission } from '../ui/icons';
+import { dayStats } from '../../js/week.js';
+import { IconButt, IconBottle, IconCoin, IconMission } from '../ui/icons';
+import StatusTip from '../ui/StatusTip';
+import MovePanel, { MOVES } from '../ui/MovePanel';
 import PhotoCheck from './PhotoCheck';
 import Keep from './Keep';
 import QuestCard from '../ui/QuestCard';
@@ -29,21 +31,18 @@ function readPlayerSummary() {
   const prof = readLS('mitu-profile', {}) || {};
   const auth = readLS('mitu-auth-user', null);
   const lvObj = readLS('mitu-level', { lv: 8, xp: 266 }) || { lv: 8, xp: 266 };
-  const game = readLS('mitu-game', {}) || {};
+  const game = window.mituKeep?.save || readLS('mitu-game', {}) || {}; // 遊戲引擎載好後直接讀它的，數字才會馬上變
   const lv = Math.max(1, Math.min(50, Math.round(Number(lvObj.lv) || 8)));
   const buddies = Array.isArray(game.buddyList) ? game.buddyList.length : (Number(game.buddies) || 0);
-  const puzzles = Number(game.puzzles) || 0;
-  const stamps = Object.keys(game.stamps || {}).length;
-  const butts = Number(game.butts) || 0;
   return {
     name: prof.name || auth?.displayName || '探險偵探',
     look: prof.look || { hat: true },
     lv,
     rank: rankOf(lv),
     buddies,
-    puzzles,
-    stamps,
-    butts,
+    coins: Number(game.coins) || 0,
+    butts: Number(game.butts) || 0,
+    bottles: Number(game.bottles) || 0,
     today: dayStats(game),
   };
 }
@@ -53,7 +52,8 @@ function PlayerTopCard({ avatarReady }) {
   useEffect(() => {
     // 內容沒變就沿用舊的，不重畫
     const sync = () => setInfo((old) => { const next = readPlayerSummary(); return JSON.stringify(old) === JSON.stringify(next) ? old : next; });
-    addEventListener('mitu-tab-change', sync);
+    const now = ['mitu-tab-change', 'mitu-keep', 'mitu-tip', 'mitu-move'];
+    now.forEach((k) => addEventListener(k, sync));
     sync();
     const id = setInterval(sync, 2500);
     addEventListener('focus', sync);
@@ -61,7 +61,7 @@ function PlayerTopCard({ avatarReady }) {
     document.addEventListener('visibilitychange', sync);
     return () => {
       clearInterval(id);
-      removeEventListener('mitu-tab-change', sync);
+      now.forEach((k) => removeEventListener(k, sync));
       removeEventListener('focus', sync);
       removeEventListener('storage', sync);
       document.removeEventListener('visibilitychange', sync);
@@ -74,25 +74,24 @@ function PlayerTopCard({ avatarReady }) {
 
   const d = info.today;
   return (
-    <a href="profile.html" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('mitu-switch-tab', { detail: 'me' })); }} className="block no-underline" aria-label={`${info.name}，今天走了 ${d.steps} 步，獅仔 ${info.buddies} 隻。查看個人資料`}>
-      <Card css tint={0.66} className="grid grid-cols-[1.12fr_1fr] gap-2.5 p-2.5 text-line">
-        {/* 左半：自己和今天累積的 */}
-        <div className="min-w-0">
+    <Card css tint={0.66} className="grid grid-cols-[1.12fr_1fr] gap-2.5 p-2.5 text-line">
+      {/* 左半：自己和今天累積的，點了去個人頁 */}
+      <a href="profile.html" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent('mitu-switch-tab', { detail: 'me' })); }} className="block min-w-0 text-line no-underline" aria-label={`${info.name}，今天走了 ${d.steps} 步，獅仔 ${info.buddies} 隻。查看個人資料`}>
           <div className="flex items-center gap-2.5">
             <div className="size-[42px] shrink-0 overflow-hidden rounded-full border-2 border-white/80 bg-[#E4EFE6]" dangerouslySetInnerHTML={{ __html: avatarHtml }} />
             <div className="min-w-0"><strong className="block truncate text-[15px] leading-tight font-black">{info.name}</strong><span className="block truncate text-[12px] font-bold text-[#7A4E2D]">{info.rank}</span></div>
           </div>
           <div className="mt-1.5 flex items-baseline gap-1.5"><span className="text-[12px] font-bold">今天</span><b className="text-[20px] leading-none font-black text-forest tabular-nums">{d.steps.toLocaleString('en-US')}</b><span className="text-[13px] font-bold">步</span></div>
-          <span className="mt-0.5 block truncate text-[12px] text-line-soft">{(d.m / 1000).toFixed(1)} 公里・省 {co2Of(d.m).toFixed(2)} 公斤碳</span>
-        </div>
-        {/* 右半：擁有的 */}
-        <div className="grid grid-cols-2 gap-1.5">
-          {[[IconPawPrint, '獅仔', info.buddies], [IconPuzzle, '解謎', info.puzzles], [IconStampMark, '蓋章', info.stamps], [IconButt, '菸蒂', info.butts]].map(([Icon, t, v]) => (
-            <span key={t} className="flex min-w-0 items-center gap-1.5 rounded-2xl bg-white/50 px-2 py-1"><span className="shrink-0 text-forest"><Icon size={18} /></span><span className="min-w-0 leading-none"><b className="block text-[15px] leading-tight font-black tabular-nums">{v}</b><small className="text-[11.5px] text-line-soft">{t}</small></span></span>
-          ))}
-        </div>
-      </Card>
-    </a>
+          <span className="mt-0.5 block truncate text-[12px] text-line-soft">{(d.m / 1000).toFixed(1)} 公里・省 {Math.round(d.kg * 1000).toLocaleString('en-US')} 公克碳</span>
+      </a>
+      {/* 右半：金幣、撿到的垃圾，點了去兌換所 */}
+      <button type="button" onClick={() => window.mituPage?.('shop')} aria-label={`金幣 ${info.coins}，菸蒂 ${info.butts} 根，保特瓶 ${info.bottles} 個。打開兌換所`} className="grid min-w-0 grid-cols-2 gap-1.5 border-0 bg-transparent p-0 text-left text-line">
+        <span className="col-span-2 flex min-w-0 items-center gap-2 rounded-2xl bg-mustard/35 px-2.5 py-1"><img src="icons/game/coin.svg" alt="" className="size-7 shrink-0" /><b className="truncate text-[20px] leading-none font-black tabular-nums">{info.coins.toLocaleString('en-US')}</b><small className="ml-auto shrink-0 text-[12px] font-bold">金幣</small></span>
+        {[[IconButt, '菸蒂', info.butts], [IconBottle, '保特瓶', info.bottles]].map(([Icon, t, v]) => (
+          <span key={t} className="flex min-w-0 items-center gap-1.5 rounded-2xl bg-white/50 px-2 py-1"><span className="shrink-0 text-forest"><Icon size={18} /></span><span className="min-w-0 leading-none"><b className="block text-[15px] leading-tight font-black tabular-nums">{v}</b><small className="text-[11.5px] text-line-soft">{t}</small></span></span>
+        ))}
+      </button>
+    </Card>
   );
 }
 
@@ -183,6 +182,8 @@ export default function GameScreen({ mode = 'game' }) {
   const playing = home && sessionStorage.getItem('mitu-playing') === '1';
   // 主頁右下：獅仔、背包兩顆圓鈕，點開往上展開（一次只開一組，點地圖收起來）
   const [group, setGroup] = useState(null);
+  const [movePanel, setMovePanel] = useState(false), [move, setMove] = useState('walk'), Move = MOVES[move].Icon; // 現在走路、搭捷運還是公車（js/ride.js）
+  useEffect(() => { const on = () => setMove(window.mituMove?.get() || 'walk'), t = setInterval(on, 60000); on(); addEventListener('mitu-move', on); return () => { clearInterval(t); removeEventListener('mitu-move', on); }; }, []);
   const cardBox = useRef(null);
   useEffect(() => { // 右上角的按鈕排在玩家卡下面
     if (!cardBox.current) return undefined;
@@ -268,7 +269,8 @@ export default function GameScreen({ mode = 'game' }) {
 
       {/* 上方：計分板＋遊戲選單（主頁藏起來） */}
       <header className="gm-top">
-        <div className="gm-bar">
+        <div className="gm-bar relative" data-status="">
+          {(!home || playing) && <StatusTip />}
           {home && playing && <NextStop />}
           <GlassButton css id="gmScore" material="clear" tint={0.22} aria-label="計分板"
             className="gm-score !h-auto flex-1 !justify-between !rounded-[20px] !px-4 !py-2 text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line">
@@ -278,13 +280,12 @@ export default function GameScreen({ mode = 'game' }) {
           {!home && menuBtn}
         </div>
         {home && playing && <MissionBanner className="mt-2" />}
-        <div className="gm-feed" id="gmFeed" aria-live="polite" />
       </header>
 
-      {/* 主頁上方：顯示玩家頭像、暱稱、等級段位、持有獅仔／解謎／蓋章／菸蒂等即時資料（點卡片進個人頁） */}
+      {/* 主頁上方：顯示玩家頭像、暱稱、等級段位、今天走多遠、金幣、菸蒂、保特瓶；走路時的提示也在這裡亮（StatusTip） */}
       {home && !playing && (
         <div className="gm-home-top fixed inset-x-3.5 z-10 flex flex-col items-start gap-2" style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}>
-          <div className="w-full" ref={cardBox}><PlayerTopCard avatarReady={avatarReady} /></div>
+          <div className="relative w-full" data-status="" ref={cardBox}><PlayerTopCard avatarReady={avatarReady} /><StatusTip /></div>
           <MissionBanner className="w-[calc(100%-62px)]" />
           {fogHint && fog && !mission && (
             <div className="inline-flex items-center gap-1.5 rounded-full bg-cream/90 px-3 py-1 text-[11.5px] font-bold text-line shadow-[0_4px_14px_rgba(35,48,42,.12)]">
@@ -318,8 +319,8 @@ export default function GameScreen({ mode = 'game' }) {
         <div className="gm-layer-pop" id="gmLayerPop" role="dialog" aria-label="地圖模式與風格" hidden>
           <div className="gm-layer-title">地圖模式</div>
           <div className="gm-layer-dim" id="gmLayerDim">
-            <button type="button" data-map-dim="2d">平面</button>
-            <button type="button" data-map-dim="3d">立體</button>
+            <button type="button" data-map-dim="3d">重點立體</button>
+            <button type="button" data-map-dim="2d">全平面</button>
           </div>
           <div className="gm-layer-title">地圖風格</div>
           <div className="gm-layer-grid" id="gmLayerGrid">
@@ -355,6 +356,7 @@ export default function GameScreen({ mode = 'game' }) {
       <div className="gm-side">
         {home && (
           <>
+            <div className="gm-group"><RoundBtn css label={`交通方式，現在是${MOVES[move].name}`} onClick={() => { setGroup(null); setMovePanel(true); }} className={`gm-group-btn ${move !== 'walk' ? 'gm-riding' : ''}`}><Move size={30} /><small>{move === 'walk' ? '交通' : MOVES[move].name}</small></RoundBtn></div>
             {playing && <div className="gm-group"><RoundBtn css label="任務：我現在要做什麼" onClick={() => { setGroup(null); dispatchEvent(new Event('mitu-tasks-open')); }} className="gm-group-btn gm-quest-btn"><IconMission size={32} /><small>任務</small></RoundBtn></div>}
             <SideGroup id="gmGroupLion" label="獅仔" open={group === 'lion'} onToggle={() => setGroup((g) => (g === 'lion' ? null : 'lion'))}
               icon={<IconLion size={34} />} badge={<b className="gm-badge" id="gmBuddyN">0</b>}>
@@ -365,7 +367,7 @@ export default function GameScreen({ mode = 'game' }) {
             <SideGroup id="gmGroupBag" label="背包" open={group === 'bag'} onToggle={() => setGroup((g) => (g === 'bag' ? null : 'bag'))}
               icon={<IconBackpack size={32} />} badge={<b className="gm-badge" id="gmBagCount" hidden />}>
               <span onClick={() => setGroup(null)}><DockBtn v id="gmBackpackBtn" act="backpack" label="背包"><IconBackpack size={25} /></DockBtn></span>
-              <span onClick={() => setGroup(null)}><DockBtn v id="gmShop" act="shop" label="兌換所"><IconButt size={26} /></DockBtn></span>
+              <span onClick={() => setGroup(null)}><DockBtn v id="gmShop" act="shop" label="兌換所"><IconCoin size={26} /></DockBtn></span>
               <span onClick={() => setGroup(null)}><DockBtn v id="gmBook" act="book" label="圖鑑"><IconBook size={25} /></DockBtn></span>
             </SideGroup>
           </>
@@ -448,6 +450,7 @@ export default function GameScreen({ mode = 'game' }) {
       {/* 獅仔的家、兌換所、背包、圖鑑 */}
       <Keep />
       {home && <QuestCard />}
+      {movePanel && <MovePanel onClose={() => setMovePanel(false)} />}
 
       {/* 遊戲選單 */}
       <GlassCard data-glass-skip="" tint={0.88} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-menu !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmMenu" role="dialog" aria-modal="true" aria-labelledby="gmMenuTitle" hidden>
@@ -474,7 +477,6 @@ export default function GameScreen({ mode = 'game' }) {
         <p className="lb-tip" />
       </div>
 
-      <div className="gm-pop" id="gmPop" role="status" aria-live="polite" />
       <div className="gm-toast" id="gmToast" role="status" aria-live="polite" />
 
       {/* 解鎖新獅仔 3D 動畫頁（神秘影子 → 光芒閃耀現身） */}
@@ -508,7 +510,7 @@ export default function GameScreen({ mode = 'game' }) {
         </div>
       </div>
 
-      {/* 通用慶祝動畫彈層（蓋章／菸蒂開箱／點亮縣市／本趟結算） */}
+      {/* 通用慶祝動畫彈層（蓋章／好禮開箱／本趟結算） */}
       <div className="gm-unlock gm-cel" id="gmCelebrate" role="dialog" aria-modal="true" aria-labelledby="gmCelTitle" hidden>
         <div className="gm-unlock-card gm-cel-card">
           <span className="gm-unlock-tag" id="gmCelTag">成就達成</span>

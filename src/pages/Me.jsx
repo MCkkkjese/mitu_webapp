@@ -13,7 +13,7 @@ import { Panel } from '../ui/friend-parts';
 import { toast } from '../ui/Toast';
 import { IconSettings, IconPawPrint, IconPuzzle, IconStampMark, IconSteps, IconLeaf, IconMap } from '../ui/icons';
 import { achievements, read, write } from '../data/friends';
-import { readRoute, dayStats, co2Of } from '../../js/week.js';
+import { readRoute, dayStats, allCo2 } from '../../js/week.js';
 import { RARITIES, rarityOf } from '../../js/lion-rarity.js';
 import { routeShot, thin } from '../../js/route-map.js';
 
@@ -87,7 +87,7 @@ function Hero({ me, shown, onEdit }) {
       </div>
       <div className="flex items-center justify-between gap-3 p-4">
         <div className="min-w-0"><b className="block truncate font-serif text-2xl leading-tight font-black">{me.prof.name || '偵探'}</b><span className="text-sm text-line-soft">{rank}</span></div>
-        <div className="shrink-0 text-right">{route.length > 1 || d.steps ? <><b className="block text-lg leading-tight text-forest tabular-nums">{num(d.steps)} 步</b><span className="text-[13px] text-line-soft">今天走了 {km(d.m)}，省 {co2Of(d.m).toFixed(2)} 公斤碳排</span></> : <span className="block max-w-[150px] text-[13px] text-line-soft">今天還沒出門，走一走路線就會畫上去</span>}</div>
+        <div className="shrink-0 text-right">{route.length > 1 || d.steps ? <><b className="block text-lg leading-tight text-forest tabular-nums">{num(d.steps)} 步</b><span className="text-[13px] text-line-soft">今天走了 {km(d.m)}，省 {d.kg.toFixed(2)} 公斤碳排</span></> : <span className="block max-w-[150px] text-[13px] text-line-soft">今天還沒出門，走一走路線就會畫上去</span>}</div>
       </div>
     </Card>
   );
@@ -97,12 +97,12 @@ function Hero({ me, shown, onEdit }) {
 function Mine({ me, shown, onEdit }) {
   const g = me.game, need = window.MITU_LEVELS?.xpToNext(me.lv) || 100, { done, next } = achievements(g), [busy, setBusy] = useState(false);
   const cells = [[IconPawPrint, '獅仔', `${(g.buddyList || []).length}`, `共 ${__LION_TOTAL__} 款`], [IconPuzzle, '解謎', num(g.puzzles), '題'], [IconStampMark, '紀念章', num(size(g.stamps)), '個'],
-    [IconSteps, '累積步行', ((g.meters || 0) / 1000).toFixed(1), '公里'], [IconLeaf, '累積減碳', (co2Of(g.meters || 0) + (g.transitCo2 || 0)).toFixed(2), '公斤'], [IconMap, '點亮縣市', num(size(g.litCounties)), '／22']];
+    [IconSteps, '累積步行', ((g.meters || 0) / 1000).toFixed(1), '公里'], [IconLeaf, '累積減碳', allCo2(g).toFixed(2), '公斤'], [IconMap, '點亮縣市', num(size(g.litCounties)), '／22']];
   const shareCard = async () => {
     setBusy(true);
     try {
       const [{ shareOrDownloadCard }, { DEFAULT_LOOK }] = await Promise.all([lib('js/share-card.js'), lib('js/avatar3d.js')]);
-      const r = await shareOrDownloadCard({ name: me.prof.name || '偵探', look: { ...DEFAULT_LOOK, ...(me.prof.look || {}) }, co2Kg: co2Of(g.meters || 0) + (g.transitCo2 || 0), butts: g.buttsTotal || g.butts || 0, counties: size(g.litCounties), buddies: (g.buddyList || []).length, maxBuddies: __LION_TOTAL__, meters: g.meters || 0, stamps: size(g.stamps) });
+      const r = await shareOrDownloadCard({ name: me.prof.name || '偵探', look: { ...DEFAULT_LOOK, ...(me.prof.look || {}) }, co2Kg: allCo2(g), trash: (g.buttsTotal || 0) + (g.bottlesTotal || 0), counties: size(g.litCounties), buddies: (g.buddyList || []).length, maxBuddies: __LION_TOTAL__, meters: g.meters || 0, stamps: size(g.stamps) });
       if (r?.method === 'download') toast('圖卡已經下載好了');
     } catch (e) { toast('圖卡沒有做成功，再試一次'); }
     setBusy(false);

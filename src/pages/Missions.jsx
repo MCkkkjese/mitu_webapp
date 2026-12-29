@@ -2,7 +2,7 @@
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   任務與活動頁（底部導覽「活動」分頁），上面四顆切換：
     地標任務：全台灣地標任務的總覽，由近到遠；選一條去玩，或在地圖上看位置
-    今日：今日成果（步數、碳排、派獅仔、菸蒂、解謎、地標任務）→ 今日任務（每項都能「去地圖解」）。今天走的路線在個人頁
+    今日：今日成果（步數、碳排、派獅仔、撿垃圾、解謎、地標任務）→ 今日任務（每項都能「去地圖解」）。今天走的路線在個人頁
     活動：官方在後台設計的活動，全部玩家一起累積；顯示全台灣的，和你所在縣市的
     通知：每日提醒與總結、新活動、好友超越你、好友的好消息（規則在 js/notices.js）
   今日成果讀 js/week.js 的每天紀錄；活動和通知由 js/social.js 同步
@@ -13,8 +13,8 @@ import TabBar from '../ui/TabBar';
 import QuestList from '../ui/QuestList';
 import { QUESTS } from '../data/quest';
 import { Card, Btn, Tag } from '../ui/book';
-import { IconMission, IconMap, IconFriends, IconActivity, IconBell, IconSteps, IconLeaf, IconPawPrint, IconButt, IconPuzzle, IconLandmark, MISSION_ICON, QuestMark } from '../ui/icons';
-import { dayStats, co2Of } from '../../js/week.js';
+import { IconMission, IconMap, IconFriends, IconActivity, IconBell, IconSteps, IconLeaf, IconPawPrint, IconTrash, IconMetro, IconBus, IconPuzzle, IconLandmark, MISSION_ICON, QuestMark } from '../ui/icons';
+import { dayStats, co2Of, rideCo2 } from '../../js/week.js';
 import { todayMissions, progressOf, setNow, MISSION_POINTS } from '../../js/daily.js';
 import { SAMPLE_NOTICES } from '../data/samples';
 import { pushState, enablePush, disablePush } from '../../js/push.js';
@@ -31,8 +31,8 @@ const toTab = (tab) => { if (window.self !== window.top) window.parent.postMessa
 function Today({ save }) {
   const d = dayStats(save);
   const cells = [
-    [IconSteps, '步數', num(d.steps), `${(d.m / 1000).toFixed(1)} 公里`], [IconLeaf, '省下碳排', co2Of(d.m).toFixed(2), '公斤'], [IconPawPrint, '派獅仔收集', num(d.send), d.lion ? `新獅仔 ${d.lion} 隻` : '個'],
-    [IconButt, '撿菸蒂', num(d.butts), '根'], [IconPuzzle, '今日解謎', num(d.puz), '題'], [IconLandmark, '地標任務', num(d.quest), '個完成'],
+    [IconSteps, '步數', num(d.steps), `${(d.m / 1000).toFixed(1)} 公里`], [IconLeaf, '省下碳排', d.kg.toFixed(2), '公斤'], [IconPawPrint, '派獅仔收集', num(d.send), d.lion ? `新獅仔 ${d.lion} 隻` : '個'],
+    [IconTrash, '撿垃圾', num(d.trash), `菸蒂 ${num(d.butts)}・瓶 ${num(d.bottles)}`], [IconPuzzle, '今日解謎', num(d.puz), '題'], [IconLandmark, '地標任務', num(d.quest), '個完成'],
   ];
   return (
     <Card className="p-4">
@@ -47,6 +47,12 @@ function Today({ save }) {
           </div>
         ))}
       </div>
+      {/* 省下的碳從哪裡來 */}
+      <ul className="m-0 mt-2 list-none rounded-2xl bg-paper/70 px-3.5 py-2 text-[14px]" aria-label="省下的碳從哪裡來">
+        {[[IconSteps, '走路', d.m, co2Of(d.m)], [IconMetro, '捷運', d.mrt, rideCo2('mrt', d.mrt)], [IconBus, '公車', d.bus, rideCo2('bus', d.bus)]].map(([Icon, t, m, kg]) => (
+          <li key={t} className={`flex min-h-9 items-center gap-2.5 ${m ? '' : 'opacity-55'}`}><span className="text-forest"><Icon size={20} /></span><b className="w-10">{t}</b><span className="flex-1 text-line-soft tabular-nums">{(m / 1000).toFixed(1)} 公里</span><b className="text-forest tabular-nums">省 {Math.round(kg * 1000)} 公克</b></li>
+        ))}
+      </ul>
     </Card>
   );
 }

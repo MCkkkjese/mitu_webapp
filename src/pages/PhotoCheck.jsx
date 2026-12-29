@@ -69,7 +69,7 @@ const Mark = ({ s }) => (
   </span>
 );
 
-export default function PhotoCheck({ title = '拍照驗證', tip, gps, overlay = null, demo = false, back, onPass, onReport, onFail, passLabel = '過關' }) {
+export default function PhotoCheck({ title = '拍照驗證', tip, gps, gpsLabel = '離任務點 100 公尺內', overlay = null, demo = false, back, onPass, onReport, onFail, passLabel = '過關' }) {
   const input = useRef(null);
   const [res, setRes] = useState(null); // { thumb, fresh, gps, clear }
   const [busy, setBusy] = useState(false);
@@ -116,7 +116,7 @@ export default function PhotoCheck({ title = '拍照驗證', tip, gps, overlay =
   const st = (v) => (!res ? 'wait' : v ? 'ok' : 'no');
   const rows = [
     ['現場剛拍的照片', st(res?.fresh), !res ? '' : demo ? '示範不檢查' : res.fresh ? '通過' : '像是舊照片'],
-    ['離任務點 100 公尺內', st(res?.gps.ok), res?.gps.text || ''],
+    [gpsLabel, st(res?.gps.ok), res?.gps.text || ''],
     ['畫面清楚', st(res?.clear.ok), !res ? '' : res.clear.ok ? '通過' : res.clear.text],
     ...(ref ? [['輪廓和照片對得上', st(res?.same?.ok), res?.same?.text || '']] : guide && !demo ? [['輪廓和照片對得上', 'wait', '這張照片不能比對，不列入']] : []),
   ];

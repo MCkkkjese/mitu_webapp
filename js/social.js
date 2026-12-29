@@ -16,7 +16,7 @@ export const AREAS = [['all', '全台灣'], ['taipei', '台北市'], ['newtaipei
   ['taichung', '台中市'], ['changhua', '彰化縣'], ['nantou', '南投縣'], ['yunlin', '雲林縣'], ['chiayic', '嘉義市'], ['chiayix', '嘉義縣'], ['tainan', '台南市'], ['kaohsiung', '高雄市'], ['pingtung', '屏東縣'],
   ['yilan', '宜蘭縣'], ['hualien', '花蓮縣'], ['taitung', '台東縣'], ['penghu', '澎湖縣'], ['kinmen', '金門縣'], ['matsu', '連江縣']];
 export const areaName = (id) => AREAS.find((a) => a[0] === id)?.[1] || '全台灣';
-export const METRICS = { steps: { name: '一起走路', unit: '步' }, butts: { name: '一起撿菸蒂', unit: '根' }, stamps: { name: '一起蓋紀念章', unit: '個' } };
+export const METRICS = { steps: { name: '一起走路', unit: '步' }, butts: { name: '一起撿垃圾', unit: '個' }, stamps: { name: '一起蓋紀念章', unit: '個' } };
 
 const read = (k, fb) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? fb; } catch (e) { return fb; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };

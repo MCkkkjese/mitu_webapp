@@ -7,5 +7,5 @@ export const SAMPLE_NOTICES = [
   { id: 's2', k: 'rank', title: '小美超越你了', text: '這週走了 8,400 步，比你多 1,200 步。', go: 'friends' },
   { id: 's3', k: 'act', title: '新活動：全台一起走 10 萬步', text: '全台灣一起參加，到 1/31 結束。', go: 'act' },
   { id: 's4', k: 'friend', title: '阿凱有好消息', text: '達成成就「累積走 50 公里」。', go: 'feed' },
-  { id: 's5', k: 'sum', title: '今天的總結', text: '今天走了 6,320 步，省下 1.33 公斤碳排，還解了 2 題、撿了 7 根菸蒂。', go: 'today' },
+  { id: 's5', k: 'sum', title: '今天的總結', text: '今天走了 6,320 步，省下 0.73 公斤碳排，還解了 2 題、撿了 7 個垃圾。', go: 'today' },
 ];

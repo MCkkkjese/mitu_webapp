@@ -169,7 +169,6 @@ export const fmtM = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)}
 export const HINTS = [{ label: '方向', cost: 10 }, { label: '範圍', cost: 20 }, { label: '近乎答案', cost: 40 }];
 export const PHOTO_M = 100;       // 拍照要在任務點 100 公尺內
 export const STAGE_PTS = 100, FINAL_PTS = 100, LOW_CARBON_PTS = 100;
-export const CAR_KG_PER_KM = 0.21; // 同距離改開汽車的碳排（換算基準，僅供參考）
 export function scoreRun(q, run) {
   const passed = run.results.filter((r) => r?.status === 'pass').length;
   const reported = run.results.filter((r) => r?.status === 'report').length;

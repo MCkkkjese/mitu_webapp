@@ -1,6 +1,7 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   MiTu 謎途 — 獅仔的家：台灣頂樓的賽鴿舍（獅仔頁上半部，畫面在 src/pages/Keep.jsx）
+  - 賽鴿場等級 1～5（js/my-lions.js 的 LOFTS）：每升一級多一樣用保特瓶做的東西
   - 最多 6 隻住在格子裡探頭；選到的那隻會跳到前面的紅磚頂樓，鏡頭跟著靠近
   - 裝備（鈴鐺、領巾、披風）是另外做好掛上去的，所有獅仔共用
   - 只有獅仔頁打開時才畫；離開就 destroy，把記憶體還給手機
@@ -16,8 +17,8 @@ const seat = (i) => new THREE.Vector3(CELL_X[[1, 0, 2][i % 3]], CELL_Y[i < 3 ? 0
 const FRONT = new THREE.Vector3(0, 0, 1.75);
 const VIEW = { home: { p: [0, 1.75, 7.6], t: [0, 1.42, 0] }, front: { p: [0.5, 0.78, 4.75], t: [0, 0.5, 1.55] } };
 
-function buildLoft() {
-  const k = maker(10, 8), wood = '#4F8A8B', dark = '#3B6E70', inner = '#EAD9B5', roof = '#B5482E';
+function buildLoft(lv = 1) {
+  const k = maker(10, 8), wood = '#4F8A8B', dark = '#3B6E70', inner = '#EAD9B5', roof = lv >= 5 ? '#D9982B' : '#B5482E';
   // 頂樓：紅磚地、女兒牆、水塔、盆栽
   k.box('#C98A67', 13, 0.2, 8.4, 0, -0.2, 0.8);
   for (let x = -6; x <= 6; x += 0.75) k.box('#B87857', 0.025, 0.006, 8.4, x, 0, 0.8);
@@ -38,9 +39,21 @@ function buildLoft() {
     for (const dx of [-0.46, -0.38, 0.38, 0.46]) k.cyl('#F4EAD2', 0.012, 0.012, 0.9, x + dx, y, -0.15, 6);
   }
   // 波浪鐵皮屋頂（前高後低）
-  for (let i = 0; i < 25; i++) k.box(i % 2 ? roof : '#CC5E41', 0.168, 0.06 + (i % 2) * 0.03, 1.72, -2.02 + i * 0.168, 2.7, -0.6);
+  for (let i = 0; i < 25; i++) k.box(i % 2 ? roof : lv >= 5 ? '#F0B93C' : '#CC5E41', 0.168, 0.06 + (i % 2) * 0.03, 1.72, -2.02 + i * 0.168, 2.7, -0.6);
   k.box('#8E3521', 4.2, 0.1, 0.06, 0, 2.66, 0.27);
   k.cyl('#C9A56A', 0.03, 0.03, 1.15, 1.75, 2.7, -0.9, 8); // 旗竿：養鴿人家都有一支紅旗
+  if (lv >= 2) for (const s of [-1, 1]) for (const [y, leaf] of [[0.95, '#77AD6B'], [1.6, '#5C9560'], [2.2, '#8CBF6A']]) { // 保特瓶花盆，掛在兩邊柱子
+    const x = s * 1.93; k.cyl('#A9D8E4', 0.1, 0.1, 0.24, x, y, 0, 10); k.cyl('#6F4B33', 0.085, 0.085, 0.02, x, y + 0.24, 0, 10); k.ball(leaf, 0.15, x, y + 0.36, 0, 1.1, 0.8, 1); k.ball(s > 0 ? '#E0596A' : '#F0B429', 0.05, x + 0.05, y + 0.45, 0.1);
+  }
+  if (lv >= 3) for (const x of [-1.15, -0.35]) { k.add(new THREE.BoxGeometry(0.72, 0.05, 0.95), '#2F4F73', x, 3.0, -0.5, 0, 0.42); for (const d of [-0.18, 0, 0.18]) k.add(new THREE.BoxGeometry(0.015, 0.055, 0.95), '#9FC3DA', x + d, 3.003, -0.5, 0, 0.42); k.box('#7A8488', 0.05, 0.3, 0.05, x, 2.75, -0.75); } // 太陽能板
+  if (lv >= 4) { // 保特瓶做的風車
+    k.cyl('#E9E4D4', 0.035, 0.03, 0.95, 0.85, 2.72, -0.5, 8); k.ball('#D9503F', 0.07, 0.85, 3.68, -0.44);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; k.add(new THREE.CylinderGeometry(0.055, 0.08, 0.34, 8), i % 2 ? '#A9D8E4' : '#8CC98F', 0.85 + Math.sin(a) * 0.24, 3.68 + Math.cos(a) * 0.24, -0.42, 0, 0, -a); }
+  }
+  if (lv >= 5) { // 屋簷一排燈籠
+    for (const x of [-1.6, -1.25, -0.9, 0.9, 1.25, 1.6]) { k.ball('#D13B35', 0.1, x, 2.46, 0.3, 1, 1.15, 1); k.cyl('#F0B93C', 0.045, 0.045, 0.03, x, 2.56, 0.3, 8); k.cyl('#F0B93C', 0.02, 0.02, 0.1, x, 2.26, 0.3, 6); }
+    k.box('#F0B93C', 4.3, 0.12, 0.09, 0, 2.7, 0.3); for (const s of [-1, 1]) k.ball('#F0B93C', 0.12, s * 2.1, 2.84, 0.28);
+  }
   return k.done();
 }
 function sign(text) {
@@ -80,12 +93,12 @@ export function buildGear(id) {
   return g;
 }
 
-export function createLoft(canvas, { onPick } = {}) {
+export function createLoft(canvas, { onPick, level = 1 } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.1, 40), sun = new THREE.DirectionalLight(0xfff1d6, 1.5);
   sun.position.set(2.4, 5, 5); scene.add(new THREE.HemisphereLight(0xfff7e6, 0x8a7d66, 1.55), sun);
-  const loft = new THREE.Mesh(buildLoft(), new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 })), board = sign('獅仔的家');
+  const loft = new THREE.Mesh(buildLoft(level), new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 })), board = sign(`賽鴿場 Lv.${level}`);
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.36, 10, 1), new THREE.MeshStandardMaterial({ color: '#C8402F', side: THREE.DoubleSide, roughness: 0.9 }));
   flag.geometry.translate(0.31, 0, 0); flag.position.set(1.77, 3.64, -0.9);
   const shade = new THREE.Mesh(new THREE.CircleGeometry(0.27, 28), new THREE.MeshBasicMaterial({ color: 0x4a2c1a, transparent: true, opacity: 0.22, depthWrite: false }));
@@ -120,6 +133,10 @@ export function createLoft(canvas, { onPick } = {}) {
     star.from = home ? home.at.clone() : new THREE.Vector3(-2.2, 0, 1.6);
     star.size = star.sizeTo = size; t0 = performance.now() - (still ? 9999 : 0); spin = 0.2; act = '';
     wear(gear);
+  }
+  function setLevel(lv) { // 升級：換上新的樣子
+    loft.geometry.dispose(); loft.geometry = buildLoft(lv);
+    const b = sign(`賽鴿場 Lv.${lv}`); board.material.map.dispose(); board.material.map = b.material.map; board.material.needsUpdate = true; b.geometry.dispose(); b.material.dispose();
   }
   function play(what) { act = what; actT = performance.now(); }
 
@@ -176,7 +193,7 @@ export function createLoft(canvas, { onPick } = {}) {
   }
   raf = requestAnimationFrame(tick);
   return {
-    setLions, focus, wear, play,
+    setLions, focus, wear, play, setLevel,
     destroy() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); focus(''); guests.forEach(take); loft.geometry.dispose(); board.material.map.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 }

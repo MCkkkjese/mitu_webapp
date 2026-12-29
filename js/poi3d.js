@@ -151,7 +151,7 @@ export const POI = {
   tribe(k) { k.box('#CDB98C', 26, 0.4, 18); const hut = (x, z, s) => { for (const a of [-1, 1]) for (const b of [-1, 1]) k.cyl(C.wood, 0.3, 0.3, 2.4 * s, x + a * 3 * s, 0.4, z + b * 2.2 * s, 6); k.box('#B08A5E', 8 * s, 3.4 * s, 6 * s, x, 0.4 + 2.2 * s, z); k.slab('#8A6B45', [[-4.6 * s, 0], [4.6 * s, 0], [0, 5 * s]], 9.6 * s, x, 0.4 + 5.4 * s, z, Math.PI / 2); }; hut(-5, -3, 1.1); hut(8, 0, 0.8); for (let i = 0; i < 3; i++) { k.cyl(C.wood, 0.7, 0.7, 6 + i, -11 + i * 1.8, 0.4, 7, 8); k.box(C.red, 1.5, 0.8, 1.5, -11 + i * 1.8, 3, 7); } k.cyl('#6B4A35', 1.5, 0.8, 0.8, 2, 0.4, 7, 7); k.cyl('#E08A3C', 1, 0.1, 2.4, 2, 1.2, 7, 6); tree(k, 12, -7, 0.9); },
 };
 
-// YouBike 站：一排腳踏車（只當標記用，不會擺在地圖上）
+// YouBike 站：一排腳踏車
 POI.youbike = (k) => {
   k.box('#D8CFBC', 24, 0.6, 12); k.box(C.dark, 22, 0.5, 0.8, 0, 0.6, -4); k.box(C.gold, 3, 9, 1.4, -10, 0.6, -4); k.box(C.white, 2, 2.4, 0.3, -10, 6, -3.1);
   for (let i = 0; i < 3; i++) { const x = -4 + i * 6.4; for (const z of [-2.6, 3.6]) k.add(new THREE.TorusGeometry(2.1, 0.35, 6, 14), C.dark, x, 2.8, z, Math.PI / 2); k.add(new THREE.BoxGeometry(0.6, 0.6, 6.4), '#F0B429', x, 4.2, 0.4, 0, 0.12); k.box('#F0B429', 0.6, 3.4, 0.6, x, 2.6, -1); k.box(C.dark, 1.2, 0.5, 2, x, 6, -1.2); k.box('#F0B429', 0.5, 3.6, 0.5, x, 3.4, 3); k.box(C.dark, 3.2, 0.4, 0.4, x, 7, 3); k.box(C.white, 1.8, 1.4, 1.6, x, 5.4, 4.4); }
@@ -222,6 +222,7 @@ const BY_NAME = [
 const BY_TYPE = [[/寺廟/, 'temple'], [/教堂/, 'church'], [/祠堂|書院/, 'hall'], [/宅第/, 'courtyard'], [/車站/, 'station'], [/牌坊/, 'gate'], [/城郭|關塞|古戰場/, 'fort'], [/學校/, 'school'], [/產業/, 'factory'], [/墓葬/, 'tomb'], [/碑碣|災難/, 'monument'], [/橋樑/, 'bridge'],
   [/燈塔/, 'lighthouse'], [/堤閘/, 'lake'], [/商店/, 'shophouse'], [/市場/, 'market'], [/戲劇院|集會堂/, 'theater'], [/博物館/, 'museum'], [/衙署|機關|銀行|辦公|官邸|醫院/, 'mansion']];
 export function kindOf({ n = '', k = '', t = '' }) {
+  if (k === 'youbike') return k;
   if (k === 'oldshop' || k === 'shop') return `s_${shopGroup(t)}`;
   const name = String(n).replace(/\s/g, '').replace(/[(（][^)）]*[)）]/g, ''), hit = BY_NAME.find(([re]) => re.test(name)) || (k === 'heritage' && BY_TYPE.find(([re]) => re.test(t)));
   return hit ? hit[1] : k === 'heritage' ? 'mansion' : k === 'culture' ? 'museum' : 'park';
@@ -230,7 +231,7 @@ export function poiGeometry(kind) { const k = maker(8, 6); POI[kind](k); return 
 
 /* ---------- 畫在地圖上（js/city3d.js 的圖層呼叫） ---------- */
 export const POI_ZOOM = 15.3;
-const MAX = 14, PER_KIND = 24;
+const MAX = 26, PER_KIND = 24, MAX_BIKE = 5; // 普通房子是平面，模型可以多放一些；YouBike 站很密，只立最近幾站
 const size = (z) => Math.min(2.1, Math.max(0.95, 2 ** ((17.4 - z) * 0.55))); // 拉遠時放大一點才看得清楚
 export function poiLayer({ map, scene, mat, getItems, taken, onShow }) {
   const meshes = new Map(), kinds = new Map(), dummy = new THREE.Object3D();
@@ -252,7 +253,8 @@ export function poiLayer({ map, scene, mat, getItems, taken, onShow }) {
       const [lng, lat] = f.geometry.coordinates, x = (lng - c.lng) * M_LAT * cos, y = (lat - c.lat) * M_LAT;
       if (Math.abs(x) < far && Math.abs(y) < far) near.push({ f, x, y, d: Math.hypot(x, y) });
     }
-    near.sort((a, b) => a.d - b.d);
+    const rank = (o) => o.d * ({ youbike: 0.55, heritage: 0.7 }[o.f.properties.k] || 1); // 太擠時，YouBike 站和古蹟先立起來
+    near.sort((a, b) => rank(a) - rank(b));
     const put = [], n = {}, gap = 25 * g;
     for (const o of near) {
       if (put.length >= MAX) break;
@@ -260,7 +262,7 @@ export function poiLayer({ map, scene, mat, getItems, taken, onShow }) {
       if (put.some((q) => Math.hypot(q.x - o.x, q.y - o.y) < gap) || taken(o.f.geometry.coordinates, p.n)) continue; // 太擠，或那裡已經有特色地標
       if (!kinds.has(p.id)) kinds.set(p.id, kindOf(p));
       o.kind = kinds.get(p.id);
-      if ((n[o.kind] = (n[o.kind] || 0) + 1) > PER_KIND) continue;
+      if ((n[o.kind] = (n[o.kind] || 0) + 1) > (o.kind === 'youbike' ? MAX_BIKE : PER_KIND)) continue;
       put.push(o);
     }
     for (const m of meshes.values()) m.count = 0;

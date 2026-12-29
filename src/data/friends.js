@@ -83,7 +83,7 @@ const GOALS = [
   ['stamp', '蓋了', '個紀念章', [1, 10, 30, 100], (s) => size(s.stamps)],
   ['county', '點亮', '個縣市', [1, 3, 10, 22], (s) => size(s.litCounties)],
   ['puzzle', '解開', '道謎題', [1, 5, 20], (s) => s.puzzles || 0],
-  ['butt', '撿了', '根菸蒂', [10, 50, 200], (s) => s.buttsTotal || 0],
+  ['butt', '撿了', '個垃圾', [10, 50, 200], (s) => (s.buttsTotal || 0) + (s.bottlesTotal || 0)],
 ];
 // 每一類列出最高的一個已達成，和下一個目標
 export function achievements(save) {
