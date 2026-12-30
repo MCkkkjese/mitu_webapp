@@ -4,10 +4,11 @@
 */
 import { BUDDY_STYLES } from './avatar3d.js';
 import { esc, safeImg, safeUrl, localDay, weakPassword } from './safe.js';
-import { renderDash, bindDash } from './admin-dash.js';
+import { renderDash, bindDash, insights, seenDays } from './admin-dash.js';
+import { mountAi } from './ai-chat.js';
 import { initContent } from './admin-content.js';
 import { initActivities } from './admin-activities.js';
-import { initRoutes } from './admin-routes.js';
+import { initRoutes, parseRoute, describe } from './admin-routes.js';
 import { renderEco } from './admin-eco.js';
 import { LOFTS, loftLv } from './my-lions.js';
 
@@ -70,7 +71,7 @@ async function enter() {
   isCloudAdmin = true;
   $('viewAdminLogin').hidden = $('viewAdminPass').hidden = true;
   $('viewAdminApp').hidden = false;
-  $('btnAdminLogout').hidden = false;
+  $('btnAdminLogout').hidden = $('btnAskAi').hidden = false;
   $('adModeHint').textContent = DEMO ? '示範資料，不是真的玩家' : '已登入';
   document.body.classList.toggle('is-demo', DEMO);
   resetIdle();
@@ -120,7 +121,8 @@ $('btnAdminLogout').addEventListener('click', async () => {
   document.querySelectorAll('.ad-list').forEach((x) => { x.innerHTML = ''; }); // 登出後畫面不留個人資料
   $('viewAdminApp').hidden = $('viewAdminPass').hidden = true;
   $('viewAdminLogin').hidden = false;
-  $('btnAdminLogout').hidden = true;
+  $('btnAdminLogout').hidden = $('btnAskAi').hidden = true;
+  ai.clear();
   $('adModeHint').textContent = '未登入';
   $('adPass').value = '';
   toast('已登出後台');
@@ -135,12 +137,42 @@ function switchTab(name) {
   });
   document.querySelectorAll('.ad-panel').forEach((p) => { p.hidden = p.id !== `tab-${name}`; });
   document.querySelector(`.ad-tabs [data-ad-tab="${name}"]`).scrollIntoView({ inline: 'center', block: 'nearest' });
+  scrollTo({ top: 0 });
   if (name === 'consents') content.loadConsents();
   if (name === 'acts') acts.load();
   if (name === 'routes') routes.load();
   if (name === 'eco') renderEco(cloudUsers);
 }
 $('viewAdminApp').addEventListener('click', (e) => { const b = e.target.closest('[data-ad-tab]'); if (b) switchTab(b.dataset.adTab); });
+
+/* ---------- 總覽的 AI 對話框（示範版：關鍵字比對；之後把 think 換成呼叫伺服器） ---------- */
+let half = null; // 話說一半的路線條件（還沒說縣市）
+const TOPICS = [[/卡關|卡住|太難|哪一關/, 'stuck'], [/熱門|最多人|人氣/, 'hot'], [/完成率|走完|完成/, 'done'], [/審核/, 'shop'], [/蓋章|趨勢|增加|減少|成長|下降/, 'trend']];
+const GOTO = [[/審核/, 'merchants', '商家審核'], [/活動/, 'acts', '活動'], [/店家|優惠/, 'shops', '合作店家'], [/減碳|獅仔|垃圾/, 'eco', '減碳與獅仔'], [/玩家|會員/, 'users', '玩家'], [/謎題/, 'puzzles', '謎題'], [/老照片/, 'photos', '老照片']];
+function think(text) {
+  const o = parseRoute(text), topic = TOPICS.filter(([re]) => re.test(text)).map((x) => x[1]), wantsRoute = /路線|任務|幾站/.test(text) && /排|生成|產生|設計|規劃|做|新增|想要|幫/.test(text);
+  if (wantsRoute || (half && o.county) || (o.county && !topic.length && (o.want || o.theme || o.who))) {
+    const opt = { theme: 'mix', who: 'normal', want: 4, ...half, ...o };
+    if (!opt.county) { half = { ...half, ...o }; return { steps: ['讀懂你說的話'], run: async () => ({ text: '想排在哪個縣市？說一個就好。', chips: ['桃園市', '台南市', '彰化縣', '台北市'] }) }; }
+    half = null;
+    return { steps: ['讀懂你說的話', '找附近的古蹟', '排出走得到的順序', '寫線索，把答案遮起來', '附上出處'], run: async () => {
+      const d = await routes.draft(opt);
+      if (!d) return { text: `我用這些條件找過了：${describe(opt)}。古蹟太分散，走路串不起來，換個縣市或減少站數試試。`, chips: ['在台南排 4 站', '在台北排 3 站'] };
+      return { text: `排好了，條件是${describe(opt)}。${opt.asked && opt.asked !== opt.want ? `你說 ${opt.asked} 站，現在只能排 3 到 5 站，先用 ${opt.want} 站。` : ''}${d.note}這是草稿，玩家還看不到。`, node: routes.preview(d.route), actions: [{ label: '打開來改線索', go: () => { switchTab('routes'); routes.open(d.route, d.note); } }, { label: '再排一條', go: () => ai.ask(text) }] };
+    } };
+  }
+  half = null;
+  if (topic.length || /分析|建議|狀況|最近|整理|重點|怎麼樣/.test(text)) return { steps: ['讀懂你說的話', '讀總覽的數據', '整理重點'], run: async () => {
+    const l = insights({ about: topic.length ? topic.join() : '' });
+    return { text: l.length ? `看了近 ${seenDays()} 天的紀錄：\n${l.map((x) => `・${x.text}。（${x.why}）`).join('\n')}` : '這方面的紀錄還不夠，累積一些之後再問我。', actions: topic.includes('shop') ? [{ label: '去審核', go: () => switchTab('merchants') }] : [], chips: topic.length ? ['整理最近的重點'] : ['哪一關最多隊伍卡住？'] };
+  } };
+  const g = GOTO.find(([re]) => re.test(text));
+  if (g) return { steps: ['讀懂你說的話'], run: async () => ({ text: `這件事要在「${g[2]}」處理，我還不能直接幫你改。`, actions: [{ label: `打開「${g[2]}」`, go: () => switchTab(g[1]) }] }) };
+  return { steps: ['讀懂你說的話'], run: async () => ({ text: '這句我還聽不懂。現在會做兩件事：排任務路線、分析總覽的數據。', chips: ['在桃園排 4 站的親子路線', '整理最近的重點'] }) };
+}
+const ai = mountAi($('adAi'), { title: '今天想做什麼？跟 AI 說一聲', hint: '例如 在台南排 4 站的廟宇路線，要適合帶小孩', think,
+  chips: ['在桃園排 4 站的親子路線', '哪一關最多隊伍卡住？', '整理最近的重點'], note: '示範版用關鍵字聽懂指令，還沒接上語言模型。地點和故事是文化資產局的真資料。' });
+$('btnAskAi').addEventListener('click', () => { switchTab('home'); ai.focus(); });
 
 /* ---------- 載入全部資料 ---------- */
 async function refreshAll() {
@@ -151,7 +183,7 @@ async function refreshAll() {
 }
 
 let shopCount = 0;
-const dash = () => renderDash(api, { pending: cloudMerchants.filter((m) => (m.status || 'pending') === 'pending').length, shops: shopCount });
+const dash = () => renderDash(api, { pending: cloudMerchants.filter((m) => (m.status || 'pending') === 'pending').length, shops: shopCount, go: switchTab });
 bindDash(dash);
 
 async function loadUsers() {

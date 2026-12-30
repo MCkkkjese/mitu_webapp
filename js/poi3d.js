@@ -321,7 +321,7 @@ function goldPurple(mat) {
   return m;
 }
 const GHOST = 0.26; // 擋到小人時剩多少（1 = 不透明）
-export function poiLayer({ map, scene, mat, getItems, taken, onShow, shrink, street = null, hero = null, plain = () => false }) {
+export function poiLayer({ map, scene, mat, getItems, taken, onShow, shrink, street = null, hero = null, plain = () => false, must = () => false }) { // must：一定要立起來的（地標任務的標誌要放在它的屋頂上）
   const meshes = new Map(), kinds = new Map(), dummy = new THREE.Object3D(), M_LAT = 111320;
   let anchor = null, stood = [], squashed = false, key = '', shown = new Set(), src = null, g = 1, wait = 0;
   const aiMat = goldPurple(mat);
@@ -403,7 +403,7 @@ export function poiLayer({ map, scene, mat, getItems, taken, onShow, shrink, str
       const [x, y] = xy(f.geometry.coordinates);
       if (Math.abs(x) < far && Math.abs(y) < far) near.push({ f, x, y, d: Math.hypot(x, y), at: f.geometry.coordinates });
     }
-    const rank = (o) => (o.f.properties.ai ? 0.05 : 1) * o.d * ({ youbike: 0.55, heritage: 0.7 }[o.f.properties.k] || 1); // 太擠時，YouBike 站和古蹟先立起來
+    const rank = (o) => (o.f.properties.ai ? 0.05 : must(o.at) ? 0 : 1) * o.d * ({ youbike: 0.55, heritage: 0.7 }[o.f.properties.k] || 1); // 太擠時，YouBike 站和古蹟先立起來
     near.sort((a, b) => rank(a) - rank(b));
     const put = [], gap = 25 * g; let bikes = 0, rest = 0, ready = true;
     for (const o of near) {
@@ -445,5 +445,10 @@ export function poiLayer({ map, scene, mat, getItems, taken, onShow, shrink, str
     }
     return best;
   }
-  return { pick, hit, anchor: () => anchor, show: (v) => { for (const m of meshes.values()) m.visible = v && m.count > 0; shade.visible = v && shade.count > 0; rings.visible = v && rings.count > 0; for (const x of ghosts) x.a.visible = x.b.visible = v && x.on; }, stood: () => stood, fades };
+  // 這個座標上的模型：真正站的位置（可能為了讓開馬路往後退過）和屋頂多高（公尺）；沒立起來就回傳 null
+  function roof([lng, lat]) {
+    const o = anchor && stood.find((s) => !['spawn', 'decor', 'youbike'].includes(s.f.properties.k) && Math.abs(s.at[0] - lng) < 0.0001 && Math.abs(s.at[1] - lat) < 0.0001);
+    return o ? { at: [anchor[0] + o.x / (M_LAT * Math.cos((anchor[1] * Math.PI) / 180)), anchor[1] + o.y / M_LAT], h: mesh(o.kind).geometry.boundingBox.max.y * g } : null;
+  }
+  return { pick, hit, roof, anchor: () => anchor, show: (v) => { for (const m of meshes.values()) m.visible = v && m.count > 0; shade.visible = v && shade.count > 0; rings.visible = v && rings.count > 0; for (const x of ghosts) x.a.visible = x.b.visible = v && x.on; }, stood: () => stood, fades };
 }

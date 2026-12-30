@@ -7,6 +7,7 @@ import { QUESTS } from './quests.js';
 import { lastDays } from './safe.js';
 import { columns, ranked, tiles } from './charts.js';
 import { placeName } from './admin-content.js';
+import { insightCard } from './ai-chat.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -24,8 +25,24 @@ export function stageStats(events, q) {
   return out;
 }
 
+/* ---------- AI 分析（示範版）：用固定規則把圖表的數字說成一句話，每句都附依據 ---------- */
+let seen = null; // 最近一次讀到的數據
+export function insights({ about = '', go } = {}) {
+  if (!seen) return [];
+  const { by, stamps, top, runs, starts, ends, pending, n } = seen, half = Math.floor(n / 2), v = Object.values(by), add = (l) => l.reduce((a, x) => a + x, 0), a = add(v.slice(-2 * half, -half)), b = add(v.slice(-half)), out = [];
+  const tab = (t, label) => (go ? { label, go: () => go(t) } : {});
+  if (a) { const p = Math.round(((b - a) / a) * 100); out.push({ k: 'trend', text: Math.abs(p) < 5 ? '蓋章次數和前段時間差不多' : `最近 ${half} 天的蓋章${p > 0 ? '增加' : '減少'}了 ${Math.abs(p)}%${p < 0 ? '，可以辦一場活動拉回來' : ''}`, why: `前 ${half} 天 ${a} 次，最近 ${half} 天 ${b} 次`, ...tab('acts', '看活動') }); }
+  const bad = runs.flatMap((x) => x.st.slice(0, -1).map((s) => ({ ...s, q: x.q }))).sort((x, y) => y.stuck - x.stuck)[0];
+  if (bad?.stuck) out.push({ k: 'stuck', text: `「${bad.q.name}」的${bad.name}最多隊伍卡住${bad.retake > bad.stuck ? '，參考照片的角度可能太難對' : bad.hint > bad.stuck ? '，線索可能太難' : ''}`, why: `${bad.here} 隊走到，${bad.stuck} 隊沒過；重拍 ${bad.retake} 次、看提示 ${bad.hint} 次`, stuck: bad.q.id });
+  if (top[0] && stamps) { const p = Math.round((top[0].v / stamps) * 100); out.push({ k: 'hot', text: `${top[0].name}最熱門${p >= 25 ? '，人潮很集中，可以在附近多排一條路線' : ''}`, why: `${stamps} 次蓋章裡有 ${top[0].v} 次，占 ${p}%`, ...tab('routes', '生成路線') }); }
+  if (starts) { const p = Math.round((Math.min(ends, starts) / starts) * 100); out.push({ k: 'done', text: `${p < 60 ? '將近一半的隊伍沒有走完任務，可以試試站數少一點的路線' : '大部分的隊伍都有走完任務'}`.replace('將近一半的隊伍', p < 40 ? '超過一半的隊伍' : '不少隊伍'), why: `${starts} 隊出發，${ends} 隊走完，完成率 ${p}%`, ...tab('routes', '生成路線') }); }
+  if (pending) out.push({ k: 'shop', text: `有 ${pending} 間商家在等審核`, why: `待審核 ${pending} 件`, ...tab('merchants', '去審核') });
+  return about ? out.filter((x) => about.includes(x.k)) : out;
+}
+export const seenDays = () => seen?.n;
+
 let days = 14, stuckId = ''; // stuckId：自己選的任務；沒選就看最多人玩的那條
-export async function renderDash(api, { pending, shops }) {
+export async function renderDash(api, { pending, shops, go }) {
   const box = $('tab-home');
   box.classList.add('is-loading');
   try {
@@ -48,6 +65,8 @@ export async function renderDash(api, { pending, shops }) {
     for (const e of events) if (e.t === 'start' || e.t === 'finish') (runs[e.k] ||= { start: 0, finish: 0 })[e.t]++;
     const popular = Object.entries(runs).map(([id, r]) => ({ q: ready.find((x) => x.id === id), ...r })).filter((x) => x.q).sort((a, b) => b.start - a.start);
     ranked($('chQuests'), { title: '最多人玩的任務', unit: '隊', note: '出發最多的前 8 條', head: ['任務', '出發', '走完'], empty: '還沒有隊伍出發', rows: popular.slice(0, 8).map((x) => ({ name: x.q.name, v: x.start, sub: `${x.q.area}・${x.finish} 隊走完`, cells: [x.start, x.finish] })) });
+    seen = { by, top, n: days, stamps: stamps.length, starts, ends, pending, runs: popular.map((x) => ({ q: x.q, st: stageStats(events, x.q) })) };
+    insightCard($('adInsight'), insights({ go }).map((x) => (x.stuck ? { ...x, label: '看卡關圖', go: () => { stuckId = x.stuck; $('adStuckQuest').value = x.stuck; $('adStuckQuest').dispatchEvent(new Event('change')); $('chStuck').scrollIntoView({ behavior: 'smooth', block: 'center' }); } } : x)), '紀錄還太少，累積一些蓋章之後就會有分析。');
     const q = ready.find((x) => x.id === stuckId) || popular[0]?.q || ready[0], qStarts = runs[q.id]?.start || 0;
     $('adStuckQuest').innerHTML = [...popular.map((x) => x.q), ...ready.filter((x) => !runs[x.id])].map((x) => `<option value="${x.id}"${x === q ? ' selected' : ''}>${x.name}（${runs[x.id]?.start || 0} 隊）</option>`).join('');
     const st = stageStats(events, q), worst = st.reduce((b, s, i) => (s.stuck > (st[b]?.stuck || 0) ? i : b), -1);
