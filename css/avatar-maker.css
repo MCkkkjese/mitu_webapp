@@ -55,5 +55,5 @@
 
 /* AI 照片捏臉：謎途 AI 的樣子在 css/ai.css */
 .am-photo strong { display: flex; align-items: center; gap: 8px; }
-.am-photo.ai-paint strong, .am-photo.ai-paint p { color: #fff; }
-.am-photo .am-photo-btn { background: var(--ai-sheen) !important; color: var(--ai-ink) !important; }
+.am-photo.ai-paint strong, .am-photo.ai-paint p { color: var(--ai-ink); }
+.am-photo .am-photo-btn { background: var(--ai-dark) !important; color: #FFF1DC !important; }

@@ -20,7 +20,7 @@ import { todayMissions, progressOf, setNow, MISSION_POINTS } from '../../js/dail
 import { SAMPLE_NOTICES } from '../data/samples';
 import { pushState, enablePush, disablePush } from '../../js/push.js';
 import { toast } from '../ui/Toast';
-import { AiCard, AiChip, AiReport } from '../ui/AiReport';
+import { AiCard, AiChip, AiReport, ThinkText } from '../ui/AiReport';
 import { dayReport } from '../../js/ai-day.js';
 import { readRoute } from '../../js/week.js';
 import { activities, myScore, METRICS, notices, unreadCount, readAll, sync, account, areaName } from '../../js/social.js';
@@ -40,9 +40,9 @@ function Today({ save }) {
     [IconTrash, '撿垃圾', num(d.trash), `菸蒂 ${num(d.butts)}・瓶 ${num(d.bottles)}`], [IconPuzzle, '今日解謎', num(d.puz), '題'], [IconLandmark, '地標任務', num(d.quest), '個完成'],
   ];
   return (
-    <AiCard on={ai} className="p-4">{(shown) => (<>
-      <div className="flex min-h-11 items-center justify-between gap-2"><h2 className="m-0 font-serif text-lg font-black">今日成果</h2><AiChip aria-expanded={ai} onClick={() => setAi(!ai)}>{ai ? '收起來' : 'AI 幫我整理'}</AiChip></div>
-      {shown && <AiReport title="謎途 AI：你今天走的路" make={async () => { const route = readRoute(); return dayReport(save, route, route.length > 1 ? await placesOf() : []); }} />}
+    <AiCard on={ai} className="p-4" make={async () => { const route = readRoute(); return dayReport(save, route, route.length > 1 ? await placesOf() : []); }}>{({ report, thinking }) => (<>
+      <div className="flex min-h-11 items-center justify-between gap-2"><h2 className="m-0 font-serif text-lg font-black">今日成果</h2><AiChip aria-expanded={ai} onClick={() => setAi(!ai)}>{thinking ? <ThinkText /> : ai ? '收起來' : 'AI 幫我整理'}</AiChip></div>
+      {report && <AiReport title="謎途 AI：你今天走的路" r={report} />}
       <div className="mt-3 grid grid-cols-3 gap-2">
         {cells.map(([Icon, t, v, u]) => (
           <div key={t} className="flex flex-col items-center rounded-2xl bg-paper/70 px-1 py-3 text-center">

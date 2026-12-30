@@ -68,3 +68,10 @@ export function playSfx(kind = 'tap') {
     }
   } catch (e) {}
 }
+
+// AI 推薦的店家一個一個跳出來：短短一聲「嘟」，一聲比一聲高（五聲音階，怎麼接都好聽）
+const STEPS = [523.25, 587.33, 659.25, 783.99, 880];
+export function aiBeep(n) {
+  if (!isSoundOn()) return;
+  try { const ctx = getCtx(); if (ctx) tone(ctx, STEPS[n % 5] * (1 + Math.min(1, Math.floor(n / 5) * 0.5)), 0, 0.09, 'sine', 0.1); } catch (e) {}
+}

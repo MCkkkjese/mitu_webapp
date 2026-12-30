@@ -6,9 +6,9 @@
     full()            直接全部變淡（不播動畫）
     clear(中心)       從小人腳下刷回原本的顏色
     off()             整片慢慢恢復原本的顏色
-  tone：0 平常的奶油白（帶路用）、1 AI 推薦的黑底稜鏡光（js/ai-pick.js）；AI 的刷慢一點，一圈藍、白、琥珀色的光，掃過的地方變暗，選中的才亮
+  tone：0 平常的奶油白（帶路用）、1 AI 推薦的亮橘色（js/ai-pick.js）；AI 的刷慢一點，一圈深橘、亮橘、淡金色的光
 */
-const ALPHA = 0.8, SPEED = [1050, 1900], OFF_MS = 650, HALF = 600000;
+const ALPHA = 0.8, SPEED = [1050, 2500], OFF_MS = 650, HALF = 600000;
 export function addVeil(map, maplibregl, before) {
   let base = 0, tone = 0, from = 0, offAt = 0, wave = null, prog, vao, u = {};
   const metres = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos((b[1] * Math.PI) / 180), (a[1] - b[1]) * 111320);
@@ -22,11 +22,11 @@ export function addVeil(map, maplibregl, before) {
       gl.attachShader(prog, make(gl.VERTEX_SHADER, '#version 300 es\nin vec2 p;uniform mat4 m;out vec2 q;void main(){q=p;gl_Position=m*vec4(p,0.,1.);}'));
       gl.attachShader(prog, make(gl.FRAGMENT_SHADER, `#version 300 es
 precision highp float;in vec2 q;uniform float r,base,k,ring,inv,tb,tw;out vec4 c;
-vec3 wash(float t){return mix(vec3(.976,.961,.922),vec3(.050,.056,.075),t);}
+vec3 wash(float t){return mix(vec3(.976,.961,.922),vec3(1.,.908,.80),t);}
 void main(){float d=length(q),soft=r*.3+5.,s=smoothstep(r-soft,r,d),a=mix(max(base,1.-s),s,inv),e=(d-r+soft*.55)/(soft*.42),o=ring*.6*exp(-e*e);
 vec3 w=mix(wash(tb),wash(tw),max(1.-s,inv)),glow=vec3(.92,.66,.46);
 if(tw>.5){float w1=max(r*.34,8.),x=(d-r)/w1,g=smoothstep(-1.9,-.5,x)*(1.-smoothstep(-.05,.3,x));
-glow=mix(vec3(.05,.30,.95),vec3(.42,.74,1.),smoothstep(-1.6,-.95,x));glow=mix(glow,vec3(.95,.97,1.),smoothstep(-1.,-.62,x));glow=mix(glow,vec3(.86,.80,1.),smoothstep(-.62,-.42,x)*.7);glow=mix(glow,vec3(1.,.74,.42),smoothstep(-.38,-.12,x));glow=mix(glow,vec3(.92,.38,.16),smoothstep(-.1,.18,x));o=ring*.92*g*(.86+.14*cos(x*22.));}
+glow=mix(vec3(.80,.24,.0),vec3(1.,.50,.08),smoothstep(-1.5,-.8,x));glow=mix(glow,vec3(1.,.90,.58),smoothstep(-.75,-.12,x));o=ring*.92*g*(.86+.14*cos(x*22.));}
 a=max(a*${ALPHA.toFixed(2)},o)*k;c=vec4(mix(w,glow,o)*a,a);}`));
       gl.linkProgram(prog);
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) console.error('veil', gl.getProgramInfoLog(prog));

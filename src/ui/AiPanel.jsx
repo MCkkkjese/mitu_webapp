@@ -11,8 +11,8 @@ import { createPortal } from 'react-dom';
 import { GlassCard } from '../components/liquid-glass';
 import { Btn, RoundBtn } from './book';
 import { IconChevron, QuestMark } from './icons';
-import { AiLion } from './AiReport';
-import { aiWash } from '../../js/ai-wash.js';
+import { AiLion, ThinkText } from './AiReport';
+import { aiWash, aiThink } from '../../js/ai-wash.js';
 import { SHOPS, THEMES, GROUPS, likeById, walkMin } from '../../js/ai-pick.js';
 import { fmtM } from '../data/quest';
 
@@ -39,7 +39,7 @@ export default function AiPanel({ onOpen }) {
     return () => { removeEventListener('pointerdown', out, true); removeEventListener('keydown', esc); removeEventListener('mitu-tab-change', shut); };
   }, [open]);
 
-  useLayoutEffect(() => { if (open && at) aiWash(box.current.querySelector('.ai-glass'), true, { from: document.querySelector('[data-ai-btn]') }); }, [open, !!at]); // 打開時刷一下
+  useLayoutEffect(() => { if (!open || !at) return undefined; let live = true; const g = box.current.querySelector('.ai-glass'); aiThink(g, 420).then(() => { if (live) aiWash(g, true, { from: document.querySelector('[data-ai-btn]') }); }); return () => { live = false; }; }, [open, !!at]); // 打開時想一下，再刷開
 
   const press = () => {
     if (open) { setOpen(false); return; }
@@ -54,6 +54,7 @@ export default function AiPanel({ onOpen }) {
   const go = async (e) => {
     e?.preventDefault(); document.activeElement?.blur?.();
     setBusy(true);
+    const g = box.current?.querySelector('.ai-glass'); if (g) await aiThink(g, 950);
     const r = await window.mituAi.start({ mode, likes, text });
     setBusy(false);
     if (r.no === 'empty') setMsg('打幾個字，或點一種你想逛的');
@@ -94,7 +95,7 @@ export default function AiPanel({ onOpen }) {
                     <div key={g} role="group" aria-label={g}><small>{g}</small><div className="ai-picks">{items.map((l) => <Pick key={l.id} like={l} on={likes.includes(l.id)} onClick={() => flip(l.id)} />)}</div></div>
                   ))}
                 </div>
-                <div className="ai-foot"><Btn css type="submit" size="lg" disabled={busy} className="ai-go w-full">{busy ? '挑選中…' : likes.length ? `幫我找（${likes.length} 種）` : '幫我找'}</Btn></div>
+                <div className="ai-foot"><Btn css type="submit" size="lg" disabled={busy} className="ai-go w-full">{busy ? <ThinkText /> : likes.length ? `幫我找（${likes.length} 種）` : '幫我找'}</Btn></div>
               </form>
             )}
             {step === 'list' && (

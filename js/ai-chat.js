@@ -1,7 +1,7 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   後台的 AI 對話框（管理員 admin.html、商家 merchant.html 共用；樣式在 css/admin.css 的 ai-）
-  - mountAi()：首頁那塊黑底稜鏡光的對話框；magic()：產生中的步驟；flow()：流動的光線
+  - mountAi()：首頁那塊亮橘色的對話框；magic()：產生中的步驟；flow()：流動的光線
   ⚠️ 語言模型還沒接上（示範版）：聽懂指令靠關鍵字，內容由各頁的固定規則產生
     之後接真的 AI：把傳進來的 think(text) 換成呼叫伺服器，回傳一樣的 { steps, run } 就好，畫面不用改
 */
@@ -14,20 +14,20 @@ for (const m of document.querySelectorAll('.ai-mark')) m.innerHTML = aiLionSvg(m
 aiPaint(...document.querySelectorAll('.ai-form'));
 
 /* ---------- 流動的光線：平常慢慢飄，產生時光點變多、變快 ---------- */
-export function flow(canvas) { // 藍 → 白 → 琥珀的光
+export function flow(canvas, dark = false) { // dark：深咖啡底（產生過程），線用亮橘；不然底是亮橘，線用白色
   const g = canvas.getContext('2d'), N = 6, dots = Array.from({ length: 64 }, (_, i) => ({ l: i % N, t: Math.random(), v: 0.05 + Math.random() * 0.07, r: 0.8 + Math.random() * 1.7 }));
   let w = 0, h = 0, raf = 0, last = 0, time = 3, power = 0, goal = 0;
   const y = (l, u) => h * (0.12 + (0.76 * l) / (N - 1)) + Math.sin(u * 5.2 + l * 0.9 + time * 0.55) * h * 0.11 + Math.sin(u * 11 - l * 1.7 + time * 0.9) * h * (0.02 + power * 0.05);
   function draw() {
     g.clearRect(0, 0, w, h);
     const c = g.createLinearGradient(0, 0, w, 0);
-    const [p, q] = ['70,150,255', '255,170,96']; c.addColorStop(0, `rgba(${p},0)`); c.addColorStop(0.28, `rgba(${p},1)`); c.addColorStop(0.5, 'rgba(255,255,255,1)'); c.addColorStop(0.72, `rgba(${q},1)`); c.addColorStop(1, `rgba(${q},0)`);
-    g.strokeStyle = c; g.lineWidth = 1 + power * 0.7; g.globalAlpha = 0.24 + power * 0.33;
+    const [p, q] = dark ? ['255,122,20', '255,200,96'] : ['255,255,255', '255,244,196']; c.addColorStop(0, `rgba(${p},0)`); c.addColorStop(0.3, `rgba(${p},1)`); c.addColorStop(0.72, `rgba(${q},1)`); c.addColorStop(1, `rgba(${q},0)`);
+    g.strokeStyle = c; g.lineWidth = 1 + power * 0.7; g.globalAlpha = (dark ? 0.2 : 0.34) + power * 0.33;
     for (let l = 0; l < N; l++) { g.beginPath(); for (let i = 0; i <= 48; i++) g.lineTo((i / 48) * w, y(l, i / 48)); g.stroke(); }
     dots.forEach((d, i) => {
       if (i > 16 + power * 48) return;
       const a = Math.sin(d.t * Math.PI), x = d.t * w, py = y(d.l, d.t);
-      g.globalAlpha = a * (0.4 + power * 0.6); g.fillStyle = d.t > 0.62 ? '#FFC58C' : d.t < 0.38 ? '#8CC8FF' : '#FFFFFF';
+      g.globalAlpha = a * (0.4 + power * 0.6); g.fillStyle = dark ? (d.t > 0.5 ? '#FFC860' : '#FF8A2A') : '#FFFDF4';
       g.beginPath(); g.arc(x, py, d.r * (1 + power * 0.5), 0, 7); g.fill();
       if (power > 0.1) { g.globalAlpha = a * power * 0.18; g.beginPath(); g.arc(x, py, d.r * 4.5, 0, 7); g.fill(); }
     });
@@ -54,7 +54,7 @@ const running = new WeakMap();
 export function magic(box, steps) {
   running.get(box)?.stop();
   box.hidden = false; box.className = 'ai-magic is-busy'; box.innerHTML = '<canvas aria-hidden="true"></canvas><ol class="ai-steps" role="status"></ol>';
-  const f = flow(box.firstChild), ol = box.lastChild, at = (n) => ol.replaceChildren(...stepList(steps, n));
+  const f = flow(box.firstChild, true), ol = box.lastChild, at = (n) => ol.replaceChildren(...stepList(steps, n));
   running.set(box, f); f.busy(true); at(0);
   return { at, end() { at(steps.length); box.classList.remove('is-busy'); f.busy(false); }, off() { f.stop(); box.hidden = true; } };
 }

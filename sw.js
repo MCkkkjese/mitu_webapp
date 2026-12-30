@@ -10,11 +10,16 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.30-8';
+const VERSION = '2026.12.30-9';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.30-9', items: [
+    '謎途 AI 換成亮橘色，前台和後台都一樣，在太陽下更好認',
+    'AI 會先思考一下，再從按鈕刷一圈光把整個框填滿',
+    'AI 推薦：光圈刷到哪裡，店家和地標任務就一個一個跳出來',
+  ] },
   { version: '2026.12.30-8', items: [
     'AI 有名字了，叫「謎途 AI」，標誌是一隻鬃毛會發光的獅仔',
     'AI 換成新配色：黑色玻璃，配上藍、珠光白、琥珀色的光。前台、管理員後台、商家後台都一樣',
@@ -754,28 +759,28 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-BWOWlIfG.js',
+  './assets/GameScreen-CRCagw-T.js',
   './assets/QuestList-D91LuY-U.js',
   './assets/TabBar-DdKiQhEK.js',
   './assets/UpdateBanner-DqncsF1w.js',
-  './assets/ai-day-BDGZywDm.js',
-  './assets/ai-pick-6dcyWt6J.js',
+  './assets/ai-day-DaBsWnnq.js',
+  './assets/ai-pick-DNiUyn16.js',
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-BbVzOZ_4.js',
   './assets/firebase-app-wUetPEio.js',
-  './assets/friends-DZf9RCxD.js',
+  './assets/friends-DcSVFG43.js',
   './assets/friends-DiKGNBWp.js',
-  './assets/game-2vYaCVUO.js',
-  './assets/index-CjAejYc5.js',
+  './assets/game-gm65o1Rc.js',
+  './assets/index-DucHZ0qR.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-Dlzr0NOZ.js',
+  './assets/missions-DAKX9Eaq.js',
   './assets/mitu-nav.js',
-  './assets/profile-B4DqT_TG.js',
-  './assets/quest-B0wr-coS.js',
+  './assets/profile-Df1sFO8B.js',
+  './assets/quest-P25VM2fo.js',
   './assets/room-B8biEbXC.js',
-  './assets/theme-D-aAltXI.js',
-  './assets/theme-DTO7UQX-.css',
+  './assets/theme-CiJ_5K6Z.css',
+  './assets/theme-DBNhXqNX.js',
   './assets/trip-CcIa8sLg.js',
   // @build-assets-end
 ];
