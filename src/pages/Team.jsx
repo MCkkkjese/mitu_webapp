@@ -7,7 +7,7 @@
   - 地標任務要走到起點附近才能開始；手機沒有開放定位的是展示模式，不限制
 */
 import { leave as goPage } from '../data/leave';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import BookMap from '../ui/BookMap';
 import { Card, Btn, Tag } from '../ui/book';
 import { Header, Footer, IconCheck } from '../ui/quest-parts';
@@ -20,7 +20,8 @@ import { startParty, endParty, ODDS } from '../../js/lion-rarity.js';
 import { saveTrip, saveMine, questTrip } from '../../js/trip.js';
 import { account } from '../../js/social.js';
 import { cleanRoomCode, joinUrl, myRoom, openRoom, enterRoom, watchRoom, setMember, patchRoom, quitRoom } from '../../js/room.js';
-import { ROLES, fixRoles, swapRole, holders } from '../../js/roles.js';
+import { keepCrew } from '../../js/trip-play.js';
+import { ROLES, seatsOf, moveSeat, drawRoles } from '../../js/roles.js';
 import { QUESTS, AGES, MAX_TEAM, teamProblem, distM, fmtM } from '../data/quest';
 
 const params = new URLSearchParams(location.search), JOIN = cleanRoomCode(params.get('join')), TEAM = params.get('way') === 'team'; // way=team：從接任務視窗按「約朋友一起解」，直接開房間
@@ -29,7 +30,8 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const field = 'h-12 min-w-0 rounded-2xl border border-line/15 bg-white/85 px-3 text-base text-line';
 const MAP_BOX = 'rounded-2xl shadow-[inset_0_0_0_1px_rgba(255,255,255,.7)]';
 const loginUrl = () => `login.html?next=${encodeURIComponent(location.href)}`;
-const meNow = () => ({ name: String(read('mitu-profile', {})?.name || '偵探').slice(0, 8), age: 'adult', role: 'nav', ...read('mitu-team-me', {}) });
+const meNow = () => ({ age: 'adult', role: 'nav', ...read('mitu-team-me', {}), name: ([...String(read('mitu-profile', {})?.name || read('mitu-auth-user', {})?.displayName || '偵探').trim()].slice(0, 8).join('') || '偵探').slice(0, 8) }); // 暱稱一律用個人頁設定的
+const groupOf = (n) => (n < 12 ? 'kid' : n < 18 ? 'teen' : n < 65 ? 'adult' : 'elder');
 
 /* ---------- 一個人／組隊 ---------- */
 const FACES = { common: ['tainan', 'taipei', 'pingtung'], rare: ['tn_chihkan', 'nu_sunmoon', 'kh_umbrella'], very: ['kinmen', 'pt_kingboat', 'lg_dance'] };
@@ -99,34 +101,52 @@ function Member({ m, i, edit, onChange, onRemove }) {
     </li>
   );
 }
-/* 地標任務的三個角色：每張卡看得到是誰；房主點卡片，再點要給誰（js/roles.js 的 swapRole，原本的人會換過來） */
-function Roles({ members, jobs, host, onGive }) {
-  const [open, setOpen] = useState(''), phones = members.filter((m) => !m.local), can = host && phones.length > 1, at = (m) => members.indexOf(m);
+/* 地標任務的三個角色：這裡只調每個角色幾個人，誰當什麼進遊戲才抽（js/roles.js） */
+function Roles({ n, seats, host, onSeats }) {
+  const many = n > 3, tip = n < 2 ? '朋友加入後，進遊戲抽角色' : '進遊戲抽角色，每過一關重抽';
+  const step = (k, by, name) => { const next = moveSeat(seats, k, by); return <Btn css tone="cream" size="md" disabled={!next} aria-label={`${name}${by > 0 ? '多' : '少'}一個人`} className="!size-12 !min-w-0 !rounded-full !bg-[#FFFDF6] !px-0 !text-[24px] disabled:!opacity-35" onClick={() => onSeats(next)}>{by > 0 ? '＋' : '−'}</Btn>; };
   return (
     <section aria-label="角色">
-      <div className="flex items-baseline justify-between px-1"><h2 className="m-0 font-serif text-[21px] font-black">今天的角色</h2><span className="text-[14px] text-line-soft">{can ? '點卡片可以換人' : phones.length < 2 ? '朋友加入就會分配' : '系統分好了'}</span></div>
+      <div className="px-1"><h2 className="m-0 font-serif text-[21px] font-black">三個角色</h2><p className="m-0 mt-0.5 text-[15px] text-line-soft">{tip}</p></div>
       <div className="mt-2.5 flex flex-col gap-3">
-        {Object.entries(ROLES).map(([k, r]) => {
-          const who = phones.filter((m) => jobs[m.id]?.includes(k)), on = open === k, mine = who.some((m) => m.me);
-          return (
-            <div key={k} data-role={k} className="overflow-hidden rounded-[26px] text-white shadow-[0_10px_24px_rgba(35,48,42,.18)] transition-transform" style={{ background: r.color, boxShadow: mine ? '0 0 0 3px #F2C661, 0 10px 24px rgba(35,48,42,.2)' : undefined }}>
-              <button type="button" disabled={!can} aria-expanded={can ? on : undefined} aria-label={`${r.name}：${who.map((m) => m.name).join('、') || '還沒有人'}${can ? '，點一下換人' : ''}`} onClick={() => setOpen(on ? '' : k)} className="flex w-full items-stretch gap-0 border-0 bg-transparent p-0 text-left text-white active:opacity-90">
-                <span className="grid w-[43%] shrink-0 place-items-center bg-[radial-gradient(circle_at_50%_45%,#FFF9EA,#F3E6C6)] py-2"><img src={`icons/game/roles/${k}.webp`} alt="" className="w-full object-contain" /></span>
-                <span className="flex min-w-0 flex-1 flex-col justify-center px-3.5 py-3">
-                  <b className="font-serif text-[25px] leading-tight font-black">{r.name}</b>
-                  <span className="mt-0.5 text-[15px] leading-snug">{r.short}</span>
-                  <span className="mt-2 flex flex-wrap gap-1.5">{who.map((m) => <span key={m.id} className="flex max-w-full items-center gap-1.5 rounded-full bg-white py-1 pr-3 pl-1 text-line"><Head m={m} i={at(m)} size={28} /><b className="truncate text-[16px]">{m.me ? '你' : m.name}</b></span>)}</span>
-                </span>
-              </button>
-              {on && can && <div className="flex flex-wrap items-center gap-2 bg-black/18 px-3.5 py-3"><span className="w-full text-[15px] font-bold">給誰當{r.name}？</span>{phones.map((m) => {
-                const has = jobs[m.id]?.includes(k);
-                return <Btn css key={m.id} tone={has ? 'mustard' : 'cream'} size="md" aria-pressed={has} className={`!h-12 !px-2.5 !text-[16px] ${has ? '' : '!bg-[#FFFDF6]'}`} onClick={() => { setOpen(''); if (!has) onGive(m.id, k); }}><span className="flex items-center gap-2"><Head m={m} i={at(m)} size={30} />{m.me ? '你' : m.name}</span></Btn>;
-              })}</div>}
-            </div>
-          );
-        })}
+        {Object.entries(ROLES).map(([k, r]) => (
+          <div key={k} data-role={k} className="flex items-stretch overflow-hidden rounded-[26px] text-white shadow-[0_10px_24px_rgba(35,48,42,.18)]" style={{ background: r.color }}>
+            <span className="grid w-[43%] shrink-0 place-items-center bg-[radial-gradient(circle_at_50%_45%,#FFF9EA,#F3E6C6)] py-2"><img src={`icons/game/roles/${k}.webp`} alt="" className="w-full object-contain" /></span>
+            <span className="flex min-w-0 flex-1 flex-col justify-center px-3.5 py-3">
+              <b className="font-serif text-[25px] leading-tight font-black">{r.name}</b>
+              <span className="mt-0.5 text-[15px] leading-snug">{r.short}</span>
+              {seats && <span className="mt-2 flex min-h-12 items-center gap-2.5">{host && many && step(k, -1, r.name)}<b className="min-w-[52px] text-center text-[22px] whitespace-nowrap tabular-nums" role="status">{seats[k]} 人</b>{host && many && step(k, 1, r.name)}</span>}
+            </span>
+          </div>
+        ))}
       </div>
+      {host && n === 3 && <p className="m-0 mt-2.5 px-1 text-[15px] text-line-soft">三個人剛好一人一個。四個人以上，可以調每個角色幾個人。</p>}
+      {n === 2 && <p className="m-0 mt-2.5 px-1 text-[15px] text-line-soft">兩個人玩：一位帶路，另一位解謎和尋寶，每一關互換。</p>}
     </section>
+  );
+}
+
+/* ---------- 進房間先填年齡：暱稱自動帶入；年齡只留在這支手機，隊友只看得到「大人、長輩…」 ---------- */
+function AskAge({ me, onDone, onBack }) {
+  const [n, setN] = useState(() => String(read('mitu-my-age', '') || '')), num = /^\d{1,3}$/.test(n) ? +n : 0, ok = num >= 3 && num <= 120, box = useRef(null);
+  const set = (x) => setN(String(Math.max(3, Math.min(120, x)))), go = (e) => { e.preventDefault(); if (!ok) { toast('請填 3 到 120 之間的數字'); box.current?.focus(); return; } write('mitu-my-age', num); onDone(groupOf(num)); };
+  return (
+    <Card css tint={0.9} className="px-5 pt-6 pb-5">
+      <form onSubmit={go} className="flex flex-col items-center text-center">
+        <Head m={{ ...me, me: true }} i={0} size={84} />
+        <h2 className="m-0 mt-2.5 font-serif text-[26px] leading-tight font-black">嗨，{me.name}</h2>
+        <label htmlFor="askAge" className="mt-1 text-[18px]">你今年幾歲？</label>
+        <div className="mt-4 flex items-center gap-3">
+          <Btn css tone="cream" className="!size-[58px] !min-w-0 !rounded-full !px-0 !text-[28px]" aria-label="少一歲" onClick={() => set((num || 30) - 1)}>−</Btn>
+          <input ref={box} id="askAge" inputMode="numeric" autoComplete="off" value={n} placeholder="30" maxLength={3} onChange={(e) => setN(e.target.value.replace(/\D/g, ''))} className="h-[76px] w-[116px] rounded-[22px] border border-line/20 bg-white text-center text-[42px] font-black text-line tabular-nums placeholder:text-line/20" />
+          <Btn css tone="cream" className="!size-[58px] !min-w-0 !rounded-full !px-0 !text-[28px]" aria-label="多一歲" onClick={() => set((num || 30) + 1)}>＋</Btn>
+        </div>
+        <span className="mt-3 h-8" role="status">{ok && <Tag tone="mustard" className="!px-4 !py-1.5 !text-[17px]">{AGES[groupOf(num)].label}</Tag>}</span>
+        <p className="m-0 mt-2 text-[15px] leading-relaxed text-line-soft">用來決定線索的說法。數字只留在你的手機，隊友只看得到「{AGES[ok ? groupOf(num) : 'adult'].label}」。</p>
+        <Btn css type="submit" className="mt-4 !h-14 w-full !text-[19px]">{JOIN ? '加入房間' : '好了'}</Btn>
+        <button type="button" onClick={onBack} className="mt-1 min-h-11 border-0 bg-transparent text-[15px] font-bold text-line-soft">返回</button>
+      </form>
+    </Card>
   );
 }
 
@@ -154,11 +174,14 @@ export default function Team({ q, setQ }) {
   const quest = room ? room.mode === 'quest' : params.get('for') !== 'explore', login = !account() || relog;
   const left = useRef(false), sending = useRef(false), last = useRef(null), opening = useRef(0); last.current = room; // opening：第幾次開房間，按了返回就不算數
   useEffect(() => { if (JOIN) return; const u = new URL(location.href); if (step === 'room') u.searchParams.set('way', 'team'); else u.searchParams.delete('way'); history.replaceState(null, '', u); }, [step]); // 重新整理時還在房間裡
+  // 每次進房間都先填年齡，填好才開房間或加入；這一趟重新整理不用再填
+  const [aged, setAged] = useState(() => { try { return sessionStorage.getItem('mitu-aged') === '1'; } catch (e) { return false; } });
+  const setAgeOk = (v) => { try { if (v) sessionStorage.setItem('mitu-aged', '1'); else sessionStorage.removeItem('mitu-aged'); } catch (e) {} setAged(v); };
   useEffect(() => write('mitu-team-me', { age: me.age, role: me.role }), [me.age, me.role]);
 
   /* 房間 */
   useEffect(() => {
-    if (!code || login) return undefined;
+    if (!code || login || !aged) return undefined;
     let stop = null, dead = false;
     (async () => {
       try {
@@ -169,7 +192,14 @@ export default function Team({ q, setQ }) {
       } catch (e) { if (dead) return; if (e.login) setRelog(true); else { quitRoom(); setCode(''); setErr(e.message || '連不上房間，請檢查網路'); } }
     })();
     return () => { dead = true; stop?.(); };
-  }, [code, login]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [code, login, aged]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fresh = useRef('');
+  useEffect(() => { // 本來就在房間裡的（重新打開）：年齡換成剛剛填的
+    const m = room?.members.find((x) => x.me);
+    if (!m || fresh.current === code) return;
+    fresh.current = code;
+    if (m.age !== me.age || m.name !== me.name) setMember(code, m.id, { ...m, age: me.age, name: me.name }).catch(() => {});
+  }, [room, code]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = async () => {
     const k = ++opening.current, off = () => k !== opening.current;
     setBusy('open'); setErr('');
@@ -177,20 +207,15 @@ export default function Team({ q, setQ }) {
     setBusy('');
   };
   // 組隊：一進來就把房間開好
-  useEffect(() => { if (step === 'room' && !JOIN && !code && !login && !err && !busy) open(); }, [step, code, login, err]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (step === 'room' && aged && !JOIN && !code && !login && !err && !busy) open(); }, [step, code, login, err, aged]); // eslint-disable-line react-hooks/exhaustive-deps
   const change = async (m) => { if (m.me) setMe({ name: m.name, age: m.age, role: m.role }); try { await setMember(code, m.id, m); } catch (e) { toast('沒有改成功，請檢查網路'); } };
-  // 地標任務：房主的手機幫大家分角色，有人加入或離開就重新補齊（js/roles.js）
-  const dealt = useRef({}), asRoom = quest && room;
-  useEffect(() => {
-    if (!asRoom?.isHost || room.state !== 'open') return;
-    const want = fixRoles(room.members, dealt.current); dealt.current = want;
-    for (const m of room.members) if (want[m.id] && want[m.id] !== m.role) setMember(code, m.id, { ...m, role: want[m.id] }).catch(() => {});
-  }, [room]); // eslint-disable-line react-hooks/exhaustive-deps
-  const changeRole = (id, role) => { const want = swapRole(room.members, id, role); dealt.current = want; for (const m of room.members) if (want[m.id] && want[m.id] !== m.role) setMember(code, m.id, { ...m, role: want[m.id] }).catch(() => toast('沒有改成功，請檢查網路')); };
-  const jobs = asRoom ? holders(room.members) : {};
+  // 地標任務：每個角色幾個人，房主調，存在房間的進度那一格（還沒出發時是空的）；有人加入或離開會自動補齊
+  const asRoom = quest && room, count = asRoom ? room.members.filter((m) => !m.local).length : 0;
+  const seats = useMemo(() => { let w = null; try { w = JSON.parse(room?.trip || 'null')?.seats; } catch (e) {} return seatsOf(count, w); }, [room?.trip, count]);
+  const setSeats = (x) => patchRoom(code, { trip: JSON.stringify({ seats: x }) }).catch(() => toast('沒有改成功，請檢查網路'));
   const addLocal = () => { const used = room.members.map((m) => m.id), id = ['x1', 'x2', 'x3', 'x4'].find((x) => !used.includes(x)); setMember(code, id, { name: `隊員${room.members.length + 1}`, age: 'kid', role: 'observe', local: true }).catch(() => toast('沒有加成功，請檢查網路')); };
   // 返回：畫面馬上回到「選擇玩法」，房間在背景關掉。不等網路，也不留下「忙碌中」，才能改選一個人繼續玩
-  const leave = async () => { opening.current++; setBusy(''); if (JOIN) { left.current = true; await Promise.race([quitRoom(), new Promise((r) => setTimeout(r, 1200))]); goPage('index.html'); return; } quitRoom(); setRoom(null); setCode(''); setErr(''); setRelog(false); setStep('mode'); };
+  const leave = async () => { opening.current++; setBusy(''); setAgeOk(false); if (JOIN) { left.current = true; await Promise.race([quitRoom(), new Promise((r) => setTimeout(r, 1200))]); goPage('index.html'); return; } quitRoom(); setRoom(null); setCode(''); setErr(''); setRelog(false); setStep('mode'); };
 
   /* 出發 */
   const team = room ? room.members : [{ ...me, id: 'me', me: true }], minors = team.some((m) => m.age === 'kid' || m.age === 'teen');
@@ -199,7 +224,9 @@ export default function Team({ q, setQ }) {
     saveMine(list.find((x) => x.me)?.age === 'kid');
     if (together && list.length > 1) startParty(list); else { endParty(); if (myRoom()) quitRoom(); } // 一個人玩：離開之前的房間，才不會收到隊友的消息
     saveTrip(quest ? questTrip(theQuest) : null);
-    left.current = true;
+    left.current = true; setAgeOk(false);
+    let p = null; try { p = JSON.parse(last.current?.trip || 'null'); } catch (e) {}
+    keepCrew(together && list.length > 1 && last.current ? { ...last.current, seats: p?.seats, who: p?.who, members: list.map((m) => (p?.who?.m?.[m.id] ? { ...m, role: p.who.m[m.id] } : m)) } : null); // 抽到的角色先帶進遊戲
     goPage(`index.html?start=team&mode=${quest ? 'quest' : 'explore'}${together && list.length > 1 ? '&with=party' : ''}`);
   }, [quest, theQuest]);
   // 隊員：房主按了出發，跟著出發
@@ -213,7 +240,7 @@ export default function Team({ q, setQ }) {
     setBusy('go');
     sending.current = true;
     const slow = setTimeout(() => toast('網路有點慢，正在通知隊友…'), 6000);
-    try { await patchRoom(code, { state: 'go' }); sending.current = false; if (!left.current) depart(last.current?.members || room.members, true); } // 雲端收到了才走
+    try { await patchRoom(code, { state: 'go', ...(quest ? { trip: JSON.stringify({ ...(seats ? { seats } : {}), who: { n: 1, by: room.uid, d: 1, m: drawRoles(room.members, seats) } }) } : {}) }); sending.current = false; if (!left.current) depart(last.current?.members || room.members, true); } // 雲端收到了才走
     catch (e) { sending.current = false; setBusy(''); toast('沒有出發成功，請檢查網路'); }
     clearTimeout(slow);
   };
@@ -265,11 +292,12 @@ export default function Team({ q, setQ }) {
           </>
         )}
         {inRoom && login && <Card css tint={0.8} className="flex flex-col gap-3 p-5 text-center"><p className="m-0 text-base">{relog ? '登入已經過期了，重新登入一次就能繼續。' : JOIN ? `登入之後就能加入房間 ${JOIN}。` : '登入之後才能和朋友的手機連線。'}</p><Btn css onClick={() => { location.href = loginUrl(); }}>{relog ? '重新登入' : '去登入'}</Btn></Card>}
-        {inRoom && !login && !room && !err && <Card css tint={0.8} className="flex flex-col items-center gap-3 p-6 text-base"><span className="grid size-[200px] animate-pulse place-items-center rounded-2xl bg-line/10 text-line-soft">{code ? '連上房間中…' : '正在開房間…'}</span></Card>}
+        {inRoom && !login && !aged && !err && <AskAge me={me} onDone={(age) => { setMe((o) => ({ ...o, age })); setAgeOk(true); }} onBack={leave} />}
+        {inRoom && !login && aged && !room && !err && <Card css tint={0.8} className="flex flex-col items-center gap-3 p-6 text-base"><span className="grid size-[200px] animate-pulse place-items-center rounded-2xl bg-line/10 text-line-soft">{code ? '連上房間中…' : '正在開房間…'}</span></Card>}
         {inRoom && !login && room && (
           <>
-            {room.isHost ? <Invite code={code} /> : <Card css className="p-4 text-center text-base"><b>已加入房間 {code}</b><br />{quest ? '系統會幫大家分好角色，等房主按出發。' : '等房主按出發。'}</Card>}
-            {quest && <Roles members={room.members} jobs={jobs} host={room.isHost} onGive={changeRole} />}
+            {room.isHost ? <Invite code={code} /> : <Card css className="p-4 text-center text-base"><b>已加入房間 {code}</b><br />{quest ? '等房主按出發，進遊戲就抽角色。' : '等房主按出發。'}</Card>}
+            {quest && <Roles n={count} seats={seats} host={room.isHost} onSeats={setSeats} />}
             <Card css tint={0.8} className="px-4 py-3">
               <div className="flex items-baseline justify-between"><h2 className="m-0 font-serif text-[21px] font-black">房間裡 {room.members.length} 人</h2><span className="text-[14px] text-line-soft">{room.members.length < 2 ? '朋友加入會出現在這裡' : ''}</span></div>
               <ul className="m-0 mt-1 list-none p-0">{room.members.map((m, i) => <Member key={m.id} m={m} i={i} edit={room.isHost || m.me} onChange={change} onRemove={room.isHost && !m.me ? () => setMember(code, m.id, null).catch(() => toast('沒有移除成功')) : null} />)}</ul>

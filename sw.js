@@ -10,11 +10,21 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.30-13';
+const VERSION = '2026.12.30-14';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.30-14', items: [
+    '地標任務組隊：角色改用抽的，進遊戲馬上抽，每過一關全隊一起重抽',
+    '組隊頁可以調每個角色幾個人（四個人以上）',
+    '看完角色說明會縮進上方的「i」，點「i」可以再看，也能和隊友交換角色',
+    '解謎師走到之後可以答題，答對了尋寶師才能拍照',
+    '進度改成小方塊，一眼看出走到第幾站、現在該誰',
+    '進房間先填年齡，暱稱自動帶入',
+    '房主沒開定位時變成展示模式，全隊都到房主那裡一起走',
+    '遊戲設定只留和遊戲有關的，退出遊戲改成紅字',
+  ] },
   { version: '2026.12.30-13', items: [
     '修好組隊出發後只有房主進得去遊戲的問題，現在全隊會一起進去',
     '組隊頁的角色換成大圖卡：引路師是地圖、解謎師是故事書和放大鏡、尋寶師是寶箱',
@@ -781,29 +791,29 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-DcFgj3WB.js',
-  './assets/QuestList-DvV3vcni.js',
-  './assets/TabBar-D0EAHeqR.js',
-  './assets/UpdateBanner-TYPh5NJn.js',
-  './assets/ai-day-CSwlObeh.js',
-  './assets/ai-pick-CKg6hXpT.js',
+  './assets/GameScreen-CmLzmn6X.js',
+  './assets/QrScan-xxaoU2f9.js',
+  './assets/QuestList-CEBguBxm.js',
+  './assets/TabBar-B6XJmln_.js',
+  './assets/UpdateBanner-aiTrlZP8.js',
+  './assets/ai-day-i0lXZJJQ.js',
+  './assets/ai-pick-Iz_smSXU.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/daily-2pt4hYO_.js',
-  './assets/firebase-app-CiSPn6aw.js',
-  './assets/friends-Q97-GnRp.js',
-  './assets/friends-ez1rS2LT.js',
-  './assets/game-Ec-7bBfZ.js',
-  './assets/index-Bdc2t0QK.js',
+  './assets/daily-DLoZQEFY.js',
+  './assets/firebase-app-DDc5AADN.js',
+  './assets/friends-Cum0yhzt.js',
+  './assets/friends-DECVX1Dm.js',
+  './assets/game-B30XgkrY.js',
+  './assets/index-BH3dIU-M.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-B4GHVUfn.js',
+  './assets/missions-Ds8VfKj9.js',
   './assets/mitu-nav.js',
-  './assets/profile-Db9RZPR2.js',
-  './assets/quest-Dh6fl6Nt.js',
-  './assets/room-CEE_JoXp.js',
-  './assets/theme-Ce2w82E6.js',
-  './assets/theme-CuKkgHIL.css',
-  './assets/trip-Cyv69cQu.js',
+  './assets/profile-CsPNUFmG.js',
+  './assets/quest-CMwEkln-.js',
+  './assets/theme-CDlN42i5.css',
+  './assets/theme-XVhiaaMI.js',
+  './assets/trip-play-DedVRFZ0.js',
   // @build-assets-end
 ];
 

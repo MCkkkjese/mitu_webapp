@@ -143,7 +143,9 @@
         checkFirstLogin();
       };
       try {
-        if (sessionStorage.getItem('mitu-splash')) {
+        // 從組隊頁按出發進來的（可能是掃 QR Code 第一次開）：不播開場，馬上抽角色
+        if (sessionStorage.getItem('mitu-splash') || /[?&]start=team/.test(location.search)) {
+          sessionStorage.setItem('mitu-splash', '1');
           el.remove();
           checkFirstLogin();
           return;

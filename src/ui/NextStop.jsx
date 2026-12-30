@@ -13,7 +13,8 @@ import { StoryPanel, FinalPanel } from './QuestEnd';
 import TeamPanel, { RoutePanel } from './TeamPanel';
 import QuestResult from './QuestResult';
 import RolePage, { RoleHead, RoleIntro } from './RolePage';
-import { ROLES } from '../../js/roles.js';
+import { ROLES, holders } from '../../js/roles.js';
+import { crewNow } from '../../js/trip-play.js';
 
 const fmt = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} 公尺` : `${(m / 1000).toFixed(1)} 公里`);
 const TURN = { 北: 0, 東北: 45, 東: 90, 東南: 135, 南: 180, 西南: 225, 西: 270, 西北: 315 };
@@ -138,8 +139,13 @@ function Detail({ v, onClose }) {
   );
 }
 
+// 地圖還在準備：先用出發時記下的隊伍，馬上告訴玩家自己是誰
+function early() {
+  const r = crewNow(), who = r?.mode === 'quest' && r.members.filter((m) => !m.local).length > 1 ? holders(r.members) : null;
+  return who?.[r.uid]?.length < 3 ? { state: 'wait', code: r.code, turn: r.who?.n || 0, drawn: !!r.who?.d, roles: who[r.uid], team: r.members.map((m) => ({ ...m, roles: who[m.id] || null })) } : null;
+}
 export default function NextStop() {
-  const [v, setV] = useState(null), [open, setOpen] = useState(false), [final, setFinal] = useState(false), [tasks, setTasks] = useState(false), [lost, setLost] = useState(false), [team, setTeam] = useState(false), [route, setRoute] = useState(false), [page, setPage] = useState(''), [far, setFar] = useState(false); // far：正在看整條路線
+  const [v, setV] = useState(null), [open, setOpen] = useState(false), [final, setFinal] = useState(false), [tasks, setTasks] = useState(false), [lost, setLost] = useState(false), [team, setTeam] = useState(false), [route, setRoute] = useState(false), [page, setPage] = useState(''), [far, setFar] = useState(false), [info, setInfo] = useState(false), [first] = useState(early), [drawing, setDrawing] = useState(false); // drawing：正在抽角色，過關故事等抽完再出來；far：正在看整條路線
   const box = useRef(null);
   useEffect(() => {
     let key = '';
@@ -165,7 +171,7 @@ export default function NextStop() {
   else if (v.state === 'end') body = v.final && v.roles && !v.roles.includes('memory') ? note('每一站都走完了！', '最後一題交給解謎師，大家一起想')
     : v.final ? note('每一站都走完了！', '最後一題，把碎片拼起來', <Btn css size="sm" onClick={() => setFinal(true)}>去解謎</Btn>)
     : note(v.kind === 'quest' ? `${v.title}完成！` : '這一趟走完了！', `${v.room > 1 ? '小組' : ''}拿到 ${v.score} / ${v.max} 分`, v.kind === 'quest' ? <Btn css size="sm" onClick={() => window.mituExit?.()}>完成</Btn> : <span className="flex shrink-0 gap-1.5">{exit}<Btn css size="sm" onClick={() => t.again()}>再走一趟</Btn></span>);
-  else if (v.roles) body = <RoleHead v={v} far={far} onPage={setPage} onTeam={() => setTeam(true)} onTasks={() => setTasks(true)} />;
+  else if (v.roles) body = <RoleHead v={v} far={far} onPage={setPage} onTeam={() => setTeam(true)} onTasks={() => setTasks(true)} onInfo={() => setInfo(true)} onRoute={() => setRoute(true)} />;
   else {
     const st = stepOf(v);
     body = (
@@ -194,9 +200,11 @@ export default function NextStop() {
   }
   const roles = v?.state === 'on' ? v.roles : null;
   // 引路師：每一站自動開始導航；換站時把打開的頁面收掉
-  useEffect(() => { setPage(''); }, [v?.no]);
+  useEffect(() => { setPage(''); }, [v?.no, roles?.join()]);
+  const quizNow = !!roles?.includes('nav') && roles.includes('memory') && v.arrived && !v.quiz;
+  useEffect(() => { if (quizNow) setPage('memory'); }, [quizNow]); // 引路師兼解謎師：到了自動打開題目
   useEffect(() => { if (roles?.includes('nav') && v.way && v.way.d > NEAR) t.go(); }, [roles?.join(), v?.no, !!v?.way]); // eslint-disable-line react-hooks/exhaustive-deps
-  const near = v?.state === 'on' && !!v.way && v.way.d <= NEAR && (!roles || roles.includes('observe')), stopNo = v?.no;
+  const near = v?.state === 'on' && !!v.way && v.way.d <= NEAR && (!roles || (roles.includes('observe') && !!v.quiz)), stopNo = v?.no;
   useEffect(() => { // 走到附近：震一下、響一聲，「拍照」鈕會閃，提醒可以拍了
     document.body.classList.toggle('gm-can-shoot', near);
     if (near) { navigator.vibrate?.([40, 60, 40]); window.mituKeep?.sfx('unlock'); }
@@ -205,11 +213,11 @@ export default function NextStop() {
   const sides = v?.side || [];
   return (
     <div ref={box} className="min-w-0 flex-1">{body}
-      {roles && !v.story && <RoleIntro v={v} />}
+      {(roles || (!v && first)) && <RoleIntro key="intro" v={roles ? v : first} again={info} onClose={() => setInfo(false)} onOpen={setDrawing} />}
       {roles && (!roles.includes('nav') || page) && <RolePage v={v} only={roles.includes('nav') ? page : ''} onClose={() => setPage('')} onLost={() => setLost(true)} />}
       {v?.state === 'on' && !roles && sides.length > 0 && <button type="button" onClick={() => setTasks(true)} className="mt-1.5 flex min-h-8 items-center gap-1.5 rounded-full border-0 bg-[#E0982B] px-3 text-[13px] font-black text-[#3A2606] shadow-[0_3px_10px_rgba(35,48,42,.2)]">支線・沿途店家 {sides.filter((x) => x.done).length} / {sides.length}</button>}
       {v?.state === 'end' && v.result && !v.final && !v.story && <QuestResult key={v.result.t} v={v} onAgain={() => t.again()} />}
-      {v?.story && <StoryPanel key={v.story.name} s={v.story} onClose={() => t.closeStory()} />}
+      {v?.story && !drawing && <StoryPanel key={v.story.name} s={v.story} onClose={() => t.closeStory()} />}
       {lost && !v?.story && v?.state === 'on' && <LostPanel v={v} onClose={() => setLost(false)} />}
       {team && !v?.story && v?.list && <TeamPanel v={v} onClose={() => setTeam(false)} onRoute={() => { setTeam(false); setRoute(true); }} />}
       {route && !v?.story && v?.list && <RoutePanel v={v} onClose={() => setRoute(false)} onMap={v.state === 'on' && (!roles || roles.includes('nav')) ? () => { setRoute(false); window.mituTripOverview?.(true); } : null} />}

@@ -641,6 +641,8 @@ export const createRoom = (code, room) => setDoc(roomRef(code), room);
 export async function getRoom(code) { const s = await getDoc(roomRef(code)); return s.exists() ? s.data() : null; }
 export const setRoomMember = (code, id, m) => updateDoc(roomRef(code), { [`members.${id}`]: m || deleteField() });
 export const patchRoom = (code, patch) => updateDoc(roomRef(code), patch);
+// 先看雲端最新的，ok(房間) 說可以才寫，不會把別人剛寫的進度蓋掉
+export const patchRoomIf = (code, ok, patch) => runTransaction(db, async (t) => { const s = await t.get(roomRef(code)); if (s.exists() && ok(s.data())) t.update(roomRef(code), patch); });
 export const closeRoom = (code) => deleteDoc(roomRef(code));
 export const watchRoom = (code, cb, fail) => onSnapshot(roomRef(code), (s) => cb(s.exists() ? s.data() : null), fail);
 

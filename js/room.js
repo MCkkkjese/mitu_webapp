@@ -56,6 +56,7 @@ export async function watchRoom(code, cb, onGone) {
 }
 export async function setMember(code, id, m) { const { fb } = await client(); await fb.setRoomMember(code, id, m && cleanMember(m)); }
 export async function patchRoom(code, patch) { const { fb } = await client(); await fb.patchRoom(code, patch); }
+export async function patchRoomIf(code, ok, patch) { const { fb } = await client(); await fb.patchRoomIf(code, ok, patch); }
 export async function quitRoom() {
   const r = myRoom();
   keepRoom('');

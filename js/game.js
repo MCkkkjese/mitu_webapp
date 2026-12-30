@@ -1154,7 +1154,7 @@ map.on('load', async () => {
     if ((!map3d || map.getZoom() < 15.3) && map.queryRenderedFeatures(e.point, { layers: ['ai-pin'] }).length) return;
     if (tapModel(e.point)) return; // 公車站牌、郵局、路邊的東西，或模型比較高的地方
     // 示範模式：點地圖任一處，小人走過去
-    if (sim) navigateTo([e.lngLat.lng, e.lngLat.lat], '這裡');
+    if (sim && !trip?.following?.()) navigateTo([e.lngLat.lng, e.lngLat.lat], '這裡');
   });
 
   lobbyDoneP.then(() => { startPlayer(); refreshYouBikeLayer(); setInterval(() => refreshYouBikeLayer(), 60000); setTimeout(updateStampReady, 600); }); // 大廳結束才開始定位，提示才不會被大廳蓋住
@@ -2636,8 +2636,21 @@ function enterSim(reason) {
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   if (!me) moveTo(DEFAULT_CENTER);
   simAtQuest();
-  toast(`${reason ? reason + '，' : ''}先用展示模式：點地圖任一處，小人會走過去。打開定位就能真的玩`, 5200);
+  toast(partyNow().length ? `${reason ? reason + '，' : ''}先用展示模式玩` : `${reason ? reason + '，' : ''}先用展示模式：點地圖任一處，小人會走過去。打開定位就能真的玩`, 5200);
   refreshSpawns();
+}
+// 房主沒有開定位（js/trip-play.js 的 demo）：全隊都換成展示模式，站到同一個地方一起走。這一趟都不計分、不用真的定位
+function joinDemo(p, first) {
+  const was = sim, jump = !was || !me || meters(me, p) > 60;
+  if (!was) {
+    sim = true; firstFix = false; simRide = null; setRide(null); dispatchEvent(new Event('mitu-move'));
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    $('gmLocate').classList.remove('is-off');
+  }
+  if (first) toast('房主沒有開定位，現在是展示模式：大家都到房主這裡，一起走', 5200);
+  if (!jump) { glideTo(p); return; }
+  endNav(); glide = null; me = null; stepFrom = null; setFollow(true); moveTo(p); map.jumpTo({ center: p }); veil?.move(p); roadCache = null; refreshSpawns(); redrawTrip();
+  setTimeout(() => { if (trip?.roles?.()?.includes('nav')) trip.go(); }, 700); // 引路師：從新的位置重新導航
 }
 // 玩家後來打開或關掉定位權限：直接換成真的玩或展示模式
 navigator.permissions?.query({ name: 'geolocation' }).then((p) => { p.onchange = () => { if (p.state === 'granted' && sim) { saveNow(); location.reload(); } else if (p.state === 'denied' && !sim) enterSim('定位關掉了'); }; }).catch(() => {});
@@ -2942,7 +2955,7 @@ async function navigateTo(dest, name, place = null) { // place：從地點卡片
     aiNav(route.total);
     updateNav();
     whenWiped(() => { if (nav?.route === route) faceTo(route.coords.find((c) => meters(me, c) > 25) || dest); }); // 按「帶我去」：面向要走的那條路
-    if (sim) simWalk(route.coords);
+    if (sim && !trip?.following?.()) simWalk(route.coords);
   } catch (e) {
     console.error(e);
     endNav();
@@ -3317,6 +3330,7 @@ function startTrip() {
   trip = window.mituTrip = createTrip({
     getMe: () => (sim || !firstFix ? me : null), // 還沒抓到定位前是預設位置，不能拿來排路線
     places: () => allPoints.filter((f) => f.properties.k === 'heritage' || overlayFor(f.properties.id)), oldOf: overlayFor, navigateTo, endNav, toast,
+    isSim: () => sim, onDemo: joinDemo,
     onRoute: (t) => { if (t && t.idx < t.stops.length) doneShown = false; drawTrip(t); }, onEvent: (t, k) => { if (k && realPlay()) track(t, k); }, // 後台「卡在哪一關」用，不含姓名和位置
     onFinal: () => { if (!sim) save.bonus = (save.bonus || 0) + 100; playSfx('unlock'); pop('最後的謎題解開了！', '你們太厲害了', sim ? '展示不計分' : '+100 分', iconUrl('sp-clue')); renderStats(); persist(); },
     onAward: (s, pts, quest) => {

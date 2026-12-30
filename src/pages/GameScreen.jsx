@@ -233,7 +233,7 @@ export default function GameScreen({ mode = 'game' }) {
   );
 
   useEffect(() => {
-    const notMine = (e) => { const v = !e.detail?.place && window.mituTrip?.view(); if (!v?.roles || v.state !== 'on' || v.roles.includes('observe')) return false; toast(`拍照交給尋寶師 ${v.team.filter((m) => m.roles?.includes('observe')).map((m) => m.name).join('、')}`); return true; }; // 地標任務組隊：只有尋寶師能拍
+    const notMine = (e) => { const v = !e.detail?.place && window.mituTrip?.view(); if (!v?.roles || v.state !== 'on') return false; if (v.roles.includes('observe')) { if (v.quiz || !v.arrived) return false; toast(v.roles.includes('memory') ? '先答題，再拍照' : '等解謎師答完題，再拍照'); return true; } toast(`拍照交給尋寶師 ${v.team.filter((m) => m.roles?.includes('observe')).map((m) => m.name).join('、')}`); return true; }; // 地標任務組隊：只有尋寶師能拍
     const onOpenPhoto = (e) => notMine(e) || window.mituMove?.locked() || setPhoto(e.detail?.place ? e.detail : true); // 有 place：地點卡片按的「拍照，開始解謎」
     addEventListener('mitu-open-photo', onOpenPhoto);
     return () => removeEventListener('mitu-open-photo', onOpenPhoto);
@@ -474,19 +474,14 @@ export default function GameScreen({ mode = 'game' }) {
       {/* 遊戲選單 */}
       <GlassCard data-glass-skip="" tint={0.88} optics={{ tintColor: '#FBF8F0' }} className="gm-sheet gm-menu !fixed text-line data-[glass-tone=dark]:text-line data-[glass-tone=light]:text-line" id="gmMenu" role="dialog" aria-modal="true" aria-labelledby="gmMenuTitle" hidden>
         <div className="gm-body">
-          <h2 id="gmMenuTitle">遊戲選單</h2>
+          <h2 id="gmMenuTitle">遊戲設定</h2>
           <button type="button" data-menu="resume" className="gm-btn gm-btn-primary w-full">繼續遊戲</button>
-          <h3>地圖上顯示</h3>
+          <h3 className="gm-menu-map">地圖上顯示</h3>
           <div className="gm-chips" role="group" aria-label="顯示的地點類別" id="gmChips" />
           <div className="gm-menu-list">
             <button type="button" data-menu="download" className="gm-menu-item">下載這一區的離線地圖<small>方圓 3 公里，沒網路也能看</small></button>
-            <button type="button" data-menu="ar" className="gm-menu-item">AR 相機與 3D 獅仔合照<small>開啟相機把 3D 夥伴放進實景拍紀念照</small></button>
-            <button type="button" data-menu="transit" className="gm-menu-item">大眾運輸與體感辨識<small id="gmTransitSub">TDX 公車比對、手機動態感測</small></button>
-            <a className="gm-menu-item" href="avatar.html?from=game">做我的 3D 小人<small>用照片或手動調整外觀</small></a>
-            <button type="button" data-menu="summary" className="gm-menu-item">本趟結算慶祝<small>看 3D 隊伍歡呼、減碳量與星等印章</small></button>
-            <button type="button" data-menu="exit" className="gm-menu-item">退出遊戲<small>進度會自動保存</small></button>
+            <button type="button" data-menu="exit" className="gm-menu-item is-exit">退出遊戲</button>
           </div>
-          <p className="gm-screen-info" id="gmScreenInfo" />
         </div>
       </GlassCard>
 

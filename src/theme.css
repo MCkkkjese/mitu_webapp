@@ -581,10 +581,20 @@ body.tour-on #gmToast, body.tour-on .st-tip, body.tour-on #gmUnlockDex, body.tou
 @keyframes ai-pin-pop { from { transform: scale(0); } }
 @media (prefers-reduced-motion: reduce) { .is-ai .gm-quest-pin.is-pick.is-pop svg { animation: none; } }
 /* 地標任務的三個角色（src/ui/RolePage.jsx） */
-.role-page { z-index: 9; padding-top: calc(env(safe-area-inset-top) + var(--next-h, 160px) + 34px); padding-bottom: calc(env(safe-area-inset-bottom) + 100px); }
+.role-page { z-index: 9; scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 110px); padding-top: calc(env(safe-area-inset-top) + var(--next-h, 160px) + 30px); padding-bottom: calc(env(safe-area-inset-bottom) + 100px); }
 body.role-cover .gm-side, body.role-cover .gm-layer-wrap, body.role-cover .gm-nav, body.role-cover .gm-map { visibility: hidden !important; }
 body:has(.role-page) .gm-side, body:has(.role-page) .gm-layer-wrap, body:has(.role-page) .gm-nav { visibility: hidden !important; }
 body.role-noshoot .mitu-tabbar > div:has(#gmStamp) { display: none; } /* 拍照是尋寶師的工作 */
 .role-map .gm-side .gm-group:not(:has([data-move-btn])) { display: none; }
 .role-map .gm-side-pin, .role-map .gm-quest-pin, .role-map #gmLayerBtn { display: none !important; }
 
+
+/* 遊戲設定：退出用紅字；角色地圖上沒有店家可以選，把那一排收起來 */
+@layer base { .gm-menu-list .gm-menu-item.is-exit { color: #B3261E !important; font-weight: 900 !important; } .gm-menu-list .gm-menu-item.is-exit.is-confirm { color: #fff !important; background: #B3261E !important; } }
+.role-map .gm-menu .gm-menu-map, .role-map .gm-menu .gm-chips { display: none; }
+/* 角色說明縮進「i」之後，「i」亮一下 */
+.role-i-pop { animation: role-i-pop .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes role-i-pop { 0% { transform: scale(.6); } 55% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.rs-now { animation: rs-now 1.6s ease-in-out infinite; }
+@keyframes rs-now { 50% { box-shadow: 0 0 0 4px rgba(216, 112, 63, .28); } }
+@media (prefers-reduced-motion: reduce) { .role-i-pop, .rs-now { animation: none; } }

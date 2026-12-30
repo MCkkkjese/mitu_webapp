@@ -6,7 +6,7 @@
   - 地標任務也用同一套：路線固定（questTrip），名字先不說，靠線索找；跳過一站不會換路線
   - 進度存在這支手機（mitu-trip），12 小時內有效；組隊時整條路線放在房間裡，大家一樣（js/room.js）
 */
-import { distM, dirName, questById, CLUES } from './quests.js';
+import { distM, dirName, questById, CLUES, QUESTS } from './quests.js';
 import { holders } from './roles.js';
 
 export const TRIP_KEY = 'mitu-trip', TRIP_MS = 12 * 3600e3;
@@ -48,9 +48,9 @@ export function newTrip(places, from, opt = {}) {
 }
 /* ---------- 地標任務 ---------- */
 const questStops = (q) => q.stops.map((s) => ({ id: `${q.id}-${s.n}`, n: s.name, at: s.at, a: s.area || '', d: s.story, t: s.title, img: s.img || '', old: false, label: '古蹟照片', credit: '文化部文化資產局', near: s.near, clues: s.clues, src: s.src, piece: s.piece }));
-export const questTrip = (q) => ({ t: Date.now(), q: q.id, level: 0, idx: 0, stops: questStops(q), log: [], hint: 0, final: '' });
+export const questTrip = (q) => ({ t: Date.now(), q: q.id, level: 0, idx: 0, stops: questStops(q), log: [], hint: 0, quiz: 0, final: '' });
 // 存檔、傳給隊友時，任務只留代號和進度，內容每支手機自己有
-export const slim = (t) => (t?.q ? { t: t.t, q: t.q, idx: t.idx, log: t.log, hint: t.hint, final: t.final || '' } : t);
+export const slim = (t) => (t?.q ? { t: t.t, q: t.q, idx: t.idx, log: t.log, hint: t.hint, quiz: t.quiz || 0, final: t.final || '' } : t);
 // 三種線索都給看得到線索的人（組隊時是解謎師，js/roles.js）；未滿 12 歲看簡單的說法
 const MINE_KEY = 'mitu-trip-mine';
 export function saveMine(kid) { try { localStorage.setItem(MINE_KEY, JSON.stringify({ kid: !!kid })); } catch (e) {} }
@@ -59,11 +59,22 @@ export function cluesOf(s) {
   try { m = JSON.parse(localStorage.getItem(MINE_KEY) || 'null'); } catch (e) {}
   return s?.clues ? Object.keys(CLUES).map((k) => ({ k, label: CLUES[k].label, text: s.clues[k][m?.kid ? 'kid' : 't'] })) : [];
 }
+// 組隊時解謎師到站要答的題目：「這裡是哪裡？」三選一。另外兩個選項是別條任務的真實地點（同縣市優先），每支手機算出來都一樣
+const hash = (t) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h; };
+export function quizOf(trip) {
+  const s = current(trip);
+  if (!s || !trip.q) return null;
+  const here = questById(trip.q).area.slice(0, 3), mine = trip.stops.map((x) => x.n), like = (a, b) => a.includes(b) || b.includes(a);
+  const pool = QUESTS.filter((q) => q.ready && q.id !== trip.q).flatMap((q) => q.stops.map((x) => ({ n: x.name, far: q.area.slice(0, 3) === here ? 0 : 1 })))
+    .map((x) => ({ ...x, h: hash(s.id + x.n) })).sort((a, b) => a.far - b.far || a.h - b.h), out = [s.n];
+  for (const x of pool) if (out.length < 3 && !out.some((n) => like(n, x.n)) && !mine.some((n) => like(n, x.n))) out.push(x.n);
+  return { options: out.sort((a, b) => hash(b + s.id) - hash(a + s.id)), ok: s.n };
+}
 export const current = (trip) => (trip && trip.idx < trip.stops.length ? trip.stops[trip.idx] : null);
 // by：組隊時是誰找到的（房間裡的代號）
 export function pass(trip, how = 'pass', by = '') {
   const s = current(trip);
-  return s ? { ...trip, idx: trip.idx + 1, hint: 0, log: [...trip.log, { id: s.id, r: how, ...(by ? { by } : {}) }] } : trip;
+  return s ? { ...trip, idx: trip.idx + 1, hint: 0, quiz: 0, log: [...trip.log, { id: s.id, r: how, ...(by ? { by } : {}) }] } : trip;
 }
 // 放棄這一站：剩下的重新挑，更遠，而且多一站
 export function giveUp(trip, places, from, opt = {}) {
@@ -76,7 +87,7 @@ export function giveUp(trip, places, from, opt = {}) {
 }
 export const scoreOf = (trip) => (trip?.log || []).reduce((a, x) => a + (PTS[x.r] || 0), trip?.final === 'ok' ? FINAL_BONUS : 0);
 // 難度 0 直接說地名；難度 1 以上要先看提示
-export const nameOf = (trip) => { const s = current(trip); return !s ? '' : trip.q ? (trip.hint ? s.n : s.t) : trip.level && !trip.hint ? '這是哪裡？' : s.n; };
+export const nameOf = (trip) => { const s = current(trip); return !s ? '' : trip.q ? (trip.hint || trip.quiz ? s.n : s.t) : trip.level && !trip.hint ? '這是哪裡？' : s.n; };
 // 過關分數：每一站都到現場就一定夠（照片對不上用回報也有 40 分）；平常探索沒有過關分數
 export const goalOf = (trip) => (trip?.q ? trip.stops.length * PTS.report : 0);
 export const maxOf = (trip) => trip.stops.length * PTS.pass + (trip.q && questById(trip.q)?.final ? FINAL_BONUS : 0);
@@ -117,7 +128,7 @@ export function clean(t) { // 房間裡的路線是別人寫的，要檢查
     const q = questById(String(t.q));
     if (!q?.ready || !(t.t > 0) || Date.now() - t.t > TRIP_MS) return null;
     const log = cleanLog(t.log, q.stops.length);
-    return { ...questTrip(q), t: t.t, idx: Math.max(0, Math.min(q.stops.length, t.idx | 0)), hint: t.hint ? 1 : 0, log, final: ['ok', 'skip'].includes(t.final) ? t.final : '' };
+    return { ...questTrip(q), t: t.t, idx: Math.max(0, Math.min(q.stops.length, t.idx | 0)), hint: t.hint ? 1 : 0, quiz: t.quiz ? 1 : 0, log, final: ['ok', 'skip'].includes(t.final) ? t.final : '' };
   }
   if (!t || !Array.isArray(t.stops) || !t.stops.length || !t.stops.every(okStop) || !(t.idx >= 0) || !(t.t > 0) || Date.now() - t.t > TRIP_MS) return null;
   return { t: t.t, level: Math.max(0, Math.min(4, t.level | 0)), idx: Math.min(t.stops.length, t.idx | 0), hint: t.hint ? 1 : 0, stops: t.stops.slice(0, MAX_STOPS), log: cleanLog(t.log, MAX_STOPS) };
