@@ -6,14 +6,14 @@
   <AiChip onClick>AI 整理</AiChip>；<AiReport r={report} title=… /> 內容在 js/ai-day.js
 */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { aiLionSvg } from '../../js/ai-mark.js';
+import { aiMarkSvg } from '../../js/ai-mark.js';
 import { aiWash, aiThink } from '../../js/ai-wash.js';
 import { Card } from './book';
 import { GlassButton } from '../components/liquid-glass';
 import { IconSteps, IconLandmark, IconPuzzle, IconLeaf } from './icons';
 
-export const AiLion = ({ size = 48, className = '' }) => <span className={`contents ${className}`} dangerouslySetInnerHTML={{ __html: aiLionSvg(size) }} />; // 謎途 AI 的標誌（js/ai-mark.js）
-export const AiChip = ({ children, className = '', ...rest }) => <GlassButton css material="tinted" size="md" className={`ai-chip ${className}`} {...rest}><AiLion size={29} />{children}</GlassButton>;
+export const AiMark = ({ size = 48, className = '' }) => <span className={`contents ${className}`} dangerouslySetInnerHTML={{ __html: aiMarkSvg(size) }} />; // 謎途 AI 的標誌（js/ai-mark.js）
+export const AiChip = ({ children, className = '', ...rest }) => <GlassButton css material="tinted" size="md" className={`ai-chip ${className}`} {...rest}><AiMark size={20} />{children}</GlassButton>;
 
 export function AiCard({ on, make, className = '', children }) {
   const [thinking, setThinking] = useState(false), [report, setReport] = useState(null), [tone, setTone] = useState(false), box = useRef(null), first = useRef(true);

@@ -10,7 +10,7 @@
     照片只在手機上分析，不上傳、不保存。除錯：在主控台打 mituAvatarDebug() 看最近一次的數值。
 */
 import { aiPaint } from './ai-wash.js';
-import { aiLionSvg } from './ai-mark.js';
+import { aiMarkSvg } from './ai-mark.js';
 import { createAvatarStage, DEFAULT_LOOK, HAIR_STYLES, FACES, EYE_SHAPES, BROWS, MOUTHS, BEARDS } from './avatar3d.js';
 
 const $ = (id) => document.getElementById(id);
@@ -35,7 +35,7 @@ const look = Object.assign({}, DEFAULT_LOOK, profile.look || {});
 
 // 從遊戲進來就回遊戲
 const from = new URLSearchParams(location.search).get('from');
-aiPaint($('amAi')); document.querySelector('#amAi .ai-mark').innerHTML = aiLionSvg(40);
+aiPaint($('amAi')); document.querySelector('#amAi .ai-mark').innerHTML = aiMarkSvg(24);
 if (from === 'profile') $('amBack').href = 'profile.html';
 else if (from === 'game') $('amBack').href = 'index.html'; // 遊戲都在主頁玩
 

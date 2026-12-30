@@ -27,7 +27,7 @@ import QuestCard from '../ui/QuestCard';
 import { toast } from '../ui/Toast';
 import AiPanel from '../ui/AiPanel';
 import WeatherChip from '../ui/WeatherChip';
-import { AiLion } from '../ui/AiReport';
+import { AiMark } from '../ui/AiReport';
 
 const TIER_NAMES = ['見習偵探', '巷弄偵探', '社區偵探', '街區偵探', '城鎮偵探', '城市偵探', '山海偵探', '環島偵探', '傳說偵探', '謎途大師'];
 const rankOf = (lv) => `Lv.${lv} ${TIER_NAMES[Math.min(TIER_NAMES.length - 1, Math.floor((Math.max(1, lv) - 1) / 5))]}`;
@@ -416,7 +416,7 @@ export default function GameScreen({ mode = 'game' }) {
         </div>
         {/* AI 提示：平常一行，點了展開（js/game.js 的 aiNav） */}
         <button type="button" id="gmNavAi" className="nav-ai ai-paint" aria-expanded="false" hidden>
-          <span className="nav-ai-tag"><AiLion size={32} />AI</span>
+          <span className="nav-ai-tag"><AiMark size={22} />AI</span>
           <span className="nav-ai-text"><b id="gmNavAiLine" /><span id="gmNavAiSky" /><small>用 60 公斤、平常走路的速度估算。天氣：Open-Meteo</small></span>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </button>

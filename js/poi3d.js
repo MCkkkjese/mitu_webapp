@@ -307,13 +307,13 @@ export function poiGeometry(kind) { const k = maker(16, 12); POI[kind](k); retur
 export const POI_ZOOM = 15.3;
 const MAX = 60, PER_KIND = 70, MAX_BIKE = 24, MAX_DECOR = 34; // 近看時地圖上只有立體模型，沒立起來的就不畫，所以放多一點
 const size = (z) => Math.min(2.1, Math.max(0.95, 2 ** ((17.4 - z) * 0.55))); // 拉遠時放大一點才看得清楚
-// AI 推薦選中的店家：同一個模型，暗的地方變深橘、亮的地方變金黃，一眼就和其他店不一樣
-function aiOrange(mat) {
+// AI 推薦選中的店家：同一個模型，暗的地方變古銅、亮的地方變金色，一眼就和其他店不一樣
+function aiGold(mat) {
   const m = mat.clone();
   m.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   { float l = dot(diffuseColor.rgb, vec3(.3, .59, .11));
-    vec3 ai = mix(vec3(.26, .035, .0), vec3(1., .20, .008), smoothstep(.02, .26, l)); ai = mix(ai, vec3(1., .74, .26), smoothstep(.26, .74, l));
+    vec3 ai = mix(vec3(.17, .075, .008), vec3(.80, .42, .035), smoothstep(.02, .26, l)); ai = mix(ai, vec3(1., .82, .42), smoothstep(.26, .74, l));
     diffuseColor.rgb = mix(diffuseColor.rgb, ai, .9); }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * .3;');
   };
@@ -324,7 +324,7 @@ const GHOST = 0.26; // 擋到小人時剩多少（1 = 不透明）
 export function poiLayer({ map, scene, mat, getItems, taken, onShow, shrink, street = null, hero = null, plain = () => false, must = () => false }) { // must：一定要立起來的（地標任務的標誌要放在它的屋頂上）
   const meshes = new Map(), kinds = new Map(), dummy = new THREE.Object3D(), M_LAT = 111320;
   let anchor = null, stood = [], squashed = false, key = '', shown = new Set(), src = null, g = 1, wait = 0;
-  const aiMat = aiOrange(mat);
+  const aiMat = aiGold(mat);
   const mesh = (kind, ai = false) => {
     const id = ai ? `${kind}|ai` : kind;
     if (!meshes.has(id)) { const geo = ai ? mesh(kind).geometry : poiGeometry(kind); geo.computeBoundingBox(); const m = new THREE.InstancedMesh(geo, ai ? aiMat : mat, PER_KIND); m.frustumCulled = false; m.visible = false; scene.add(m); meshes.set(id, m); }
@@ -335,8 +335,8 @@ export function poiLayer({ map, scene, mat, getItems, taken, onShow, shrink, str
   const fades = new Map(), ghosts = [], depth = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
   const blob = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'), r = c.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, 'rgba(40,34,22,.5)'); r.addColorStop(0.55, 'rgba(40,34,22,.3)'); r.addColorStop(1, 'rgba(40,34,22,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
   const shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false }), 150); shade.frustumCulled = false; shade.visible = false; shade.renderOrder = -1; scene.add(shade);
-  // AI 選中的：腳下一圈橘光和金色的圈
-  const halo = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), r = c.createRadialGradient(64, 64, 6, 64, 64, 63); r.addColorStop(0, 'rgba(255,120,16,.8)'); r.addColorStop(0.62, 'rgba(255,120,16,.45)'); r.addColorStop(1, 'rgba(255,120,16,0)'); c.fillStyle = r; c.fillRect(0, 0, 128, 128); c.strokeStyle = '#FFFFFF'; c.lineWidth = 4; c.beginPath(); c.arc(64, 64, 46, 0, 7); c.stroke(); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  // AI 選中的：腳下一圈金光和金色的圈
+  const halo = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), r = c.createRadialGradient(64, 64, 6, 64, 64, 63); r.addColorStop(0, 'rgba(240,185,60,.8)'); r.addColorStop(0.62, 'rgba(240,185,60,.45)'); r.addColorStop(1, 'rgba(240,185,60,0)'); c.fillStyle = r; c.fillRect(0, 0, 128, 128); c.strokeStyle = '#FFFFFF'; c.lineWidth = 4; c.beginPath(); c.arc(64, 64, 46, 0, 7); c.stroke(); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const rings = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false }), 40); rings.frustumCulled = false; rings.visible = false; rings.renderOrder = -2; scene.add(rings);
   let last = 0;
   function ghost(i) {

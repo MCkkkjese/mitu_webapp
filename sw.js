@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.30-11';
+const VERSION = '2026.12.30-12';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.30-12', items: [
+    '謎途 AI 換成金幣的金色，比較柔和，標誌改回小星星；前台和後台都一樣',
+  ] },
   { version: '2026.12.30-11', items: [
     '地標任務組隊全新玩法：不再各走各的，大家走同一站，系統幫每個人分角色',
     '引路師：只有你看得到地圖、路線和導航',
@@ -772,29 +775,29 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-CZJyPAtn.js',
+  './assets/GameScreen-BVsZH9Bv.js',
   './assets/QuestList-DvV3vcni.js',
   './assets/RolePage-CSP9PyxJ.js',
   './assets/TabBar-D0EAHeqR.js',
   './assets/UpdateBanner-TYPh5NJn.js',
-  './assets/ai-day-WasmCmZ8.js',
-  './assets/ai-pick-BoHgmbDE.js',
+  './assets/ai-day-CSwlObeh.js',
+  './assets/ai-pick-CKg6hXpT.js',
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-2pt4hYO_.js',
   './assets/firebase-app-CiSPn6aw.js',
-  './assets/friends-C1BjCAPe.js',
+  './assets/friends-BMoPNse6.js',
   './assets/friends-Q97-GnRp.js',
-  './assets/game-BJrGVjtI.js',
-  './assets/index-Djtx69Ix.js',
+  './assets/game-XQ6Eqryv.js',
+  './assets/index-CVrfwW33.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-Po8c7JbO.js',
+  './assets/missions-D1TZSfU8.js',
   './assets/mitu-nav.js',
-  './assets/profile-BmCHjHsz.js',
-  './assets/quest-18NgiN0x.js',
+  './assets/profile-CMdvshMx.js',
+  './assets/quest-CJqw-WSI.js',
   './assets/room-CEE_JoXp.js',
-  './assets/theme-B1XTd8TQ.css',
-  './assets/theme-C5_dugY2.js',
+  './assets/theme-BF0WxgB5.css',
+  './assets/theme-BSyWu7VB.js',
   // @build-assets-end
 ];
 

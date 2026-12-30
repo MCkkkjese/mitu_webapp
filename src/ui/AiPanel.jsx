@@ -1,6 +1,6 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
-  謎途 AI 推薦：主頁左下角、「走路」左邊的獅仔玻璃按鈕，按了從按鈕上方冒出對話框（不是整頁），從按鈕刷一圈藍白琥珀的光
+  謎途 AI 推薦：主頁左下角、「走路」左邊的金色按鈕，按了從按鈕上方冒出對話框（不是整頁），從按鈕刷一圈藍白琥珀的光
   - 三步：先選「找店家」或「找地標任務」（分開推薦，不混在一起）→ 打字或點種類 → 幫我找
     → 對話框收起來，地圖刷一圈藍白琥珀的光，只留選中的
   - 正在推薦時再按：看清單、重新找；按鈕上面有「結束推薦」
@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom';
 import { GlassCard } from '../components/liquid-glass';
 import { Btn, RoundBtn } from './book';
 import { IconChevron, QuestMark } from './icons';
-import { AiLion, ThinkText } from './AiReport';
+import { AiMark, ThinkText } from './AiReport';
 import { aiWash, aiThink } from '../../js/ai-wash.js';
 import { SHOPS, THEMES, GROUPS, likeById, walkMin } from '../../js/ai-pick.js';
 import { fmtM } from '../data/quest';
@@ -70,14 +70,14 @@ export default function AiPanel({ onOpen }) {
       <div className="ai-dock">
         {view && <button type="button" className="ai-end" onClick={() => { setOpen(false); window.mituAi.stop(); }}>結束推薦</button>}
         <RoundBtn css data-ai-btn="" label={view ? '看 AI 推薦的清單' : '謎途 AI 推薦：幫我找店家或地標任務'} aria-expanded={open} onClick={press} className={`ai-btn !h-[78px] !w-[78px] ${open ? 'is-open' : ''}`}>
-          <span className="ai-face"><AiLion size={48} /><b>{view ? '看清單' : 'AI 推薦'}</b></span>
+          <span className="ai-face"><AiMark size={34} /><b>{view ? '看清單' : 'AI 推薦'}</b></span>
         </RoundBtn>
       </div>
       {open && at && createPortal(
         <div ref={box} tabIndex={-1} role="dialog" aria-label="謎途 AI 推薦" className="mv-box ai-box fixed inset-x-3 z-30 mx-auto max-w-[440px] outline-none" style={{ bottom: at.bottom, '--tail': `${at.tail}px` }}>
           <GlassCard css blur={16} className="ai-glass ai-paint !rounded-[28px]" style={{ maxHeight: at.max }}>
             <div className="ai-head">
-              {step === 'ask' ? <button type="button" aria-label="回上一步" onClick={() => setStep('mode')} className="ai-back"><IconChevron size={22} className="rotate-180" /></button> : <AiLion size={50} />}
+              {step === 'ask' ? <button type="button" aria-label="回上一步" onClick={() => setStep('mode')} className="ai-back"><IconChevron size={22} className="rotate-180" /></button> : <AiMark size={34} />}
               <div className="min-w-0"><b>{title}</b><span>{sub}</span></div>
             </div>
             {step === 'mode' && (
