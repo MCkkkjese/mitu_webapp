@@ -54,6 +54,11 @@ export function holders(members) {
   for (const k in out) out[k].sort((a, b) => ALL.indexOf(a) - ALL.indexOf(b));
   return out;
 }
+// 中途回來（或晚加入）的人還沒抽過：給他一個現在沒有人專門負責的角色，下一關再跟大家一起抽
+export function lateRole(members, m, id) {
+  const taken = phones(members).filter((x) => x.id !== id && ROLES[m[x.id]]).map((x) => m[x.id]), n = (r) => taken.filter((x) => x === r).length;
+  return ['nav', 'memory', 'observe'].sort((a, b) => n(a) - n(b))[0];
+}
 export const roleNames = (roles) => (roles || []).map((r) => ROLES[r].name).join('、');
 
 // 故事裡把地點自己的名字遮起來，才有得猜

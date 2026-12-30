@@ -4,6 +4,7 @@
     - 地圖（GameScreen home 模式）與底部 Liquid Glass 導覽列常駐不重載。
     - 切換「任務」「好友」「個人」時只切換背景頁面層（keep-alive iframe + embed=1），
       導覽列不會重新載入、不會閃爍，切回地圖與已開啟過的分頁皆為 0ms 秒切。
+    - ⚠️ 分頁點了才載，而且最多留兩個（正在看的、上一個）；以前三頁一開就全載，加上地圖有十個 3D 畫布，手機會閃退
 */
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -35,7 +36,12 @@ function AppShell() {
   });
 
   const frames = useRef({});
-  const [warm, setWarm] = useState(null);       // 正在地圖底下先畫一次的分頁
+  // 收掉一個分頁：先換成空白頁，裡面的 3D 和玻璃畫布馬上還給手機，再拿掉
+  const drop = useCallback((keep) => {
+    for (const [k, f] of Object.entries(frames.current)) if (f && !keep.includes(k)) try { f.contentDocument?.querySelectorAll('canvas').forEach((c) => { c.width = c.height = 0; }); f.contentWindow.location.replace('about:blank'); } catch (e) {}
+    setMounted((m) => { const n = Object.fromEntries(Object.entries(m).filter(([k]) => keep.includes(k))); return Object.keys(n).length === Object.keys(m).length ? m : n; });
+  }, []);
+  const lastTab = useRef('');
   const [warmNav, setWarmNav] = useState(null); // 開場動畫後面先滑一輪的導覽列
 
   const switchTab = useCallback((next) => {
@@ -60,41 +66,16 @@ function AppShell() {
   }, [tab]);
 
   // 開場動畫播放時先把一切準備好，進去第一次點就順：
-  //   1. 任務／好友／個人一頁一頁載好  2. 每頁在地圖底下先畫一次（玻璃、3D 小人第一次畫最慢）
-  //   3. 導覽列的玻璃鏡片先滑一輪     4. 通知開場動畫可以收了（src/index.html 會等這個，最多等到第 8 秒）
-  // 開場動畫收了還沒做完的，等手指沒在動才繼續
+  //   1. 等地圖好  2. 導覽列的玻璃鏡片先滑一輪  3. 通知開場動畫可以收了（src/index.html 會等這個，最多等到第 8 秒）
   useEffect(() => {
-    let stop = false, lastTouch = -9999;
+    let stop = false;
     const splash = () => !!document.getElementById('splash');
-    const touch = () => { lastTouch = performance.now(); };
-    addEventListener('pointerdown', touch, { capture: true, passive: true });
-    addEventListener('touchmove', touch, { capture: true, passive: true });
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const once = (name, max) => new Promise((r) => { addEventListener(name, r, { once: true }); setTimeout(r, max); });
-    const calm = async () => { while (!stop && !splash() && performance.now() - lastTouch < 1200) await wait(300); };
     const mapReady = once('mitu-map-ready', 12000);
-    const loaded = async (k) => {
-      for (let i = 0; i < 40 && !stop; i++) {
-        const f = frames.current[k];
-        try { if (f && f.contentWindow.location.href !== 'about:blank' && f.contentDocument.readyState === 'complete') return; } catch (e) { return; }
-        await wait(100);
-      }
-    };
     (async () => {
       await mapReady; // 地圖先好：同時載會互相搶，慢的手機反而更久
       await wait(splash() ? 0 : 500);
-      for (const k of Object.keys(TAB_PAGES)) {
-        await calm();
-        if (stop) return;
-        if (document.body.classList.contains('gm-playing')) break; // 遊戲中：分頁點了才載，記憶體留給地圖
-        setMounted((prev) => (prev[k] ? prev : { ...prev, [k]: true }));
-        await loaded(k);
-        await calm();
-        if (stop) return;
-        setWarm(k);
-        await wait(350);
-        setWarm(null);
-      }
       for (const v of ['mission', 'me', 'map']) {
         if (stop || !splash() || document.body.classList.contains('tab-away')) break; // 只在開場動畫後面做，看得到時不亂動
         setWarmNav(v);
@@ -106,17 +87,16 @@ function AppShell() {
     })();
     return () => {
       stop = true;
-      removeEventListener('pointerdown', touch, { capture: true });
-      removeEventListener('touchmove', touch, { capture: true });
     };
   }, []);
 
-  // 遊戲中回到地圖一分鐘後，把沒在看的分頁收掉（下次點會再載）
+  // 只留正在看的和上一個分頁；回到地圖一陣子（遊戲中 8 秒、平常 40 秒）就全部收掉，下次點再載
   useEffect(() => {
-    if (tab !== 'map') return undefined;
-    const t = setInterval(() => { if (document.body.classList.contains('gm-playing')) setMounted((m) => (Object.keys(m).length ? {} : m)); }, 60000);
-    return () => clearInterval(t);
-  }, [tab]);
+    if (tab !== 'map') { drop([tab, lastTab.current]); lastTab.current = tab; return undefined; }
+    const lite = window.mituLite || document.body.classList.contains('gm-playing');
+    const t = setTimeout(() => { lastTab.current = ''; drop([]); }, lite ? 8000 : 40000);
+    return () => clearTimeout(t);
+  }, [tab, drop]);
 
   // 好友、官方活動、通知：地圖和各分頁都準備好才開始同步，不搶開場的時間
   useEffect(() => {
@@ -175,7 +155,7 @@ function AppShell() {
             title={TAB_PAGES[k].title}
             aria-hidden={!active}
             className={`tab-frame fixed inset-0 z-20 h-full w-full border-0 bg-[#F3EEE2] ${active ? 'pointer-events-auto' : 'pointer-events-none'}`}
-            style={{ visibility: active || warm === k ? 'visible' : 'hidden', zIndex: !active && warm === k ? -1 : undefined }}
+            style={{ visibility: active ? 'visible' : 'hidden'}}
           />
         );
       })}

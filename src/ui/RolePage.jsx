@@ -1,7 +1,7 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   地標任務組隊時，三個角色各自的畫面（角色怎麼分在 js/roles.js；資料是 window.mituTrip.view() 的 roles）
-  - RoleIntro  進遊戲馬上告訴你：你是誰、要做什麼、隊友各是誰；關掉縮進「i」，點「i」再看，也在這裡和隊友交換角色
+  - RoleIntro  進遊戲馬上告訴你：你是誰、要做什麼、隊友各是誰；關掉縮進「i」，點「i」再看
   - RoleHead   上方卡片：你是誰、小方塊進度（RoleSteps）、現在要做什麼、積分
   - Quiz       解謎師到站答題（題目在 js/trip.js 的 quizOf），答對尋寶師才能拍照
   - RolePage   解謎師、尋寶師整頁蓋住地圖：這一站的故事／這一站和附近的照片、拍照。引路師看的是地圖，沒有這一頁
@@ -10,6 +10,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Btn, Card } from './book';
+import RoomCode from './RoomCode';
 import { ROLES, maskName, roleNames } from '../../js/roles.js';
 import { useSpeech } from './speak';
 import { fmtM } from '../data/quest';
@@ -25,64 +26,66 @@ const who = (v, role) => (v.team || []).filter((m) => m.roles?.includes(role)).m
 const NEAR = 100; // 和拍照驗證一樣
 const openCamera = () => dispatchEvent(new Event('mitu-open-photo'));
 
-/* 抽角色：三張角色卡像拉霸一樣往上轉，越轉越慢，停在抽到的那一張 */
-const LOOP = 7;
-function Reel({ role, small, delay, onStop }) {
-  const strip = useRef(null), all = Object.keys(ROLES), list = [...Array.from({ length: LOOP * 3 }, (_, i) => all[(i + all.indexOf(role) + 1) % 3]).slice(0, -1), role], h = small ? 148 : 222;
+/* 抽角色：六張牌圍成一圈立體旋轉，越轉越慢，抽到的停在正前方；接著翻牌、發光 */
+const EASE = 'cubic-bezier(.12,.66,.08,1)', calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function Wheel({ role, onStop }) {
+  const ring = useRef(null), all = Object.keys(ROLES), cards = [...all, ...all], at = all.indexOf(role);
   useEffect(() => {
-    const el = strip.current, end = `translateY(${-(list.length - 1) * h}px)`, ms = 2300 + delay;
-    if (!el?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.style.transform = end; onStop(); return undefined; }
-    const run = el.animate([{ transform: 'translateY(0)' }, { transform: end }], { duration: ms, easing: 'cubic-bezier(.16,.62,.12,1)', fill: 'forwards' });
-    let last = -1, raf = 0, done = false;
-    const stop = () => { if (!done) { done = true; onStop(); } }, tick = () => { const y = -new DOMMatrixReadOnly(getComputedStyle(el).transform).m42, i = Math.round(y / h); if (i !== last) { last = i; window.mituKeep?.sfx('tap'); } if (!done) raf = requestAnimationFrame(tick); };
-    if (!delay) raf = requestAnimationFrame(tick);
-    run.finished.then(stop, () => {}); const t = setTimeout(stop, ms + 300);
+    const el = ring.current, end = -(360 * 4 + at * 60), stop = () => { if (!done) { done = true; onStop(); } };
+    let done = false, last = 0, raf = 0;
+    if (!el?.animate || calm()) { stop(); return undefined; }
+    const run = el.animate([{ transform: 'translateZ(-230px) rotateX(-7deg) rotateY(0deg)' }, { transform: `translateZ(-230px) rotateX(-7deg) rotateY(${end}deg)` }], { duration: 2900, easing: EASE, fill: 'forwards' });
+    const tick = () => { const p = run.effect.getComputedTiming().progress ?? 1, i = Math.round((p * -end) / 60); if (i !== last) { last = i; window.mituKeep?.sfx('tap'); } if (!done) raf = requestAnimationFrame(tick); }; // 每過一張牌「嗒」一聲
+    raf = requestAnimationFrame(tick);
+    run.finished.then(() => setTimeout(stop, 260), () => {}); const t = setTimeout(stop, 3500);
     return () => { done = true; cancelAnimationFrame(raf); clearTimeout(t); run.cancel(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="mt-3 overflow-hidden rounded-[24px]" style={{ height: h }} aria-hidden="true"><div ref={strip} className="will-change-transform">
-      {list.map((r, i) => <div key={i} className="flex flex-col text-left text-white" style={{ height: h, background: ROLES[r].color }}><span className="min-h-0 flex-1 bg-[radial-gradient(circle_at_50%_45%,#FFF9EA,#F3E6C6)]"><img src={`icons/game/roles/${r}.webp`} alt="" className="mx-auto block h-full object-contain" /></span><b className={`block px-4 font-serif leading-none font-black ${small ? 'py-2.5 text-[23px]' : 'py-3.5 text-[27px]'}`}>{ROLES[r].name}</b></div>)}
-    </div></div>
+    <div className="rw-stage" role="status" aria-label="正在抽角色"><i className="rw-mark" aria-hidden="true" />
+      <div ref={ring} className="rw-ring" aria-hidden="true">{cards.map((r, i) => (
+        <div key={i} className="rw-slot" style={{ transform: `rotateY(${i * 60}deg) translateZ(230px)` }}>
+          <div className="rw-face" style={{ '--c': ROLES[r].color }}><span><img src={`icons/game/roles/${r}.webp`} alt="" /></span><b>{ROLES[r].name}</b></div><div className="rw-back">謎</div>
+        </div>))}</div>
+    </div>
   );
 }
+const Won = ({ role, two, i }) => (
+  <div className={`rw-won ${two ? 'is-two' : ''}`} style={{ '--c': ROLES[role].color, animationDelay: `${i * 0.16}s` }}>
+    <span className="rw-pic"><img src={`icons/game/roles/${role}.webp`} alt="" /></span>
+    <b>{ROLES[role].name}</b><p>{ROLES[role].job}</p>
+  </div>
+);
 
-/* 你是誰：進遊戲馬上跳出來，按「我知道了」縮進上方的「i」；點「i」再打開。遊戲中也在這裡換角色 */
+/* 你是誰：進遊戲馬上抽，每過一關重抽；按「我知道了」縮進上方的「i」，點「i」再看 */
 export function RoleIntro({ v, again, onClose, onOpen }) {
-  const key = 'mitu-role-seen', now = `${v.code}|${v.turn || 0}|${v.roles.join()}`, [seen, setSeen] = useState(() => { try { return sessionStorage.getItem(key); } catch (e) { return ''; } }), [sure, setSure] = useState(''), [got, setGot] = useState(''), box = useRef(null), back = useRef(null), busy = useRef(false), open = again || seen !== now, spin = open && !again && !!v.drawn && got !== now, stops = useRef(0);
-  useEffect(() => { if (open) { setSure(''); box.current?.focus(); stops.current = 0; if (!again && !v.drawn) { window.mituKeep?.sfx('unlock'); navigator.vibrate?.(30); } } }, [open, now]); // eslint-disable-line react-hooks/exhaustive-deps
+  const key = 'mitu-role-seen', now = `${v.code}|${v.turn || 0}|${v.roles.join()}`, [seen, setSeen] = useState(() => { try { return sessionStorage.getItem(key); } catch (e) { return ''; } }), [got, setGot] = useState(''), box = useRef(null), back = useRef(null), busy = useRef(false);
+  const open = again || seen !== now, turnOf = (x) => String(x || '').split('|').slice(0, 2).join('|'), spin = open && !again && !!v.turn && got !== now && turnOf(seen) !== turnOf(now) && turnOf(got) !== turnOf(now); // 同一輪只抽一次：隊友離開、多當一個角色時直接說
+  useEffect(() => { if (open) { box.current?.focus({ preventScroll: true }); if (!again && !spin && got !== now) { window.mituKeep?.sfx('unlock'); navigator.vibrate?.(30); } } }, [open, now]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => { onOpen(open && !again); return () => onOpen(false); }, [open, again]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!open) return null;
   const done = () => { busy.current = false; try { sessionStorage.setItem(key, now); } catch (e) {} setSeen(now); onClose(); };
   const ok = async () => {
     if (busy.current || spin) return;
     const to = [...document.querySelectorAll('[data-role-i]')].find((x) => x.offsetWidth), el = box.current;
-    if (!to || !el?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { done(); return; }
+    if (!to || !el?.animate || calm()) { done(); return; }
     busy.current = true;
     const a = el.getBoundingClientRect(), b = to.getBoundingClientRect(), x = b.left + b.width / 2 - a.left - a.width / 2, y = b.top + b.height / 2 - a.top - a.height / 2;
-    back.current?.animate([{ backgroundColor: 'rgba(28,42,34,.75)' }, { backgroundColor: 'rgba(28,42,34,0)' }], { duration: 420, fill: 'forwards' });
-    const run = el.animate([{ transform: 'none', opacity: 1, borderRadius: '30px' }, { transform: `translate(${x * 0.35}px,${y * 0.2}px) scale(.6)`, opacity: 1, offset: 0.45 }, { transform: `translate(${x}px,${y}px) scale(.04)`, opacity: 0.5, borderRadius: '50%' }], { duration: 460, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' });
-    await Promise.race([run.finished.catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
+    back.current?.classList.add('is-out');
+    const run = el.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${x * 0.3}px,${y * 0.15}px) scale(.62)`, opacity: 1, offset: 0.42 }, { transform: `translate(${x}px,${y}px) scale(.04)`, opacity: 0.4 }], { duration: 480, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' });
+    await Promise.race([run.finished.catch(() => {}), new Promise((r) => setTimeout(r, 720))]);
     to.classList.remove('role-i-pop'); void to.offsetWidth; to.classList.add('role-i-pop');
     done();
   };
-  const mates = v.team.filter((m) => !m.me && !m.local), can = v.state === 'on' && mates.length > 0;
+  const mates = v.team.filter((m) => !m.me && !m.local), two = v.roles.length > 1, won = !again && !!v.turn;
   return createPortal(
-    <div ref={back} className="fixed inset-0 z-[84] grid place-items-center overflow-x-hidden overflow-y-auto bg-[#1c2a22]/75 px-5 py-8">
-      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="你的角色" className="qc-in w-full max-w-[370px] rounded-[30px] bg-cream p-5 text-center text-line outline-none">
-        <p className="m-0 text-[16px] font-bold text-line-soft">{spin ? (v.turn > 1 ? '過關了，重新抽角色…' : '抽角色…') : again || !v.drawn ? '你現在是' : '你抽到'}</p>
-        {spin && <div key={now} role="status" aria-label="正在抽角色">{v.roles.map((r, i) => <Reel key={r} role={r} small={v.roles.length > 1} delay={i * 500} onStop={() => { stops.current += 1; if (stops.current >= v.roles.length) { setGot(now); window.mituKeep?.sfx('unlock'); navigator.vibrate?.([30, 40, 60]); } }} />)}</div>}
-        {!spin && v.roles.map((r) => (
-          <div key={r} className="mt-3 overflow-hidden rounded-[24px] text-left text-white" style={{ background: ROLES[r].color }}>
-            <span className="block bg-[radial-gradient(circle_at_50%_45%,#FFF9EA,#F3E6C6)]"><img src={`icons/game/roles/${r}.webp`} alt="" className={`mx-auto block object-contain ${v.roles.length > 1 ? 'h-[104px]' : 'h-[168px]'}`} /></span>
-            <span className="block p-4"><b className="block font-serif text-[27px] leading-tight font-black">{ROLES[r].name}</b><span className="mt-0.5 block text-[16px] leading-snug">{ROLES[r].job}</span></span>
-          </div>
-        ))}
-        <div className={`transition-opacity duration-300 ${spin ? 'pointer-events-none opacity-0' : ''}`} aria-hidden={spin}>
-        <ul className="m-0 mt-4 list-none rounded-[22px] bg-sage px-3.5 py-1.5 text-left">
-          {mates.map((m) => <li key={m.id} className="flex min-h-14 items-center gap-2"><b className="min-w-0 flex-1 truncate text-[17px]">{m.name}</b><span className="flex flex-col items-end gap-1">{(m.roles || []).map((r) => <RoleTag key={r} role={r} />)}</span>
-            {can && <Btn css tone={sure === m.id ? 'mustard' : 'cream'} size="md" className="!h-11 shrink-0 !px-3 !text-[15px]" aria-label={sure === m.id ? `確定和${m.name}交換角色` : `和${m.name}交換角色`} onClick={() => { if (sure !== m.id) { setSure(m.id); return; } onClose(); window.mituTrip.swapWith(m.id); }}>{sure === m.id ? '確定換' : '交換'}</Btn>}</li>)}
-        </ul>
-        <Btn css className="mt-4 !h-14 w-full !text-[19px]" onClick={ok}>{again ? '繼續玩' : '我知道了'}</Btn></div>
+    <div ref={back} className={`rw ${spin ? 'is-spin' : ''}`} style={{ '--c': ROLES[v.roles[0]].color }}>
+      <div className="rw-bg" aria-hidden="true">{!spin && !again && <><i className="rw-rays" /><i className="rw-flash" />{Array.from({ length: 16 }, (_, i) => <i key={i} className="rw-bit" style={{ '--a': `${i * 22.5 + (i % 3) * 5}deg`, '--d': `${150 + (i % 4) * 34}px`, '--k': i % 3 ? '#F2C661' : '#FFF4D2' }} />)}</>}</div>
+      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="你的角色" className="rw-box">
+        <p className="rw-top">{spin ? (v.turn > 1 ? '過關了！重新抽角色' : '抽出你的角色') : won ? '你抽到' : '你現在是'}</p>
+        {spin ? <Wheel key={now} role={v.roles[0]} onStop={() => { setGot(now); window.mituKeep?.sfx('unlock'); navigator.vibrate?.([30, 40, 70]); }} /> : <>
+          <div className={`rw-cards ${again ? 'is-still' : ''}`}>{v.roles.map((r, i) => <Won key={r} role={r} two={two} i={i} />)}</div>
+          <ul className="rw-mates" aria-label="隊友的角色">{mates.map((m) => <li key={m.id}><b>{m.name}</b><span>{(m.roles || []).map((r) => <RoleTag key={r} role={r} />)}</span></li>)}</ul>
+          <Btn css tone="mustard" className="rw-ok !h-[58px] w-full !text-[20px]" onClick={ok}>{again ? '繼續玩' : '我知道了'}</Btn></>}
       </div>
     </div>, document.body);
 }
@@ -118,7 +121,7 @@ export function RoleHead({ v, far, onPage, onTeam, onTasks, onInfo, onRoute }) {
   return (
     <Card css tint={0.92} className="overflow-hidden">
       <div data-tip-area="" className="px-3.5 pt-1.5 pb-2.5">
-        <button type="button" onClick={onInfo} aria-label={`你是${roleNames(v.roles)}，看說明、換角色`} className="flex min-h-11 w-full items-center gap-1.5 border-0 bg-transparent p-0 text-line">{v.roles.map((r) => <RoleTag key={r} role={r} />)}<span data-role-i="" className="grid size-[30px] shrink-0 place-items-center rounded-full bg-line font-serif text-[19px] leading-none font-black text-cream italic" aria-hidden="true">i</span></button>
+        <div className="flex items-center justify-between gap-1.5"><button type="button" onClick={onInfo} aria-label={`你是${roleNames(v.roles)}，看說明`} className="flex min-h-11 min-w-0 items-center gap-1.5 border-0 bg-transparent p-0 text-line">{v.roles.map((r) => <RoleTag key={r} role={r} />)}<span data-role-i="" className="grid size-[30px] shrink-0 place-items-center rounded-full bg-line font-serif text-[19px] leading-none font-black text-cream italic" aria-hidden="true">i</span></button>{v.code && <RoomCode code={v.code} />}</div>
         <RoleSteps v={v} onClick={onRoute} />
         <b className="mt-1.5 block font-serif text-[23px] leading-tight font-black" role="status">{title}</b>
       </div>

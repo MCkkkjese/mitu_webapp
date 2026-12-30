@@ -37,6 +37,22 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
   <!-- ===== 啟動動畫樣式：直接寫在 HTML 裡，確保第一個畫面就出現（不用等 CSS 檔） =====
        腳印沿著 Logo 的 m 路線走到終點 → 放大鏡出現搖一搖 → 變回金點 → Logo 跳一下 → 字與標語浮出 → 淡出 -->
+  <script>
+    // 閃退保險：在畫面上時每 4 秒記一次「還活著」，正常離開會擦掉。打開時還在，代表上次是手機記憶體不夠被關掉的 → 一天內用省記憶體模式（window.mituLite）
+    (function () {
+      try {
+        var K = 'mitu-alive', L = 'mitu-lite', now = Date.now(), at = +localStorage.getItem(K) || 0;
+        if (at && now - at < 90000) { localStorage.setItem(L, String(now)); window.mituCrashed = true; }
+        window.mituLite = now - (+localStorage.getItem(L) || 0) < 864e5;
+        var beat = function () { try { if (document.hidden) localStorage.removeItem(K); else localStorage.setItem(K, String(Date.now())); } catch (e) {} };
+        var bye = function () { try { localStorage.removeItem(K); } catch (e) {} clearInterval(t); };
+        beat(); var t = setInterval(beat, 4000);
+        document.addEventListener('visibilitychange', beat);
+        window.addEventListener('pagehide', bye);
+        window.addEventListener('pageshow', function (e) { if (e.persisted) { beat(); t = setInterval(beat, 4000); } });
+      } catch (e) {}
+    })();
+  </script>
   <style>
     html { background: #F3EEE2; }
     .splash {

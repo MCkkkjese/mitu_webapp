@@ -10,11 +10,18 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.30-14';
+const VERSION = '2026.12.31-1';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.31-1', items: [
+    '修正閃退：打開時不再一次載入所有分頁，也不會每次重新下載地圖引擎',
+    '萬一還是閃退，會自動換成省記憶體模式，繼續剛剛的進度',
+    '抽角色換成全螢幕的立體轉盤，停下來翻牌',
+    '角色不能交換了，抽到什麼就是什麼',
+    '組隊時右上角有房間代碼，不小心退出可以輸入代碼回來；房主退出，隊友也能繼續玩',
+  ] },
   { version: '2026.12.30-14', items: [
     '地標任務組隊：角色改用抽的，進遊戲馬上抽，每過一關全隊一起重抽',
     '組隊頁可以調每個角色幾個人（四個人以上）',
@@ -791,29 +798,29 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-CmLzmn6X.js',
+  './assets/GameScreen-BE08FtoH.js',
   './assets/QrScan-xxaoU2f9.js',
   './assets/QuestList-CEBguBxm.js',
-  './assets/TabBar-B6XJmln_.js',
+  './assets/TabBar-BAogSsNs.js',
   './assets/UpdateBanner-aiTrlZP8.js',
   './assets/ai-day-i0lXZJJQ.js',
   './assets/ai-pick-Iz_smSXU.js',
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-DLoZQEFY.js',
   './assets/firebase-app-DDc5AADN.js',
+  './assets/friends-9U9VN51X.js',
   './assets/friends-Cum0yhzt.js',
-  './assets/friends-DECVX1Dm.js',
-  './assets/game-B30XgkrY.js',
-  './assets/index-BH3dIU-M.js',
+  './assets/game-D-2StHp1.js',
+  './assets/index-Dl2R7KKX.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-Ds8VfKj9.js',
+  './assets/missions-BTEDqgzQ.js',
   './assets/mitu-nav.js',
-  './assets/profile-CsPNUFmG.js',
-  './assets/quest-CMwEkln-.js',
-  './assets/theme-CDlN42i5.css',
-  './assets/theme-XVhiaaMI.js',
-  './assets/trip-play-DedVRFZ0.js',
+  './assets/profile-CQUVNIqO.js',
+  './assets/quest-DCR4ZPRk.js',
+  './assets/theme-59fOuTUC.js',
+  './assets/theme-B7q4bM70.css',
+  './assets/trip-play-C3-w-eqf.js',
   // @build-assets-end
 ];
 
@@ -874,9 +881,8 @@ function isStaticAsset(url) {
   if (url.origin !== location.origin) return false;
   return /\/js\/vendor\/(maplibre|three)\//.test(url.pathname) || /\/data\/game\/.*\.json$/.test(url.pathname);
 }
-function isStaleWhileRevalidate(url) {
-  return (url.origin === location.origin && /\/data\/game\/.*\.json$/.test(url.pathname))
-    || url.hostname === 'fonts.googleapis.com';
+function isStaleWhileRevalidate(url) { // 字型檔不會變，其他的每個版本更新一次
+  return url.hostname !== 'fonts.gstatic.com';
 }
 
 // 讀取：多層快取優先，換頁 0ms 秒回
@@ -939,20 +945,31 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+// 大檔（地圖和 3D 引擎、地點資料）：手機裡有就直接用。每個版本只在背景更新一次，
+// 不要每次打開都重新下載：好幾 MB 一起進記憶體，手機會受不了
 async function staticFetch(req, revalidate) {
   const cache = await caches.open(STATIC_CACHE);
   const hit = await cache.match(req, { ignoreSearch: true });
-  const net = fetch(req).then((res) => {
-    if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
-    return res;
-  }).catch(() => null);
   if (hit) {
-    if (revalidate) net; // 背景靜默更新
+    if (revalidate) refreshOnce(req, cache);
     return hit;
   }
-  const res = await net;
-  if (res) return res;
-  throw new Error('offline');
+  const res = await fetch(req);
+  if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()).catch(() => {});
+  return res;
+}
+const refreshing = new Set();
+async function refreshOnce(req, cache) {
+  const key = new URL(`./__fresh?${encodeURIComponent(req.url)}`, self.registration.scope).href;
+  if (refreshing.has(key)) return;
+  refreshing.add(key);
+  try {
+    const mine = await caches.open(CACHE); // 這一版自己的快取：換版本就會清掉，記號也跟著重來
+    if (await mine.match(key)) return;
+    await new Promise((r) => setTimeout(r, 20000)); // 等開場忙完再抓
+    const res = await fetch(req.url, { cache: 'no-cache' });
+    if (res.ok) { await cache.put(req.url, res); await mine.put(key, new Response('1')); }
+  } catch (e) { refreshing.delete(key); }
 }
 
 let imgCount = -1;

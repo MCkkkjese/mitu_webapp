@@ -57,6 +57,8 @@ export async function watchRoom(code, cb, onGone) {
 export async function setMember(code, id, m) { const { fb } = await client(); await fb.setRoomMember(code, id, m && cleanMember(m)); }
 export async function patchRoom(code, patch) { const { fb } = await client(); await fb.patchRoom(code, patch); }
 export async function patchRoomIf(code, ok, patch) { const { fb } = await client(); await fb.patchRoomIf(code, ok, patch); }
+// 房主離開、但隊友還在玩：房間留著（代碼還能用），只把這支手機記成離開
+export async function stepOut(patch) { const r = myRoom(); keepRoom(''); if (r) try { await patchRoom(r.code, patch); } catch (e) {} }
 export async function quitRoom() {
   const r = myRoom();
   keepRoom('');

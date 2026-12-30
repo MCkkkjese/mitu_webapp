@@ -32,7 +32,7 @@ function Join({ go }) { // 一進來就開相機；掃不了再輸入代碼
       {typing ? (
         <Card className="p-5">
           <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (code.length === 6) enter(code); }}>
-            <label htmlFor="joinCode" className="text-base font-bold">輸入房主給你的 6 碼代碼</label>
+            <label htmlFor="joinCode" className="text-base font-bold">輸入 6 碼房間代碼（隊友畫面右上角看得到）</label>
             <input id="joinCode" autoFocus value={code} onChange={(e) => setCode(cleanRoomCode(e.target.value))} placeholder="ABC234" autoComplete="off" autoCapitalize="characters" spellCheck="false" inputMode="text"
               className="h-16 w-full min-w-0 rounded-2xl border border-line/15 bg-white/85 px-3 text-center text-[30px] font-black tracking-[8px] text-line placeholder:text-line/25" />
             <Btn css type="submit" disabled={code.length !== 6}>加入</Btn>

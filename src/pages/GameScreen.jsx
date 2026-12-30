@@ -236,7 +236,10 @@ export default function GameScreen({ mode = 'game' }) {
     const notMine = (e) => { const v = !e.detail?.place && window.mituTrip?.view(); if (!v?.roles || v.state !== 'on') return false; if (v.roles.includes('observe')) { if (v.quiz || !v.arrived) return false; toast(v.roles.includes('memory') ? '先答題，再拍照' : '等解謎師答完題，再拍照'); return true; } toast(`拍照交給尋寶師 ${v.team.filter((m) => m.roles?.includes('observe')).map((m) => m.name).join('、')}`); return true; }; // 地標任務組隊：只有尋寶師能拍
     const onOpenPhoto = (e) => notMine(e) || window.mituMove?.locked() || setPhoto(e.detail?.place ? e.detail : true); // 有 place：地點卡片按的「拍照，開始解謎」
     addEventListener('mitu-open-photo', onOpenPhoto);
-    return () => removeEventListener('mitu-open-photo', onOpenPhoto);
+    let no = 0; // 隊友先拍過關了：這支手機開著的相機也關掉，才看得到抽角色和下一站
+    const onStop = () => { const v = window.mituTrip?.view(), n = v?.no || 0; if (no && n !== no && v?.room > 1) setPhoto((p) => (p && !p.place ? false : p)); no = n; };
+    addEventListener('mitu-trip', onStop);
+    return () => { removeEventListener('mitu-open-photo', onOpenPhoto); removeEventListener('mitu-trip', onStop); };
   }, []);
 
   useEffect(() => {

@@ -21,7 +21,7 @@ import { saveTrip, saveMine, questTrip } from '../../js/trip.js';
 import { account } from '../../js/social.js';
 import { cleanRoomCode, joinUrl, myRoom, openRoom, enterRoom, watchRoom, setMember, patchRoom, quitRoom } from '../../js/room.js';
 import { keepCrew } from '../../js/trip-play.js';
-import { ROLES, seatsOf, moveSeat, drawRoles } from '../../js/roles.js';
+import { ROLES, seatsOf, moveSeat, drawRoles, lateRole } from '../../js/roles.js';
 import { QUESTS, AGES, MAX_TEAM, teamProblem, distM, fmtM } from '../data/quest';
 
 const params = new URLSearchParams(location.search), JOIN = cleanRoomCode(params.get('join')), TEAM = params.get('way') === 'team'; // way=team：從接任務視窗按「約朋友一起解」，直接開房間
@@ -138,7 +138,7 @@ function AskAge({ me, onDone, onBack }) {
         <label htmlFor="askAge" className="mt-1 text-[18px]">你今年幾歲？</label>
         <div className="mt-4 flex items-center gap-3">
           <Btn css tone="cream" className="!size-[58px] !min-w-0 !rounded-full !px-0 !text-[28px]" aria-label="少一歲" onClick={() => set((num || 30) - 1)}>−</Btn>
-          <input ref={box} id="askAge" inputMode="numeric" autoComplete="off" value={n} placeholder="30" maxLength={3} onChange={(e) => setN(e.target.value.replace(/\D/g, ''))} className="h-[76px] w-[116px] rounded-[22px] border border-line/20 bg-white text-center text-[42px] font-black text-line tabular-nums placeholder:text-line/20" />
+          <input ref={box} id="askAge" onFocus={(e) => { const x = e.currentTarget; setTimeout(() => x.select(), 0); }} inputMode="numeric" autoComplete="off" value={n} placeholder="30" maxLength={3} onChange={(e) => setN(e.target.value.replace(/\D/g, ''))} className="h-[76px] w-[116px] rounded-[22px] border border-line/20 bg-white text-center text-[42px] font-black text-line tabular-nums placeholder:text-line/20" />
           <Btn css tone="cream" className="!size-[58px] !min-w-0 !rounded-full !px-0 !text-[28px]" aria-label="多一歲" onClick={() => set((num || 30) + 1)}>＋</Btn>
         </div>
         <span className="mt-3 h-8" role="status">{ok && <Tag tone="mustard" className="!px-4 !py-1.5 !text-[17px]">{AGES[groupOf(num)].label}</Tag>}</span>
@@ -226,6 +226,8 @@ export default function Team({ q, setQ }) {
     saveTrip(quest ? questTrip(theQuest) : null);
     left.current = true; setAgeOk(false);
     let p = null; try { p = JSON.parse(last.current?.trip || 'null'); } catch (e) {}
+    const mine = list.find((m) => m.me), out = p?.who?.off || []; list = list.filter((m) => m.me || !out.includes(m.id));
+    if (p?.who?.m && mine && !p.who.m[mine.id]) p.who.m[mine.id] = lateRole(list, p.who.m, mine.id); // 退出又回來的
     keepCrew(together && list.length > 1 && last.current ? { ...last.current, seats: p?.seats, who: p?.who, members: list.map((m) => (p?.who?.m?.[m.id] ? { ...m, role: p.who.m[m.id] } : m)) } : null); // 抽到的角色先帶進遊戲
     goPage(`index.html?start=team&mode=${quest ? 'quest' : 'explore'}${together && list.length > 1 ? '&with=party' : ''}`);
   }, [quest, theQuest]);
@@ -240,7 +242,7 @@ export default function Team({ q, setQ }) {
     setBusy('go');
     sending.current = true;
     const slow = setTimeout(() => toast('網路有點慢，正在通知隊友…'), 6000);
-    try { await patchRoom(code, { state: 'go', ...(quest ? { trip: JSON.stringify({ ...(seats ? { seats } : {}), who: { n: 1, by: room.uid, d: 1, m: drawRoles(room.members, seats) } }) } : {}) }); sending.current = false; if (!left.current) depart(last.current?.members || room.members, true); } // 雲端收到了才走
+    try { await patchRoom(code, { state: 'go', ...(quest ? { trip: JSON.stringify({ ...(seats ? { seats } : {}), who: { n: 1, by: room.uid, k: 1, off: [], m: drawRoles(room.members, seats) } }) } : {}) }); sending.current = false; if (!left.current) depart(last.current?.members || room.members, true); } // 雲端收到了才走
     catch (e) { sending.current = false; setBusy(''); toast('沒有出發成功，請檢查網路'); }
     clearTimeout(slow);
   };

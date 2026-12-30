@@ -5,9 +5,9 @@
   兩種玩法同一套：平常探索（自動挑附近的古蹟）、地標任務（固定路線、看線索找，出發前由 src/pages/Team.jsx 存好）
 */
 import { loadTrip, saveTrip, newTrip, pass, giveUp, current, nameOf, hints, wayTo, scoreOf, clean, slim, cluesOf, quizOf, PTS, FINAL_BONUS, goalOf, resultOf } from './trip.js';
-import { myRoom, watchRoom, patchRoom, patchRoomIf, quitRoom } from './room.js';
+import { myRoom, watchRoom, patchRoom, patchRoomIf, quitRoom, stepOut } from './room.js';
 import { questById, distM } from './quests.js';
-import { ROLES, holders, roleNames, seatsOf, drawRoles } from './roles.js';
+import { ROLES, holders, roleNames, drawRoles, lateRole } from './roles.js';
 
 const PAID = 'mitu-trip-paid', PLAY = 'mitu-play', DONE = 'mitu-trip-done', NOW = 'mitu-room-now';
 const num = (n) => Number.isInteger(n) && n > 0 && n < 1e6;
@@ -19,9 +19,9 @@ const paid = (t) => { try { const p = JSON.parse(localStorage.getItem(PAID) || '
 
 export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, onEnd, onFinal, onRoute, onEvent = () => {}, onDone = () => null, isSim = () => false, onDemo = () => {}, toast }) {
   let trip = null, on = false, state = 'wait', unsub = null, room = null, alone = false, story = null, seen = {}, told = { k: '', t: 0 }, result = null, theirs = {}, tries = 0, synced = false; // theirs：房間裡現在寫的狀態；synced：看過房間裡的進度了
-  // who：遊戲中換過的角色；demo：展示模式大家在哪。都跟進度放同一格，n 越大越新
-  // who.d：1＝抽的，0＝和隊友交換的；seats：每個角色幾個人
-  let seats = null, who = { n: 0, by: '', m: {}, d: 0 }, demo = null, demoT = 0, again = 0, helped = -1;
+  // who：抽到的角色；demo：展示模式大家在哪。都跟進度放同一格，n 越大越新
+  // who.k：第幾次抽；who.off：按了退出的房主（規則不能把自己從房間拿掉，記在這裡）；seats：每個角色幾個人
+  let seats = null, who = { n: 0, by: '', m: {}, k: 0, off: [] }, demo = null, demoT = 0, again = 0, helped = -1;
   const crew = () => (room?.members || []).map((m) => (ROLES[who.m[m.id]] ? { ...m, role: who.m[m.id] } : m));
   const at = (p) => (Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && p[0] > 117 && p[0] < 123 && p[1] > 20 && p[1] < 27 ? p : null);
   // 展示模式由誰帶路：引路師；平常探索沒有角色，就是房主
@@ -102,19 +102,22 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
     if (t) set(t); else { state = 'none'; tell(); }
   }
   function heard(r) { // 房間有變化
-    const before = duty(), gone = room?.members.filter((m) => !m.me && !r.members.some((x) => x.id === m.id)) || [];
-    room = r;
     let raw = null;
     try { raw = JSON.parse(r.trip || 'null'); } catch (e) {}
+    const w = raw?.who, off = (num(w?.n) && w.n >= who.n ? (Array.isArray(w.off) ? w.off : []) : who.off).map(String);
+    r = { ...r, members: r.members.filter((m) => m.me || !off.includes(m.id)) };
+    const before = duty(), gone = room?.members.filter((m) => !m.me && !r.members.some((x) => x.id === m.id)) || [];
+    room = r;
     if (raw) hear(raw.st);
-    const w = raw?.who, d = raw?.demo, swapped = num(w?.n) && w.n >= who.n && JSON.stringify(w) !== JSON.stringify(who);
-    if (swapped) who = { n: w.n, by: String(w.by || '').slice(0, 40), d: w.d ? 1 : 0, m: Object.fromEntries(r.members.filter((m) => ROLES[w.m?.[m.id]]).map((m) => [m.id, w.m[m.id]])) };
+    const d = raw?.demo, swapped = num(w?.n) && w.n >= who.n && JSON.stringify(w) !== JSON.stringify(who);
+    if (swapped) who = { n: w.n, by: String(w.by || '').slice(0, 40), k: w.k | 0, off, m: Object.fromEntries(r.members.filter((m) => ROLES[w.m?.[m.id]]).map((m) => [m.id, w.m[m.id]])) };
     if (raw?.seats && !seats) seats = Object.fromEntries(Object.keys(ROLES).map((k) => [k, Math.max(1, Math.min(5, raw.seats[k] | 0))]));
-    if (!swapped && who.n && who.by === r.uid && !(w?.n >= who.n)) later(); // 同時有人寫，把我換的蓋掉了：再寫一次
+    if (!swapped && who.n && who.by === r.uid && !(w?.n >= who.n)) later(); // 同時有人寫，把我抽的蓋掉了：再寫一次
     if (num(d?.n) && at(d.p) && (d.n > (demo?.n || 0) || (d.n === demo?.n && !lead()))) { const first = !demo; demo = { n: d.n, p: d.p }; if (!lead() || !isSim()) onDemo(d.p, first); } else if (demo && lead() && !(d?.n >= demo.n)) later();
+    // 退出又回來、或晚加入：補一個角色給自己，告訴大家
+    if (trip?.q && who.k && raw?.t && (!who.m[r.uid] || who.off.includes(r.uid))) { who = { ...who, n: who.n + 1, by: r.uid, off: who.off.filter((x) => x !== r.uid), m: { ...who.m, [r.uid]: who.m[r.uid] || lateRole(r.members, who.m, r.uid) } }; setTimeout(later, 0); }
     keepCrew({ ...r, members: crew(), who, seats });
     const now = hold()?.[r.uid] || ['nav', 'memory', 'observe'], more = before && trip ? now.filter((x) => !before.includes(x)) : [];
-    if (more.length && !gone.length && !who.d && who.by !== r.uid) toast(`${r.members.find((m) => m.id === who.by)?.name || '隊友'}換了角色，你現在是${roleNames(now)}`, 5000);
     if (more.length && gone.length) toast(`${gone[0]?.name || '隊友'}離開了，你也要當${roleNames(more)}`, 6000);
     let t = null;
     try { t = clean(raw); } catch (e) {}
@@ -135,7 +138,7 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
   // 每過一站全隊重抽：和進度同一次寫出去，每支手機一起換
   function redraw(next) {
     if (!hold() || !current(next)) return;
-    who = { n: who.n + 1, by: room.uid, d: 1, m: drawRoles(crew().map((m) => ({ ...m, drawn: 1 })), seats) };
+    who = { n: who.n + 1, by: room.uid, k: who.k + 1, off: who.off, m: drawRoles(crew().map((m) => ({ ...m, drawn: 1 })), seats) };
     keepCrew({ ...room, members: crew(), who, seats });
   }
   return {
@@ -145,7 +148,7 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
       trip = t && !!t.q === (playMode() === 'quest') ? t : null;
       state = trip ? 'on' : 'wait';
       const r = myRoom(), c = crewNow();
-      if (c && trip) { room = c; if (num(c.who?.n) && c.who.m) who = c.who; seats = c.seats || null; }
+      if (c && trip) { room = c; if (num(c.who?.n) && c.who.m) who = { off: [], k: 1, ...c.who }; seats = c.seats || null; }
       if (r) watchRoom(r.code, heard, () => { room = null; alone = true; toast('房間已經關閉，接下來各走各的'); build(); }).then((f) => { unsub = f; }).catch(() => { alone = true; toast('連不上房間，先自己走'); build(); });
       else build();
       settle();
@@ -164,7 +167,7 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
         const got = (trip?.log || []).filter((l) => l.by === m.id && l.r !== 'skip');
         return { id: m.id, name: m.name, me: m.me, local: m.local, roles: hold()?.[m.id] || null, found: got.length, score: got.reduce((a, l) => a + (PTS[l.r] || 0), 0), ...(m.me ? { k: mine(), t: 1 } : seen[m.id]) };
       });
-      const base = { t: trip?.t || 0, roles: duty(), code: room?.code || '', demo: !!demo, turn: who.n, drawn: !!who.d, quiz: trip?.quiz || 0, kind, team, quest: trip?.q || '', goal: goalOf(trip), result, score: scoreOf(trip), max: list.length * PTS.pass + finalPts, finalPts, finalDone: trip?.final || '', room: room ? room.members.length : 0, title: q ? q.name : '平常探索', story, list };
+      const base = { t: trip?.t || 0, roles: duty(), code: room?.code || '', demo: !!demo, turn: who.k, quiz: trip?.quiz || 0, kind, team, quest: trip?.q || '', goal: goalOf(trip), result, score: scoreOf(trip), max: list.length * PTS.pass + finalPts, finalPts, finalDone: trip?.final || '', room: room ? room.members.length : 0, title: q ? q.name : '平常探索', story, list };
       if (state !== 'on') return { ...base, state };
       if (!s) return { ...base, state: 'end', log: trip.log, final: q?.final && !trip.final ? { ...q.final, pieces: trip.stops.map((x) => x.piece) } : null };
       return { ...base, state: 'on', no: trip.idx + 1, total: trip.stops.length, level: trip.level, name: nameOf(trip), arrived: mine() === 'near' || (room?.members || []).some((m) => !m.me && seen[m.id]?.k === 'near' && seen[m.id].i === trip.idx), ask: duty() ? quizOf(trip) : null,
@@ -173,13 +176,6 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
     },
     roles: () => (on && state === 'on' && current(trip) ? duty() : null),
     following: () => !!demo && !lead(),
-    // 遊戲中和隊友互換角色（抽到不想當的）
-    swapWith(id) {
-      const list = crew(), a = list.find((m) => m.me), b = list.find((m) => m.id === id && !m.local);
-      if (!trip || !hold() || !a || !b) return;
-      who = { n: who.n + 1, by: room.uid, d: 0, m: { ...Object.fromEntries(list.filter((m) => !m.local).map((m) => [m.id, m.role])), [a.id]: b.role, [b.id]: a.role } };
-      keepCrew({ ...room, members: crew(), who, seats }); share(); tell();
-    },
     solveQuiz() { if (trip?.q && !trip.quiz && current(trip)) { onEvent('quiz', current(trip).id); set({ ...trip, quiz: 1 }); } },
     target: () => (state === 'on' ? current(trip) : null),
     seeHint() { if (trip && !trip.hint) { if (trip.q) onEvent('hint', current(trip)?.id); set({ ...trip, hint: 1 }); } },
@@ -195,6 +191,11 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
     closeStory() { story = null; tell(); },
     solve(ok) { if (!trip?.q || trip.final) return; set({ ...trip, final: ok ? 'ok' : 'skip' }); if (ok) onFinal(); },
     again() { trip = null; saveTrip(null); state = 'wait'; onRoute(null); build(); },
-    quit() { on = false; keepCrew(null); clearTimeout(demoT); clearTimeout(again); trip = null; result = null; seen = {}; unsub?.(); saveTrip(null); try { sessionStorage.removeItem(PLAY); } catch (e) {} return Promise.race([quitRoom(), new Promise((r) => setTimeout(r, 1500))]); },
+    quit() {
+      // 房主按退出、隊友還在：房間不關，隊友繼續玩，房主也能用代碼回來
+      const stay = room?.isHost && trip && state === 'on' && current(trip) && room.members.filter((m) => !m.local).length > 1;
+      if (stay) who = { ...who, n: who.n + 1, by: room.uid, off: [...new Set([...who.off, room.uid])], m: Object.fromEntries(Object.entries(who.m).filter(([k]) => k !== room.uid)) };
+      const last = stay ? { trip: pack(), stage: trip.idx } : null, bye = () => (last ? stepOut(last) : quitRoom());
+      on = false; keepCrew(null); clearTimeout(demoT); clearTimeout(again); trip = null; result = null; seen = {}; unsub?.(); saveTrip(null); try { sessionStorage.removeItem(PLAY); } catch (e) {} return Promise.race([bye(), new Promise((r) => setTimeout(r, 1500))]); },
   };
 }

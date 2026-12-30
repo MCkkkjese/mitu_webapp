@@ -598,3 +598,49 @@ body.role-noshoot .mitu-tabbar > div:has(#gmStamp) { display: none; } /* 拍照�
 .rs-now { animation: rs-now 1.6s ease-in-out infinite; }
 @keyframes rs-now { 50% { box-shadow: 0 0 0 4px rgba(216, 112, 63, .28); } }
 @media (prefers-reduced-motion: reduce) { .role-i-pop, .rs-now { animation: none; } }
+
+/* ---------- 抽角色（src/ui/RolePage.jsx 的 RoleIntro、Wheel） ---------- */
+.rw { position: fixed; inset: 0; z-index: 84; display: grid; place-items: center; overflow: hidden auto; padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px); color: #FFF8E6; }
+.rw-bg { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--c) 92%, #fff), color-mix(in srgb, var(--c) 42%, #14201A) 58%, #14201A); transition: opacity .42s; }
+.rw.is-spin .rw-bg { background: radial-gradient(circle at 50% 44%, #3C5B4A, #1D2E25 56%, #121C17); }
+.rw.is-out .rw-bg { opacity: 0; }
+.rw-box { position: relative; display: flex; width: 100%; max-width: 360px; flex-direction: column; align-items: center; outline: none; }
+.rw-top { margin: 0 0 16px; font-family: var(--font-serif, serif); font-size: 27px; font-weight: 900; line-height: 1.2; color: #F8D98A; text-align: center; }
+.rw-stage { position: relative; display: grid; width: 100vw; height: 400px; place-items: center; perspective: 900px; }
+.rw-ring { position: relative; width: 196px; height: 284px; transform-style: preserve-3d; will-change: transform; }
+.rw-slot { position: absolute; inset: 0; transform-style: preserve-3d; }
+.rw-face, .rw-back { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 24px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: inset 0 0 0 4px #F2C661; }
+.rw-face { background: var(--c); }
+.rw-face span { display: grid; flex: 1; place-items: center; margin: 4px 4px 0; border-radius: 20px 20px 0 0; background: radial-gradient(circle at 50% 45%, #FFF9EA, #F3E6C6); }
+.rw-face img { width: 100%; }
+.rw-face b { padding: 15px 0 18px; font-family: var(--font-serif, serif); font-size: 29px; font-weight: 900; line-height: 1; text-align: center; color: #fff; }
+.rw-back { transform: rotateY(180deg); align-items: center; justify-content: center; background: radial-gradient(circle, #35503F, #1F3328); font-family: var(--font-serif, serif); font-size: 84px; font-weight: 900; color: #F2C661; }
+.rw-mark { position: absolute; top: 14px; z-index: 2; width: 0; height: 0; border: 13px solid transparent; border-top: 18px solid #F2C661; border-bottom: 0; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .35)); }
+.rw-cards { display: flex; width: 100%; justify-content: center; gap: 12px; perspective: 1000px; }
+.rw-won { display: flex; width: 292px; flex-direction: column; align-items: center; border-radius: 30px; background: var(--c); padding: 5px 5px 18px; text-align: center; box-shadow: 0 0 0 4px #F2C661, 0 0 46px rgba(242, 198, 97, .5), 0 22px 44px rgba(0, 0, 0, .34); animation: rw-flip .78s cubic-bezier(.2, 1.25, .4, 1) both; }
+.rw-won.is-two { width: auto; min-width: 0; flex: 1 1 0; padding-bottom: 14px; border-radius: 26px; }
+.rw-cards.is-still .rw-won { animation: none; }
+.rw-pic { display: grid; width: 100%; height: 208px; place-items: center; border-radius: 26px 26px 12px 12px; background: radial-gradient(circle at 50% 45%, #FFF9EA, #F3E6C6); }
+.is-two .rw-pic { height: 124px; border-radius: 22px 22px 10px 10px; }
+.rw-pic img { width: 96%; }
+.rw-won b { margin-top: 14px; font-family: var(--font-serif, serif); font-size: 37px; font-weight: 900; line-height: 1.1; color: #fff; }
+.is-two b { margin-top: 10px; font-size: 27px; }
+.rw-won p { margin: 7px 14px 0; font-size: 17px; line-height: 1.5; color: #fff; text-wrap: balance; }
+.is-two p { margin: 5px 8px 0; font-size: 15.5px; line-height: 1.45; }
+.rw-mates { display: flex; width: 100%; flex-direction: column; gap: 6px; margin: 20px 0 0; padding: 0; list-style: none; animation: rw-up .4s .42s both; }
+.rw-mates li { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 10px; border-radius: 22px; background: rgba(255, 255, 255, .14); padding: 5px 8px 5px 16px; }
+.rw-mates b { min-width: 0; overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
+.rw-mates span:not(.inline-flex) { display: flex; flex-shrink: 0; gap: 5px; }
+.rw-mates .inline-flex { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .5); }
+.rw-ok { margin-top: 18px; animation: rw-up .4s .52s both; }
+.rw-rays { position: absolute; inset: 0; background: repeating-conic-gradient(from 0deg at 50% 40%, rgba(255, 226, 150, .2) 0 9deg, transparent 9deg 22.5deg); animation: rw-in .6s both; } /* 不要做成會轉的大方塊：在手機上要一百多 MB */
+.rw-rays::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, transparent 30%, #14201A 92%); }
+.rw-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #FFF6DA, rgba(255, 236, 180, .5) 34%, transparent 70%); animation: rw-flash .6s ease-out both; }
+.rw-bit { position: absolute; top: 40%; left: 50%; width: 11px; height: 11px; border-radius: 3px; background: var(--k); opacity: 0; animation: rw-bit 1s .08s cubic-bezier(.1, .7, .3, 1) both; }
+@keyframes rw-flip { from { opacity: 0; transform: rotateY(-150deg) scale(.66); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes rw-up { from { opacity: 0; transform: translateY(14px); } }
+@keyframes rw-in { from { opacity: 0; } }
+@keyframes rw-flash { from { opacity: 1; } to { opacity: 0; } }
+@keyframes rw-bit { 0% { opacity: 1; transform: rotate(var(--a)) translateY(-40px) scale(.5); } 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) rotate(200deg) scale(1); } }
+@media (max-height: 740px) { .rw-pic { height: 164px; } .is-two .rw-pic { height: 104px; } .rw-top { margin-bottom: 10px; font-size: 24px; } .rw-won b { font-size: 32px; } .is-two b { font-size: 25px; } .rw-mates { margin-top: 13px; } .rw-ok { margin-top: 12px; } }
+@media (prefers-reduced-motion: reduce) { .rw-won, .rw-mates, .rw-ok, .rw-rays { animation: none; } .rw-flash, .rw-bit { display: none; } }

@@ -428,11 +428,11 @@ const map = new maplibregl.Map({
   zoom: 17.2, // 和 js/look.js 的 HOME_ZOOM 一樣
   minZoom: 6,
   maxZoom: 21.2,
-  maxTileCacheZoomLevels: 2, // 看過的地圖只多留兩層，省記憶體
+  maxTileCacheZoomLevels: window.mituLite ? 1 : 2, maxTileCacheSize: window.mituLite ? 6 : 24, // 看過的地圖只留一點點，省記憶體
   pitch: PITCH.home,
   maxPitch: PITCH.max,
   canvasContextAttributes: { antialias: true }, // 立體模型的邊緣才不會有鋸齒
-  pixelRatio: Math.min(window.devicePixelRatio || 1, 2), // iPhone 是 3 倍，畫 2 倍已經清楚，像素少一半多，滑動才順
+  pixelRatio: Math.min(window.devicePixelRatio || 1, window.mituLite ? 1.4 : 2), // iPhone 是 3 倍，畫 2 倍已經清楚，像素少一半多，滑動才順
   attributionControl: { compact: false }, // 資料來源一定要標；位置在導覽列下面（src/theme.css）
   localIdeographFontFamily: "'Noto Sans TC', 'PingFang TC', 'Heiti TC', sans-serif",
 });
@@ -2096,7 +2096,7 @@ function exitGame() {
   endParty(); // 隊伍也解散
   if (MODE !== 'home') { Promise.resolve(trip?.quit()).finally(() => { window.mituLeave('index.html'); }); return; }
   // 主頁：原地結束，不用整頁重新載入（地圖、3D 都留著繼續用）
-  const old = trip;
+  const old = trip, code = old?.view()?.state === 'on' && (old.view().team || []).filter((m) => !m.local).length > 1 ? old.view().code : '';
   trip = window.mituTrip = null;
   old?.quit()?.catch?.(() => {});
   closeMenu(); closeSheet(); closeTip(); endNav();
@@ -2106,7 +2106,7 @@ function exitGame() {
   startSession();
   setFollow(true);
   dispatchEvent(new Event('mitu-trip')); dispatchEvent(new Event('mitu-playing-change'));
-  toast('結束了，進度都存好了');
+  toast(code ? `退出了。想回來：按開始 → 加入遊戲，輸入 ${code}` : '結束了，進度都存好了', code ? 9000 : undefined);
 }
 window.mituExit = exitGame; // 「下一站」卡片的退出按鈕
 
@@ -2423,7 +2423,7 @@ addEventListener('mitu-tab-change', onTabChange);
 onTabChange();
 $('gmLocate').addEventListener('click', () => {
   if (!me) { startGps(); return; }
-  if (sim && navigator.geolocation) navigator.geolocation.getCurrentPosition((p) => { if (inTaiwan([p.coords.longitude, p.coords.latitude])) { saveNow(); location.reload(); } }, () => toast('現在是展示模式。到手機設定打開定位，就能真的玩', 4200), { timeout: 8000 });
+  if (sim && !trip?.view()?.demo && navigator.geolocation) navigator.geolocation.getCurrentPosition((p) => { if (inTaiwan([p.coords.longitude, p.coords.latitude])) { saveNow(); location.reload(); } }, () => toast('現在是展示模式。到手機設定打開定位，就能真的玩', 4200), { timeout: 8000 });
   setFollow(true);
   look.set(true);
   cam.free = false; cam.aim = aimOf() ?? cam.face; // 回到小人背後，往前看
@@ -2653,7 +2653,7 @@ function joinDemo(p, first) {
   setTimeout(() => { if (trip?.roles?.()?.includes('nav')) trip.go(); }, 700); // 引路師：從新的位置重新導航
 }
 // 玩家後來打開或關掉定位權限：直接換成真的玩或展示模式
-navigator.permissions?.query({ name: 'geolocation' }).then((p) => { p.onchange = () => { if (p.state === 'granted' && sim) { saveNow(); location.reload(); } else if (p.state === 'denied' && !sim) enterSim('定位關掉了'); }; }).catch(() => {});
+navigator.permissions?.query({ name: 'geolocation' }).then((p) => { p.onchange = () => { if (p.state === 'granted' && sim && !trip?.view()?.demo) { saveNow(); location.reload(); } else if (p.state === 'denied' && !sim) enterSim('定位關掉了'); }; }).catch(() => {});
 function startPlayer() {
   setFollow(true);
   if (sim) enterSim('');

@@ -12,6 +12,7 @@ import { QuestMark } from './icons';
 import { StoryPanel, FinalPanel } from './QuestEnd';
 import TeamPanel, { RoutePanel } from './TeamPanel';
 import QuestResult from './QuestResult';
+import RoomCode from './RoomCode';
 import RolePage, { RoleHead, RoleIntro } from './RolePage';
 import { ROLES, holders } from '../../js/roles.js';
 import { crewNow } from '../../js/trip-play.js';
@@ -36,7 +37,7 @@ function Sure({ text, yes, no, onYes, onNo }) {
       <div className="mt-2.5 flex gap-2"><Btn css tone="cream" size="md" className="flex-1" onClick={onNo}>{no}</Btn><Btn css tone="mustard" size="md" className="flex-1" onClick={onYes}>{yes}</Btn></div></div>
   );
 }
-const exitText = (room) => (room > 1 ? '退出後會離開隊伍，這一趟的進度不會留著。' : '退出後，這一趟的進度不會留著。拿到的分數和獅仔都還在。');
+const exitText = (room) => (room > 1 ? '退出後會離開隊伍。隊友還在玩的話，輸入房間代碼可以回來。' : '退出後，這一趟的進度不會留著。拿到的分數和獅仔都還在。');
 
 /* ---------- 現在要做什麼：走過去 → 找到它 → 拍照 ---------- */
 const NEAR = 100; // 和拍照驗證的距離一樣
@@ -142,7 +143,7 @@ function Detail({ v, onClose }) {
 // 地圖還在準備：先用出發時記下的隊伍，馬上告訴玩家自己是誰
 function early() {
   const r = crewNow(), who = r?.mode === 'quest' && r.members.filter((m) => !m.local).length > 1 ? holders(r.members) : null;
-  return who?.[r.uid]?.length < 3 ? { state: 'wait', code: r.code, turn: r.who?.n || 0, drawn: !!r.who?.d, roles: who[r.uid], team: r.members.map((m) => ({ ...m, roles: who[m.id] || null })) } : null;
+  return who?.[r.uid]?.length < 3 ? { state: 'wait', code: r.code, turn: r.who?.k || 0, roles: who[r.uid], team: r.members.map((m) => ({ ...m, roles: who[m.id] || null })) } : null;
 }
 export default function NextStop() {
   const [v, setV] = useState(null), [open, setOpen] = useState(false), [final, setFinal] = useState(false), [tasks, setTasks] = useState(false), [lost, setLost] = useState(false), [team, setTeam] = useState(false), [route, setRoute] = useState(false), [page, setPage] = useState(''), [far, setFar] = useState(false), [info, setInfo] = useState(false), [first] = useState(early), [drawing, setDrawing] = useState(false); // drawing：正在抽角色，過關故事等抽完再出來；far：正在看整條路線
@@ -215,6 +216,7 @@ export default function NextStop() {
     <div ref={box} className="min-w-0 flex-1">{body}
       {(roles || (!v && first)) && <RoleIntro key="intro" v={roles ? v : first} again={info} onClose={() => setInfo(false)} onOpen={setDrawing} />}
       {roles && (!roles.includes('nav') || page) && <RolePage v={v} only={roles.includes('nav') ? page : ''} onClose={() => setPage('')} onLost={() => setLost(true)} />}
+      {v?.state === 'on' && !roles && v.room > 1 && v.code && <div className="mt-1.5 flex justify-end"><RoomCode code={v.code} /></div>}
       {v?.state === 'on' && !roles && sides.length > 0 && <button type="button" onClick={() => setTasks(true)} className="mt-1.5 flex min-h-8 items-center gap-1.5 rounded-full border-0 bg-[#E0982B] px-3 text-[13px] font-black text-[#3A2606] shadow-[0_3px_10px_rgba(35,48,42,.2)]">支線・沿途店家 {sides.filter((x) => x.done).length} / {sides.length}</button>}
       {v?.state === 'end' && v.result && !v.final && !v.story && <QuestResult key={v.result.t} v={v} onAgain={() => t.again()} />}
       {v?.story && !drawing && <StoryPanel key={v.story.name} s={v.story} onClose={() => t.closeStory()} />}
