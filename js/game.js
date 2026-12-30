@@ -22,6 +22,7 @@ import { createAvatarStage, BUDDY_STYLES, COUNTY_NAMES, MAX_PARTY, buddyStyle, c
 import { addFog, markVisited, fogLevel, setFogHush } from './fog.js';
 import { pickPlaces, pickQuests, sortPlace, cleanLikes, readWish } from './ai-pick.js';
 import { getWeather, navTip } from './ai-nav.js';
+import { aiWash } from './ai-wash.js';
 import { addBirds } from './birds.js';
 import { createTrip } from './trip-play.js';
 import { kindOf, poiIcon } from './poi3d.js';
@@ -478,11 +479,12 @@ function wipe(next) {
 const waveSize = (at, m, id) => { const d = wiping && veil.passed(at);
   if (wiping?.ai && ai?.ids.has(id)) return d < 0 ? 1 + 0.55 * Math.exp(d / 90) : 1; // 光圈掃到的那一下跳大一點
   return d == null || d === false || id === wiping.id || nearPath(at, m, wiping.path, wiping.box) ? 1 : Math.max(0, Math.min(1, d / 25 + 0.5)); };
-function quietNames(on) { // 其他地名先收起來，路名留淡淡的
+function quietNames(on, road = 0.5) { // 其他地名先收起來，路名留淡淡的
   if (on && !quietText) {
     quietText = [];
-    for (const l of map.getStyle().layers) if (l.type === 'symbol' && l['source-layer']) { quietText.push([l.id, map.getPaintProperty(l.id, 'text-opacity')]); map.setPaintProperty(l.id, 'text-opacity', l.id.startsWith('highway-name') ? 0.5 : 0); }
-  } else if (!on && quietText) { for (const [i, v] of quietText) map.setPaintProperty(i, 'text-opacity', v ?? 1); quietText = null; }
+    for (const l of map.getStyle().layers) if (l.type === 'symbol' && l['source-layer']) { quietText.push([l.id, map.getPaintProperty(l.id, 'text-opacity')]); map.setPaintProperty(l.id, 'text-opacity', l.id.startsWith('highway-name') ? road : 0); }
+  } else if (on) { for (const [i] of quietText) if (i.startsWith('highway-name')) map.setPaintProperty(i, 'text-opacity', road); }
+  else if (quietText) { for (const [i, v] of quietText) map.setPaintProperty(i, 'text-opacity', v ?? 1); quietText = null; }
 }
 // path：現在要走的路；key：目標（換了目標才刷一次）；id：目的地
 function setFocus(path, key = '', id = '') {
@@ -495,7 +497,7 @@ function setFocus(path, key = '', id = '') {
     focusBox = on ? boxOf(path) : null;
     document.body.classList.toggle('is-focus', on);
     if (on) veil.full(); else if (ai) { ai.lit = true; veil.full(1); } else if (document.body.matches('.tab-away, .page-open') || matchMedia('(prefers-reduced-motion: reduce)').matches) veil.off(); else setTimeout(() => { if (!focusPath) veil.clear(me || map.getCenter().toArray()); }, 40); // 從小人腳下刷回原本的顏色
-    quietNames(on || !!ai);
+    quietNames(on || !!ai, on ? 0.5 : 0);
     refreshPois(); spawnsShown = null; refreshSpawns();
   };
   if (!on) { wiping = null; change(); for (const fn of wipeAfter.splice(0)) fn(); } // 結束：馬上收，顏色慢慢回來
@@ -522,7 +524,7 @@ function refreshPois() {
   updateCount();
 }
 /* ---------- AI 推薦（主頁左下角的 AI 按鈕，src/ui/AiPanel.jsx）：挑法在 js/ai-pick.js ----------
-  刷一圈翡翠綠加金色的光（js/veil.js 的 tone 1）→ 只留選中的地方，模型變綠金色 → 按「結束推薦」刷回來
+  刷一圈藍白琥珀的光（js/veil.js 的 tone 1）→ 只留選中的地方，模型變稜鏡色 → 按「結束推薦」刷回來
   ai.lit：刷完了；帶路去其中一間時（focusPath）先用平常的專注畫面，走到了再回到推薦 */
 const AI_KEY = 'mitu-ai-likes';
 let ai = null, makePoiIcon = () => {};
@@ -581,7 +583,7 @@ async function startAi({ mode = 'shop', likes: list = [], text = '' }) {
   playSfx('unlock'); navigator.vibrate?.([20, 40, 30]);
   setTimeout(() => {
     if (ai !== mine || focusPath) return;
-    wipe({ ai: true, change: () => { if (!ai) return; ai.lit = true; if (!focusPath) { veil.full(1); quietNames(true); } refreshPois(); aiTell(); } });
+    wipe({ ai: true, change: () => { if (!ai) return; ai.lit = true; if (!focusPath) { veil.full(1); quietNames(true, 0); } refreshPois(); aiTell(); } });
   }, 880);
   return { n: places.length || quests.length };
 }
@@ -934,7 +936,7 @@ map.on('load', async () => {
   // 每種地點一個模型標（js/poi3d.js 的公版拍成圖）：要用到才畫
   makePoiIcon = (id) => {
     const [, kind, k, got] = /^poi\|(\w+)\|(\w+)\|(\d)$/.exec(id) || [];
-    if (kind && !map.hasImage(id)) map.addImage(id, poiIcon(kind, k === 'aishop' ? '#0E7A63' : /shop/.test(k) ? (got === '1' ? '#B97A1C' : '#E0982B') : got === '1' ? GOLD : ({ ybok: GREEN, yblow: GOLD, ybempty: '#8A8A86' }[k] || KINDS[k]?.color || GREEN), k === 'shopc' ? 'coupon' : /shop/.test(k) ? 'shop' : ''), { pixelRatio: 2 });
+    if (kind && !map.hasImage(id)) map.addImage(id, poiIcon(kind, k === 'aishop' ? '#2F8CFF' : /shop/.test(k) ? (got === '1' ? '#B97A1C' : '#E0982B') : got === '1' ? GOLD : ({ ybok: GREEN, yblow: GOLD, ybempty: '#8A8A86' }[k] || KINDS[k]?.color || GREEN), k === 'shopc' ? 'coupon' : /shop/.test(k) ? 'shop' : ''), { pixelRatio: 2 });
   };
   map.on('styleimagemissing', (e) => makePoiIcon(e.id));
   map.addSource('youbike', { type: 'geojson', data: emptyFC(), promoteId: 'id' });
@@ -974,10 +976,10 @@ map.on('load', async () => {
   map.addSource('route', { type: 'geojson', data: emptyFC() });
   // 專注模式：一層淡色蓋在地圖底圖上，模型、路線、店名在它上面（setFocus）
   veil = addVeil(map, maplibregl, map.getLayer('b3-landmarks') ? 'b3-landmarks' : 'highway-name-path');
-  // AI 推薦的地方：拉遠看圖示時，底下一圈綠光（近看時的光圈在 js/poi3d.js，跟著模型）
+  // AI 推薦的地方：拉遠看圖示時，底下一圈藍光（近看時的光圈在 js/poi3d.js，跟著模型）
   map.addSource('ai', { type: 'geojson', data: emptyFC() });
   const under = map.getLayer('b3-landmarks') ? 'b3-landmarks' : 'highway-name-path', wide = (a, b) => ['interpolate', ['exponential', 2], ['zoom'], 13, a, 18, b];
-  map.addLayer({ id: 'ai-glow', type: 'circle', source: 'ai', maxzoom: 15.3, paint: { 'circle-color': '#1FAE80', 'circle-opacity': 0.5, 'circle-blur': 0.75, 'circle-radius': wide(13, 120), 'circle-pitch-alignment': 'map' } }, under);
+  map.addLayer({ id: 'ai-glow', type: 'circle', source: 'ai', maxzoom: 15.3, paint: { 'circle-color': '#5AAEFF', 'circle-opacity': 0.5, 'circle-blur': 0.75, 'circle-radius': wide(13, 120), 'circle-pitch-alignment': 'map' } }, under);
   // 再後面幾站的路：淡淡的細線
   map.addSource('trip-next', { type: 'geojson', data: emptyFC() });
   map.addLayer({ id: 'trip-next', type: 'line', source: 'trip-next', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#E9BFA3', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2.5, 17, 6, 19.5, 12] } });
@@ -1034,7 +1036,7 @@ map.on('load', async () => {
   map.addLayer({ id: 'ai-pin', type: 'symbol', source: 'ai', filter: ['has', 'm'], layout: { 'icon-image': ['concat', 'poi|', ['get', 'm'], '|', ['get', 'i'], '|', ['to-string', ['get', 'c']]], 'icon-size': 0.66, 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
   map.addLayer({ id: 'ai-label', type: 'symbol', source: 'ai', minzoom: 6,
     layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 14, 'text-anchor': 'top', 'text-offset': [0, 1.5], 'text-max-width': 7, 'text-padding': 4 },
-    paint: { 'text-color': '#08463C', 'text-halo-color': '#FFFDF6', 'text-halo-width': 2 } });
+    paint: { 'text-color': '#FFFFFF', 'text-halo-color': '#0B0D12', 'text-halo-width': 2 } });
 
   // 路邊收集物：底下一圈會呼吸的光暈＋圖示
   map.addSource('spawns', { type: 'geojson', data: emptyFC() });
@@ -1399,7 +1401,7 @@ function addQuestPins() {
   map.on('moveend', sync);
   map.on('render', lift);
   sync();
-  syncQuestPins = () => { for (const [id, m] of pins) m.getElement().classList.toggle('is-pick', !!ai?.quests.some((o) => o.q.id === id)); }; // AI 推薦的任務換成綠色
+  syncQuestPins = () => { for (const [id, m] of pins) m.getElement().classList.toggle('is-pick', !!ai?.quests.some((o) => o.q.id === id)); }; // AI 推薦的任務換成藍色
 }
 window.mituWeather = async () => (me && (sim || !firstFix) ? getWeather(me) : null); // 玩家卡下面的小天氣（src/ui/WeatherChip.jsx）
 window.mituMe = () => (sim || !firstFix ? me : null);
@@ -2932,7 +2934,7 @@ async function aiNav(m) {
   const box = $('gmNavAi'), show = (t) => { $('gmNavAiLine').textContent = t.line; $('gmNavAiSky').textContent = t.sky; box.hidden = false; };
   if (!box) return;
   box.setAttribute('aria-expanded', 'false');
-  show(navTip(m));
+  show(navTip(m)); aiWash(box, true, { from: box.firstElementChild });
   const mine = nav, w = await getWeather(me);
   if (w && mine && nav === mine) { show(navTip(m, w)); updateNav(); }
 }

@@ -1,8 +1,8 @@
 /*
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
-  AI 推薦：主頁左下角、「走路」左邊的漸層玻璃按鈕，按了從按鈕上方冒出翡翠綠加金的玻璃對話框（不是整頁）
+  謎途 AI 推薦：主頁左下角、「走路」左邊的獅仔玻璃按鈕，按了從按鈕上方冒出對話框（不是整頁），從按鈕刷一圈藍白琥珀的光
   - 三步：先選「找店家」或「找地標任務」（分開推薦，不混在一起）→ 打字或點種類 → 幫我找
-    → 對話框收起來，地圖刷一圈綠金色的光，只留選中的
+    → 對話框收起來，地圖刷一圈藍白琥珀的光，只留選中的
   - 正在推薦時再按：看清單、重新找；按鈕上面有「結束推薦」
   - 種類、看懂文字、挑選都在 js/ai-pick.js；地圖的動作在 window.mituAi（js/game.js）；遊戲中、導航中不顯示
 */
@@ -11,7 +11,8 @@ import { createPortal } from 'react-dom';
 import { GlassCard } from '../components/liquid-glass';
 import { Btn, RoundBtn } from './book';
 import { IconChevron, QuestMark } from './icons';
-import { Spark } from './AiReport';
+import { AiLion } from './AiReport';
+import { aiWash } from '../../js/ai-wash.js';
 import { SHOPS, THEMES, GROUPS, likeById, walkMin } from '../../js/ai-pick.js';
 import { fmtM } from '../data/quest';
 
@@ -38,6 +39,8 @@ export default function AiPanel({ onOpen }) {
     return () => { removeEventListener('pointerdown', out, true); removeEventListener('keydown', esc); removeEventListener('mitu-tab-change', shut); };
   }, [open]);
 
+  useLayoutEffect(() => { if (open && at) aiWash(box.current.querySelector('.ai-glass'), true, { from: document.querySelector('[data-ai-btn]') }); }, [open, !!at]); // 打開時刷一下
+
   const press = () => {
     if (open) { setOpen(false); return; }
     if (!window.mituAi || window.mituMove?.locked()) return; // 地圖還沒載好、或車速太快
@@ -58,23 +61,22 @@ export default function AiPanel({ onOpen }) {
     else if (!r.no) setOpen(false);
   };
   const quest = mode === 'quest', list = (quest ? view?.quests : view?.places) || [];
-  const title = step === 'mode' ? '想找什麼？' : step === 'ask' ? (quest ? '找地標任務' : '找店家') : quest ? `AI 挑了 ${list.length} 個地標任務` : `AI 挑了 ${list.length} 間店`;
-  const sub = step === 'mode' ? 'AI 幫你在地圖上標出來' : step === 'ask' ? (quest ? `從 ${total.quest} 條路線裡挑，不選就給你最近的` : `從 ${total.shop.toLocaleString('en-US')} 間店裡挑`) : quest ? '點一個，看看這個任務' : '點一間，看它在哪裡';
+  const title = step === 'mode' ? '謎途 AI' : step === 'ask' ? (quest ? '找地標任務' : '找店家') : quest ? `挑了 ${list.length} 個地標任務` : `挑了 ${list.length} 間店`;
+  const sub = step === 'mode' ? '想找什麼？我在地圖上標給你看' : step === 'ask' ? (quest ? `從 ${total.quest} 條路線裡挑，不選就給你最近的` : `從 ${total.shop.toLocaleString('en-US')} 間店裡挑`) : quest ? '點一個，看看這個任務' : '點一間，看它在哪裡';
 
   return (
     <>
       <div className="ai-dock">
         {view && <button type="button" className="ai-end" onClick={() => { setOpen(false); window.mituAi.stop(); }}>結束推薦</button>}
-        <RoundBtn css data-ai-btn="" label={view ? '看 AI 推薦的清單' : 'AI 推薦：幫我找店家或地標任務'} aria-expanded={open} onClick={press} className={`ai-btn !h-[78px] !w-[78px] ${open ? 'is-open' : ''}`}>
-          <span className="ai-liquid" aria-hidden="true"><i /><i /><i /></span><span className="ai-shine" aria-hidden="true" />
-          <span className="ai-face"><Spark size={24} /><b>{view ? '看清單' : 'AI 推薦'}</b></span>
+        <RoundBtn css data-ai-btn="" label={view ? '看 AI 推薦的清單' : '謎途 AI 推薦：幫我找店家或地標任務'} aria-expanded={open} onClick={press} className={`ai-btn !h-[78px] !w-[78px] ${open ? 'is-open' : ''}`}>
+          <span className="ai-face"><AiLion size={48} /><b>{view ? '看清單' : 'AI 推薦'}</b></span>
         </RoundBtn>
       </div>
       {open && at && createPortal(
-        <div ref={box} tabIndex={-1} role="dialog" aria-label="AI 推薦" className="mv-box ai-box fixed inset-x-3 z-30 mx-auto max-w-[440px] outline-none" style={{ bottom: at.bottom, '--tail': `${at.tail}px` }}>
-          <GlassCard css blur={16} className="ai-glass !rounded-[28px]" style={{ maxHeight: at.max }}>
+        <div ref={box} tabIndex={-1} role="dialog" aria-label="謎途 AI 推薦" className="mv-box ai-box fixed inset-x-3 z-30 mx-auto max-w-[440px] outline-none" style={{ bottom: at.bottom, '--tail': `${at.tail}px` }}>
+          <GlassCard css blur={16} className="ai-glass ai-paint !rounded-[28px]" style={{ maxHeight: at.max }}>
             <div className="ai-head">
-              {step === 'ask' ? <button type="button" aria-label="回上一步" onClick={() => setStep('mode')} className="ai-back"><IconChevron size={22} className="rotate-180" /></button> : <Spark size={26} />}
+              {step === 'ask' ? <button type="button" aria-label="回上一步" onClick={() => setStep('mode')} className="ai-back"><IconChevron size={22} className="rotate-180" /></button> : <AiLion size={50} />}
               <div className="min-w-0"><b>{title}</b><span>{sub}</span></div>
             </div>
             {step === 'mode' && (

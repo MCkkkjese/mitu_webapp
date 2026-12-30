@@ -129,7 +129,7 @@ function think(text) {
   if (isData) return { steps: ['讀懂你說的話', '讀打卡人數', '整理重點'], run: async () => { const l = insights(); return { text: l.length ? `看了近 14 天的紀錄：\n${l.map((x) => `・${x.text}。（${x.why}）`).join('\n')}` : '還沒有打卡紀錄，有人來過之後再問我。' }; } };
   return say('這句我還聽不懂。現在會做四件事：寫店家故事、做獅仔配件、填優惠券、分析打卡人數。', { chips: ['幫我做獅仔配件', '整理最近的打卡重點'] });
 }
-const ai = mountAi($('shChat'), { title: '想讓更多人認識你的店？跟 AI 說', hint: '例如 1978 年阿公在廟口賣冬瓜茶，幫我寫成懷舊的故事', think,
+const ai = mountAi($('shChat'), { title: '想讓更多人認識你的店？跟我說', hint: '例如 1978 年阿公在廟口賣冬瓜茶，幫我寫成懷舊的故事', think,
   chips: ['幫我寫店家故事', '做一個綠色的茶壺配件', '整理最近的打卡重點'], note: '示範版用關鍵字聽懂指令，還沒接上語言模型。所有內容都要你確認、儲存後才會給玩家看。' });
 $('btnAskAi').addEventListener('click', () => { switchTab('home'); ai.focus(); });
 

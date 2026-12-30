@@ -53,7 +53,7 @@
 /* 照片取到的顏色：外圈虛線，表示不是固定色票 */
 .st-swatch.is-photo { outline: 2px dashed var(--gold, #D9A04A); outline-offset: 2px; }
 
-/* AI 照片捏臉：和主頁 AI 按鈕同一套翡翠綠加金 */
-.am-ai { display: inline-block; margin-right: 7px; padding: 2px 9px; border-radius: 9px; background: linear-gradient(120deg, #0A5A50, #169A74); color: #FFE7AE; font: 900 14px/1.4 var(--sans); }
-.am-photo.is-ai { box-shadow: 0 0 0 3px #E9B23C, 0 10px 28px rgba(6, 74, 60, .3) !important; }
-.am-photo .am-photo-btn { background: linear-gradient(100deg, #0A5048, #128564 60%, #4FAE6C) !important; color: #fff !important; }
+/* AI 照片捏臉：謎途 AI 的樣子在 css/ai.css */
+.am-photo strong { display: flex; align-items: center; gap: 8px; }
+.am-photo.ai-paint strong, .am-photo.ai-paint p { color: #fff; }
+.am-photo .am-photo-btn { background: var(--ai-sheen) !important; color: var(--ai-ink) !important; }

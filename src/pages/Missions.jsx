@@ -42,7 +42,7 @@ function Today({ save }) {
   return (
     <AiCard on={ai} className="p-4">{(shown) => (<>
       <div className="flex min-h-11 items-center justify-between gap-2"><h2 className="m-0 font-serif text-lg font-black">今日成果</h2><AiChip aria-expanded={ai} onClick={() => setAi(!ai)}>{ai ? '收起來' : 'AI 幫我整理'}</AiChip></div>
-      {shown && <AiReport title="你今天走的路" make={async () => { const route = readRoute(); return dayReport(save, route, route.length > 1 ? await placesOf() : []); }} />}
+      {shown && <AiReport title="謎途 AI：你今天走的路" make={async () => { const route = readRoute(); return dayReport(save, route, route.length > 1 ? await placesOf() : []); }} />}
       <div className="mt-3 grid grid-cols-3 gap-2">
         {cells.map(([Icon, t, v, u]) => (
           <div key={t} className="flex flex-col items-center rounded-2xl bg-paper/70 px-1 py-3 text-center">

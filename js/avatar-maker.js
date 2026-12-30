@@ -9,6 +9,8 @@
          瀏海（額頭被頭髮蓋住的比例）、眼鏡（眼睛周圍是「配件」）、鬍子（上唇／下巴是頭髮類或很暗）
     照片只在手機上分析，不上傳、不保存。除錯：在主控台打 mituAvatarDebug() 看最近一次的數值。
 */
+import { aiPaint } from './ai-wash.js';
+import { aiLionSvg } from './ai-mark.js';
 import { createAvatarStage, DEFAULT_LOOK, HAIR_STYLES, FACES, EYE_SHAPES, BROWS, MOUTHS, BEARDS } from './avatar3d.js';
 
 const $ = (id) => document.getElementById(id);
@@ -33,7 +35,7 @@ const look = Object.assign({}, DEFAULT_LOOK, profile.look || {});
 
 // 從遊戲進來就回遊戲
 const from = new URLSearchParams(location.search).get('from');
-if (new URLSearchParams(location.search).get('ai')) $('amAi').classList.add('is-ai'); // 從個人頁的「AI 照片捏臉」來的：照片那一格打亮
+aiPaint($('amAi')); document.querySelector('#amAi .ai-mark').innerHTML = aiLionSvg(40);
 if (from === 'profile') $('amBack').href = 'profile.html';
 else if (from === 'game') $('amBack').href = 'index.html'; // 遊戲都在主頁玩
 

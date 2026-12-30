@@ -19,6 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/friends.css" />
+  <link rel="stylesheet" href="css/ai.css" />
   <link rel="stylesheet" href="css/admin.css" />
   <link rel="stylesheet" href="css/theme-champagne.css" />
   <script src="js/theme.js"></script>
@@ -28,7 +29,7 @@
     <header class="ad-head">
       <a class="fr-icon-btn" href="settings.html" aria-label="返回設定"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
       <div class="ad-title"><h1>商家後台</h1><p id="shHint">載入中…</p></div>
-      <button class="fr-pill ad-askai" type="button" id="btnAskAi" aria-label="問 AI" hidden><span class="ai-mark" aria-hidden="true">AI</span><span class="ad-asktxt">問 AI</span></button>
+      <button class="fr-pill ad-askai" type="button" id="btnAskAi" aria-label="問謎途 AI" hidden><span class="ai-mark" aria-hidden="true"></span><span class="ad-asktxt">問謎途 AI</span></button>
       <button class="fr-pill" type="button" id="shLogout" hidden>登出</button>
     </header>
 
@@ -37,8 +38,8 @@
     <section id="shApp" hidden>
       <nav class="ad-tabs" role="tablist" aria-label="商家後台功能">
         <button type="button" class="is-on" data-ad-tab="home" role="tab" aria-selected="true">總覽</button>
-        <button type="button" class="" data-ad-tab="story" role="tab" aria-selected="false">AI 店家故事 <span class="ai-mark" aria-hidden="true">AI</span></button>
-        <button type="button" class="" data-ad-tab="gear" role="tab" aria-selected="false">AI 獅仔配件 <span class="ai-mark" aria-hidden="true">AI</span></button>
+        <button type="button" class="" data-ad-tab="story" role="tab" aria-selected="false">AI 店家故事 <span class="ai-mark" aria-hidden="true"></span></button>
+        <button type="button" class="" data-ad-tab="gear" role="tab" aria-selected="false">AI 獅仔配件 <span class="ai-mark" aria-hidden="true"></span></button>
         <button type="button" class="" data-ad-tab="info" role="tab" aria-selected="false">店家資料</button>
         <button type="button" class="" data-ad-tab="coupon" role="tab" aria-selected="false">優惠券</button>
       </nav>
@@ -46,7 +47,7 @@
 
       <!-- 總覽：AI 對話框（js/ai-chat.js）、人數、AI 分析 -->
       <div class="ad-panel" id="tab-home">
-        <section id="shChat" aria-label="AI 助理"></section>
+        <section id="shChat" aria-label="謎途 AI"></section>
         <div class="ch-tiles is-3" id="shTiles"></div>
         <section id="shInsight"></section>
         <figure class="card ad-card" id="shChart"></figure>
@@ -54,8 +55,8 @@
 
       <!-- AI 店家故事（js/merchant-ai.js） -->
       <div class="ad-panel" id="tab-story" hidden>
-      <section class="card ad-card ad-form" id="shAi">
-        <div class="ad-row-between"><h3>AI 店家故事</h3><span class="ad-badge">示範版</span></div>
+      <section class="card ad-card ad-form ai-form" id="shAi">
+        <div class="ad-row-between"><h3><span class="ai-mark" aria-hidden="true"></span>謎途 AI 店家故事</h3><span class="ad-badge">示範版</span></div>
         <p class="ad-muted">跟 AI 說說你的店，它會寫成一段故事，再畫三張圖。你確認之後才會放進店家介紹。真的 AI 還沒接上，現在先用固定句型和遊戲裡的店面模型代替，只會用你寫的內容。</p>
         <label class="ad-field"><span>這間店是怎麼開始的？</span><textarea id="aiFrom" rows="2" maxlength="200" placeholder="例如 1978 年，阿公在廟口擺攤賣冬瓜茶"></textarea></label>
         <label class="ad-field"><span>招牌是什麼？怎麼做的？（可不填）</span><textarea id="aiSign" rows="2" maxlength="160" placeholder="例如 冬瓜每天早上現熬四個小時"></textarea></label>
@@ -74,8 +75,8 @@
 
       <!-- AI 獅仔配件（js/merchant-ai.js） -->
       <div class="ad-panel" id="tab-gear" hidden>
-        <section class="card ad-card ad-form">
-          <div class="ad-row-between"><h3>AI 獅仔配件</h3><span class="ad-badge">示範版</span></div>
+        <section class="card ad-card ad-form ai-form">
+          <div class="ad-row-between"><h3><span class="ai-mark" aria-hidden="true"></span>謎途 AI 獅仔配件</h3><span class="ad-badge">示範版</span></div>
           <p class="ad-muted">說說你的招牌商品，會做成獅仔能穿戴的小東西。真的 AI 還沒接上，現在是從遊戲的道具庫挑最像的，再換上你說的顏色。</p>
           <label class="ad-field"><span>你的招牌是什麼？想要什麼顏色？</span><textarea id="geSay" rows="2" maxlength="120" placeholder="例如 我們賣冬瓜茶，想要一個綠色的茶壺"></textarea></label>
           <button type="button" class="fr-cta ad-submit" id="geGo">生成配件</button>

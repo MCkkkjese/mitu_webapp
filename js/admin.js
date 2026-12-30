@@ -170,7 +170,7 @@ function think(text) {
   if (g) return { steps: ['讀懂你說的話'], run: async () => ({ text: `這件事要在「${g[2]}」處理，我還不能直接幫你改。`, actions: [{ label: `打開「${g[2]}」`, go: () => switchTab(g[1]) }] }) };
   return { steps: ['讀懂你說的話'], run: async () => ({ text: '這句我還聽不懂。現在會做兩件事：排任務路線、分析總覽的數據。', chips: ['在桃園排 4 站的親子路線', '整理最近的重點'] }) };
 }
-const ai = mountAi($('adAi'), { title: '今天想做什麼？跟 AI 說一聲', hint: '例如 在台南排 4 站的廟宇路線，要適合帶小孩', think,
+const ai = mountAi($('adAi'), { title: '今天想做什麼？跟我說一聲', hint: '例如 在台南排 4 站的廟宇路線，要適合帶小孩', think,
   chips: ['在桃園排 4 站的親子路線', '哪一關最多隊伍卡住？', '整理最近的重點'], note: '示範版用關鍵字聽懂指令，還沒接上語言模型。地點和故事是文化資產局的真資料。' });
 $('btnAskAi').addEventListener('click', () => { switchTab('home'); ai.focus(); });
 

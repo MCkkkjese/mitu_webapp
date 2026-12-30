@@ -10,11 +10,17 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.30-6';
+const VERSION = '2026.12.30-8';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.30-8', items: [
+    'AI 有名字了，叫「謎途 AI」，標誌是一隻鬃毛會發光的獅仔',
+    'AI 換成新配色：黑色玻璃，配上藍、珠光白、琥珀色的光。前台、管理員後台、商家後台都一樣',
+    '每個 AI 功能打開時都會刷一圈光，整個框變成 AI 的樣子',
+    '主頁的 AI 按鈕拿掉誇張的反光，改成乾淨的玻璃',
+  ] },
   { version: '2026.12.30-6', items: [
     '派獅仔改成每派一次，再走 50 公尺就能再派；按鈕上的圈圈會告訴你還剩多少',
     '舊的遊戲頁網址會直接帶你到主頁',
@@ -680,7 +686,7 @@ const ASSETS = [
   './css/login.css',
   './js/login.js',
   './admin.html',
-  './css/admin.css',
+  './css/admin.css', './css/ai.css', './js/ai-mark.js', './js/ai-wash.js',
   './js/admin.js',
   './js/admin-dash.js',
   './js/admin-content.js',
@@ -745,29 +751,29 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/ai-day-B13ZVoQq.js',
-  './assets/ai-pick-CwWDlFZJ.js',
+  './assets/GameScreen-BWOWlIfG.js',
+  './assets/QuestList-D91LuY-U.js',
+  './assets/TabBar-DdKiQhEK.js',
+  './assets/UpdateBanner-DqncsF1w.js',
+  './assets/ai-day-BDGZywDm.js',
+  './assets/ai-pick-6dcyWt6J.js',
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-BbVzOZ_4.js',
   './assets/firebase-app-wUetPEio.js',
-  './assets/friends-C_Xcvyce.js',
   './assets/friends-DiKGNBWp.js',
-  './assets/game-0O7Ayzp3.js',
-  './assets/GameScreen-xhe4wCOQ.js',
-  './assets/index-DX1Y4bBA.js',
+  './assets/friends-apgFUS0B.js',
+  './assets/game-BvM1txHu.js',
+  './assets/index-CMyCeX6s.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-Bww1mlfP.js',
+  './assets/missions-DLlF0IN9.js',
   './assets/mitu-nav.js',
-  './assets/profile-jcKK5rEA.js',
-  './assets/quest-B5IV4xgY.js',
-  './assets/QuestList-D91LuY-U.js',
+  './assets/profile-D2s6mrwY.js',
+  './assets/quest-BPzW7hfU.js',
   './assets/room-B8biEbXC.js',
-  './assets/TabBar-DdKiQhEK.js',
-  './assets/theme-BSmjNLK4.js',
-  './assets/theme-Ver7iv_L.css',
+  './assets/theme-CWB7uaSC.css',
+  './assets/theme-D9KPMU6I.js',
   './assets/trip-CcIa8sLg.js',
-  './assets/UpdateBanner-DqncsF1w.js',
   // @build-assets-end
 ];
 
