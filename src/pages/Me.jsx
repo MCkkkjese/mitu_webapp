@@ -2,7 +2,8 @@
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   個人頁（底部導覽「個人」分頁），上面三顆切換：
     個人：自己和獅仔走在今天的路線圖上（js/route-map.js 拍的地圖）＋名字 → 等級、數量 → 成就
-    歷史戰績：讀 mitu-game-history      收藏：紀念章冊、獅仔稀有度、老物件
+    歷史戰績：讀 mitu-game-history，分平常／組隊／地標任務三類，點開看每天（每條任務），再點開看每一場
+    收藏：紀念章冊、獅仔稀有度、老物件
   右上角「修改基本資料」：暱稱（好友看得到）、名字（只存在手機）、改造型、登入的帳號
 */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -13,7 +14,7 @@ import { Panel } from '../ui/friend-parts';
 import { toast } from '../ui/Toast';
 import { AiCard, AiChip, AiReport } from '../ui/AiReport';
 import { meReport } from '../../js/ai-day.js';
-import { IconSettings, IconPawPrint, IconPuzzle, IconStampMark, IconSteps, IconLeaf, IconMap } from '../ui/icons';
+import { IconSettings, IconPawPrint, IconPuzzle, IconStampMark, IconSteps, IconLeaf, IconMap, IconChevron, IconFriends, IconLandmark } from '../ui/icons';
 import { achievements, read, write } from '../data/friends';
 import { readRoute, dayStats, allCo2 } from '../../js/week.js';
 import { RARITIES, rarityOf } from '../../js/lion-rarity.js';
@@ -125,18 +126,54 @@ function Mine({ me, shown, onEdit }) {
 }
 
 /* ---------- 歷史戰績 ---------- */
-function when(t) {
-  const d = new Date(t), n = new Date(), day = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5), hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
-  return `${day === 0 ? '今天' : day === 1 ? '昨天' : `${d.getMonth() + 1}/${d.getDate()}`} ${hm}`;
+const dayName = (t) => {
+  const d = new Date(t), n = new Date(), day = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  return day === 0 ? '今天' : day === 1 ? '昨天' : `${d.getMonth() + 1}/${d.getDate()}`;
+};
+const clock = (t) => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const mins = (r) => Math.max(1, Math.round(((r.end || r.t) - r.t) / 60000));
+const span = (m) => (m < 60 ? `${m} 分鐘` : `${Math.floor(m / 60)} 小時${m % 60 ? ` ${m % 60} 分` : ''}`);
+const total = (l) => l.reduce((a, r) => ({ score: a.score + (r.score || 0), min: a.min + mins(r), m: a.m + (r.m || 0), st: a.st + (r.st || 0), pc: a.pc + (r.pc || 0), pz: a.pz + (r.pz || 0) }), { score: 0, min: 0, m: 0, st: 0, pc: 0, pz: 0 });
+const keep = (s) => [...s.replace(/ /g, '\u00A0')].join('\u2060'); // 一項不要斷成兩行
+const facts = (r) => [r.m >= 1 && `走了 ${km(r.m)}`, r.st > 0 && `蓋章 ${r.st}`, r.pc > 0 && `碎片 ${r.pc}`, r.pz > 0 && `解謎 ${r.pz}`].filter(Boolean).map(keep); // 0 的不列
+// 三類：平常探索、組隊探索（game.js 記的 party 人數）、地標任務（標題是「地標任務・路線名」）
+const KINDS = [{ id: 'explore', name: '平常探索', Icon: IconSteps, tone: 'bg-sage' }, { id: 'team', name: '組隊探索', Icon: IconFriends, tone: 'bg-sky' }, { id: 'quest', name: '地標任務', Icon: IconLandmark, tone: 'bg-mustard/30' }];
+const kindOf = (r) => (r.mode === 'quest' ? 'quest' : r.party > 1 ? 'team' : 'explore');
+const group = (list, by) => { const m = new Map(); for (const r of list) { const k = by(r); m.has(k) ? m.get(k).push(r) : m.set(k, [r]); } return [...m]; };
+const Score = ({ n, big }) => <span className="shrink-0 text-right whitespace-nowrap text-forest"><b className={`${big ? 'text-xl' : 'text-base'} tabular-nums`}>{num(n)}</b><small className="ml-1 text-[13px] text-line-soft">分</small></span>;
+const Arrow = ({ open }) => <IconChevron size={18} className={`shrink-0 text-line-soft transition-transform duration-200 motion-reduce:transition-none ${open ? '-rotate-90' : 'rotate-90'}`} />;
+const ROW = 'flex min-h-12 w-full items-center gap-2.5 border-0 bg-transparent p-0 py-2 text-left text-line';
+
+// 同一天（或同一條任務）合成一列；玩超過一場才需要再點開
+function Bunch({ name, list, quest }) {
+  const [open, setOpen] = useState(false), t = total(list), one = list.length === 1, r = list[0];
+  const text = <span className="min-w-0 flex-1"><b className="block truncate text-[15px]">{name}{one && !quest ? ` ${clock(r.t)}` : ''}</b><span className="block text-[13px] text-line-soft">{[one ? (quest ? `${dayName(r.t)} ${clock(r.t)}` : '') : `${list.length} 場`, span(t.min), ...facts(t)].filter(Boolean).join('・')}</span></span>;
+  if (one) return <li className={ROW}>{text}<Score n={t.score} /><i className="w-[18px] shrink-0" /></li>;
+  return (
+    <li>
+      <button type="button" className={ROW} aria-expanded={open} onClick={() => setOpen(!open)}>{text}<Score n={t.score} /><Arrow open={open} /></button>
+      {open && <ul className="m-0 mb-2 list-none rounded-2xl bg-line/5 px-3 py-1">{list.map((x) => <li key={x.t} className="flex items-center gap-2.5 py-1.5 text-sm"><span className="min-w-0 flex-1">{quest ? `${dayName(x.t)} ` : ''}{clock(x.t)}<span className="text-[13px] text-line-soft">・{[span(mins(x)), ...facts(x)].join('・')}</span></span><Score n={x.score} /></li>)}</ul>}
+    </li>
+  );
+}
+function Kind({ kind: { id, name, Icon, tone }, list, first }) {
+  const [open, setOpen] = useState(first), t = total(list), quest = id === 'quest';
+  const rows = group(list, quest ? (r) => String(r.title || '').replace(/^地標任務・/, '') || '地標任務' : (r) => dayName(r.t));
+  return (
+    <Card css className="px-4 py-1.5">
+      <h2 className="m-0"><button type="button" className={`${ROW} min-h-16 gap-3`} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className={`grid size-11 shrink-0 place-items-center rounded-full ${tone}`}><Icon size={22} /></span>
+        <span className="min-w-0 flex-1"><b className="block text-base">{name}</b><span className="block text-[13px] font-normal text-line-soft">{list.length} 場・最近 {dayName(list[0].t)}</span></span>
+        <Score n={t.score} big /><Arrow open={open} />
+      </button></h2>
+      {open && <div className="mb-2 border-0 border-t border-solid border-line/10 pt-1"><p className="m-0 py-1.5 text-sm">{['一共玩了 ' + span(t.min), ...facts(t)].join('・')}</p><ul className="m-0 list-none divide-y divide-line/10 p-0">{rows.map(([k, l]) => <Bunch key={k} name={k} list={l} quest={quest} />)}</ul></div>}
+    </Card>
+  );
 }
 function History({ list }) {
   if (!list.length) return <Card className="p-6 text-center text-base">還沒有戰績。<br /><span className="text-sm text-line-soft">按「開始」玩一場，結束後會記在這裡。</span></Card>;
-  return list.map((r) => (
-    <Card key={r.t} css className="flex items-center gap-3 p-4">
-      <div className="min-w-0 flex-1"><b className="block truncate text-base">{r.title}</b><span className="block text-[13px] text-line-soft">{when(r.t)}・{Math.max(1, Math.round(((r.end || r.t) - r.t) / 60000))} 分鐘</span><span className="mt-0.5 block text-sm">走了 {km(r.m || 0)}・蓋章 {r.st || 0}・碎片 {r.pc || 0}{r.pz ? `・解謎 ${r.pz}` : ''}</span></div>
-      <span className="shrink-0 text-right"><b className="block text-xl leading-tight text-forest tabular-nums">{num(r.score)}</b><small className="text-[13px] text-line-soft">分</small></span>
-    </Card>
-  ));
+  const all = [...list].sort((a, b) => b.t - a.t), kinds = KINDS.map((k) => ({ k, l: all.filter((r) => kindOf(r) === k.id) })).filter((x) => x.l.length);
+  return <>{kinds.map(({ k, l }) => <Kind key={k.id} kind={k} list={l} first={kinds.length === 1} />)}{list.length >= 60 && <p className="m-0 text-center text-[13px] text-line-soft">只保留最近 60 場</p>}</>;
 }
 
 /* ---------- 收藏 ---------- */
