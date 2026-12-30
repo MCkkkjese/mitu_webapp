@@ -42,7 +42,8 @@
 | `js/avatar3d.js` | 3D 小人與獅仔舞台（Three.js），遊戲地圖和做小人頁共用；`BUDDY_STYLES` 是全部 246 款獅仔（前 28 款順序不能動，舊存檔會照順序補），每款有 `county`（縣市代號或 `community` 全台通用）；`countyBuddies(縣市)` 取該縣市的款式、`buddyThumb(id)` 拍一張縮圖 |
 | `js/lions3d.js` | 3D 獅仔總機：集合各區造型、組成可以動的模型、快取與釋放記憶體（`buildLion()`、`dropLion()`） |
 | `js/lions/` | 獅仔造型（一個主題一隻、一隻一個函式，改哪隻就找牠的 ID）：`kit.js` 雕塑工具＋身體臉鬃毛、`props.js` 小道具庫（燈塔、碗、魚、廟頂…）、`first28.js` 最早 28 款、`street.js` 全台街頭 20 款、`north.js` 北北基桃竹、`central.js` 苗中彰投雲、`south.js` 嘉南高屏澎、`east.js` 宜花東金馬、`festival.js` 節日限定 13 隻、`airport.js` 機場限定 17 隻。新增一隻只要在該縣市多加一筆，圖鑑、抓取、總數都會自動更新（頁面上的總數要重新 `npm run build`） |
-| `js/city3d.js` | 立體地圖：立起來的樓房＋31 個特色地標（22 縣市各一個，再加中正紀念堂等 9 個）。預設立體，另外載入 |
+| `js/city3d.js`、`js/landmarks/` | 立體地圖：立起來的樓房＋169 個特色地標（每個縣市 6～10 個）。模型依地區分檔、走到附近才載；清單在 `js/landmarks/list.js`，拉遠時互相擋到的先收起來 |
+| `scripts/measure-landmarks.mjs` | 新增或改地標模型後跑一次：量高度和寬度寫回 `list.js`，順便列出壞掉或太重的模型 |
 | `js/poi3d.js` | 景點公版模型 31 種（廟、三合院、老街、車站…）；`kindOf()` 決定哪個地點用哪一種，要調整改 `BY_NAME`、`BY_TYPE` |
 | `js/city3d-kit.js` | 做立體模型的共用工具和顏色 |
 | `js/birds.js` | 地圖上空飛過的麻雀、鴿子 |
@@ -68,7 +69,8 @@
 | `js/cloud-content.js` | 玩家端讀後台內容（老照片、謎題、店家）＋打卡、兌換、家長同意、不記名數據 |
 | `js/backend-demo.js` | 後台示範資料，不連雲端 |
 | `js/quests.js`、`js/place-quiz.js`、`js/old-photos.js`＋`data/game/oldphotos.json`＋`img/old/` | 地標任務資料、地點出題、老照片（附出處與授權） |
-| `js/lions/stories.js`、`js/speech.js` | 246 隻獅仔的介紹、共用的朗讀 |
+| `js/lions/stories.js`、`js/speech.js` | 246 隻獅仔的介紹、共用的朗讀（一句一句唸、暫停／繼續、4 位說故事的人，存在 `mitu-settings` 的 `voice`） |
+| `js/story-full.js`、`data/game/story/`、`scripts/build-stories.mjs` | 地點介紹的全文（「看更多」和朗讀用）：分成 128 個小檔，點開才載；⚠️ 重跑 `build-game-data.mjs` 後也要重跑 `build-stories.mjs` |
 | `js/game-boot.js` | 遊戲頁啟動檔：一打開就播開場動畫，同時在背景載入 `js/game.js`（地圖、3D、地點資料、離線地圖），選好隊員呼叫 `beginGame()` |
 | `js/game-icons.js` | 遊戲小圖示（腳印、收集物、紀念章），大廳、遊戲、個人頁共用 |
 | `js/vendor/three/` | Three.js 0.187.0（MIT） |
@@ -329,3 +331,4 @@
 | 2026-12-30 | 陳威中＋Claude | 修「組隊後只有房主進得去」＋組隊頁角色改圖卡（2026.12.30-13）：① 原因：Firestore 寫入會先讓自己的手機看到 `state:'go'`，房主馬上換頁，還沒送到雲端就斷線，隊友收不到；`src/pages/Team.jsx` 的 `launch()` 改成等 `patchRoom` 完成才 `depart`（`sending` 擋住監聽那條路）。⚠️ 以後任何「寫雲端後換頁」都要先等寫完；② 角色 `<select>` 拿掉，改成 `Roles` 圖卡：房主點卡片再點隊友，原本的人會對調（`swapRole`）；年齡也改成按鈕；③ 三張角色圖 `icons/game/roles/{nav,memory,observe}.webp`，用遊戲的 3D 積木和獅仔算圖，開場說明 `RoleIntro` 共用，小圖示同步換成地圖、書、寶箱；④ 用模擬的雲端房間測，還沒用真手機測 |
 | 2026-12-30 | 陳威中＋Claude | 地標任務組隊大改（2026.12.30-14）：① 角色用抽的：組隊頁只調每個角色幾個人（`js/roles.js` 的 `seatsOf`、`moveSeat`），出發時房主抽一次、每過一站由拍照的那支手機重抽（`drawRoles`），結果 `who` 和進度寫在 `rooms.trip` 同一格，所以全隊同步；`fixRoles`、`swapRole` 拿掉，`members.role` 不再用來分角色；② `RolePage.jsx` 的 `RoleIntro`＋`Reel` 抽獎動畫，關掉縮進「i」，點「i」可看說明、和隊友交換（`swapWith`）；從組隊頁出發不播開場動畫；`keepCrew` 先把隊伍記在手機，地圖還沒好就能抽；③ 解謎師到站答題 `quizOf`（這裡是哪裡，三選一，選項是真實地點），答對 `trip.quiz` 才能拍照；④ `RoleSteps` 小方塊進度；⑤ 進房間先填年齡（數字只留手機，房間只存年齡層），暱稱帶入個人頁；⑥ 展示模式：房主沒開定位→`demo` 傳展示用的假位置，全隊跟著引路師走，不傳真的位置；⑦ `patchRoomIf`：回報位置、狀態這種小事用交易寫，雲端進度比較新就不寫，才不會蓋掉隊友剛過的關；⑧ 設定頁拿掉做小人、AR、大眾運輸、結算慶祝，退出改紅字。雲端規則沒有改。用模擬房間測，還沒用真手機測 |
 | 2026-12-31 | 陳威中＋Claude | 修閃退和快取、抽角色重做、房間代碼（2026.12.31-1）：① 閃退：`src/main.jsx` 不再預載三個分頁（以前一開就有 10 個 3D 畫布），點了才開、最多留兩頁，回地圖後遊戲中 8 秒、平常 40 秒收掉；地圖圖磚暫存設上限；② 快取：`sw.js` 的 `staticFetch` 以前就算有存也每次重新下載引擎和地點資料，改成 `refreshOnce`，每個版本只在背景更新一次；③ `src/index.html` 每 4 秒記 `mitu-alive`，沒有正常離開就當成閃退，一天內 `window.mituLite`（地圖解析度、暫存調低）；④ 不能交換角色，`swapWith` 拿掉；⑤ 抽角色 `Wheel` 立體轉盤＋翻牌（`.rw-*`），光芒不要做成會轉的大圖層，手機要一百多 MB；⑥ `RoomCode.jsx` 右上角代碼，退出後可以用代碼回來（`lateRole` 補角色）；房主退出不關房間，記在 `who.off`；⑦ 全隊過關時，其他人開著的相機自動關掉 |
+| 2026-12-31 | 何彥緻＋Claude | 地標重做、朗讀可以暫停（2026.12.31-2）：① 新增 `js/landmarks/`：169 個特色地標，每個縣市 6～10 個，`js/city3d.js` 改成走到附近才載那一區的模型、最多留 24 個在記憶體（省記憶體模式 8 個）、拉遠時不互相疊、比以前小；點地標會打開同名地點的介紹。② `js/speech.js` 重寫：整篇拆句唸，可以暫停、從那一句繼續，切到別的 App 會先停；地點介紹、任務故事、解謎師故事都改用它，`game.js` 原本只唸 110 字的寫法拿掉。③ 新增 `js/story-full.js`＋`data/game/story/`：文化資產局和觀光署的完整介紹 5,734 筆，「看更多」時才載。④ 設定頁加「朗讀的聲音」：小晴、阿哲、美惠姐、老街阿伯，也能直接選手機裡的中文聲音；手機沒有男聲時會說明並把聲音調低代替 |

@@ -11,7 +11,7 @@ const SETTINGS_KEY = 'mitu-settings';
 const PROFILE_KEY = 'mitu-profile';
 
 const DEFAULTS = {
-  difficulty: 'auto',
+  difficulty: 'auto', voice: 'sunny',
   bike: true, sound: true,
   loc: true, kid: true, photo: true,
   tDaily: true, tAct: true, tRank: true, tFriend: true, quiet: true, showNews: true,
@@ -109,6 +109,7 @@ function renderMain() {
   $('meName').textContent = profile.name;
   $('meLevel').textContent = mituRank(MITU_ME.lv);
   $('avatarValue').textContent = profile.look.hat ? '偵探帽' : '不戴帽子';
+  if (speechMod) $('voiceValue').textContent = voiceName(settings.voice);
   $('difficultyValue').textContent = DIFFICULTIES.find((d) => d.id === settings.difficulty).name;
   const curTheme = window.mituTheme ? window.mituTheme.get() : 'kyoto';
   const themeEl = $('themeValue');
@@ -255,6 +256,39 @@ $('difficultyList').addEventListener('click', (e) => {
   renderDifficulty();
   renderMain();
   toast(`謎題難度：${DIFFICULTIES.find((d) => d.id === settings.difficulty).name}`);
+});
+
+/* ========== 朗讀的聲音（js/speech.js）：點一個就試聽 ========== */
+let speechMod = null, moreVoices = false;
+const loadSpeech = import('./speech.js').then((m) => { speechMod = m; m.onVoices(() => { if (!$('panel-voice').hidden) renderVoice(); renderMain(); }); renderMain(); });
+const cleanVoice = (v) => v.name.replace(/^Microsoft\s+|\s+Online.*$|\s*\(Natural\).*$/gi, '').replace(/\s+-\s+.*$/, '').trim();
+function voiceName(id) {
+  if (id.startsWith('v:')) { const v = speechMod.voices().find((x) => x.voiceURI === id.slice(2)); if (v) return cleanVoice(v); }
+  return (speechMod.PERSONAS.find((p) => p.id === id) || speechMod.PERSONAS[0]).name;
+}
+function voiceRow(id, name, desc) {
+  return `<button class="fr-route" type="button" role="radio" aria-checked="${id === settings.voice}" data-voice="${esc(id)}"><span class="fr-radio"></span><span><strong>${esc(name)}</strong><span>${esc(desc)}</span></span></button>`;
+}
+function renderVoice() {
+  if (!speechMod) return;
+  const list = speechMod.voices(), sex = { m: '男聲', f: '女聲', '': '中文聲音' };
+  $('voiceList').innerHTML = speechMod.PERSONAS.map((p) => { const w = speechMod.whoIs(p.id); return voiceRow(p.id, `${p.name}・${p.role}`, p.desc + (w.note ? `。${w.note}` : '')); }).join('');
+  $('voiceMore').hidden = list.length < 2;
+  $('voiceMore').textContent = moreVoices ? '收起來' : `這支手機裡的其他聲音（${list.length}）`;
+  $('voiceMore').setAttribute('aria-expanded', moreVoices);
+  $('voiceDevice').hidden = !moreVoices || list.length < 2;
+  $('voiceDevice').innerHTML = list.map((v) => voiceRow(`v:${v.voiceURI}`, cleanVoice(v), `${sex[speechMod.genderOf(v)]}・${/tw/i.test(v.lang) ? '台灣口音' : '大陸口音'}`)).join('');
+  $('voiceNone').hidden = list.length > 0;
+}
+$('panel-voice').addEventListener('click', (e) => {
+  if (e.target.closest('#voiceMore')) { moreVoices = !moreVoices; renderVoice(); return; }
+  const b = e.target.closest('[data-voice]');
+  if (!b) return;
+  settings.voice = b.dataset.voice;
+  save(SETTINGS_KEY, settings);
+  renderVoice(); renderMain();
+  $('panel-voice').querySelector(`[data-voice="${CSS.escape(settings.voice)}"]`)?.focus({ preventScroll: true });
+  if (!speechMod.say('歡迎來到謎途！這條巷子裡，藏著一個老故事。你準備好了嗎？')) toast('這台裝置不支援朗讀');
 });
 
 /* ========== 通知 ========== */
@@ -500,6 +534,7 @@ function openPanel(name, opener) {
   if (name === 'profile') renderProfile();
   if (name === 'avatar') { draftLook = Object.assign({}, profile.look); renderAvatarEditor(); }
   if (name === 'difficulty') renderDifficulty();
+  if (name === 'voice') renderVoice();
   if (name === 'notify') renderNotify();
   if (name === 'levels') { openTier = null; renderLevels(); }
   const p = $('panel-' + name);

@@ -70,6 +70,10 @@
         <span class="st-grow"><strong>謎題難度</strong></span>
         <span class="st-value" id="difficultyValue"></span><svg class="fr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </button>
+      <button class="st-row" type="button" data-open="voice">
+        <span class="st-grow"><strong>朗讀的聲音</strong></span>
+        <span class="st-value" id="voiceValue"></span><svg class="fr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
     </section>
 
     <!-- 隱私與安全 -->
@@ -166,6 +170,18 @@
     <div class="fr-panel-body">
       <p class="fr-hint st-top">AI 出謎題時會依這裡的設定調整線索的難度。</p>
       <div class="fr-routes" id="difficultyList" role="radiogroup" aria-label="謎題難度"></div>
+    </div>
+  </section>
+
+  <!-- ===== 子頁面：朗讀的聲音 ===== -->
+  <section class="fr-panel" id="panel-voice" aria-label="朗讀的聲音" hidden>
+    <header class="fr-panel-top"><button class="fr-icon-btn" type="button" data-close aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h2>朗讀的聲音</h2></header>
+    <div class="fr-panel-body">
+      <p class="fr-hint st-top">選一位說故事的人，點了會先試聽。</p>
+      <div class="fr-routes" id="voiceList" role="radiogroup" aria-label="說故事的人"></div>
+      <p class="fr-hint st-top" id="voiceNone" hidden>這支手機還沒有中文語音，請到手機設定的「文字轉語音」下載中文。</p>
+      <button class="fr-more" type="button" id="voiceMore" aria-controls="voiceDevice" hidden></button>
+      <div class="fr-routes" id="voiceDevice" role="radiogroup" aria-label="這支手機裡的其他聲音" hidden></div>
     </div>
   </section>
 

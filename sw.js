@@ -10,11 +10,18 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.31-1';
+const VERSION = '2026.12.31-2';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.31-2', items: [
+    '立體地標從 31 個變成 169 個，每個縣市都有 6 到 10 個，全部重新做過，也縮小了一點',
+    '歌劇院、龍虎塔、風獅爺重新設計，看得出是哪裡；點地標可以看介紹',
+    '地點介紹可以按「看更多」看全文',
+    '朗讀不會唸到一半斷掉，可以暫停、繼續念，唸到哪一句會標出來',
+    '設定可以選朗讀的聲音：兩位女生、兩位男生，點了先試聽',
+  ] },
   { version: '2026.12.31-1', items: [
     '修正閃退：打開時不再一次載入所有分頁，也不會每次重新下載地圖引擎',
     '萬一還是閃退，會自動換成省記憶體模式，繼續剛剛的進度',
@@ -689,6 +696,7 @@ const ASSETS = [
   './js/map-scenery3d.js',
   './js/city3d.js', './js/veil.js', './js/release.js',
   './js/city3d-kit.js',
+  './js/landmarks/list.js', './js/landmarks/kit.js', './js/landmarks/north.js', './js/landmarks/central.js', './js/landmarks/south.js', './js/landmarks/east.js', './js/landmarks/more.js',
   './icons/game/roles/nav.webp', './icons/game/roles/memory.webp', './icons/game/roles/observe.webp',
   './js/poi3d.js', './js/ai-pick.js', './js/ai-day.js', './js/ai-nav.js',
   './js/daily.js',
@@ -724,6 +732,7 @@ const ASSETS = [
   './js/lions/airport.js',
   './js/lions/stories.js',
   './js/speech.js',
+  './js/story-full.js',
   './js/street.js',
   './js/lion-special.js',
   './avatar.html',
@@ -798,29 +807,29 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-BE08FtoH.js',
-  './assets/QrScan-xxaoU2f9.js',
-  './assets/QuestList-CEBguBxm.js',
-  './assets/TabBar-BAogSsNs.js',
-  './assets/UpdateBanner-aiTrlZP8.js',
   './assets/ai-day-i0lXZJJQ.js',
   './assets/ai-pick-Iz_smSXU.js',
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-DLoZQEFY.js',
   './assets/firebase-app-DDc5AADN.js',
-  './assets/friends-9U9VN51X.js',
   './assets/friends-Cum0yhzt.js',
-  './assets/game-D-2StHp1.js',
-  './assets/index-Dl2R7KKX.js',
+  './assets/friends-Q4_Q-aUB.js',
+  './assets/game-Dbw1pv76.js',
+  './assets/GameScreen-CRJgHkHL.js',
+  './assets/index-BFY4q997.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-BTEDqgzQ.js',
+  './assets/missions-CBF9aaq8.js',
   './assets/mitu-nav.js',
-  './assets/profile-CQUVNIqO.js',
-  './assets/quest-DCR4ZPRk.js',
-  './assets/theme-59fOuTUC.js',
-  './assets/theme-B7q4bM70.css',
-  './assets/trip-play-C3-w-eqf.js',
+  './assets/profile-D_c3mCc4.js',
+  './assets/QrScan-xxaoU2f9.js',
+  './assets/quest-DZCXWy-i.js',
+  './assets/QuestList-CEBguBxm.js',
+  './assets/TabBar-BAogSsNs.js',
+  './assets/theme-BffoT12q.js',
+  './assets/theme-KDfHfyBt.css',
+  './assets/trip-play-Bt0wTvjY.js',
+  './assets/UpdateBanner-aiTrlZP8.js',
   // @build-assets-end
 ];
 

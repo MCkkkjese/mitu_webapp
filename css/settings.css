@@ -120,3 +120,7 @@
 
 /* 標題左邊的回上一頁 */
 .st-top { justify-content: flex-start; gap: 12px; }
+
+/* 朗讀的聲音：展開手機裡的其他聲音 */
+.fr-more { display: block; min-height: 44px; margin: 10px auto 6px; padding: 0 14px; border: 0; background: none; font: 700 15px var(--sans); color: var(--green); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.fr-more[hidden], #voiceDevice[hidden] { display: none; }

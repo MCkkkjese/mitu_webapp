@@ -435,7 +435,9 @@ export default function GameScreen({ mode = 'game' }) {
           <h2 id="gmName" />
           <p className="gm-meta" id="gmMeta" />
           <button type="button" className="gm-hear" id="gmStepStory"><Svg size={18}><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /></Svg><span id="gmAudio">聽介紹</span></button>
+          <button type="button" className="gm-hear" id="gmStoryStop" hidden>從頭念</button>
           <p className="gm-desc" id="gmDesc" />
+          <button type="button" className="gm-desc-more" id="gmDescMore" aria-controls="gmDesc" hidden>看更多</button>
           {/* 小解謎：一顆大按鈕（帶路 → 拍照 → 答題），下面寫清楚可以得到什麼（js/game.js 的 renderSteps） */}
           <div id="gmPlayBox" className="gm-play">
             <ol className="gm-steps" id="gmSteps" />

@@ -155,7 +155,7 @@ function Quiz({ v }) {
   );
 }
 function Story({ v }) {
-  const s = v.stop, { speaking, speak, stop } = useSpeech(), text = useMemo(() => maskName(s.d, s.n), [s.id]), bare = (t) => t.replace(/○○|這裡|[「」『』\s]/g, '').slice(0, 14), clues = v.clues.filter((c) => bare(c.text) !== bare(text)); // 有些任務的記憶線索就是故事本身，不用再說一次
+  const s = v.stop, { speaking, paused, speak, pause, resume } = useSpeech(), text = useMemo(() => maskName(s.d, s.n), [s.id]), bare = (t) => t.replace(/○○|這裡|[「」『』\s]/g, '').slice(0, 14), clues = v.clues.filter((c) => bare(c.text) !== bare(text)); // 有些任務的記憶線索就是故事本身，不用再說一次
   return (
     <section aria-label="這一站的故事">
       <Card css tint={0.95} className="p-4.5">
@@ -163,7 +163,7 @@ function Story({ v }) {
         <h2 className="m-0 mt-0.5 font-serif text-[25px] leading-tight font-black">{v.known ? s.n : s.t}</h2>
         <p className="m-0 mt-3 text-[18px] leading-[1.75]">{v.known ? s.d : text}</p>
         {!v.known && text.includes('○○') && <p className="m-0 mt-2 text-[15px] text-line-soft">○○ 就是這一站的名字，一起猜猜看。</p>}
-        <Btn css tone="cream" size="lg" className="mt-3 w-full" onClick={() => (speaking ? stop() : speak('role', text.replaceAll('○○', '這裡')))}>{speaking ? '停止' : '唸給大家聽'}</Btn>
+        <Btn css tone="cream" size="lg" className="mt-3 w-full" onClick={() => (speaking ? (paused ? resume() : pause()) : speak('role', text.replaceAll('○○', '這裡')))}>{speaking ? (paused ? '繼續念' : '暫停') : '唸給大家聽'}</Btn>
       </Card>
       <Card css tint={0.95} className="mt-3 p-4.5">
         <h3 className="m-0 text-[18px] font-black">線索</h3>

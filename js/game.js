@@ -33,7 +33,8 @@ import { createFindPop } from './find-pop.js';
 import { ICONS, iconUrl, stampIcon, GOLD, GREEN, CREAM } from './game-icons.js';
 import { getTransitConfig, saveTransitConfig, startMotionSensor, requestMotionPermission, getMotionState, refreshTdxBuses, classifyMovement } from './transit.js';
 import { playSfx, isSoundOn, aiBeep } from './sfx.js';
-import { say, hush } from './speech.js';
+import { say, hush, read, reading, pause, resume, sentences, canSpeak } from './speech.js';
+import { fullStory } from './story-full.js';
 import STORIES from './lions/stories.js';
 import { cloud, loadCloud, cloudQuiz, cloudStory, track, flush, checkIn, redeem } from './cloud-content.js';
 import { shareOrDownloadCard } from './share-card.js';
@@ -1130,9 +1131,18 @@ map.on('load', async () => {
   };
   // 路邊的裝飾：點了說一句話
   const SAY = { d_tree: '行道樹：走在樹蔭下比較涼', d_scooter: '路邊停了一排機車，走路小心', d_pole: '電線桿：抬頭看看，常常有鳥停在上面', d_stall: '小吃攤：聞起來好香', d_box: '彩繪變電箱：很多街角都有', d_bench: '大樹下的石桌椅：坐下來休息一下吧', d_claw: '夾娃娃機：今天手氣好嗎？', d_lantern: '廟口的燈籠：附近可能有廟' };
+  // 特色地標的介紹：先找附近同名的地點，沒有就只寫名字，才不會開到別的地方
+  function landmarkPlace(o) {
+    const at = [o.lng, o.lat], plain = (n) => n.replace(/臺/g, '台').replace(/國立|老街|公園|[（(].*$/g, ''), name = plain(o.name);
+    const near = allPoints.filter((f) => !['oldshop', 'shop'].includes(f.properties.k)).map((f) => ({ f, d: meters(at, f.geometry.coordinates), n: plain(f.properties.n) })).filter((x) => x.d < 700).sort((x, y) => x.d - y.d);
+    const same = near.find((x) => x.n === name) || near.find((x) => x.n.includes(name) || (x.n.length > 2 && name.includes(x.n)));
+    if (same) return same.f;
+    return { geometry: { type: 'Point', coordinates: at }, properties: { id: `stop|lm-${o.id}`, k: 'landmark', kind: '特色地標', c: 0, t: o.county, a: '', n: o.name, d: '地圖上的模型是示意大小，走到現場看看它真正的樣子。', src: '地點：© OpenStreetMap 貢獻者' } };
+  }
   function tapModel(pt) {
-    const o = map3d && city3d?.hit(pt), p = o?.f.properties;
+    const o = map3d && city3d?.hit(pt), p = o?.f?.properties;
     if (!o) return false;
+    if (o.landmark) { playSfx('tap'); openSheet(landmarkPlace(o.landmark)); return true; }
     if (p.k === 'spawn') tapSpawn(o.f);
     else if (p.k === 'stop') openStop(o);
     else if (p.k === 'decor') { if (checkSpeedLock()) return true; playSfx('tap'); feed(SAY[o.kind] || '路邊的小風景'); }
@@ -1215,9 +1225,9 @@ function openSheet(f) {
   $('gmName').textContent = p.n;
   $('gmMeta').textContent = [p.t, me && `距離 ${fmtDist(meters(me, [lng, lat]))}`, p.a].filter(Boolean).join('・');
   const place = isPlace(p);
-  $('gmDesc').textContent = place ? placeStory(p) : p.d;
   $('gmSource').firstChild.textContent = p.quest ? '地點：© OpenStreetMap 貢獻者' : p.src || k.source;
   stopSpeech();
+  setStory(p, place ? placeStory(p) : p.d);
   closeQuiz();
   $('gmPlayBox').hidden = !place; $('gmStepStory').hidden = !place; $('gmGo').hidden = place;
   $('gmQuestGo').hidden = !(p.quest && p.ready);
@@ -1479,84 +1489,55 @@ $('gmGo').addEventListener('click', () => {
   if (nav && meters(nav.dest, f.geometry.coordinates) < 5) endNav(); else navigateTo(f.geometry.coordinates, f.properties.n, f);
 });
 
-/* ========== 20 秒在地語音導覽（Web Speech API） ========== */
-let speaking = false;
-let currentUtterance = null;
-let speakTimer = null;
-function pickZhVoice() {
-  const voices = window.speechSynthesis?.getVoices?.() || [];
-  return voices.find((v) => /zh[-_]?TW/i.test(v.lang))
-    || voices.find((v) => /zh|cmn|taiwan|國語|中文/i.test(`${v.lang} ${v.name}`))
-    || null;
+/* ========== 地點介紹：先看前幾句，「看更多」展開全文；「聽介紹」一句一句唸，可以暫停、繼續（語音在 js/speech.js） ========== */
+let story = null; // 現在這張卡片的介紹 { id, title, short, full, wait, open }
+const storyText2 = () => story.full || story.short;
+function drawStory() {
+  const text = story.open ? storyText2() : story.short, parts = sentences(text);
+  $('gmDesc').replaceChildren(...parts.map((t, i) => Object.assign(document.createElement('span'), { textContent: t, className: 'gm-say', id: `gmSay${i}` })));
+  const more = $('gmDescMore');
+  more.hidden = !story.full; more.textContent = story.open ? '收起來' : '看更多'; more.setAttribute('aria-expanded', story.open);
 }
-if ('speechSynthesis' in window) {
-  window.speechSynthesis.getVoices?.();
-  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices?.();
+function setStory(p, text) {
+  const me = (story = { id: p.id, title: p.n, short: text || '', full: '', open: false });
+  drawStory(); storyButtons();
+  me.wait = !/…$/.test(me.short) ? Promise.resolve() : fullStory(p.id).then((t) => { if (!t || story !== me) return; me.full = t; if (!reading() || reading().id !== 'story') drawStory(); });
 }
-function stopSpeech() {
-  clearTimeout(speakTimer);
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-  currentUtterance = null;
-  speaking = false;
-  const btn = $('gmAudio');
-  if (btn) btn.textContent = '聽介紹';
+function storyButtons(state = '') {
+  $('gmAudio').textContent = state === 'play' ? '暫停' : state === 'pause' ? '繼續念' : '聽介紹';
+  $('gmStepStory').classList.toggle('is-on', state === 'play');
+  $('gmStoryStop').hidden = state !== 'pause';
 }
-function speakStory(title, desc, quiet = false) {
-  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-    if (!quiet) toast('這台裝置不支援語音導覽');
-    return;
-  }
-  if (speaking && !quiet) {
-    stopSpeech();
-    toast('已停止在地語音導覽');
-    return;
-  }
-  const wasBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
-  clearTimeout(speakTimer);
-  if (wasBusy) window.speechSynthesis.cancel();
-  const text = `${title}。${(desc || '').slice(0, 110)}`;
-  const u = new SpeechSynthesisUtterance(text);
-  const voice = pickZhVoice();
-  if (voice) u.voice = voice;
-  u.lang = voice?.lang || 'zh-TW';
-  u.volume = 1;
-  u.rate = 0.98;
-  u.onend = () => {
-    currentUtterance = null;
-    speaking = false;
-    const btn = $('gmAudio');
-    if (btn) btn.textContent = '聽介紹';
-  };
-  u.onerror = (ev) => {
-    currentUtterance = null;
-    speaking = false;
-    const btn = $('gmAudio');
-    if (btn) btn.textContent = '聽介紹';
-    if (!quiet && ev?.error && ev.error !== 'interrupted' && ev.error !== 'canceled') {
-      toast('此瀏覽器目前無可用中文語音，請確認系統語音包或改用 Chrome／Safari');
-    }
-  };
-  currentUtterance = u;
-  speaking = true;
-  const btn = $('gmAudio');
-  if (btn && !quiet) btn.textContent = '停止';
-  if (!quiet) toast(`正在播放「${title}」在地故事導覽…`);
-  speakTimer = setTimeout(() => {
-    try {
-      window.speechSynthesis.resume();
-      window.speechSynthesis.speak(u);
-    } catch (e) { stopSpeech(); }
-  }, wasBusy ? 70 : 0);
+function stopSpeech() { if (reading()?.id === 'story') hush(); }
+// 唸到哪一句就標哪一句，跟著捲過去
+function followStory(s) {
+  storyButtons(s.state);
+  for (const x of $('gmDesc').querySelectorAll('.is-now')) x.classList.remove('is-now');
+  if (s.state === 'end' || s.state === 'stop') { if (s.error) toast('這支手機的中文語音唸不出來，請到手機設定下載中文語音'); return; }
+  const at = $(`gmSay${s.i - 1}`); // 第 0 句是地名
+  if (at) { at.classList.add('is-now'); if (s.state === 'play') at.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+}
+async function playStory() {
+  if (!canSpeak()) { toast('這台裝置不支援朗讀，請用看的'); return; }
+  const me = story;
+  await Promise.race([me.wait, new Promise((r) => setTimeout(r, 1500))]); // 全文還在載就等一下，才不會唸一半
+  if (story !== me || !$('gmSheet').classList.contains('is-show')) return;
+  if (me.full) me.open = true;
+  drawStory();
+  read('story', [`${me.title}。`, ...sentences(storyText2()).filter((t, i, a) => !(i && i === a.length - 1 && /…$/.test(t)))], followStory);
   bumpDaily('audio');
   persist();
 }
 $('gmStepStory').addEventListener('click', () => {
   if (!sheetFeature) return;
-  const p = sheetFeature.properties;
+  const now = reading();
+  if (now?.id === 'story') { if (now.state === 'play') pause(); else resume(); return; }
   closeQuiz();
-  speakStory(p.n, placeStory(p));
-  markHeard(p.id); // 沒有中文語音的手機，看過文字也算
+  playStory();
+  markHeard(sheetFeature.properties.id); // 沒有中文語音的手機，看過文字也算
 });
+$('gmStoryStop').addEventListener('click', playStory);
+$('gmDescMore').addEventListener('click', () => { story.open = !story.open; drawStory(); const r = reading(); if (r?.id === 'story') $(`gmSay${r.i - 1}`)?.classList.add('is-now'); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeMenu(); closeQuest(); } });
 
 /* ========== 兌換所：菸蒂換金幣，金幣買東西（畫面在 src/pages/Keep.jsx） ========== */
@@ -3209,7 +3190,7 @@ function stamp(maxM = STAMP_M, only = null, quiet = false) { // quiet：接著�
   if (!quiet && save.quiz[p.id] === 2) (save.lionsWait ||= []).push({ n: p.n, at: n.f.geometry.coordinates }); // 沒有題目的地方：蓋章後獅仔現身
   if (realPlay()) { track('stamp', p.id); if (p.k === 'shop') checkIn(p.id.slice(5)); }
   if (quiet) { playSfx('stamp'); pop('拍到了！', p.n, `拿到紀念章・+${POINTS.stamp} 分`, stampIcon(p.n, KINDS[p.k].color)); }
-  else { celebrateStamp(p); speakStory(p.n, p.d || `${p.n}，完成在地打卡！`, true); }
+  else { celebrateStamp(p); say(`${p.n}。${p.d || '完成在地打卡！'}`); }
   bumpDaily('stamps');
   renderStats();
   updateStampReady();

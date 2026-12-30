@@ -264,6 +264,12 @@ body.nav-open .gm-side { bottom: calc(env(safe-area-inset-bottom) + var(--dock-h
 .gm-meta { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
 .gm-desc { margin: 0 0 14px; font-size: 14px; line-height: 1.65; color: var(--ink); }
 .gm-desc:empty { display: none; }
+.gm-say { border-radius: 6px; transition: background-color .25s; }
+.gm-say.is-now { background: #F3DDA6; box-shadow: 0 0 0 3px #F3DDA6; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.gm-desc-more { display: block; min-height: 44px; margin: -14px 0 6px; padding: 0 2px; border: 0; background: none; font: 700 15px var(--sans); color: var(--green); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.gm-desc-more[hidden], .gm-sheet.is-quiz .gm-desc-more { display: none; }
+.gm-hear.is-on { background: var(--green); color: #FBF8F0; }
+.gm-hear { vertical-align: middle; } #gmStoryStop { margin-left: 8px; }
 .gm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .gm-btn {
   flex: 1 1 auto; min-width: 96px; text-align: center; text-decoration: none; padding: 11px 14px; border-radius: 999px; white-space: nowrap;

@@ -57,13 +57,13 @@ export function Piece({ piece, i = 0, size = 44, join = false, on = false, ...re
 
 // 故事卡：可以用聽的；每一則都附資料出處
 export function StoryCard({ id, title, text, src }) {
-  const { speaking, speak, stop } = useSpeech();
+  const { speaking, paused, speak, pause, resume } = useSpeech();
   const on = speaking === id;
   return (
     <Card className="p-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="m-0 text-base font-bold">{title}</h2>
-        <Btn tone="cream" size="sm" onClick={() => (on ? stop() : speak(id, text) || toast('這台裝置沒有中文語音，請用看的'))}><IconSound on={on} />{on ? '停止' : '聽故事'}</Btn>
+        <Btn tone="cream" size="sm" onClick={() => (on ? (paused ? resume() : pause()) : speak(id, text) || toast('這台裝置沒有中文語音，請用看的'))}><IconSound on={on && !paused} />{on ? (paused ? '繼續念' : '暫停') : '聽故事'}</Btn>
       </div>
       <p className="m-0 mt-2 text-base leading-relaxed">{text}</p>
       <p className="m-0 mt-2 text-xs text-line-soft">資料出處：{src.map((s, i) => <span key={s.u}>{i > 0 && '、'}<a href={s.u} target="_blank" rel="noopener" className="text-forest underline">{s.n}</a></span>)}</p>
