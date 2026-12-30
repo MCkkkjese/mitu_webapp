@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.30-2';
+const VERSION = '2026.12.30-3';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.30-3', items: [
+    '照顧獅仔時，左右多了箭頭，不用返回就能換下一隻',
+  ] },
   { version: '2026.12.30-2', items: [
     '主頁左下角多了 AI 推薦：選今天想逛什麼，地圖會刷出一圈紫金色的光，只留下適合你的店家和地標任務',
     '活動頁的今日成果可以按「AI 幫我整理」，把今天走的路整理成幾句話',
@@ -725,7 +728,7 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-CNVKVjGu.js',
+  './assets/GameScreen-XbH9g7bz.js',
   './assets/QuestList-D91LuY-U.js',
   './assets/TabBar-DdKiQhEK.js',
   './assets/UpdateBanner-DqncsF1w.js',
@@ -734,19 +737,19 @@ const ASSETS = [
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-BbVzOZ_4.js',
   './assets/firebase-app-wUetPEio.js',
-  './assets/friends-ClkX--lu.js',
+  './assets/friends-CTaqcORB.js',
   './assets/friends-DiKGNBWp.js',
-  './assets/game-lYys3fKl.js',
-  './assets/index-BLRmMgcH.js',
+  './assets/game-BjShCUgt.js',
+  './assets/index--SbqXQep.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-BJUsiMEW.js',
+  './assets/missions-BOptmKEw.js',
   './assets/mitu-nav.js',
-  './assets/profile-B0qxk83q.js',
-  './assets/quest-D84rz7zb.js',
+  './assets/profile-BWAi7Rqo.js',
+  './assets/quest-c4FzOSnz.js',
   './assets/room-B8biEbXC.js',
-  './assets/theme-BOjtaOKf.js',
-  './assets/theme-u_TO1k--.css',
+  './assets/theme-CO2XCQdh.js',
+  './assets/theme-GsNF314F.css',
   './assets/trip-CcIa8sLg.js',
   // @build-assets-end
 ];
