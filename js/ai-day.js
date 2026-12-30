@@ -29,8 +29,8 @@ export function dayReport(save, route, places) {
   if (seen.length) list.push({ k: 'place', t: `路上經過 ${seen.length} 個古蹟：${seen.slice(0, 3).map((p) => p.n).join('、')}${seen.length > 3 ? '…' : '。'}` });
   const did = [d.stamps && `蓋了 ${d.stamps} 個紀念章`, d.puz && `解了 ${d.puz} 題`, d.quest && `完成 ${d.quest} 個地標任務`, d.trash && `撿了 ${d.trash} 個垃圾`, d.lion && `遇見 ${d.lion} 隻新獅仔`].filter(Boolean);
   if (did.length) list.push({ k: 'done', t: `你${did.join('、')}。` });
-  const ride = [d.mrt && `捷運 ${km(d.mrt)}`, d.bus && `公車 ${km(d.bus)}`].filter(Boolean);
-  if (d.kg * 1000 >= 1) list.push({ k: 'leaf', t: `${ride.length ? `搭了${ride.join('、')}，加上走路，` : '和開車比，'}今天省下 ${num(d.kg * 1000)} 公克碳。` });
+  const ride = [d.bike && `騎單車 ${km(d.bike)}`, d.mrt && `搭捷運 ${km(d.mrt)}`, d.bus && `搭公車 ${km(d.bus)}`].filter(Boolean);
+  if (d.kg * 1000 >= 1) list.push({ k: 'leaf', t: `${ride.length ? `${ride.join('、')}，加上走路，` : '和開車比，'}今天省下 ${num(d.kg * 1000)} 公克碳。` });
   const tip = d.m < 50 ? '出門走 10 分鐘，大約就有 700 步。' : !d.trash ? '接下來可以找找路邊的菸蒂和保特瓶，走近就能撿。' : !d.puz ? '接下來可以找一間老店或古蹟，拍照答一題。' : d.m < 3000 ? `再走 ${km(3000 - d.m)}，今天就滿 3 公里了。` : '今天走很多了，記得喝水休息一下。';
   return { empty: !list.length, list: list.length ? list : [{ k: 'walk', t: '今天還沒有走路的紀錄。' }], tip };
 }

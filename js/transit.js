@@ -188,7 +188,8 @@ export function classifyMovement({ speedKmh = 0, lng, lat, motion, ride = 'walk'
     return { mode: bus ? 'transit_bus' : 'transit_metro', icon: '', label: bus ? '搭公車中' : '搭捷運中', isTransit: true, overSpeed: false, allowStep: false, allowCollect: false, detail: bus ? '下車後按「公車」，再按「下車了」' : '下車出站後，按「捷運」再按「出站」' };
   }
   const m = motion || getMotionState();
-  const match = (lng && lat && speedKmh > 15) ? matchNearbyTransit(lng, lat) : null;
+  if (ride === 'bike' && speedKmh <= 25) return { mode: 'bike', icon: '', label: '騎單車中', isTransit: false, overSpeed: false, allowStep: false, allowCollect: true, detail: `${Math.round(speedKmh)} km/h` };
+  const match = (ride !== 'bike' && lng && lat && speedKmh > 15) ? matchNearbyTransit(lng, lat) : null;
 
   // 若時速 > 18 km/h 且符合 TDX 公車／捷運比對（且非明顯步行節奏）→ 大眾運輸模式
   if (speedKmh > 18 && match && m.kind !== 'walking') {

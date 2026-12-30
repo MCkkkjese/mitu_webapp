@@ -14,7 +14,7 @@ import TabBar from '../ui/TabBar';
 import QuestList from '../ui/QuestList';
 import { QUESTS } from '../data/quest';
 import { Card, Btn, Tag } from '../ui/book';
-import { IconMission, IconMap, IconFriends, IconActivity, IconBell, IconSteps, IconLeaf, IconPawPrint, IconTrash, IconMetro, IconBus, IconPuzzle, IconLandmark, MISSION_ICON, QuestMark } from '../ui/icons';
+import { IconMission, IconMap, IconFriends, IconActivity, IconBell, IconSteps, IconLeaf, IconPawPrint, IconTrash, IconMetro, IconBus, IconBike, IconPuzzle, IconLandmark, MISSION_ICON, QuestMark } from '../ui/icons';
 import { dayStats, co2Of, rideCo2 } from '../../js/week.js';
 import { todayMissions, progressOf, setNow, MISSION_POINTS } from '../../js/daily.js';
 import { SAMPLE_NOTICES } from '../data/samples';
@@ -55,7 +55,7 @@ function Today({ save }) {
       </div>
       {/* 省下的碳從哪裡來 */}
       <ul className="m-0 mt-2 list-none rounded-2xl bg-paper/70 px-3.5 py-2 text-[14px]" aria-label="省下的碳從哪裡來">
-        {[[IconSteps, '走路', d.m, co2Of(d.m)], [IconMetro, '捷運', d.mrt, rideCo2('mrt', d.mrt)], [IconBus, '公車', d.bus, rideCo2('bus', d.bus)]].map(([Icon, t, m, kg]) => (
+        {[[IconSteps, '走路', d.m, co2Of(d.m)], [IconBike, '單車', d.bike, rideCo2('bike', d.bike)], [IconMetro, '捷運', d.mrt, rideCo2('mrt', d.mrt)], [IconBus, '公車', d.bus, rideCo2('bus', d.bus)]].map(([Icon, t, m, kg]) => (
           <li key={t} className={`flex min-h-9 items-center gap-2.5 ${m ? '' : 'opacity-55'}`}><span className="text-forest"><Icon size={20} /></span><b className="w-10">{t}</b><span className="flex-1 text-line-soft tabular-nums">{(m / 1000).toFixed(1)} 公里</span><b className="text-forest tabular-nums">省 {Math.round(kg * 1000)} 公克</b></li>
         ))}
       </ul>

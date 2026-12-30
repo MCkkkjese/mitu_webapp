@@ -40,7 +40,7 @@ import { shareOrDownloadCard } from './share-card.js';
 import { openArPhotoModal } from './ar-photo.js';
 import { QUESTS, REWARD_KEY, RESUME_URL, PHOTO_M, runSummary, questById } from './quests.js';
 import { addWalk, addNews, addDay, addRoute, dayKey, dayStats, co2Of, rideCo2, allCo2, CAR_KG_PER_KM, RIDES } from './week.js';
-import { getRide, setRide, metroNet, metroWatch, judge, busLeg, STATION_M } from './ride.js';
+import { getRide, setRide, metroNet, metroWatch, judge, busLeg, bikeLeg, STATION_M } from './ride.js';
 import { todayMissions, progressOf } from './daily.js';
 import { buildQuiz, storyText } from './place-quiz.js';
 import { shopQuiz } from './shop-quiz.js';
@@ -109,6 +109,7 @@ const save = load(SAVE_KEY, { pieces: {}, pk: {}, items: {}, clues: 0, puzzles: 
 save.litCounties ||= {};
 save.transitMeters ||= 0;
 save.transitCo2 ||= 0;
+save.bikeMeters ||= 0;
 // 背包道具、狀態加成與裝備欄（初次開啟自動配發新手探險補給）
 if (!save.backpack || typeof save.backpack !== 'object') {
   save.backpack = { radar_charge: 2, xp_boost: 1, lucky_compass: 1, clue_lens: 1 };
@@ -278,7 +279,7 @@ addEventListener('pageshow', (e) => { if (e.persisted) takeQuestReward(); });
 /* ========== 歷史戰績：每一場記一筆，個人頁會讀 mitu-game-history ========== */
 const HISTORY_KEY = 'mitu-game-history';
 let session = null;
-const tally = () => ({ score: scoreOf(), m: save.meters, kg: allCo2(save), st: Object.keys(save.stamps).length, pc: Object.keys(save.pieces).length, pz: save.puzzles });
+const tally = () => ({ score: scoreOf(), m: save.meters, bk: save.bikeMeters, kg: allCo2(save), st: Object.keys(save.stamps).length, pc: Object.keys(save.pieces).length, pz: save.puzzles });
 function startSession() {
   session = { t: Date.now(), mode: MODE, title: '平常探索', team: save.team.slice(), party: partyNow().length, b: tally(), mb: Object.assign({}, save.mates) };
 }
@@ -286,9 +287,9 @@ function recordSession() {
   if (!session) return;
   const now = tally(), b = session.b;
   const rec = { t: session.t, end: Date.now(), mode: session.mode, title: session.title, team: session.team, party: session.party, // party：真的一起組隊的人數，個人頁分「組隊探索」用
-    score: now.score - b.score, m: Math.round(now.m - b.m), st: now.st - b.st, pc: now.pc - b.pc, pz: now.pz - b.pz,
+    score: now.score - b.score, m: Math.round(now.m - b.m), bk: Math.round(now.bk - b.bk), st: now.st - b.st, pc: now.pc - b.pc, pz: now.pz - b.pz,
     mates: session.team.map((id) => (save.mates[id] || 0) - (session.mb[id] || 0)), gaveUp: !!session.gaveUp };
-  if (rec.m < 5 && rec.score <= 0 && !rec.gaveUp) return; // 進來就走的不記
+  if (rec.m < 5 && rec.bk < 5 && rec.score <= 0 && !rec.gaveUp) return; // 進來就走的不記
   let list = [];
   try { list = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch (e) {}
   list = [rec, ...list.filter((x) => x.t !== rec.t)].slice(0, 60);
@@ -2165,10 +2166,14 @@ function applyMovementState(ts = Date.now()) {
   if (rideNow().k === 'car') { setFast(false); return; } // 已經說自己在開車了
   if (nextState.overSpeed) {
     fastSince ||= ts; slowSince = 0;
-    if (ts - fastSince >= 4000) setFast(true); // 連續 4 秒才算，定位跳一下不會誤判
+    if (ts - fastSince >= 4000) { // 連續 4 秒才算，定位跳一下不會誤判
+      setFast(true);
+      if (speedKmh > 35 && getRide().k === 'bike') { startRide(null); toast('這個速度不像單車，先改回走路'); }
+    }
   } else {
     fastSince = 0;
-    if (overSpeed && speedKmh < 12) { slowSince ||= ts; if (ts - slowSince >= 60000) { setFast(false); toast('慢下來了，繼續走路探險吧'); } } // 停紅燈不算，慢一分鐘才恢復
+    const bike = rideNow().k === 'bike'; // 單車本來就騎得比 12 快：降到 20 以下 15 秒就恢復
+    if (overSpeed && speedKmh < (bike ? 20 : 12)) { slowSince ||= ts; if (ts - slowSince >= (bike ? 15000 : 60000)) { setFast(false); toast(bike ? '慢下來了，繼續騎吧' : '慢下來了，繼續走路探險吧'); } } // 停紅燈不算，慢一分鐘才恢復
     else slowSince = 0;
   }
 }
@@ -2249,9 +2254,10 @@ function updateSpeed(p, coords, ts) {
 }
 /* ---------- 搭捷運、公車（規則在 js/ride.js，畫面在 src/ui/MovePanel.jsx） ---------- */
 let net = null, metro = null, simRide = null, rideWalk = 0, seenStop = null;
-const bus = { m: 0, slow: 0, at: null, t: 0 }; // 這一趟公車坐了多遠、從什麼時候開始像在走路、上一次的定位
+let bikeSince = 0, bikeTold = 0;
+const bus = { m: 0, slow: 0, at: null, t: 0 }; // 這一趟公車（單車也用這個）坐了多遠、從什麼時候開始像在走路、上一次的定位
 fetch('data/game/metro.json').then((r) => r.json()).then((d) => { net = metroNet(d); metro = metroWatch(net); dispatchEvent(new Event('mitu-move')); }).catch(() => {}); // 沒抓到就先不判斷捷運
-{ const x = getRide(); if (x.k === 'bus' && Date.now() - (x.last || x.t) > 10 * 60000) setRide(null); } // 重新打開時，公車已經超過 10 分鐘沒在動：當作下車了
+{ const x = getRide(); if ((x.k === 'bus' && Date.now() - (x.last || x.t) > 10 * 60000) || (x.k === 'bike' && Date.now() - (x.last || x.t) > 60 * 60000)) setRide(null); } // 重新打開時，公車超過 10 分鐘、單車超過 1 小時沒在動：當作下車了
 const rideNow = () => (sim ? simRide || { k: 'walk' } : getRide()); // 展示模式的搭車只留在這個畫面，不存檔
 function startRide(x) {
   if (sim) simRide = x; else setRide(x);
@@ -2266,7 +2272,8 @@ function addRide(k, m) {
   save.transitMeters += m; save.transitCo2 += kg;
   addDay(save, k, m);
   bumpDaily('co2', kg);
-  if (k === 'bus') { bus.m += m; const x = getRide(); if (x.k === 'bus') setRide({ ...x, last: Date.now() }); }
+  if (k === 'bike') save.bikeMeters += m;
+  if (k === 'bus' || k === 'bike') { bus.m += m; const x = getRide(); if (x.k === k) setRide({ ...x, last: Date.now() }); }
   persist();
   dispatchEvent(new Event('mitu-move'));
 }
@@ -2305,7 +2312,7 @@ function exitMetro(at = null, t = Date.now()) {
 }
 function startCar() { startRide({ k: 'car', t: Date.now() }); setFast(false); refreshSpawns(); setTimeout(() => toast('開車模式：可以看地圖，不會累積獎勵'), 90); }
 function backToWalk() { // 改回走路：現在還很快就先不行
-  if (!sim && nowKmh() > 15) return { no: `現在時速 ${Math.round(nowKmh())} 公里，停下來再改回走路` };
+  if (!sim && nowKmh() > (rideNow().k === 'bike' ? 25 : 15)) return { no: `現在時速 ${Math.round(nowKmh())} 公里，停下來再改回走路` };
   if (rideNow().k === 'walk') { setFast(false); dispatchEvent(new Event('mitu-move')); return {}; }
   stopRide(); setFast(false); refreshSpawns();
   return {};
@@ -2320,10 +2327,16 @@ function rideMetroNow() {
   return {};
 }
 function startBus() { startRide({ k: 'bus', t: Date.now() }); setTimeout(() => toast('開始算這一趟公車，下車再按一次'), 90); }
-function stopRide() { // 公車下車，或取消這一趟捷運
+function startBike() { // 時速太快就先不行，免得開車的人選單車繼續玩
+  if (!sim && nowKmh() > 25) return { no: `現在時速 ${Math.round(nowKmh())} 公里，太快了。慢下來再選單車` };
+  startRide({ k: 'bike', t: Date.now() }); setFast(false); refreshSpawns();
+  setTimeout(() => toast('開始算單車，要看手機先停下來'), 90);
+  return {};
+}
+function stopRide() { // 公車下車、單車騎完，或取消這一趟捷運
   const was = rideNow().k, m = sim ? 2000 : bus.m;
   startRide(null);
-  setTimeout(() => (was === 'bus' && m > 50 ? popNow('下車了', `搭公車 ${fmtDist(m)}`, rideText('bus', m)) : toast(was === 'mrt' ? '這一趟捷運取消了' : '改成走路')), 90);
+  setTimeout(() => (was === 'bus' && m > 50 ? popNow('下車了', `搭公車 ${fmtDist(m)}`, rideText('bus', m)) : was === 'bike' && m > 50 ? popNow('騎完了', `騎單車 ${fmtDist(m)}`, rideText('bike', m)) : toast(was === 'mrt' ? '這一趟捷運取消了' : '改成走路')), 90);
 }
 function watchRide(p, coords, ts) { // 每次真的收到定位
   const ride = getRide();
@@ -2334,6 +2347,18 @@ function watchRide(p, coords, ts) { // 每次真的收到定位
     if (speedKmh > 1.5 && speedKmh < 7) { bus.slow ||= ts; if (bus.m > 200 && ts - bus.slow > 180000) stopRide(); } else if (speedKmh >= 7) bus.slow = 0;
     return;
   }
+  if (ride.k === 'bike') {
+    if (bus.at && !overSpeed) addRide('bike', bikeLeg(meters(bus.at, p), (ts - bus.t) / 1000));
+    bus.at = p; bus.t = ts;
+    // 走路的速度連續 3 分鐘：應該還車了
+    if (speedKmh > 1.5 && speedKmh < 7) { bus.slow ||= ts; if (bus.m > 200 && ts - bus.slow > 180000) stopRide(); } else if (speedKmh >= 7) bus.slow = 0;
+    return;
+  }
+  // 走路模式卻一直是單車的速度：提醒改一下，不自己改（可能是慢慢開的車或在跑步）
+  if (ride.k === 'walk' && speedKmh > 12 && speedKmh <= 25 && !['walking', 'running'].includes(getMotionState().kind)) {
+    bikeSince ||= ts;
+    if (ts - bikeSince > 20000 && ts - bikeTold > 15 * 60000) { bikeTold = ts; toast('在騎單車嗎？按「走路」換成「單車」，減碳會分開記'); }
+  } else if (speedKmh < 8) bikeSince = 0;
   if (ride.k === 'car') { // 停好車、走了兩分鐘：自動改回走路
     if (speedKmh > 1.5 && speedKmh < 7) { bus.slow ||= ts; if (ts - bus.slow > 120000) backToWalk(); } else if (speedKmh >= 7) bus.slow = 0;
     return;
@@ -2350,7 +2375,7 @@ function watchRide(p, coords, ts) { // 每次真的收到定位
   addRide('mrt', r.m);
   pop('搭捷運', `${r.from} → ${r.to}`, `${fmtDist(r.m)}，${rideText('mrt', r.m)}`, null);
 }
-window.mituMove = { get: () => rideNow().k, near: nearStop, enter: enterMetro, exit: () => exitMetro(), bus: startBus, car: startCar, walk: backToWalk, metroNow: rideMetroNow, stop: stopRide, fast: () => overSpeed, kmh: () => Math.round(nowKmh()), locked: checkSpeedLock, sim: () => sim,
+window.mituMove = { get: () => rideNow().k, near: nearStop, enter: enterMetro, exit: () => exitMetro(), bus: startBus, bike: startBike, car: startCar, walk: backToWalk, metroNow: rideMetroNow, stop: stopRide, fast: () => overSpeed, kmh: () => Math.round(nowKmh()), locked: checkSpeedLock, sim: () => sim,
   ride: () => { const r = rideNow(); return r.k === 'walk' ? null : { k: r.k, mins: Math.floor((Date.now() - r.t) / 60000), m: bus.m, from: r.k === 'mrt' && net ? net.name(r.from) : '', colors: r.k === 'mrt' && net ? net.colors(r.from) : [] }; },
   today: () => dayStats(save), carKg: CAR_KG_PER_KM, rides: RIDES,
   gps: () => (sim ? { ok: true, text: '展示模式' } : me && !firstFix ? { ok: true, text: '有' } : { ok: false, text: '還沒抓到' }) };
@@ -2551,13 +2576,15 @@ function moveTo(next) {
   stage.setWalking(true);
   clearTimeout(walkingTimer);
   walkingTimer = setTimeout(() => stage.setWalking(false), sim ? 250 : 1600);
-  const before = Math.floor(save.meters / 100);
+  const before = Math.floor(save.meters / 100), bike = rideNow().k === 'bike'; // 騎單車：照樣點亮迷霧、撿東西，但不算走路和步數（里程在 watchRide 算）
+  if (bike) { if (!sim) addRoute(next); } else {
   save.meters += d; rideWalk += d;
   if (!sim) { addWalk(save, d); addDay(save, 'm', d, curCounty); addRoute(next); } // 排行、活動、今天的路線只算真的走的，示範模式不算
   daily().meters += d;
   bumpDaily('co2', co2Of(d));
   if (Math.floor(save.meters / 100) !== before) { renderStats(); bumpDaily('meters', 0); } // 每走 100 公尺加分
   addFootprints(prev, next, d);
+  }
   checkPickups();
   if (!nav && tripLeg.length > 1 && (!legAt || meters(legAt, me) > 6)) drawLeg();
   if (nav) updateNav();

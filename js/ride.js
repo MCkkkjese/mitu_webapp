@@ -6,7 +6,8 @@
     - 玩家在站附近按「進站」、下車後按「出站」：拿花的時間和官方行車時間比，太快（開車、高鐵）或太久都不算（judge）
     - 忘了按「進站」：手機在地下收不到定位、又從另一站出來，時間和速度也對得上，就自動算（metroWatch）
   公車：路上到處都是，定位分不出公車和汽車，所以要在車上拍一張車內照片，之後 90 分鐘內坐的路程才算
-  存檔：mitu-move { k 'mrt'|'bus'|'car'（開車：只能看，不累積）, t 開始的時間, from 進哪一站 }，走路就沒有這一筆；mitu-ride 上一個經過的車站
+  單車：玩家自己選，兩次定位之間照距離算，超過時速 25 公里不算；騎的時候照樣能探索，但不算步數
+  存檔：mitu-move { k 'mrt'|'bus'|'bike'|'car'（開車：只能看，不累積）, t 開始的時間, from 進哪一站 }，走路就沒有這一筆；mitu-ride 上一個經過的車站
 */
 export const STATION_M = 300;                // 離車站多近可以按進站、出站（大站的出口離站中心很遠）
 const PASS_M = 180, OFF_M = 450;             // 自動判斷用：多近算經過車站；離路線多遠算「不在捷運上」
@@ -25,8 +26,8 @@ function toSeg(p, a, b) { // 點到線段的距離
 /* ---------- 現在怎麼移動 ---------- */
 export function getRide(now = Date.now()) {
   const x = read(MOVE);
-  if (!x || !['mrt', 'bus', 'car'].includes(x.k) || (x.k === 'mrt' && !Number.isInteger(x.from))) return { k: 'walk' };
-  return now - x.t < (x.k === 'bus' ? BUS_MIN : x.k === 'car' ? 360 : 180) * 60000 ? x : { k: 'walk' }; // 忘了下車：公車 90 分鐘、捷運 3 小時、開車 6 小時後自動變回走路
+  if (!x || !['mrt', 'bus', 'bike', 'car'].includes(x.k) || (x.k === 'mrt' && !Number.isInteger(x.from))) return { k: 'walk' };
+  return now - x.t < (x.k === 'bus' ? BUS_MIN : x.k === 'car' || x.k === 'bike' ? 360 : 180) * 60000 ? x : { k: 'walk' }; // 忘了下車：公車 90 分鐘、捷運 3 小時、單車和開車 6 小時後自動變回走路
 }
 export const setRide = (x) => write(MOVE, x);
 
@@ -87,6 +88,13 @@ export function metroWatch(net) {
       return r.no ? null : r;
     },
   };
+}
+
+/* ---------- 單車：兩次定位之間算多遠。太慢是定位飄移，太快不是單車，隔太久沒定位的不補 ---------- */
+export function bikeLeg(d, sec) {
+  if (d < 1 || !(sec > 0) || sec > 180) return 0;
+  const v = (d / sec) * 3.6;
+  return v >= 3 && v <= 28 ? d : 0; // 上限 25，留一點定位誤差
 }
 
 /* ---------- 公車：照片通過之後，兩次定位之間算多遠 ---------- */

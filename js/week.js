@@ -3,7 +3,7 @@
   MiTu 謎途 — 每天走多少、步數與減碳換算、好友動態的紀錄（遊戲地圖 js/game.js 寫，好友頁 src/pages/Friends.jsx 讀）
   存檔（都在 mitu-game 裡，會跟著雲端同步）：
     save.walkLog  { '2026-12-29': 公尺 }，只留最近 35 天
-    save.dayLog   { 日期: { puz 解謎, send 派獅仔叼回, quest 地標任務, lion 新獅仔, mrt／bus 搭了幾公尺, m／b／p／s: { 縣市: 走幾公尺／撿幾根菸蒂／撿幾個保特瓶／蓋幾個章 } } }，只留 35 天
+    save.dayLog   { 日期: { puz 解謎, send 派獅仔叼回, quest 地標任務, lion 新獅仔, mrt／bus／bike 搭（騎）了幾公尺, m／b／p／s: { 縣市: 走幾公尺／撿幾根菸蒂／撿幾個保特瓶／蓋幾個章 } } }，只留 35 天
     save.news     [{ t 時間, k 種類, x 名稱 }]，新的在前面，最多 30 筆
   另外存在手機、不上傳：mitu-route { d 日期, p: [[經度, 緯度]…] } 今天走的路線；mitu-county 現在在哪個縣市
   換算方式（要調整只改這幾個數字）：
@@ -12,11 +12,11 @@
       開車 0.115   自用小客車（汽油），環境部碳足跡排放係數、交通部運輸研究所
       公車 0.0767  甲類市區公車運輸服務，環境部碳足跡排放係數（交通部觀光署《旅行業遊程碳足跡計算指引》引用）
       捷運 0.075   臺北捷運旅客運輸服務碳足跡標籤（2025 年），含車站用電
-      走路 0
+      走路、單車 0（單車只算騎的時候，不含製造和 YouBike 調度）
 */
 export const STEPS_PER_KM = 1000;
 export const CAR_KG_PER_KM = 0.115;
-export const RIDES = { mrt: { name: '捷運', kg: 0.075 }, bus: { name: '公車', kg: 0.0767 } };
+export const RIDES = { mrt: { name: '捷運', kg: 0.075 }, bus: { name: '公車', kg: 0.0767 }, bike: { name: '單車', kg: 0 } };
 const KEEP_DAYS = 35, KEEP_NEWS = 30;
 
 export const stepsOf = (m) => Math.round((m / 1000) * STEPS_PER_KM);
@@ -61,8 +61,8 @@ export function addDay(save, k, n, county = null, now = new Date()) {
 const sum = (o, area = '') => Object.entries(isObj(o) ? o : {}).reduce((a, [c, v]) => a + ((area ? (area === 'all' ? c !== '_' : c === area) : true) ? Number(v) || 0 : 0), 0);
 export function dayStats(save, day = dayKey()) {
   const d = isObj(save?.dayLog?.[day]) ? save.dayLog[day] : {}, m = Number(save?.walkLog?.[day]) || 0;
-  const mrt = Number(d.mrt) || 0, bus = Number(d.bus) || 0;
-  return { m, steps: stepsOf(m), mrt, bus, kg: co2Of(m) + rideCo2('mrt', mrt) + rideCo2('bus', bus), butts: sum(d.b), bottles: sum(d.p), trash: sum(d.b) + sum(d.p), stamps: sum(d.s), puz: d.puz || 0, send: d.send || 0, quest: d.quest || 0, lion: d.lion || 0 };
+  const mrt = Number(d.mrt) || 0, bus = Number(d.bus) || 0, bike = Number(d.bike) || 0;
+  return { m, steps: stepsOf(m), mrt, bus, bike, kg: co2Of(m) + rideCo2('mrt', mrt) + rideCo2('bus', bus) + rideCo2('bike', bike), butts: sum(d.b), bottles: sum(d.p), trash: sum(d.b) + sum(d.p), stamps: sum(d.s), puz: d.puz || 0, send: d.send || 0, quest: d.quest || 0, lion: d.lion || 0 };
 }
 // 某個官方活動裡，這支手機累積了多少
 export function activityScore(save, a) {
