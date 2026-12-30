@@ -15,7 +15,7 @@ export function renderEco(users) {
   const lions = add(g, (x) => (Array.isArray(x.buddyList) ? x.buddyList.length : 0)), top = Math.max(0, ...g.flatMap((x) => Object.values(x.pets || {}).map((v) => petLv(Number(v) || 0))));
   tiles($('ecTiles'), [
     { name: '總共省下的碳', v: `${num(Math.round(add(g, allCo2)))} 公斤`, sub: `走路 ${num(Math.round(add(g, (x) => x.meters) / 1000))} 公里` },
-    { name: '近 14 天搭捷運', v: `${num(Math.round(sum('mrt') / 1000))} 公里`, sub: `公車 ${num(Math.round(sum('bus') / 1000))} 公里` },
+    { name: '近 14 天搭捷運', v: `${num(Math.round(sum('mrt') / 1000))} 公里`, sub: `公車 ${num(Math.round(sum('bus') / 1000))} 公里・單車 ${num(Math.round(sum('bike') / 1000))} 公里` },
     { name: '撿到的垃圾', v: add(g, (x) => (x.buttsTotal || 0) + (x.bottlesTotal || 0)), sub: `菸蒂 ${num(add(g, (x) => x.buttsTotal))}・保特瓶 ${num(add(g, (x) => x.bottlesTotal))}` },
     { name: '帶回家的獅仔', v: lions, sub: top ? `最高養到 Lv.${top}` : '還沒有人開始養' },
   ]);

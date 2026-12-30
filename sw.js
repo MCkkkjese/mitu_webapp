@@ -10,11 +10,16 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.30-9';
+const VERSION = '2026.12.30-10';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.30-10', items: [
+    '交通方式多了「單車」：YouBike 或自己的車都可以，里程和減碳跟走路分開記，不算步數',
+    '騎單車時照樣能撿東西；時速超過 25 公里會先暫停，慢下來就繼續',
+    '走路模式卻騎得很快時，會提醒你換成單車',
+  ] },
   { version: '2026.12.30-9', items: [
     '謎途 AI 換成亮橘色，前台和後台都一樣，在太陽下更好認',
     'AI 會先思考一下，再從按鈕刷一圈光把整個框填滿',
@@ -759,29 +764,29 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-CRCagw-T.js',
-  './assets/QuestList-D91LuY-U.js',
-  './assets/TabBar-DdKiQhEK.js',
-  './assets/UpdateBanner-DqncsF1w.js',
-  './assets/ai-day-DaBsWnnq.js',
-  './assets/ai-pick-DNiUyn16.js',
+  './assets/ai-day-D5aVMuDE.js',
+  './assets/ai-pick-F9-h5IY1.js',
   './assets/announce-Bgi2X_K2.js',
-  './assets/daily-BbVzOZ_4.js',
-  './assets/firebase-app-wUetPEio.js',
-  './assets/friends-DcSVFG43.js',
-  './assets/friends-DiKGNBWp.js',
-  './assets/game-gm65o1Rc.js',
-  './assets/index-DucHZ0qR.js',
+  './assets/daily-BQ7YC7cR.js',
+  './assets/firebase-app-oQeAF9iT.js',
+  './assets/friends-B0koXHLI.js',
+  './assets/friends-BTFkVIGf.js',
+  './assets/game-d0ihxP8-.js',
+  './assets/GameScreen-DXCzSMTy.js',
+  './assets/index-BQwUS0s9.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-DAKX9Eaq.js',
+  './assets/missions-BwCVsRbx.js',
   './assets/mitu-nav.js',
-  './assets/profile-Df1sFO8B.js',
-  './assets/quest-P25VM2fo.js',
-  './assets/room-B8biEbXC.js',
-  './assets/theme-CiJ_5K6Z.css',
-  './assets/theme-DBNhXqNX.js',
-  './assets/trip-CcIa8sLg.js',
+  './assets/profile-IR8hQj39.js',
+  './assets/quest-DbHqVdZb.js',
+  './assets/QuestList-CNbxnyqk.js',
+  './assets/room-CEcv4upl.js',
+  './assets/TabBar-Dl7yGWcs.js',
+  './assets/theme-BNxNxPnv.css',
+  './assets/theme-BSjagJy2.js',
+  './assets/trip-BNE_UVTI.js',
+  './assets/UpdateBanner-27AGlrGw.js',
   // @build-assets-end
 ];
 

@@ -23,7 +23,7 @@ const toMap = () => { goTab('map'); window.mituPage?.(null); if (asking()) windo
 const STEPS = [
   { ready: toMap, at: () => ({ left: innerWidth / 2 - 100, top: innerHeight * 0.47 - 100, width: 200, height: 200 }), t: '你走，小人就跟著走', d: '單指拖一拖可以轉方向，兩指可以放大、縮小地圖。' },
   { at: () => $('.gm-home-top [data-status]'), t: '這裡看你今天的成果', d: '走了幾步、省了多少碳，右邊是金幣和撿到的菸蒂、保特瓶。' },
-  { at: () => $('[data-move-btn]'), t: '換交通方式', d: '走路、捷運、公車都可以。搭車前按這裡換一下，省的碳才會算進來。' },
+  { at: () => $('[data-move-btn]'), t: '換交通方式', d: '走路、單車、捷運、公車都可以。出發前按這裡換一下，省的碳才會算進來。' },
   { at: () => $('[data-ai-btn]'), t: '不知道去哪？問謎途 AI', d: '先選找店家還是地標任務，再點種類或直接打字，AI 就在地圖上刷出來。' },
   { tap: 1, at: lionBtn, done: () => lionBox()?.hidden === false, t: '來看看我住哪裡', d: '獅仔的事都在這顆按鈕裡。' },
   { tap: 1, ready: () => { if (lionBox()?.hidden) lionBtn()?.click(); }, at: () => $('#gmPetsBtn'), done: () => !!$('[aria-label="獅仔的家"]'), t: '打開「我的獅仔」', d: '另外兩顆：派獅仔去撿東西、叫大家集合。' },

@@ -133,9 +133,9 @@ const dayName = (t) => {
 const clock = (t) => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const mins = (r) => Math.max(1, Math.round(((r.end || r.t) - r.t) / 60000));
 const span = (m) => (m < 60 ? `${m} 分鐘` : `${Math.floor(m / 60)} 小時${m % 60 ? ` ${m % 60} 分` : ''}`);
-const total = (l) => l.reduce((a, r) => ({ score: a.score + (r.score || 0), min: a.min + mins(r), m: a.m + (r.m || 0), st: a.st + (r.st || 0), pc: a.pc + (r.pc || 0), pz: a.pz + (r.pz || 0) }), { score: 0, min: 0, m: 0, st: 0, pc: 0, pz: 0 });
+const total = (l) => l.reduce((a, r) => ({ score: a.score + (r.score || 0), min: a.min + mins(r), m: a.m + (r.m || 0), bk: a.bk + (r.bk || 0), st: a.st + (r.st || 0), pc: a.pc + (r.pc || 0), pz: a.pz + (r.pz || 0) }), { score: 0, min: 0, m: 0, bk: 0, st: 0, pc: 0, pz: 0 });
 const keep = (s) => [...s.replace(/ /g, '\u00A0')].join('\u2060'); // 一項不要斷成兩行
-const facts = (r) => [r.m >= 1 && `走了 ${km(r.m)}`, r.st > 0 && `蓋章 ${r.st}`, r.pc > 0 && `碎片 ${r.pc}`, r.pz > 0 && `解謎 ${r.pz}`].filter(Boolean).map(keep); // 0 的不列
+const facts = (r) => [r.m >= 1 && `走了 ${km(r.m)}`, r.bk >= 1 && `騎車 ${km(r.bk)}`, r.st > 0 && `蓋章 ${r.st}`, r.pc > 0 && `碎片 ${r.pc}`, r.pz > 0 && `解謎 ${r.pz}`].filter(Boolean).map(keep); // 0 的不列
 // 三類：平常探索、組隊探索（game.js 記的 party 人數）、地標任務（標題是「地標任務・路線名」）
 const KINDS = [{ id: 'explore', name: '平常探索', Icon: IconSteps, tone: 'bg-sage' }, { id: 'team', name: '組隊探索', Icon: IconFriends, tone: 'bg-sky' }, { id: 'quest', name: '地標任務', Icon: IconLandmark, tone: 'bg-mustard/30' }];
 const kindOf = (r) => (r.mode === 'quest' ? 'quest' : r.party > 1 ? 'team' : 'explore');

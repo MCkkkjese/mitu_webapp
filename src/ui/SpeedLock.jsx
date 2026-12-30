@@ -7,7 +7,7 @@
 */
 import { useEffect, useState } from 'react';
 import { Btn, Card } from './book';
-import { IconMetro, IconBus, IconCar, IconSteps } from './icons';
+import { IconMetro, IconBus, IconBike, IconCar, IconSteps } from './icons';
 
 const Pick = ({ Icon, name, note, onClick }) => (
   <button type="button" onClick={onClick} className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border-0 bg-sage px-3 text-left text-line active:scale-[.98]">
@@ -17,7 +17,7 @@ const Pick = ({ Icon, name, note, onClick }) => (
 );
 
 export default function SpeedLock({ onBus }) {
-  const [, redraw] = useState(0), [msg, setMsg] = useState(''), mv = window.mituMove, fast = !!mv?.fast(), car = mv?.get() === 'car';
+  const [, redraw] = useState(0), [msg, setMsg] = useState(''), mv = window.mituMove, fast = !!mv?.fast(), car = mv?.get() === 'car', bike = mv?.get() === 'bike';
   useEffect(() => {
     const on = () => redraw((n) => n + 1);
     addEventListener('mitu-move', on);
@@ -32,17 +32,18 @@ export default function SpeedLock({ onBus }) {
   const run = (fn) => { const r = fn(); setMsg(r?.no || ''); };
   const top = { top: 'calc(env(safe-area-inset-top) + var(--next-h, 110px) + 22px)' };
   if (fast) return (
-    <div role="alertdialog" aria-label="你好像在開車" className="fixed inset-x-3 z-20 mx-auto max-w-[420px]" style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}>
+    <div role="alertdialog" aria-label={bike ? '騎慢一點' : '你好像在開車'} className="fixed inset-x-3 z-20 mx-auto max-w-[420px]" style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}>
       <Card css blur={12} tint={0.96} className="relative !rounded-[26px] p-4 text-line">
         <span className="absolute inset-0 -z-[1] rounded-[26px] bg-[#FBF6EA]" />
         <div className="flex items-center gap-3">
-          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[#BF4733] text-white"><IconCar size={32} /></span>
-          <div className="min-w-0"><h2 className="m-0 font-serif text-[21px] leading-tight font-black">你好像在開車或騎機車</h2><p className="m-0 mt-0.5 text-[15px] text-line-soft">{mv.kmh() < 12 ? '現在慢下來了，可以改回走路' : `時速 ${mv.kmh()} 公里，遊戲先暫停`}</p></div>
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[#BF4733] text-white">{bike ? <IconBike size={32} /> : <IconCar size={32} />}</span>
+          <div className="min-w-0"><h2 className="m-0 font-serif text-[21px] leading-tight font-black">{bike ? '騎慢一點' : '你好像在開車或騎機車'}</h2><p className="m-0 mt-0.5 text-[15px] text-line-soft">{bike ? `時速 ${mv.kmh()} 公里，降到 20 以下就能繼續` : mv.kmh() < 12 ? '現在慢下來了，可以改回走路' : `時速 ${mv.kmh()} 公里，遊戲先暫停`}</p></div>
         </div>
         <p className="m-0 mt-3 mb-2 text-[16px] font-bold">你現在怎麼移動？</p>
         <div className="flex flex-col gap-2">
           <Pick Icon={IconMetro} name="搭捷運" note="算減碳，出站時再按一次" onClick={() => run(mv.metroNow)} />
           <Pick Icon={IconBus} name="搭公車" note="拍一張車內照片就能算" onClick={onBus} />
+          {!bike && <Pick Icon={IconBike} name="騎單車" note="時速 25 公里以內才算" onClick={() => run(mv.bike)} />}
           <Pick Icon={IconCar} name="開車或騎機車" note="只能看地圖，不會累積獎勵" onClick={() => run(mv.car)} />
         </div>
         <Btn css tone="cream" size="md" className="mt-2.5 w-full" onClick={() => run(mv.walk)}>我停下來了，改回走路</Btn>
