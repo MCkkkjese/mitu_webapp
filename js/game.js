@@ -1525,7 +1525,7 @@ const REDEEM_ITEMS = [
   { id: 'gaji', group: '獅仔裝備', name: '茄芷袋斜背包', cost: 50, desc: '裝備 +35', gear: 'gaji', icon: gearOf('gaji').img },
   { id: 'cape', group: '獅仔裝備', name: '廟會披風', cost: 80, desc: '裝備 +60', gear: 'cape', icon: gearOf('cape').img },
   { id: 'camera', group: '獅仔裝備', name: '復古小相機', cost: 120, desc: '裝備 +100', gear: 'camera', icon: gearOf('camera').img },
-  { id: 'cooldown', group: '探險幫手', name: '獅仔立刻充能', cost: 20, desc: '馬上能再派出去', icon: 'icons/game/tools/radar.png' },
+  { id: 'cooldown', group: '探險幫手', name: '獅仔立刻充能', cost: 20, desc: '不用等、不用走 50 公尺，馬上能再派', icon: 'icons/game/tools/radar.png' },
   { id: 'clue', group: '探險幫手', name: '謎題線索卡', cost: 30, desc: `${CLUES_PER_PUZZLE} 張解開一題`, icon: iconUrl('sp-clue') },
   { id: 'buddy', group: '探險幫手', name: '清出回家的路', cost: 50, desc: '一隻獅仔會走出來', icon: iconUrl('sp-buddy') },
   { id: 'drink', group: '台灣好禮', name: '古早味冬瓜茶', cost: 60, desc: '環保分 +50', gift: '古早味冬瓜茶', bonus: 50, icon: 'icons/game/tea.png' },
@@ -1581,7 +1581,7 @@ $('gmScore').addEventListener('click', () => window.mituPage?.('dex'));
 
 /* ========== 探險背包系統（道具使用、裝備、老物件鑑定、收藏章冊） ========== */
 const BACKPACK_ITEMS = [
-  { id: 'radar_charge', name: '獅仔充能器', img: 'icons/game/tools/radar.png', desc: '讓「派獅仔」馬上可以再用一次' },
+  { id: 'radar_charge', name: '獅仔充能器', img: 'icons/game/tools/radar.png', desc: '不用等、不用走 50 公尺，馬上能再派獅仔' },
   { id: 'xp_boost',     name: '雙倍經驗香氛',   img: 'icons/game/tools/incense.png', desc: '15 分鐘內探索、撿拾與使用道具獲得 2 倍經驗與額外積分' },
   { id: 'lucky_compass',name: '幸運探險羅盤',   img: 'icons/game/tools/compass.png', desc: '立刻在附近地圖召喚 2 個黃金寶盒與線索點' },
   { id: 'clue_lens',    name: '線索放大鏡',     img: 'icons/game/tools/magnifier.png', desc: `直接獲得 1 張謎題線索卡（滿 ${CLUES_PER_PUZZLE} 張自動解謎）` },
@@ -3013,18 +3013,30 @@ function clearCool(id) {
   clearInterval(coolTimers[id]);
   delete coolTimers[id];
   delete cooling[id];
+  if (id === 'gmSend' && save.sendFrom) { save.sendFrom = null; persist(); }
   const btn = $(id);
   btn?.classList.remove('is-cool');
   btn?.querySelector('.gm-cd')?.style.removeProperty('--p');
 }
-function startCool(id, sec) {
+// 派一次獅仔，要離開那個地方 50 公尺才能再派：站在原地不能一直收（算直線距離，不算里程，定位飄來飄去才不會也算走路）
+const SEND_WALK_M = 50;
+function sendWalkLeft() {
+  if (!save.sendFrom) return 0;
+  if (!me || (!sim && firstFix)) return SEND_WALK_M; // 還沒抓到定位，不知道走了多遠
+  const left = SEND_WALK_M - meters(save.sendFrom, me);
+  if (left <= 0) { save.sendFrom = null; persist(); return 0; } // 走到過就算，走回來也可以派
+  return left;
+}
+function startCool(id, sec, from = null) {
   clearCool(id);
-  const btn = $(id), cd = btn.querySelector('.gm-cd');
+  if (from) { save.sendFrom = from; persist(); }
+  const btn = $(id), cd = btn?.querySelector('.gm-cd');
+  if (!btn) return;
   const end = Date.now() + sec * 1000;
   cooling[id] = end;
   btn.classList.add('is-cool');
   coolTimers[id] = setInterval(() => {
-    const left = (end - Date.now()) / (sec * 1000);
+    const left = Math.max(sec ? (end - Date.now()) / (sec * 1000) : 0, id === 'gmSend' ? sendWalkLeft() / SEND_WALK_M : 0); // 休息時間和走路都要夠
     if (left <= 0) { clearCool(id); return; }
     cd?.style.setProperty('--p', left.toFixed(3));
   }, 200);
@@ -3046,7 +3058,9 @@ function spawnsInReach() {
 function sendBuddy() {
   if (!me || checkSpeedLock()) return;
   if (!save.buddies) { toast('還沒有獅仔！先到附近的地方聽故事、答對題，牠才會現身'); return; }
-  if (cooling.gmSend) { toast(`獅仔在休息，${coolLeft('gmSend')} 秒後再派`); return; }
+  const walk = sendWalkLeft();
+  if (walk) { toast(`獅仔剛跑完一趟，再往前走 ${Math.ceil(walk)} 公尺就能再派`); return; }
+  if (coolLeft('gmSend') > 0) { toast(`獅仔在休息，${coolLeft('gmSend')} 秒後再派`); return; }
   let best = null, bd = Infinity;
   for (const s of spawnsInReach()) {
     if (save.taken[s.id] || s.t === 'buddy') continue; // 藏起來的（hidden）東西獅仔也聞得到
@@ -3054,7 +3068,7 @@ function sendBuddy() {
     if (d < bd) { bd = d; best = s; }
   }
   if (!best || bd > sendRange()) { stage.gather(); toast(`獅仔集合了，但附近 ${sendRange()} 公尺內沒有東西可以叼，換個方向走走看`); return; }
-  startCool('gmSend', Math.max(20, 50 - save.buddies * 5)); // 獅仔越多，休息越短
+  startCool('gmSend', Math.max(20, 50 - save.buddies * 5), me.slice()); // 獅仔越多，休息越短；另外要再走 50 公尺
   // 先全部集合回小人身後，再衝出去叼東西
   feed('獅仔集合！');
   stage.gather().then(() => {
@@ -3413,6 +3427,7 @@ export function beginGame(team) {
   persist();
   renderStats();
   lobbyDone();
+  if (save.sendFrom) startCool('gmSend', 0, save.sendFrom); // 上次派完還沒走夠，重新打開也一樣
   if (MODE === 'home' && sessionStorage.getItem('mitu-playing') === '1') startTrip();
   // 還沒走到任務起點：從選模式那頁按「帶我去起點」回來，直接開始導航
   const q = MODE === 'home' && params.get('to') ? questById(params.get('to')) : null;

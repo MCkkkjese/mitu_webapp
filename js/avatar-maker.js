@@ -35,10 +35,7 @@ const look = Object.assign({}, DEFAULT_LOOK, profile.look || {});
 const from = new URLSearchParams(location.search).get('from');
 if (new URLSearchParams(location.search).get('ai')) $('amAi').classList.add('is-ai'); // 從個人頁的「AI 照片捏臉」來的：照片那一格打亮
 if (from === 'profile') $('amBack').href = 'profile.html';
-else if (from === 'game') { // 主頁玩的回主頁；遊戲頁（關卡）回遊戲頁
-  const gm = sessionStorage.getItem('mitu-game-mode');
-  $('amBack').href = gm === 'home' ? 'index.html' : 'game.html?resume=1' + (gm === 'free' ? '&mode=free' : '');
-}
+else if (from === 'game') $('amBack').href = 'index.html'; // 遊戲都在主頁玩
 
 let toastTimer;
 function toast(msg) {

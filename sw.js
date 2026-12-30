@@ -10,11 +10,15 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.30-5';
+const VERSION = '2026.12.30-6';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.30-6', items: [
+    '派獅仔改成每派一次，再走 50 公尺就能再派；按鈕上的圈圈會告訴你還剩多少',
+    '舊的遊戲頁網址會直接帶你到主頁',
+  ] },
   { version: '2026.12.30-5', items: [
     'AI 換成翡翠綠加金色的發光漸層，和謎途的綠色更搭，也看得出是 AI',
     '活動頁的「AI 幫我整理」、個人頁的「AI 分析今天」：按下去會從按鈕刷一圈光，整張卡變成 AI 的樣子，收起來再刷回去',
@@ -741,29 +745,29 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-xhe4wCOQ.js',
-  './assets/QuestList-D91LuY-U.js',
-  './assets/TabBar-DdKiQhEK.js',
-  './assets/UpdateBanner-DqncsF1w.js',
   './assets/ai-day-B13ZVoQq.js',
   './assets/ai-pick-CwWDlFZJ.js',
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-BbVzOZ_4.js',
   './assets/firebase-app-wUetPEio.js',
-  './assets/friends-D-4Jnkbs.js',
+  './assets/friends-C_Xcvyce.js',
   './assets/friends-DiKGNBWp.js',
-  './assets/game-DIWtDq7F.js',
-  './assets/index-CAHb4Yx5.js',
+  './assets/game-0O7Ayzp3.js',
+  './assets/GameScreen-xhe4wCOQ.js',
+  './assets/index-DX1Y4bBA.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-B5tvVt43.js',
+  './assets/missions-Bww1mlfP.js',
   './assets/mitu-nav.js',
-  './assets/profile-BGuxyqTm.js',
-  './assets/quest-GiTsHnxo.js',
+  './assets/profile-jcKK5rEA.js',
+  './assets/quest-B5IV4xgY.js',
+  './assets/QuestList-D91LuY-U.js',
   './assets/room-B8biEbXC.js',
-  './assets/theme-DAezSe2a.css',
-  './assets/theme-gMtuF33e.js',
+  './assets/TabBar-DdKiQhEK.js',
+  './assets/theme-BSmjNLK4.js',
+  './assets/theme-Ver7iv_L.css',
   './assets/trip-CcIa8sLg.js',
+  './assets/UpdateBanner-DqncsF1w.js',
   // @build-assets-end
 ];
 
