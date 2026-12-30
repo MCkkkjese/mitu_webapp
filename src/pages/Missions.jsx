@@ -20,7 +20,7 @@ import { todayMissions, progressOf, setNow, MISSION_POINTS } from '../../js/dail
 import { SAMPLE_NOTICES } from '../data/samples';
 import { pushState, enablePush, disablePush } from '../../js/push.js';
 import { toast } from '../ui/Toast';
-import { AiChip, AiReport } from '../ui/AiReport';
+import { AiCard, AiChip, AiReport } from '../ui/AiReport';
 import { dayReport } from '../../js/ai-day.js';
 import { readRoute } from '../../js/week.js';
 import { activities, myScore, METRICS, notices, unreadCount, readAll, sync, account, areaName } from '../../js/social.js';
@@ -40,9 +40,9 @@ function Today({ save }) {
     [IconTrash, '撿垃圾', num(d.trash), `菸蒂 ${num(d.butts)}・瓶 ${num(d.bottles)}`], [IconPuzzle, '今日解謎', num(d.puz), '題'], [IconLandmark, '地標任務', num(d.quest), '個完成'],
   ];
   return (
-    <Card key={ai ? 'ai' : 'plain'} css={ai} className={`p-4 ${ai ? 'ai-card' : ''}`}>
+    <AiCard on={ai} className="p-4">{(shown) => (<>
       <div className="flex min-h-11 items-center justify-between gap-2"><h2 className="m-0 font-serif text-lg font-black">今日成果</h2><AiChip aria-expanded={ai} onClick={() => setAi(!ai)}>{ai ? '收起來' : 'AI 幫我整理'}</AiChip></div>
-      {ai && <AiReport title="你今天走的路" make={async () => { const route = readRoute(); return dayReport(save, route, route.length > 1 ? await placesOf() : []); }} />}
+      {shown && <AiReport title="你今天走的路" make={async () => { const route = readRoute(); return dayReport(save, route, route.length > 1 ? await placesOf() : []); }} />}
       <div className="mt-3 grid grid-cols-3 gap-2">
         {cells.map(([Icon, t, v, u]) => (
           <div key={t} className="flex flex-col items-center rounded-2xl bg-paper/70 px-1 py-3 text-center">
@@ -59,7 +59,7 @@ function Today({ save }) {
           <li key={t} className={`flex min-h-9 items-center gap-2.5 ${m ? '' : 'opacity-55'}`}><span className="text-forest"><Icon size={20} /></span><b className="w-10">{t}</b><span className="flex-1 text-line-soft tabular-nums">{(m / 1000).toFixed(1)} 公里</span><b className="text-forest tabular-nums">省 {Math.round(kg * 1000)} 公克</b></li>
         ))}
       </ul>
-    </Card>
+    </>)}</AiCard>
   );
 }
 function solve(id) { // 去地圖解：地圖上方會出現這個任務的提示（src/ui/MissionBanner.jsx）

@@ -522,7 +522,7 @@ function refreshPois() {
   updateCount();
 }
 /* ---------- AI 推薦（主頁左下角的 AI 按鈕，src/ui/AiPanel.jsx）：挑法在 js/ai-pick.js ----------
-  刷一圈紫金色的光（js/veil.js 的 tone 1）→ 只留選中的地方，模型變紫金色 → 按「結束推薦」刷回來
+  刷一圈翡翠綠加金色的光（js/veil.js 的 tone 1）→ 只留選中的地方，模型變綠金色 → 按「結束推薦」刷回來
   ai.lit：刷完了；帶路去其中一間時（focusPath）先用平常的專注畫面，走到了再回到推薦 */
 const AI_KEY = 'mitu-ai-likes';
 let ai = null, makePoiIcon = () => {};
@@ -934,7 +934,7 @@ map.on('load', async () => {
   // 每種地點一個模型標（js/poi3d.js 的公版拍成圖）：要用到才畫
   makePoiIcon = (id) => {
     const [, kind, k, got] = /^poi\|(\w+)\|(\w+)\|(\d)$/.exec(id) || [];
-    if (kind && !map.hasImage(id)) map.addImage(id, poiIcon(kind, k === 'aishop' ? '#7A3FA3' : /shop/.test(k) ? (got === '1' ? '#B97A1C' : '#E0982B') : got === '1' ? GOLD : ({ ybok: GREEN, yblow: GOLD, ybempty: '#8A8A86' }[k] || KINDS[k]?.color || GREEN), k === 'shopc' ? 'coupon' : /shop/.test(k) ? 'shop' : ''), { pixelRatio: 2 });
+    if (kind && !map.hasImage(id)) map.addImage(id, poiIcon(kind, k === 'aishop' ? '#0E7A63' : /shop/.test(k) ? (got === '1' ? '#B97A1C' : '#E0982B') : got === '1' ? GOLD : ({ ybok: GREEN, yblow: GOLD, ybempty: '#8A8A86' }[k] || KINDS[k]?.color || GREEN), k === 'shopc' ? 'coupon' : /shop/.test(k) ? 'shop' : ''), { pixelRatio: 2 });
   };
   map.on('styleimagemissing', (e) => makePoiIcon(e.id));
   map.addSource('youbike', { type: 'geojson', data: emptyFC(), promoteId: 'id' });
@@ -974,10 +974,10 @@ map.on('load', async () => {
   map.addSource('route', { type: 'geojson', data: emptyFC() });
   // 專注模式：一層淡色蓋在地圖底圖上，模型、路線、店名在它上面（setFocus）
   veil = addVeil(map, maplibregl, map.getLayer('b3-landmarks') ? 'b3-landmarks' : 'highway-name-path');
-  // AI 推薦的地方：拉遠看圖示時，底下一圈紫光（近看時的光圈在 js/poi3d.js，跟著模型）
+  // AI 推薦的地方：拉遠看圖示時，底下一圈綠光（近看時的光圈在 js/poi3d.js，跟著模型）
   map.addSource('ai', { type: 'geojson', data: emptyFC() });
   const under = map.getLayer('b3-landmarks') ? 'b3-landmarks' : 'highway-name-path', wide = (a, b) => ['interpolate', ['exponential', 2], ['zoom'], 13, a, 18, b];
-  map.addLayer({ id: 'ai-glow', type: 'circle', source: 'ai', maxzoom: 15.3, paint: { 'circle-color': '#9A4FD0', 'circle-opacity': 0.5, 'circle-blur': 0.75, 'circle-radius': wide(13, 120), 'circle-pitch-alignment': 'map' } }, under);
+  map.addLayer({ id: 'ai-glow', type: 'circle', source: 'ai', maxzoom: 15.3, paint: { 'circle-color': '#1FAE80', 'circle-opacity': 0.5, 'circle-blur': 0.75, 'circle-radius': wide(13, 120), 'circle-pitch-alignment': 'map' } }, under);
   // 再後面幾站的路：淡淡的細線
   map.addSource('trip-next', { type: 'geojson', data: emptyFC() });
   map.addLayer({ id: 'trip-next', type: 'line', source: 'trip-next', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#E9BFA3', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2.5, 17, 6, 19.5, 12] } });
@@ -1034,7 +1034,7 @@ map.on('load', async () => {
   map.addLayer({ id: 'ai-pin', type: 'symbol', source: 'ai', filter: ['has', 'm'], layout: { 'icon-image': ['concat', 'poi|', ['get', 'm'], '|', ['get', 'i'], '|', ['to-string', ['get', 'c']]], 'icon-size': 0.66, 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
   map.addLayer({ id: 'ai-label', type: 'symbol', source: 'ai', minzoom: 6,
     layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 14, 'text-anchor': 'top', 'text-offset': [0, 1.5], 'text-max-width': 7, 'text-padding': 4 },
-    paint: { 'text-color': '#4B1F78', 'text-halo-color': '#FFFDF6', 'text-halo-width': 2 } });
+    paint: { 'text-color': '#08463C', 'text-halo-color': '#FFFDF6', 'text-halo-width': 2 } });
 
   // 路邊收集物：底下一圈會呼吸的光暈＋圖示
   map.addSource('spawns', { type: 'geojson', data: emptyFC() });
@@ -1399,7 +1399,7 @@ function addQuestPins() {
   map.on('moveend', sync);
   map.on('render', lift);
   sync();
-  syncQuestPins = () => { for (const [id, m] of pins) m.getElement().classList.toggle('is-pick', !!ai?.quests.some((o) => o.q.id === id)); }; // AI 推薦的任務換成紫金色
+  syncQuestPins = () => { for (const [id, m] of pins) m.getElement().classList.toggle('is-pick', !!ai?.quests.some((o) => o.q.id === id)); }; // AI 推薦的任務換成綠色
 }
 window.mituWeather = async () => (me && (sim || !firstFix) ? getWeather(me) : null); // 玩家卡下面的小天氣（src/ui/WeatherChip.jsx）
 window.mituMe = () => (sim || !firstFix ? me : null);

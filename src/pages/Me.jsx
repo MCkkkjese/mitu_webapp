@@ -11,7 +11,7 @@ import TabBar from '../ui/TabBar';
 import { Card, Btn, RoundBtn, Tag } from '../ui/book';
 import { Panel } from '../ui/friend-parts';
 import { toast } from '../ui/Toast';
-import { AiChip, AiReport } from '../ui/AiReport';
+import { AiCard, AiChip, AiReport } from '../ui/AiReport';
 import { meReport } from '../../js/ai-day.js';
 import { IconSettings, IconPawPrint, IconPuzzle, IconStampMark, IconSteps, IconLeaf, IconMap } from '../ui/icons';
 import { achievements, read, write } from '../data/friends';
@@ -100,13 +100,13 @@ function Mine({ me, shown, onEdit }) {
   return (
     <>
       <Hero me={me} shown={shown} onEdit={onEdit} />
-      <Card css className={`p-3.5 ${ai ? 'ai-card' : ''}`}>
+      <AiCard on={ai} className="p-3.5">{(shown) => (<>
         <div className="grid grid-cols-2 gap-2.5">
           <AiChip aria-expanded={ai} onClick={() => setAi(!ai)} className="w-full">{ai ? '收起分析' : 'AI 分析今天'}</AiChip>
           <AiChip onClick={() => { (window.top || window).location.href = 'avatar.html?from=profile&ai=1'; }} className="w-full">AI 照片捏臉</AiChip>
         </div>
-        {ai ? <AiReport title="你今天的探險" make={() => meReport(g, next)} /> : <p className="m-0 mt-2 text-center text-[14px] leading-snug text-line-soft">拍一張臉，AI 照你的眼睛、臉型和髮型做出 3D 小人</p>}
-      </Card>
+        {shown ? <AiReport title="你今天的探險" make={() => meReport(g, next)} /> : <p className="m-0 mt-2 text-center text-[14px] leading-snug text-line-soft">拍一張臉，AI 照你的眼睛、臉型和髮型做出 3D 小人</p>}
+      </>)}</AiCard>
       <Card className="p-4">
         <div className="flex items-baseline justify-between gap-2"><h2 className="m-0 font-serif text-lg font-black">等級 {me.lv}</h2><span className="text-[13px] text-line-soft tabular-nums">{me.lv >= 50 ? '滿級了' : `再 ${num(Math.max(0, need - me.xp))} 經驗升級`}</span></div>
         <div className="mt-2 h-3 overflow-hidden rounded-full bg-line/10"><div className="h-full rounded-full bg-mustard" style={{ width: `${me.lv >= 50 ? 100 : Math.min(100, (me.xp / need) * 100)}%` }} /></div>
