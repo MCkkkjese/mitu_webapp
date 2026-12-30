@@ -279,12 +279,12 @@ const HISTORY_KEY = 'mitu-game-history';
 let session = null;
 const tally = () => ({ score: scoreOf(), m: save.meters, kg: allCo2(save), st: Object.keys(save.stamps).length, pc: Object.keys(save.pieces).length, pz: save.puzzles });
 function startSession() {
-  session = { t: Date.now(), mode: MODE, title: '平常探索', team: save.team.slice(), b: tally(), mb: Object.assign({}, save.mates) };
+  session = { t: Date.now(), mode: MODE, title: '平常探索', team: save.team.slice(), party: partyNow().length, b: tally(), mb: Object.assign({}, save.mates) };
 }
 function recordSession() {
   if (!session) return;
   const now = tally(), b = session.b;
-  const rec = { t: session.t, end: Date.now(), mode: session.mode, title: session.title, team: session.team,
+  const rec = { t: session.t, end: Date.now(), mode: session.mode, title: session.title, team: session.team, party: session.party, // party：真的一起組隊的人數，個人頁分「組隊探索」用
     score: now.score - b.score, m: Math.round(now.m - b.m), st: now.st - b.st, pc: now.pc - b.pc, pz: now.pz - b.pz,
     mates: session.team.map((id) => (save.mates[id] || 0) - (session.mb[id] || 0)), gaveUp: !!session.gaveUp };
   if (rec.m < 5 && rec.score <= 0 && !rec.gaveUp) return; // 進來就走的不記

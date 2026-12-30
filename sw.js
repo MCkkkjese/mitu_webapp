@@ -10,11 +10,14 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.30-6';
+const VERSION = '2026.12.30-7';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.30-7', items: [
+    '歷史戰績分成平常探索、組隊探索、地標任務，點開看每一天，再點開看每一場',
+  ] },
   { version: '2026.12.30-6', items: [
     '派獅仔改成每派一次，再走 50 公尺就能再派；按鈕上的圈圈會告訴你還剩多少',
     '舊的遊戲頁網址會直接帶你到主頁',
@@ -750,22 +753,22 @@ const ASSETS = [
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-BbVzOZ_4.js',
   './assets/firebase-app-wUetPEio.js',
-  './assets/friends-C_Xcvyce.js',
+  './assets/friends-DAcQPoHi.js',
   './assets/friends-DiKGNBWp.js',
-  './assets/game-0O7Ayzp3.js',
+  './assets/game-DWhyKZiU.js',
   './assets/GameScreen-xhe4wCOQ.js',
-  './assets/index-DX1Y4bBA.js',
+  './assets/index-IT_TtCTg.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-Bww1mlfP.js',
+  './assets/missions-DTSVJ6ek.js',
   './assets/mitu-nav.js',
-  './assets/profile-jcKK5rEA.js',
-  './assets/quest-B5IV4xgY.js',
+  './assets/profile-Ctk4XrDz.js',
+  './assets/quest-ST45rAX5.js',
   './assets/QuestList-D91LuY-U.js',
   './assets/room-B8biEbXC.js',
   './assets/TabBar-DdKiQhEK.js',
-  './assets/theme-BSmjNLK4.js',
-  './assets/theme-Ver7iv_L.css',
+  './assets/theme-CewA-C1A.css',
+  './assets/theme-CW9tt1ma.js',
   './assets/trip-CcIa8sLg.js',
   './assets/UpdateBanner-DqncsF1w.js',
   // @build-assets-end
