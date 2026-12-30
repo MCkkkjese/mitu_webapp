@@ -11,6 +11,7 @@ import { Btn, Card, RoundBtn } from '../ui/book';
 import { IconClose } from '../ui/icons';
 
 const Back = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>;
+const Arrow = ({ flip }) => <svg viewBox="0 0 40 56" width="40" height="56" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={flip ? '-scale-x-100' : ''}><path d="M28 10 11 28l17 18" stroke="#fff" strokeWidth="12" /><path d="M28 10 11 28l17 18" stroke="#E2574C" strokeWidth="6.5" /></svg>;
 const TABS = { className: '!grid w-full !bg-white/60 [&_[role=radio]]:!px-1 [&_[role=radio]]:!text-[15px] [&_[role=radio]]:!text-line [&_[role=radio][aria-checked=true]]:!text-coral', highlightClassName: 'bg-white shadow-[0_2px_10px_rgba(35,48,42,.1)]' };
 const nameOf = (st) => st.name.replace(/^[^・]+・/, '');
 
@@ -94,12 +95,15 @@ function Lions({ k, back, open }) {
   const [sel, setSel] = useState(''), [float, setFloat] = useState(null), pickRef = useRef(null);
   const list = useMemo(() => save.buddyList.filter(k.style).reverse().sort((a, b) => save.newLions.includes(b) - save.newLions.includes(a)), [save.buddyList.length, save.newLions.length]); // 新來的在前面
   const say = (text, big) => setFloat({ text, big, t: Date.now() });
-  const pick = (id) => {
+  const order = useRef([]); // 左右切換的順序：從獅仔的家點進來時記下來，看過新獅仔、列表重排也不會漏掉誰
+  const pick = (id, keep) => {
+    if (!sel || !order.current.includes(id)) order.current = list;
     const fresh = save.newLions.includes(id);
-    setSel(id); panel.current?.scrollTo(0, 0); k.sfx(fresh ? 'unlock' : 'tap');
+    setSel(id); if (!keep) panel.current?.scrollTo(0, 0); k.sfx(fresh ? 'unlock' : 'tap');
     if (fresh) { k.seen(id); setTimeout(() => { loft.current?.play('hi'); say('新夥伴！', true); }, 850); }
   };
   pickRef.current = pick;
+  const nextId = (d) => { const l = order.current; return l[(l.indexOf(sel) + d + l.length) % l.length]; };
   useEffect(() => {
     try { loft.current = k.makeLoft(cv.current, { level: k.loft(), onPick: (id) => pickRef.current(id) }); } catch (e) { return undefined; } // 手機不能畫 3D：下面還是可以照顧獅仔
     return () => { loft.current?.destroy(); loft.current = null; };
@@ -150,6 +154,9 @@ function Lions({ k, back, open }) {
           <RoundBtn css label={sel ? '回到獅仔的家' : '返回'} onClick={sel ? () => setSel('') : back}><Back /></RoundBtn>
           <button type="button" onClick={() => open('shop')} aria-label="去兌換所" className="border-0 bg-transparent p-0 text-line"><Coins n={save.coins} /></button>
         </div>
+        {sel && list.length > 1 && [-1, 1].map((d) => (
+          <button key={d} type="button" onClick={() => pick(nextId(d), true)} aria-label={`${d < 0 ? '上一隻' : '下一隻'}：${nameOf(k.style(nextId(d)))}`} className={`absolute top-[58%] grid h-[72px] w-14 -translate-y-1/2 place-items-center border-0 bg-transparent p-0 transition-transform active:scale-85 ${d < 0 ? 'left-[max(8px,calc(50%-264px))]' : 'right-[max(8px,calc(50%-264px))]'}`}><Arrow flip={d > 0} /></button>
+        ))}
         {float && <b key={float.t} role="status" className={`keep-float absolute left-1/2 whitespace-nowrap ${float.big ? 'bottom-3 rounded-full bg-coral px-4 py-1.5 text-lg text-cream' : 'top-[34%] text-xl font-black text-[#8a3422] [text-shadow:0_0_6px_#fff,0_0_6px_#fff]'}`}>{float.text}</b>}
       </div>
       <div ref={panel} className="relative z-[1] -mt-5 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-t-[28px] bg-sage px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+24px)]">

@@ -24,6 +24,9 @@ const CHANGES = [
     '跳出卡片擋到小人時，小人會自動移到看得到的中間',
     '主頁玩家卡下面多了小小的天氣和溫度',
   ] },
+  { version: '2026.12.30-3', items: [
+    '照顧獅仔時，左右多了箭頭，不用返回就能換下一隻',
+  ] },
   { version: '2026.12.30-2', items: [
     '主頁左下角多了 AI 推薦：選今天想逛什麼，地圖會刷出一圈紫金色的光，只留下適合你的店家和地標任務',
     '活動頁的今日成果可以按「AI 幫我整理」，把今天走的路整理成幾句話',
@@ -734,7 +737,7 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-Bawj093l.js',
+  './assets/GameScreen-DHUJBn6g.js',
   './assets/QuestList-D91LuY-U.js',
   './assets/TabBar-DdKiQhEK.js',
   './assets/UpdateBanner-DqncsF1w.js',
@@ -743,19 +746,19 @@ const ASSETS = [
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-BbVzOZ_4.js',
   './assets/firebase-app-wUetPEio.js',
-  './assets/friends-CCR5Oh2H.js',
   './assets/friends-DiKGNBWp.js',
-  './assets/game-BY2amgvD.js',
-  './assets/index-DH2jS4qP.js',
+  './assets/friends-PFIIYgIC.js',
+  './assets/game-C3e6CZl1.js',
+  './assets/index-BLIPY_pF.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-f9LwwNBm.js',
+  './assets/missions-8zcCrHKK.js',
   './assets/mitu-nav.js',
-  './assets/profile-BkAijLXA.js',
-  './assets/quest-CwCcmYvT.js',
+  './assets/profile-BwogS12G.js',
+  './assets/quest-DEYif1-O.js',
   './assets/room-B8biEbXC.js',
-  './assets/theme-DySKpBGh.js',
-  './assets/theme-WFlhMIRg.css',
+  './assets/theme-C6ZEULuX.js',
+  './assets/theme-D1MO7_qZ.css',
   './assets/trip-CcIa8sLg.js',
   // @build-assets-end
 ];
