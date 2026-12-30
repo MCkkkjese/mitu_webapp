@@ -33,6 +33,7 @@ const look = Object.assign({}, DEFAULT_LOOK, profile.look || {});
 
 // 從遊戲進來就回遊戲
 const from = new URLSearchParams(location.search).get('from');
+if (new URLSearchParams(location.search).get('ai')) $('amAi').classList.add('is-ai'); // 從個人頁的「AI 照片捏臉」來的：照片那一格打亮
 if (from === 'profile') $('amBack').href = 'profile.html';
 else if (from === 'game') { // 主頁玩的回主頁；遊戲頁（關卡）回遊戲頁
   const gm = sessionStorage.getItem('mitu-game-mode');

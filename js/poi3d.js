@@ -307,35 +307,54 @@ export function poiGeometry(kind) { const k = maker(16, 12); POI[kind](k); retur
 export const POI_ZOOM = 15.3;
 const MAX = 60, PER_KIND = 70, MAX_BIKE = 24, MAX_DECOR = 34; // 近看時地圖上只有立體模型，沒立起來的就不畫，所以放多一點
 const size = (z) => Math.min(2.1, Math.max(0.95, 2 ** ((17.4 - z) * 0.55))); // 拉遠時放大一點才看得清楚
+// AI 推薦選中的店家：同一個模型，暗的地方變紫色、亮的地方變金色，一眼就和其他店不一樣
+function goldPurple(mat) {
+  const m = mat.clone();
+  m.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  { float l = dot(diffuseColor.rgb, vec3(.3, .59, .11));
+    vec3 ai = mix(vec3(.115, .028, .34), vec3(.52, .10, .42), smoothstep(.02, .26, l)); ai = mix(ai, vec3(1., .66, .19), smoothstep(.26, .74, l));
+    diffuseColor.rgb = mix(diffuseColor.rgb, ai, .9); }`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * .3;');
+  };
+  m.customProgramCacheKey = () => 'mitu-ai';
+  return m;
+}
 const GHOST = 0.26; // 擋到小人時剩多少（1 = 不透明）
 export function poiLayer({ map, scene, mat, getItems, taken, onShow, shrink, street = null, hero = null, plain = () => false }) {
   const meshes = new Map(), kinds = new Map(), dummy = new THREE.Object3D(), M_LAT = 111320;
   let anchor = null, stood = [], squashed = false, key = '', shown = new Set(), src = null, g = 1, wait = 0;
-  const mesh = (kind) => {
-    if (!meshes.has(kind)) { const geo = poiGeometry(kind); geo.computeBoundingBox(); const m = new THREE.InstancedMesh(geo, mat, PER_KIND); m.frustumCulled = false; m.visible = false; scene.add(m); meshes.set(kind, m); }
-    return meshes.get(kind);
+  const aiMat = goldPurple(mat);
+  const mesh = (kind, ai = false) => {
+    const id = ai ? `${kind}|ai` : kind;
+    if (!meshes.has(id)) { const geo = ai ? mesh(kind).geometry : poiGeometry(kind); geo.computeBoundingBox(); const m = new THREE.InstancedMesh(geo, ai ? aiMat : mat, PER_KIND); m.frustumCulled = false; m.visible = false; scene.add(m); meshes.set(id, m); }
+    return meshes.get(id);
   };
   const tell = (next) => { if (next.size !== shown.size || [...next].some((id) => !shown.has(id))) { const old = shown; shown = next; onShow(next, old); } };
   /* 半透明：擋到小人的那幾個不跟大家一起畫，單獨畫成淡的。先只畫深度再上色，才不會看到模型裡面 */
   const fades = new Map(), ghosts = [], depth = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
   const blob = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'), r = c.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, 'rgba(40,34,22,.5)'); r.addColorStop(0.55, 'rgba(40,34,22,.3)'); r.addColorStop(1, 'rgba(40,34,22,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
   const shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false }), 150); shade.frustumCulled = false; shade.visible = false; shade.renderOrder = -1; scene.add(shade);
+  // AI 選中的：腳下一圈紫光和金色的圈
+  const halo = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), r = c.createRadialGradient(64, 64, 6, 64, 64, 63); r.addColorStop(0, 'rgba(150,70,205,.75)'); r.addColorStop(0.62, 'rgba(150,70,205,.42)'); r.addColorStop(1, 'rgba(150,70,205,0)'); c.fillStyle = r; c.fillRect(0, 0, 128, 128); c.strokeStyle = '#F0BC48'; c.lineWidth = 4; c.beginPath(); c.arc(64, 64, 46, 0, 7); c.stroke(); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const rings = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false }), 40); rings.frustumCulled = false; rings.visible = false; rings.renderOrder = -2; scene.add(rings);
   let last = 0;
   function ghost(i) {
-    if (!ghosts[i]) { const m = mat.clone(); m.transparent = true; m.depthWrite = false; const a = new THREE.Mesh(undefined, depth), b = new THREE.Mesh(undefined, m); for (const x of [a, b]) { x.frustumCulled = false; x.visible = false; x.matrixAutoUpdate = false; scene.add(x); } a.renderOrder = 1; b.renderOrder = 2; ghosts[i] = { a, b, on: false }; }
+    if (!ghosts[i]) { const m = mat.clone(); m.transparent = true; m.depthWrite = false; const a = new THREE.Mesh(undefined, depth), b = new THREE.Mesh(undefined, m); for (const x of [a, b]) { x.frustumCulled = false; x.visible = false; x.matrixAutoUpdate = false; scene.add(x); } a.renderOrder = 1; b.renderOrder = 2; ghosts[i] = { a, b, on: false, plain: m, ai: null }; }
     return ghosts[i];
   }
   const pose = (o, k) => { dummy.position.set(o.x, 0, -o.y); dummy.rotation.y = o.ry || 0; dummy.scale.setScalar((o.f.properties.k === 'spawn' ? g * 1.5 : g) * k); dummy.updateMatrix(); return dummy.matrix; };
   function place(small) { // small：專注模式染過去時，不在路邊的慢慢縮小
     for (const m of meshes.values()) m.count = 0;
     for (const x of ghosts) x.on = false;
-    shade.count = 0;
+    shade.count = 0; rings.count = 0;
     let n = 0;
     for (const o of stood) {
-      const m = mesh(o.kind), k = small ? small(o.f) : 1, a = fades.get(o.f.properties.id) ?? 1;
+      const ai = !!o.f.properties.ai && (!small?.lit || small.lit(o.f)), m = mesh(o.kind, ai), k = (small ? small(o.f) : 1) * (ai ? 1.18 : 1), a = fades.get(o.f.properties.id) ?? 1;
       if (k <= 0.02) continue;
+      if (ai && rings.count < 40) { pose(o, k); dummy.scale.set(13 * g * k, 1, 13 * g * k); dummy.position.y = 0.03; dummy.updateMatrix(); dummy.position.y = 0; rings.setMatrixAt(rings.count++, dummy.matrix); rings.instanceMatrix.needsUpdate = true; }
       if (shade.count < 150 && o.f.properties.k !== 'spawn') { const bb = m.geometry.boundingBox; pose(o, k); dummy.scale.set(Math.max(bb.max.x, -bb.min.x) * g * k * 1.28, 1, Math.max(bb.max.z, -bb.min.z) * g * k * 1.28); dummy.position.y = 0.05; dummy.updateMatrix(); dummy.position.y = 0; shade.setMatrixAt(shade.count++, dummy.matrix); shade.instanceMatrix.needsUpdate = true; }
-      if (a < 0.995 && n < 10) { const x = ghost(n++); x.on = true; x.a.geometry = x.b.geometry = m.geometry; x.a.matrix.copy(pose(o, k)); x.b.matrix.copy(dummy.matrix); x.a.matrixWorldNeedsUpdate = x.b.matrixWorldNeedsUpdate = true; x.b.material.opacity = a; continue; }
+      if (a < 0.995 && n < 10) { const x = ghost(n++); x.on = true; x.a.geometry = x.b.geometry = m.geometry; if (ai && !x.ai) { x.ai = aiMat.clone(); x.ai.onBeforeCompile = aiMat.onBeforeCompile; x.ai.customProgramCacheKey = aiMat.customProgramCacheKey; x.ai.transparent = true; x.ai.depthWrite = false; } x.b.material = ai ? x.ai : x.plain; x.a.matrix.copy(pose(o, k)); x.b.matrix.copy(dummy.matrix); x.a.matrixWorldNeedsUpdate = x.b.matrixWorldNeedsUpdate = true; x.b.material.opacity = a; continue; }
       if (m.count >= PER_KIND) continue;
       m.setMatrixAt(m.count++, pose(o, k)); m.instanceMatrix.needsUpdate = true;
     }
@@ -384,7 +403,7 @@ export function poiLayer({ map, scene, mat, getItems, taken, onShow, shrink, str
       const [x, y] = xy(f.geometry.coordinates);
       if (Math.abs(x) < far && Math.abs(y) < far) near.push({ f, x, y, d: Math.hypot(x, y), at: f.geometry.coordinates });
     }
-    const rank = (o) => o.d * ({ youbike: 0.55, heritage: 0.7 }[o.f.properties.k] || 1); // 太擠時，YouBike 站和古蹟先立起來
+    const rank = (o) => (o.f.properties.ai ? 0.05 : 1) * o.d * ({ youbike: 0.55, heritage: 0.7 }[o.f.properties.k] || 1); // 太擠時，YouBike 站和古蹟先立起來
     near.sort((a, b) => rank(a) - rank(b));
     const put = [], gap = 25 * g; let bikes = 0, rest = 0, ready = true;
     for (const o of near) {
@@ -402,6 +421,9 @@ export function poiLayer({ map, scene, mat, getItems, taken, onShow, shrink, str
     }
     const names = new Set(put.map((o) => o.f.properties.id));
     if (street && z >= 16.2 && !plain()) { // 路邊的小東西：近看才有，擠到店家或撿得到的東西就不放
+      const tag = (o) => { const [x, y] = xy(o.f.geometry.coordinates); return { ...o, x, y, at: o.f.geometry.coordinates, d: Math.hypot(x, y) }; };
+      let real = 0; // 真的公車站牌、郵局先放，裝飾再補空位
+      for (const o of street.stops(anchor, Math.min(far, 420)).map(tag).sort((a, b) => a.d - b.d)) { if (real >= 18) break; if (put.some((q) => Math.hypot(q.x - o.x, q.y - o.y) < (q.f.properties.k === 'spawn' ? 7 : 13) * g)) continue; put.push(o); real++; }
       let n = 0;
       const list = street.decor(anchor, Math.min(far, 230)).map((o) => { const [x, y] = xy(o.f.geometry.coordinates); return { ...o, x, y, at: o.f.geometry.coordinates, d: Math.hypot(x, y) }; }).sort((a, b) => a.d - b.d);
       for (const o of list) { if (n >= MAX_DECOR) break; if (taken(o.at, '') || put.some((q) => Math.hypot(q.x - o.x, q.y - o.y) < (q.f.properties.k === 'spawn' ? 9 : q.f.properties.k === 'decor' ? 11 : 16) * g)) continue; put.push(o); n++; }
@@ -411,5 +433,17 @@ export function poiLayer({ map, scene, mat, getItems, taken, onShow, shrink, str
     tell(names);
     return put.length > 0;
   }
-  return { pick, anchor: () => anchor, show: (v) => { for (const m of meshes.values()) m.visible = v && m.count > 0; shade.visible = v && shade.count > 0; for (const x of ghosts) x.a.visible = x.b.visible = v && x.on; }, stood: () => stood, fades };
+  // 點到哪一個模型：看模型在螢幕上的範圍（小東西至少留 44 像素好按），疊在一起時選最前面的
+  function hit(pt) {
+    if (!anchor || !stood.length) return null;
+    const v = viewOf(map), up = Math.sin((map.getPitch() * Math.PI) / 180), cos = Math.cos((anchor[1] * Math.PI) / 180); let best = null, low = -Infinity;
+    for (const o of stood) {
+      const at = [anchor[0] + o.x / M_LAT / cos, anchor[1] + o.y / M_LAT], s = (v.scale(at) * g) / v.mpp;
+      if (!s) continue;
+      const bb = mesh(o.kind).geometry.boundingBox, p = map.project(at), w = Math.max(22, bb.max.x * s), h = Math.max(44, bb.max.y * s * up + 10);
+      if (Math.abs(pt.x - p.x) <= w && pt.y <= p.y + 14 && pt.y >= p.y - h && p.y > low) { low = p.y; best = o; }
+    }
+    return best;
+  }
+  return { pick, hit, anchor: () => anchor, show: (v) => { for (const m of meshes.values()) m.visible = v && m.count > 0; shade.visible = v && shade.count > 0; rings.visible = v && rings.count > 0; for (const x of ghosts) x.a.visible = x.b.visible = v && x.on; }, stood: () => stood, fades };
 }

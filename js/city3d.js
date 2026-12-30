@@ -138,6 +138,7 @@ export function addCity3d(map, maplibregl, pois = null) {
       if (!on) poi?.pick(false);
       map.triggerRepaint();
     },
+    hit: (pt) => (on ? poi?.hit(pt) : null) || null, // 點到哪個模型
     // 給迷霧用：哪些地方要讓地標露出來
     peeks: () => { const g = grow(map.getZoom()); return near().map((o) => ({ p: [o.lng, o.lat], tall: o.tall * g, half: o.half * g })); },
   };

@@ -52,3 +52,8 @@
 .gm-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
 /* 照片取到的顏色：外圈虛線，表示不是固定色票 */
 .st-swatch.is-photo { outline: 2px dashed var(--gold, #D9A04A); outline-offset: 2px; }
+
+/* AI 照片捏臉：和主頁 AI 按鈕同一套紫金色 */
+.am-ai { display: inline-block; margin-right: 7px; padding: 2px 9px; border-radius: 9px; background: linear-gradient(120deg, #5B2A8C, #B8477C); color: #FFE7AE; font: 900 14px/1.4 var(--sans); }
+.am-photo.is-ai { box-shadow: 0 0 0 3px #E9B23C, 0 10px 28px rgba(74, 28, 122, .3) !important; }
+.am-photo .am-photo-btn { background: linear-gradient(100deg, #5B2A8C, #9A459F 60%, #C9743F) !important; color: #fff !important; }

@@ -139,6 +139,56 @@ body.gm-home.sheet-open .gm-side { opacity: 0 !important; pointer-events: none !
 .mv-box::after { content: ""; position: absolute; left: var(--tail); bottom: -9px; width: 22px; height: 22px; margin-left: -11px; border-radius: 0 0 6px 0; background: #fbf6ea; transform: rotate(45deg); box-shadow: 5px 5px 10px rgba(35, 48, 42, .1); }
 @keyframes mv-in { from { opacity: 0; transform: translateY(18px) scale(.6); } }
 @media (prefers-reduced-motion: reduce) { .mv-box { animation: none; } }
+/* AI 推薦（src/ui/AiPanel.jsx）：左下角的紫金色大按鈕；顏色和「非常稀有」的獅仔卡同一套 */
+.ai-dock { position: fixed; left: 14px; bottom: inherit; z-index: 1; width: 84px; }
+.ai-btn { position: relative; width: 84px !important; height: 84px !important; min-width: 0 !important; overflow: hidden; border: 0 !important; background: #5b2a8c !important; color: #fff !important; box-shadow: 0 10px 26px rgba(74, 28, 122, .45) !important; }
+.ai-rim { position: absolute; inset: -30%; border-radius: 50%; background: conic-gradient(#ffe3a0, #e9a93a, #c4489a, #7a3fa3, #4b1f78, #7a3fa3, #c4489a, #e9a93a, #ffe3a0); animation: ai-spin 7s linear infinite; }
+.ai-face { position: absolute; inset: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: radial-gradient(circle at 34% 24%, #a45fd6, #6a2fa0 52%, #451a72); color: #ffe7ae; }
+.ai-face svg { position: absolute; top: 7px; right: 17px; }
+.ai-face b { margin-top: 12px; font: 900 26px/1 var(--sans, 'Noto Sans TC', sans-serif); letter-spacing: .5px; color: #fff; }
+.ai-face small { margin-top: 4px; font: 700 13px/1 var(--sans, 'Noto Sans TC', sans-serif); color: #ffe7ae; }
+.ai-btn.is-open .ai-rim { animation-play-state: paused; }
+.ai-halo { position: absolute; left: 0; bottom: 0; width: 84px; height: 84px; border-radius: 50%; background: radial-gradient(circle, rgba(164, 95, 214, .75) 55%, rgba(233, 169, 58, .0) 72%); animation: ai-halo 2.6s ease-out infinite; pointer-events: none; }
+.ai-end { display: block; min-height: 44px; margin: 0 0 8px; padding: 0 14px; border: 0; border-radius: 22px; background: #fbf8f0; color: #4b1f78; font: 700 15px/1 var(--sans, 'Noto Sans TC', sans-serif); white-space: nowrap; box-shadow: 0 4px 14px rgba(74, 28, 122, .3); cursor: pointer; }
+body.nav-open .ai-dock, body.is-focus .ai-dock { display: none; }
+@keyframes ai-spin { to { transform: rotate(1turn); } }
+@keyframes ai-halo { from { transform: scale(.92); opacity: .8; } to { transform: scale(1.42); opacity: 0; } }
+.ai-box::after { z-index: 0; }
+.ai-head { display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-radius: 26px 26px 0 0; background: linear-gradient(100deg, #4b1f78, #7a3fa3 48%, #b8477c 82%, #dd9a45 116%); color: #ffe7ae; }
+.ai-head svg { flex: none; }
+.ai-head b { display: block; font-size: 20px; font-weight: 900; line-height: 1.25; color: #fff; }
+.ai-head span { display: block; font-size: 14px; line-height: 1.35; color: #fff; }
+.ai-pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; height: 74px; padding: 0; border: 0; border-radius: 18px; background: #fff; color: #23302a; box-shadow: inset 0 0 0 1.5px rgba(74, 28, 122, .14); cursor: pointer; transition: transform .12s ease; }
+.ai-pick span { font-size: 15px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.ai-pick svg { color: #7a3fa3; }
+.ai-pick.is-on { background: linear-gradient(150deg, #8a48b8, #5b2a8c); color: #fff; box-shadow: inset 0 0 0 2.5px #e9b23c; }
+.ai-pick.is-on svg { color: #ffe7ae; }
+.ai-pick:active { transform: scale(.94); }
+.ai-go { background: linear-gradient(100deg, #5b2a8c, #9a459f 60%, #c9743f) !important; color: #fff !important; font-size: 18px !important; }
+.ai-row { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 62px; padding: 8px 12px 8px 9px; border: 0; border-radius: 18px; background: #fff; color: #23302a; text-align: left; box-shadow: inset 0 0 0 1.5px rgba(74, 28, 122, .12); cursor: pointer; }
+.ai-row > i { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 14px; background: #efe4f7; color: #6a2fa0; }
+.ai-row > img { width: 52px; height: 52px; flex: none; border-radius: 14px; object-fit: cover; background: #efe4f7; }
+.ai-row > span { flex: 1; min-width: 0; }
+.ai-row b { display: block; overflow: hidden; font-size: 16.5px; font-weight: 800; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.ai-row small { display: block; font-size: 14px; line-height: 1.35; color: #556059; }
+.ai-row em { flex: none; font-size: 14px; font-style: normal; font-weight: 700; color: #5b2a8c; }
+.ai-chip { gap: 6px; min-height: 44px; padding: 0 15px !important; border: 0 !important; border-radius: 22px !important; background: linear-gradient(110deg, #5b2a8c, #9a459f 62%, #c9743f) !important; color: #fff !important; font-size: 15.5px !important; font-weight: 800 !important; white-space: nowrap; box-shadow: inset 0 0 0 2px #e9b23c, 0 6px 16px rgba(74, 28, 122, .28) !important; }
+.ai-chip svg { flex: none; color: #ffe7ae; }
+.ai-say { margin-top: 12px; padding: 13px 14px; border-radius: 20px; background: #f6eefb; color: #23302a; box-shadow: inset 0 0 0 1.5px rgba(122, 63, 163, .28); }
+.ai-say-t { display: block; margin-bottom: 8px; font-size: 16px; font-weight: 900; color: #4b1f78; }
+.ai-say ul { display: flex; flex-direction: column; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.ai-say li { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; line-height: 1.5; animation: ai-line .35s ease-out both; }
+.ai-say li i { display: grid; place-items: center; width: 34px; height: 34px; flex: none; margin-top: -4px; border-radius: 50%; background: #fff; color: #6a2fa0; }
+.ai-say li span { min-width: 0; }
+.ai-say-tip { margin: 11px 0 0; padding: 9px 12px; border-radius: 14px; background: #fff; font-size: 15px; font-weight: 700; line-height: 1.45; animation: ai-line .35s ease-out both; }
+@keyframes ai-line { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .ai-say li, .ai-say-tip { animation: none; } }
+.st-go { flex: none; min-height: 44px; padding: 0 15px; border: 0; border-radius: 22px; background: #f2c661; color: #23302a; font: 800 16px/1 var(--sans, 'Noto Sans TC', sans-serif); white-space: nowrap; }
+.gm-page .gm-toast button.st-go { display: block; width: auto; height: 44px; border-radius: 22px; background: #f2c661; color: #23302a; }
+/* AI 選中的地標任務：旗子發紫光，其他的先收起來 */
+.is-ai .gm-quest-pin:not(.is-pick) { display: none; }
+.is-ai .gm-quest-pin.is-pick { filter: hue-rotate(275deg) saturate(1.1) drop-shadow(0 0 7px #f2c661) drop-shadow(0 0 12px rgba(122, 63, 163, .8)); }
+@media (prefers-reduced-motion: reduce) { .ai-rim, .ai-halo { animation: none; } .ai-halo { opacity: 0; } }
 /* 上方狀態列的提示（src/ui/StatusTip.jsx）：從上面彈下來蓋住卡片，叉叉或時間到就往上收 */
 .st-tip { position: absolute; inset: -3px; z-index: 3; opacity: 0; transform: translateY(-26px) scale(.95); transition: opacity .22s ease, transform .22s ease; pointer-events: none; touch-action: none; }
 .st-tip.is-on { opacity: 1; transform: none; transition: none; pointer-events: auto; }

@@ -7,6 +7,7 @@
 
   mode="home"：主頁＝遊戲畫面。右下角三顆大圓鈕：交通（走路、捷運、公車、開車，MovePanel.jsx）、獅仔（我的獅仔、派獅仔、集合）、背包（背包、兌換所、圖鑑），點開往上展開；右上角是圖層、環視、定位。任務在主導覽列的「活動」，按「去地圖解」過來時上方會有任務提示（MissionBanner）。
     還沒開始遊戲：上方「附近探索」卡片；從組隊頁出發（index.html?start=team）：直接進地圖，上方是計分板和遊戲選單（遊戲中，sessionStorage mitu-playing）。
+    左下角（交通的左邊）是 AI 推薦（AiPanel.jsx），還沒開始遊戲時才有
   mode="game"：遊戲頁。大廳（載入畫面）→ 計分板＋下方遊戲按鍵，中間是「拍照驗證」（原本的蓋章）。
 */
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -23,6 +24,7 @@ import MovePanel, { MOVES } from '../ui/MovePanel';
 import PhotoCheck from './PhotoCheck';
 import Keep from './Keep';
 import QuestCard from '../ui/QuestCard';
+import AiPanel from '../ui/AiPanel';
 
 const TIER_NAMES = ['見習偵探', '巷弄偵探', '社區偵探', '街區偵探', '城鎮偵探', '城市偵探', '山海偵探', '環島偵探', '傳說偵探', '謎途大師'];
 const rankOf = (lv) => `Lv.${lv} ${TIER_NAMES[Math.min(TIER_NAMES.length - 1, Math.floor((Math.max(1, lv) - 1) / 5))]}`;
@@ -358,6 +360,7 @@ export default function GameScreen({ mode = 'game' }) {
       <div className="gm-side">
         {home && (
           <>
+            {!playing && <AiPanel onOpen={() => { setGroup(null); setMovePanel(false); }} />}
             <div className="gm-group"><RoundBtn css label={`交通方式，現在是${MOVES[move].name}`} aria-expanded={movePanel} data-move-btn="" onClick={() => { setGroup(null); setMovePanel((v) => !v); }} className={`gm-group-btn ${movePanel ? 'is-open' : ''} ${move === 'car' ? 'gm-driving' : move !== 'walk' ? 'gm-riding' : ''}`}><Move size={30} /><small>{MOVES[move].name}</small></RoundBtn></div>
             {playing && <div className="gm-group"><RoundBtn css label="任務：我現在要做什麼" onClick={() => { setGroup(null); dispatchEvent(new Event('mitu-tasks-open')); }} className="gm-group-btn gm-quest-btn"><IconMission size={32} /><small>任務</small></RoundBtn></div>}
             <SideGroup id="gmGroupLion" label="獅仔" open={group === 'lion'} onToggle={() => setGroup((g) => (g === 'lion' ? null : 'lion'))}

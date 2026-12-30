@@ -11,11 +11,13 @@ import TabBar from '../ui/TabBar';
 import { Card, Btn, RoundBtn, Tag } from '../ui/book';
 import { Panel } from '../ui/friend-parts';
 import { toast } from '../ui/Toast';
+import { AiChip, AiReport } from '../ui/AiReport';
+import { meReport } from '../../js/ai-day.js';
 import { IconSettings, IconPawPrint, IconPuzzle, IconStampMark, IconSteps, IconLeaf, IconMap } from '../ui/icons';
 import { achievements, read, write } from '../data/friends';
 import { readRoute, dayStats, allCo2 } from '../../js/week.js';
 import { RARITIES, rarityOf } from '../../js/lion-rarity.js';
-import { routeShot, thin } from '../../js/route-map.js';
+import { routeShot } from '../../js/route-map.js';
 
 const size = (o) => Object.keys(o || {}).length, num = (v) => Math.round(v || 0).toLocaleString('en-US');
 const km = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)} 公里` : `${Math.round(m)} 公尺`);
@@ -27,7 +29,7 @@ function load() {
   return { game, prof, lv: Math.max(1, Math.min(50, Number(lv.lv) || 1)), xp: Math.max(0, Number(lv.xp) || 0), history: read('mitu-game-history', []) || [], auth: read('mitu-auth-user', null) };
 }
 
-/* ---------- 上方大圖：人和獅仔走在今天的路線上 ---------- */
+/* ---------- 上方大圖：人站在今天的路線圖前面，面對使用者，獅仔在旁邊玩 ---------- */
 const S = 320, FOOT = 0.62; // 小人畫布的大小、腳的位置
 function Hero({ me, shown, onEdit }) {
   const box = useRef(null), walker = useRef(null), cv = useRef(null), stage = useRef(null);
@@ -47,7 +49,7 @@ function Hero({ me, shown, onEdit }) {
     lib('js/avatar3d.js').then((m) => {
       if (!on) return;
       const L = { ...m.DEFAULT_LOOK, ...JSON.parse(look) }, party = JSON.parse(lions).slice(-5);
-      if (!stage.current) { stage.current = m.createAvatarStage(cv.current, { look: L, companions: party, roam: true }); stage.current.setPitch(48); } else { stage.current.setLook(L); stage.current.setCompanions(party); }
+      if (!stage.current) { stage.current = m.createAvatarStage(cv.current, { look: L, companions: party, roam: true }); stage.current.setPitch(80); stage.current.setHeading(180); } else { stage.current.setLook(L); stage.current.setCompanions(party); }
     }).catch(() => {});
     return () => { on = false; };
   }, [shown, look, lions]);
@@ -56,29 +58,17 @@ function Hero({ me, shown, onEdit }) {
     f(); document.addEventListener('visibilitychange', f);
     return () => document.removeEventListener('visibilitychange', f);
   });
-  // 沿著路線來回走
+  // 站在畫面中間，正面對著使用者（以前沿著路線來回走，常常只看得到背影）
   useEffect(() => {
-    const el = walker.current, path = shot ? thin(shot.path) : [];
-    const at = ([x, y]) => `translate3d(${x - S / 2}px, ${y - S * FOOT}px, 0)`;
     const r = box.current.getBoundingClientRect();
-    if (path.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.style.transform = at(path.at(-1) || [r.width / 2, r.height * 0.62]); stage.current?.setWalking(false); return undefined; }
-    let i = 0, step = 1, dead = false, anim = null, rest = 0;
-    const next = () => {
-      if (dead) return;
-      if (i + step < 0 || i + step >= path.length) { step = -step; stage.current?.setWalking(false); rest = setTimeout(next, 1800); return; }
-      const a = path[i], b = path[i + step], far = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      i += step;
-      stage.current?.setHeading((Math.atan2(b[0] - a[0], -(b[1] - a[1])) * 180) / Math.PI); stage.current?.setWalking(true);
-      anim = el.animate([{ transform: at(a) }, { transform: at(b) }], { duration: Math.max(60, (far / 34) * 1000), fill: 'forwards', easing: 'linear' });
-      anim.onfinish = next;
-    };
-    el.style.transform = at(path[0]); next();
-    return () => { dead = true; clearTimeout(rest); anim?.cancel(); };
-  }, [shot]);
+    walker.current.style.transform = `translate3d(${r.width / 2 - S / 2}px, ${r.height * 0.84 - S * FOOT}px, 0)`;
+  }, []);
+  const wave = () => stage.current?.triggerAction();
   const rank = window.mituRank ? window.mituRank(me.lv) : `Lv.${me.lv}`;
   return (
     <Card css className="overflow-hidden p-0">
       <div ref={box} className="relative h-[340px] overflow-hidden bg-sky">
+        <button type="button" aria-label="跟我打招呼" onClick={wave} className="absolute inset-x-[25%] top-[22%] bottom-0 z-[1] border-0 bg-transparent" />
         {shot && <img src={shot.url} alt={route.length > 1 ? '今天走的路線地圖' : '附近的地圖'} className="absolute inset-0 size-full object-cover" />}
         <div ref={walker} aria-hidden="true" className="pointer-events-none absolute top-0 left-0 will-change-transform" style={{ width: S, height: S, transform: `translate3d(24px, 12px, 0)` }}><canvas ref={cv} width={S} height={S} style={{ width: S, height: S }} /></div>
         <button type="button" onClick={onEdit} className="absolute top-3 right-3 min-h-11 rounded-full border-0 bg-forest px-4 text-sm font-bold text-cream shadow-[0_4px_12px_rgba(35,48,42,.25)]">修改基本資料</button>
@@ -95,7 +85,7 @@ function Hero({ me, shown, onEdit }) {
 
 /* ---------- 個人 ---------- */
 function Mine({ me, shown, onEdit }) {
-  const g = me.game, need = window.MITU_LEVELS?.xpToNext(me.lv) || 100, { done, next } = achievements(g), [busy, setBusy] = useState(false);
+  const g = me.game, need = window.MITU_LEVELS?.xpToNext(me.lv) || 100, { done, next } = achievements(g), [busy, setBusy] = useState(false), [ai, setAi] = useState(false);
   const cells = [[IconPawPrint, '獅仔', `${(g.buddyList || []).length}`, `共 ${__LION_TOTAL__} 款`], [IconPuzzle, '解謎', num(g.puzzles), '題'], [IconStampMark, '紀念章', num(size(g.stamps)), '個'],
     [IconSteps, '累積步行', ((g.meters || 0) / 1000).toFixed(1), '公里'], [IconLeaf, '累積減碳', allCo2(g).toFixed(2), '公斤'], [IconMap, '點亮縣市', num(size(g.litCounties)), '／22']];
   const shareCard = async () => {
@@ -110,6 +100,13 @@ function Mine({ me, shown, onEdit }) {
   return (
     <>
       <Hero me={me} shown={shown} onEdit={onEdit} />
+      <Card css className="p-3.5">
+        <div className="grid grid-cols-2 gap-2.5">
+          <AiChip aria-expanded={ai} onClick={() => setAi(!ai)} className="w-full">{ai ? '收起分析' : 'AI 分析今天'}</AiChip>
+          <AiChip onClick={() => { (window.top || window).location.href = 'avatar.html?from=profile&ai=1'; }} className="w-full">AI 照片捏臉</AiChip>
+        </div>
+        {ai ? <AiReport title="AI 分析：你今天的探險" make={() => meReport(g, next)} /> : <p className="m-0 mt-2 text-center text-[14px] leading-snug text-line-soft">拍一張臉，AI 照你的眼睛、臉型和髮型做出 3D 小人</p>}
+      </Card>
       <Card className="p-4">
         <div className="flex items-baseline justify-between gap-2"><h2 className="m-0 font-serif text-lg font-black">等級 {me.lv}</h2><span className="text-[13px] text-line-soft tabular-nums">{me.lv >= 50 ? '滿級了' : `再 ${num(Math.max(0, need - me.xp))} 經驗升級`}</span></div>
         <div className="mt-2 h-3 overflow-hidden rounded-full bg-line/10"><div className="h-full rounded-full bg-mustard" style={{ width: `${me.lv >= 50 ? 100 : Math.min(100, (me.xp / need) * 100)}%` }} /></div>

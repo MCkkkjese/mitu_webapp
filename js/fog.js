@@ -19,9 +19,15 @@ const FOG_ON = true;
 export const fogEnabled = (() => {
   try { const v = new URLSearchParams(location.search).get('fog'); if (v !== null) sessionStorage.setItem('mitu-fog-try', v); const t = sessionStorage.getItem('mitu-fog-try'); return t === null ? FOG_ON : t === '1'; } catch (e) { return FOG_ON; }
 })();
+// AI 推薦時霧整片散開，選中的地方才看得到；結束後再慢慢聚回來
+let hush = 0, hushFrom = 0, hushAt = -1e9;
+const hushNow = () => hushFrom + (hush - hushFrom) * Math.min(1, (performance.now() - hushAt) / 900);
+export function setFogHush(on) { const now = hushNow(); if (hush === +on) return; hushFrom = now; hush = +on; hushAt = performance.now(); redraw?.(); }
 export const fogLevel = (map) => {
   if (!fogEnabled) return 0;
-  const t = Math.max(0, Math.min(1, (CLEAR - map.getZoom()) / (CLEAR - FULL))); return t * t * (3 - 2 * t);
+  const clear = 1 - hushNow();
+  if (clear <= 0) return 0;
+  const t = Math.max(0, Math.min(1, (CLEAR - map.getZoom()) / (CLEAR - FULL))); return t * t * (3 - 2 * t) * clear;
 };
 
 let pts = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } })();

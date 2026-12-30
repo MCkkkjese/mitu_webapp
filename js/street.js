@@ -2,11 +2,12 @@
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   街道：從已載入的地圖圖磚找馬路，讓立體模型面向馬路、排在路邊（js/poi3d.js 用）
   - near(點)：最近的馬路在哪個方向、多遠。車走的路優先，附近沒有才看步道；圖磚還沒載好回傳 null，附近真的沒路回傳 false
-  - decor(中心, 半徑)：路邊的小東西（路樹、機車、攤車、郵筒…）。用格子座標決定放什麼，同一個地方每次都一樣
+  - stops(中心, 半徑)：真的公車站牌、郵局、郵筒，位置和站名來自地圖圖磚（© OpenStreetMap 貢獻者），點了會說是哪一站
+  - decor(中心, 半徑)：路邊的小東西（路樹、機車、攤車…），是裝飾，不是真的位置；公車亭和郵筒不能放這裡，會被當成真的。用格子座標決定放什麼，同一個地方每次都一樣
 */
 const CARS = new Set(['minor', 'tertiary', 'secondary', 'primary', 'service']), WALKS = new Set(['pedestrian', 'path', 'track']);
 const CELL = 0.0006, M_LAT = 111320, STEP = 0.00038; // CELL 找路用的格子（約 60 公尺）、STEP 放小東西的格子（約 40 公尺）
-const KINDS = ['d_tree', 'd_tree', 'd_scooter', 'd_pole', 'd_stall', 'd_bus', 'd_post', 'd_box', 'd_tree', 'd_bench', 'd_claw', 'd_lantern'];
+const KINDS = ['d_tree', 'd_tree', 'd_scooter', 'd_pole', 'd_stall', 'd_scooter', 'd_box', 'd_box', 'd_tree', 'd_bench', 'd_claw', 'd_lantern'];
 const hash = (x, y, s = 0) => { let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 1442695041); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
 export function createStreet(map) {
@@ -44,6 +45,23 @@ export function createStreet(map) {
     if (side < 0) { nx = -nx; ny = -ny; }
     return { d: best.d, nx, ny, x: best.x, y: best.y };
   }
+  let stopAt = null, stopWhen = 0, stopList = [];
+  function stops(c, r) {
+    const now = performance.now(), cos = Math.cos((c[1] * Math.PI) / 180);
+    if (!stopAt || Math.abs(stopAt[0] - c[0]) > 0.002 || Math.abs(stopAt[1] - c[1]) > 0.002 || (!stopList.length && now - stopWhen > 700) || now - stopWhen > 6000) {
+      stopAt = c; stopWhen = now; const seen = new Set(); stopList = [];
+      for (const f of map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi' })) {
+        const p = f.properties, bus = p.class === 'bus';
+        if ((!bus && !/^post_(office|box)$/.test(p.subclass)) || f.geometry.type !== 'Point') continue;
+        const at = f.geometry.coordinates, id = `stop|${at.map((v) => v.toFixed(5)).join(',')}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const w = near(at, c);
+        stopList.push({ f: { properties: { id, k: 'stop', s: bus ? 'bus' : p.subclass, n: String(p.name || '') }, geometry: { coordinates: at } }, kind: bus ? 'd_bus' : 'd_post', ry: w ? Math.atan2(w.nx, -w.ny) : 0 });
+      }
+    }
+    return stopList.filter(({ f: { geometry: { coordinates: [x, y] } } }) => Math.hypot((x - c[0]) * cos, y - c[1]) * M_LAT < r);
+  }
   function decor(c, r) {
     const cos = Math.cos((c[1] * Math.PI) / 180), rx = r / M_LAT / cos, ry = r / M_LAT, out = [];
     if (kept.size > 1500) kept = new Map();
@@ -65,5 +83,5 @@ export function createStreet(map) {
     }
     return out;
   }
-  return { near, decor };
+  return { near, decor, stops };
 }
