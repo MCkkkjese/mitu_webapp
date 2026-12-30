@@ -8,6 +8,7 @@
 import { Sheet } from './NextStop';
 import { Btn } from './book';
 import { face, Rar } from './QuestResult';
+import { RoleTeam } from './RolePage';
 
 const ago = (t) => { const m = Math.floor((Date.now() - t) / 60000); return m < 2 ? '剛剛' : m < 60 ? `${m} 分鐘前` : '一小時以上'; };
 export const stateOf = (m) => (m.local ? '和房主一起走' : m.me ? (m.k === 'near' ? '到附近了' : '在路上') : !m.t ? '還沒連上' : `${m.k === 'near' ? '到附近了' : '在路上'}・${ago(m.t)}`);
@@ -36,6 +37,16 @@ function Tile({ m, i, quest }) {
 }
 
 export default function TeamPanel({ v, onClose, onRoute }) {
+  if (v.kind === 'quest' && (v.team || []).filter((m) => !m.local).length > 1) return ( // 地標任務組隊：分工一起走，不排名
+    <Sheet label="全隊積分" onClose={onClose}>
+      <Top title="全隊積分" onClose={onClose} />
+      <p className="m-0 mt-1 flex items-baseline gap-1.5"><b className="text-[42px] leading-none font-black text-forest tabular-nums">{v.score}</b><span className="text-[16px] text-line-soft">/ {v.max} 分</span></p>
+      <Bar v={v} />
+      <RoleTeam v={v} stateOf={stateOf} face={face} />
+      <p className="m-0 mt-3 text-center text-[15px] leading-relaxed text-line-soft">分數是大家一起的。過關後每個人都有獅仔，拿到八成以上的分數，就是非常稀有的。</p>
+      <div className="mt-4 flex gap-2.5"><Btn css tone="cream" className="flex-1 !h-13" onClick={onRoute}>每一站幾分</Btn><Btn css className="flex-1 !h-13" onClick={onClose}>繼續走</Btn></div>
+    </Sheet>
+  );
   const quest = v.kind === 'quest', raw = (v.team || []).length ? v.team : [{ id: 'me', name: '你', me: true, score: v.score, found: v.list.filter((x) => x.st === 'done').length, k: 'way', t: 1 }];
   const phones = raw.filter((m) => !m.local), many = phones.length > 1, top = Math.max(0, ...phones.map((m) => m.score));
   const team = raw.map((m) => ({ ...m, place: 1 + phones.filter((x) => x.score > m.score).length, tier: many ? (m.score && m.score === top ? 'very' : m.score ? 'rare' : 'common') : v.score >= v.max * 0.8 ? 'rare' : 'common' })).sort((a, b) => !!a.local - !!b.local || b.score - a.score);
@@ -68,7 +79,7 @@ export function RoutePanel({ v, onClose, onMap }) {
               {(i < last || v.finalPts > 0) && <i className={`absolute top-9 left-[21px] h-full w-1 ${done || skip ? 'bg-forest/45' : 'bg-line/12'}`} aria-hidden="true" />}
               <span className={`relative z-[1] grid size-[46px] shrink-0 place-items-center rounded-full border-[3px] border-cream text-[19px] font-black ${done ? 'bg-forest text-cream' : now ? 'bg-[#D8703F] text-white' : 'bg-sage text-line-soft'}`}>{x.no}</span>
               <div className={`flex min-h-[62px] min-w-0 flex-1 items-center gap-2 rounded-[18px] px-3.5 py-2 ${now ? 'bg-[#D8703F]/16' : 'bg-white'}`}>
-                <span className="min-w-0 flex-1"><b className="block truncate text-[17px]">{x.name}</b><small className={`block truncate text-[14px] ${now ? 'font-bold text-[#A3441A]' : 'text-line-soft'}`}>{done ? (many && nameOf(x.by) ? `${nameOf(x.by)} 找到的` : '找到了') : skip ? '跳過了' : now ? '現在要找這一站' : '還沒到'}</small></span>
+                <span className="min-w-0 flex-1"><b className="block truncate text-[17px]">{x.name}</b><small className={`block truncate text-[14px] ${now ? 'font-bold text-[#A3441A]' : 'text-line-soft'}`}>{done ? (many && !quest && nameOf(x.by) ? `${nameOf(x.by)} 找到的` : '找到了') : skip ? '跳過了' : now ? '現在要找這一站' : '還沒到'}</small></span>
                 <b className={`shrink-0 text-right text-[20px] leading-none tabular-nums ${done ? 'text-forest' : 'text-line-soft'}`}>{skip ? '0' : `+${x.pts}`}<small className="ml-0.5 text-[13px]">分</small></b>
               </div>
             </li>);

@@ -7,6 +7,7 @@
 import { loadTrip, saveTrip, newTrip, pass, giveUp, current, nameOf, hints, wayTo, scoreOf, clean, slim, cluesOf, PTS, FINAL_BONUS, goalOf, resultOf } from './trip.js';
 import { myRoom, watchRoom, patchRoom, quitRoom } from './room.js';
 import { questById } from './quests.js';
+import { holders, roleNames } from './roles.js';
 
 const PAID = 'mitu-trip-paid', PLAY = 'mitu-play', DONE = 'mitu-trip-done';
 export const playMode = () => { try { return sessionStorage.getItem(PLAY) === 'quest' ? 'quest' : 'explore'; } catch (e) { return 'explore'; } };
@@ -15,6 +16,9 @@ const paid = (t) => { try { const p = JSON.parse(localStorage.getItem(PAID) || '
 export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, onEnd, onFinal, onRoute, onEvent = () => {}, onDone = () => null, toast }) {
   let trip = null, on = false, state = 'wait', unsub = null, room = null, alone = false, story = null, seen = {}, told = { k: '', t: 0 }, result = null, theirs = {}, tries = 0; // theirs：房間裡現在寫的狀態
   const opt = () => ({ oldOf });
+  // 地標任務組隊：每支手機負責哪些角色（js/roles.js）。只有一支手機、或三個角色都是自己：null，畫面和單人一樣
+  const hold = () => (trip?.q && room && room.members.filter((m) => !m.local).length > 1 ? holders(room.members) : null);
+  const duty = () => { const r = hold()?.[room.uid]; return r && r.length < 3 ? r : null; };
   const tell = () => dispatchEvent(new Event('mitu-trip'));
   // 隊友狀態：只說「在路上／到附近了」和時間，不傳位置；跟路線放在同一格
   const mine = () => { const me = getMe(), s = current(trip); return me && s && wayTo(me, s).d <= 100 ? 'near' : 'way'; };
@@ -78,7 +82,10 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
     if (t) set(t); else { state = 'none'; tell(); }
   }
   function heard(r) { // 房間有變化
+    const before = duty(), gone = room?.members.filter((m) => !m.me && !r.members.some((x) => x.id === m.id)) || [];
     room = r;
+    const more = before && trip ? (hold()?.[r.uid] || ['nav', 'memory', 'observe']).filter((x) => !before.includes(x)) : [];
+    if (more.length) toast(`${gone[0]?.name || '隊友'}離開了，你也要當${roleNames(more)}`, 6000);
     let t = null;
     try { const raw = JSON.parse(r.trip || 'null'); hear(raw?.st); t = clean(raw); } catch (e) {}
     if (!t) { if (r.isHost && trip) share(); else { if (!r.isHost) { trip = null; saveTrip(null); state = 'wait'; onRoute(null); } build(); } return; }
@@ -87,7 +94,7 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
     if (JSON.stringify(slim(t)) === JSON.stringify(slim(trip))) { keepLions(); tellLion(); tell(); return; }
     const mates = trip && t.log.length > trip.log.length;
     set(t, { send: false }); keepLions(); tellLion();
-    if (mates) { endNav(); toast(t.log.at(-1)?.r === 'skip' ? (t.q ? '隊友決定跳過上一站' : '隊友決定放棄上一站，路線換了') : `${r.members.find((m) => m.id === t.log.at(-1)?.by)?.name || '隊友'} 找到第 ${t.log.length} 站了！小組 +${PTS[t.log.at(-1)?.r] || 0} 分`); }
+    if (mates) { endNav(); toast(t.log.at(-1)?.r === 'skip' ? (t.q ? '隊友決定跳過上一站' : '隊友決定放棄上一站，路線換了') : `${t.q ? '尋寶師 ' : ''}${r.members.find((m) => m.id === t.log.at(-1)?.by)?.name || '隊友'} ${t.q ? '拍到' : '找到'}第 ${t.log.length} 站了！${t.q ? '全隊' : '小組'} +${PTS[t.log.at(-1)?.r] || 0} 分`); }
   }
   return {
     begin() {
@@ -112,14 +119,15 @@ export function createTrip({ getMe, places, oldOf, navigateTo, endNav, onAward, 
       }) : [];
       const finalPts = q?.final ? FINAL_BONUS : 0, team = (room?.members || []).map((m) => {
         const got = (trip?.log || []).filter((l) => l.by === m.id && l.r !== 'skip');
-        return { id: m.id, name: m.name, me: m.me, local: m.local, found: got.length, score: got.reduce((a, l) => a + (PTS[l.r] || 0), 0), ...(m.me ? { k: mine(), t: 1 } : seen[m.id]) };
+        return { id: m.id, name: m.name, me: m.me, local: m.local, roles: hold()?.[m.id] || null, found: got.length, score: got.reduce((a, l) => a + (PTS[l.r] || 0), 0), ...(m.me ? { k: mine(), t: 1 } : seen[m.id]) };
       });
-      const base = { kind, team, quest: trip?.q || '', goal: goalOf(trip), result, score: scoreOf(trip), max: list.length * PTS.pass + finalPts, finalPts, finalDone: trip?.final || '', room: room ? room.members.length : 0, title: q ? q.name : '平常探索', story, list };
+      const base = { t: trip?.t || 0, roles: duty(), kind, team, quest: trip?.q || '', goal: goalOf(trip), result, score: scoreOf(trip), max: list.length * PTS.pass + finalPts, finalPts, finalDone: trip?.final || '', room: room ? room.members.length : 0, title: q ? q.name : '平常探索', story, list };
       if (state !== 'on') return { ...base, state };
       if (!s) return { ...base, state: 'end', log: trip.log, final: q?.final && !trip.final ? { ...q.final, pieces: trip.stops.map((x) => x.piece) } : null };
       return { ...base, state: 'on', no: trip.idx + 1, total: trip.stops.length, level: trip.level, name: nameOf(trip), known: trip.q ? !!trip.hint : !trip.level || !!trip.hint,
         stop: old ? { ...s, img: old.src, old: true, label: old.label, credit: old.credit } : s, way: me ? wayTo(me, s) : null, hints: hints(trip), hint: trip.hint, clues: trip.q ? cluesOf(s) : [] };
     },
+    roles: () => (on && state === 'on' && current(trip) ? duty() : null),
     target: () => (state === 'on' ? current(trip) : null),
     seeHint() { if (trip && !trip.hint) { if (trip.q) onEvent('hint', current(trip)?.id); set({ ...trip, hint: 1 }); } },
     go() { const s = current(trip); if (s) navigateTo(s.at, nameOf(trip) === s.n ? s.n : '下一站'); },

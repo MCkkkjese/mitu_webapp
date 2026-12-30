@@ -443,7 +443,7 @@ let street = null;
 // 小人在螢幕上占的範圍（js/poi3d.js 用來判斷哪個模型擋到小人）
 function heroBox() { if (!me || !meMarker._map) return null; const p = map.project(me), at = me; return { x: p.x, y: p.y, w: 30, h: 78, mx: (a) => (at[0] - a[0]) * 111320 * Math.cos((a[1] * Math.PI) / 180), my: (a) => (at[1] - a[1]) * 111320 }; }
 let shownPoints = [], bikePoints = [], spawnPoints = [], modelPoints = []; // modelPoints：可以立成模型的（地點＋YouBike 站），換篩選或站點更新時重排
-const mixModels = () => { modelPoints = [...spawnPoints, ...(focusPath ? bikePoints.filter((f) => nearPath(f.geometry.coordinates, 70)) : aiLit() ? [] : bikePoints), ...shownPoints]; };
+const mixModels = () => { modelPoints = [...spawnPoints, ...(focusPath ? bikePoints.filter((f) => nearPath(f.geometry.coordinates, 70)) : aiLit() ? [] : bikePoints).filter(() => !plainMap()), ...shownPoints]; };
 // 立體模式：有模型的景點不畫圓點，改成點模型；名稱照樣顯示（js/poi3d.js 挑好後呼叫）
 function markModels(now, old) {
   if (!map.getSource('pois')) return;
@@ -472,8 +472,8 @@ function wiped() { const w = wiping; wiping = null; w?.change(); for (const fn o
 function wipe(next) {
   if (wiping) { wiping = next; return; } // 還在染：只換最新的那個
   wiping = next;
-  if (document.body.matches('.lobby-open, .tab-away, .page-open') || matchMedia('(prefers-reduced-motion: reduce)').matches) wiped();
-  else veil.wave(me || map.getCenter().toArray(), wiped, false, next.ai ? 1 : 0);
+  if (document.body.matches('.lobby-open, .tab-away, .page-open, .role-cover') || matchMedia('(prefers-reduced-motion: reduce)').matches) wiped();
+  else veil.wave(me || map.getCenter().toArray(), wiped, false, next.ai ? 1 : plainMap() ? 2 : 0);
 }
 // 染過的地方，不在路邊的店家跟著縮小不見（js/poi3d.js、js/city3d.js 每一格來問）
 const waveSize = (at, m, id) => { const d = wiping && veil.passed(at);
@@ -499,7 +499,7 @@ function setFocus(path, key = '', id = '') {
     focusPath = on ? path : null; focusId = on ? id : '';
     focusBox = on ? boxOf(path) : null;
     document.body.classList.toggle('is-focus', on);
-    if (on) veil.full(); else if (ai) { ai.lit = true; veil.full(1); } else if (document.body.matches('.tab-away, .page-open') || matchMedia('(prefers-reduced-motion: reduce)').matches) veil.off(); else setTimeout(() => { if (!focusPath) veil.clear(me || map.getCenter().toArray()); }, 40); // 從小人腳下刷回原本的顏色
+    if (on) veil.full(plainMap() ? 2 : 0); else if (ai) { ai.lit = true; veil.full(1); } else if (document.body.matches('.tab-away, .page-open, .role-cover') || matchMedia('(prefers-reduced-motion: reduce)').matches) veil.off(); else setTimeout(() => { if (!focusPath) veil.clear(me || map.getCenter().toArray()); }, 40); // 從小人腳下刷回原本的顏色
     quietNames(on || !!ai);
     refreshPois(); spawnsShown = null; refreshSpawns();
   };
@@ -516,9 +516,23 @@ function focusNow() {
   else if (trip?.view()?.state === 'end' && !doneShown) return; // 走完了，等故事看完、慶祝開始才刷回來
   else setFocus(null);
 }
+// 地標任務組隊的角色（js/roles.js）：引路師的地圖只留路線，店家、古蹟、YouBike、路邊的東西都不出現；另外兩個角色整張地圖蓋掉
+let roleNow = null;
+const plainMap = () => !!roleNow;
+addEventListener('mitu-trip', () => {
+  const r = trip?.roles?.() || null, key = r ? r.join() : '';
+  if (key === (roleNow ? roleNow.join() : '')) return;
+  roleNow = r;
+  document.body.classList.toggle('role-map', !!r?.includes('nav')); document.body.classList.toggle('role-cover', !!r && !r.includes('nav')); document.body.classList.toggle('role-noshoot', !!r && !r.includes('observe'));
+  if (r) endNav();
+  onTabChange(); spawnsShown = null; refreshSpawns(); refreshPois(); focusKey = ''; focusNow(); // 換成（或離開）純白地圖
+});
+// 尋寶師：這個地方附近還有什麼，有照片的才算
+window.mituAround = (at, name = '') => allPoints.filter((f) => f.properties.img && f.properties.n !== name).map((f) => ({ f, d: meters(at, f.geometry.coordinates) })).filter((o) => o.d > 15 && o.d < 600).sort((a, b) => a.d - b.d).slice(0, 6)
+  .map(({ f, d }) => ({ id: f.properties.id, n: f.properties.n, img: f.properties.img, d, dir: dirOf(at, f.geometry.coordinates) }));
 function refreshPois() {
   const src = map.getSource('pois');
-  shownPoints = aiLit() ? ai.feats : allPoints.filter((f) => shown.has(f.properties.k) && (!focusPath || f.properties.id === focusId || nearPath(f.geometry.coordinates, 55))); // 專注模式：只留沿路的
+  shownPoints = plainMap() ? [] : aiLit() ? ai.feats : allPoints.filter((f) => shown.has(f.properties.k) && (!focusPath || f.properties.id === focusId || nearPath(f.geometry.coordinates, 55))); // 專注模式：只留沿路的
   if (ai && !aiLit()) { const mine = focusPath ? ai.feats.filter((f) => f.properties.id === focusId) : ai.feats; shownPoints = [...mine, ...shownPoints.filter((f) => !mine.some((x) => x.properties.id === f.properties.id))]; } // 正在刷、或正在帶路去其中一間
   map.getSource('ai')?.setData({ type: 'FeatureCollection', features: ai && !focusPath ? ai.marks.filter((f) => ai.pops.has(f.properties.id)) : [] });
   for (const id of ['pois-cluster', 'pois-count']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', aiLit() ? 'none' : 'visible');
@@ -539,7 +553,7 @@ function stopAi() {
   if (!ai) return;
   const busy = !!focusPath;
   dropAi();
-  if (!busy) { quietNames(false); if (document.body.matches('.tab-away, .page-open') || matchMedia('(prefers-reduced-motion: reduce)').matches) veil.off(); else veil.clear(me || map.getCenter().toArray()); }
+  if (!busy) { quietNames(false); if (document.body.matches('.tab-away, .page-open, .role-cover') || matchMedia('(prefers-reduced-motion: reduce)').matches) veil.off(); else veil.clear(me || map.getCenter().toArray()); }
   refreshPois(); syncQuestPins();
   if (!busy) $('gmLocate').click(); // 鏡頭回到小人背後
 }
@@ -853,7 +867,7 @@ async function setMap3d(next, quiet = false) {
   try {
     if (next && !city3d) {
       const { addCity3d } = await import('./city3d.js');
-      city3d ||= addCity3d(map, maplibregl, { only: (at) => !aiLit() && (!focusPath || nearPath(at, 150)) && waveSize(at, 150) > 0.5, shrink: () => (wiping || (ai && (!ai.lit || ai.popping)) ? Object.assign((f) => waveSize(f.geometry.coordinates, 70, f.properties.id), { lit: (f) => !!focusPath || !!ai?.pops.has(f.properties.id) }) : null), getItems: () => modelPoints, onShow: markModels, street: (street ||= createStreet(map)), hero: heroBox, plain: () => !!focusPath || aiLit(), must: (at) => pinSpots.has(at.join()) });
+      city3d ||= addCity3d(map, maplibregl, { only: (at) => !aiLit() && !plainMap() && (!focusPath || nearPath(at, 150)) && waveSize(at, 150) > 0.5, shrink: () => (wiping || (ai && (!ai.lit || ai.popping)) ? Object.assign((f) => waveSize(f.geometry.coordinates, 70, f.properties.id), { lit: (f) => !!focusPath || !!ai?.pops.has(f.properties.id) }) : null), getItems: () => modelPoints, onShow: markModels, street: (street ||= createStreet(map)), hero: heroBox, plain: () => !!focusPath || aiLit(), must: (at) => pinSpots.has(at.join()) });
     }
     city3d?.set(map3d);
     flatIcons();
@@ -2376,7 +2390,7 @@ map.on('zoomstart', (e) => { if (e.originalEvent) stage.setMapMoving(true); });
 map.on('moveend', () => stage.setMapMoving(false));
 // 主頁切到任務／好友／個人（src/main.jsx）：地圖和 3D 小人停下來，並先把進度存好讓那一頁讀到最新數字
 function onTabChange() {
-  const away = document.body.matches('.tab-away, .page-open'); // page-open：獅仔、兌換所、背包、圖鑑蓋住地圖時
+  const away = document.body.matches('.tab-away, .page-open, .role-cover'); // page-open：獅仔、兌換所、背包、圖鑑蓋住地圖時
   stage.setPaused(away);
   if (away && saveTimer) saveNow();
 }
@@ -2454,7 +2468,7 @@ function camRun() { // 站著不動時也要把鏡頭轉完
 const CARDS = '.gm-sheet.is-show, #gmNav:not([hidden]), .mv-box', TOPS = '.gm-home-top > [data-status], .gm-top .gm-bar';
 let cardsWere = '';
 function keepSeen() {
-  if (document.hidden || document.body.matches('.tab-away, .page-open, .lobby-open') || (!following && map.isMoving())) return;
+  if (document.hidden || document.body.matches('.tab-away, .page-open, .role-cover, .lobby-open') || (!following && map.isMoving())) return;
   const H = map.getCanvas().clientHeight, seen = (el) => { const r = el.getBoundingClientRect(); return r.height && getComputedStyle(el).visibility !== 'hidden' ? r : null; };
   const cards = [...document.querySelectorAll(CARDS)].map(seen).filter((r) => r && r.top > 60 && r.top < H), navOn = document.body.classList.contains('nav-open'), side = navOn && document.querySelector('.gm-home .gm-side'), sr = side && seen(side);
   const top = Math.max(0, ...[...document.querySelectorAll(TOPS)].map(seen).filter((r) => r && r.bottom < H * 0.4).map((r) => r.bottom)), low = Math.min(H, ...cards.map((r) => r.top), ...(cards.length && sr ? [sr.top] : []));
@@ -2723,7 +2737,7 @@ let spawnsShown = null, spawnTry = 0, spawnTimer = 0;
 function refreshSpawns() {
   if (!me || !map.getSource('spawns')) return;
   const cx = Math.floor(me[0] / CELL), cy = Math.floor(me[1] / CELL);
-  let out = []; const idle = locked(); let loaded = false; // 開車、搭車時路邊的東西都不出現
+  let out = []; const idle = locked() || plainMap(); let loaded = false; // 開車、搭車時路邊的東西都不出現
   const lists = idle ? [] : [spawnCache.get('keep'), spawnCache.get('compass_bonus')];
   if (!idle) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { // 只放身邊的，走過去才會出現，地圖才不會滿滿都是
     const list = cellSpawns(cx + dx, cy + dy);
@@ -2746,6 +2760,7 @@ function refreshSpawns() {
 let lastSpawnAt = null;
 function checkPickups() {
   if (!lastSpawnAt || meters(lastSpawnAt, me) > 4) { lastSpawnAt = me; refreshSpawns(); }
+  if (plainMap()) return; // 三個角色一起解任務時，路邊的東西先不出現
   // 路邊東西：走近自動撿
   for (const list of spawnCache.values()) for (const s of list) {
     if (visibleSpawn(s) && meters(me, s.pos) < PICK_AUTO_M) collect(s);
@@ -2926,7 +2941,7 @@ async function updateNav() {
     endNav();
     bumpDaily('safenav'); // 每日任務「導航走到 1 個地點」
     pop('抵達', name, todo ? '到了！拍一張照，開始解謎' : '到了！看看附近有什麼', null);
-    if (todo) setTimeout(() => { if (!nav && !document.querySelector('.gm-sheet.is-show') && !document.body.matches('.tab-away, .page-open')) openSheet(place); }, 1500);
+    if (todo) setTimeout(() => { if (!nav && !document.querySelector('.gm-sheet.is-show') && !document.body.matches('.tab-away, .page-open, .role-cover')) openSheet(place); }, 1500);
     checkPickups();
     return;
   }

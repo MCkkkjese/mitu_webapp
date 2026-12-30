@@ -7,6 +7,7 @@
   - 進度存在這支手機（mitu-trip），12 小時內有效；組隊時整條路線放在房間裡，大家一樣（js/room.js）
 */
 import { distM, dirName, questById, CLUES } from './quests.js';
+import { holders } from './roles.js';
 
 export const TRIP_KEY = 'mitu-trip', TRIP_MS = 12 * 3600e3;
 export const PTS = { pass: 100, hint: 80, report: 40 }, FINAL_BONUS = 100; // 拍照過關／比對不過但人在現場
@@ -50,14 +51,13 @@ const questStops = (q) => q.stops.map((s) => ({ id: `${q.id}-${s.n}`, n: s.name,
 export const questTrip = (q) => ({ t: Date.now(), q: q.id, level: 0, idx: 0, stops: questStops(q), log: [], hint: 0, final: '' });
 // 存檔、傳給隊友時，任務只留代號和進度，內容每支手機自己有
 export const slim = (t) => (t?.q ? { t: t.t, q: t.q, idx: t.idx, log: t.log, hint: t.hint, final: t.final || '' } : t);
-// 自己分到哪幾種線索（組隊時每個人不一樣），只存在這支手機
+// 三種線索都給看得到線索的人（組隊時是解謎師，js/roles.js）；未滿 12 歲看簡單的說法
 const MINE_KEY = 'mitu-trip-mine';
-export function saveMine(clues, kid) { try { localStorage.setItem(MINE_KEY, JSON.stringify({ clues, kid: !!kid })); } catch (e) {} }
+export function saveMine(kid) { try { localStorage.setItem(MINE_KEY, JSON.stringify({ kid: !!kid })); } catch (e) {} }
 export function cluesOf(s) {
   let m = null;
   try { m = JSON.parse(localStorage.getItem(MINE_KEY) || 'null'); } catch (e) {}
-  const keys = (Array.isArray(m?.clues) ? m.clues : []).filter((k) => CLUES[k]);
-  return s?.clues ? (keys.length ? keys : Object.keys(CLUES)).map((k) => ({ k, label: CLUES[k].label, text: s.clues[k][m?.kid ? 'kid' : 't'] })) : [];
+  return s?.clues ? Object.keys(CLUES).map((k) => ({ k, label: CLUES[k].label, text: s.clues[k][m?.kid ? 'kid' : 't'] })) : [];
 }
 export const current = (trip) => (trip && trip.idx < trip.stops.length ? trip.stops[trip.idx] : null);
 // by：組隊時是誰找到的（房間裡的代號）
@@ -81,7 +81,8 @@ export const nameOf = (trip) => { const s = current(trip); return !s ? '' : trip
 export const goalOf = (trip) => (trip?.q ? trip.stops.length * PTS.report : 0);
 export const maxOf = (trip) => trip.stops.length * PTS.pass + (trip.q && questById(trip.q)?.final ? FINAL_BONUS : 0);
 /* 結算：總分、排名、每個人可以遇到哪一種稀有度的獅仔（只有地標任務過關才有）
-   - 組隊：最高分（可以同分）非常稀有，有找到站的稀有，沒找到的普通；沒帶手機的人不排名
+   - 地標任務組隊：大家分工一起走，分數是全隊的，每個人拿一樣的：八成以上非常稀有，其他稀有
+   - 平常探索組隊：各自找到幾站算各自的分數，照分數排名（沒有獅仔）
    - 一個人：拿到八成以上的分數稀有，其他普通 */
 export function resultOf(trip, members = [], uid = '') {
   const score = scoreOf(trip), goal = goalOf(trip), won = !goal || score >= goal, phones = members.filter((m) => !m.local), many = phones.length > 1;
@@ -89,10 +90,14 @@ export function resultOf(trip, members = [], uid = '') {
     const got = trip.log.filter((l) => l.r !== 'skip' && (many ? l.by === m.id : m.me));
     return { id: m.id, name: m.name, me: !!m.me, local: !!m.local, found: got.length, score: got.reduce((a, l) => a + (PTS[l.r] || 0), 0) };
   });
-  const top = Math.max(0, ...list.map((m) => m.score));
+  if (goal && many) { // 地標任務組隊：不排名
+    const roles = holders(members), tier = !won ? '' : score >= maxOf(trip) * 0.8 ? 'very' : 'rare';
+    for (const m of list) { m.place = 0; m.score = m.local ? 0 : score; m.roles = roles[m.id] || []; m.tier = m.local ? '' : tier; }
+    return { t: trip.t, score, goal, max: maxOf(trip), won, together: true, team: list.sort((a, b) => a.local - b.local) };
+  }
   for (const m of list) {
     m.place = m.local ? 0 : 1 + list.filter((x) => !x.local && x.score > m.score).length;
-    m.tier = !goal || !won || m.local ? '' : many ? (m.score && m.score === top ? 'very' : m.score ? 'rare' : 'common') : score >= maxOf(trip) * 0.8 ? 'rare' : 'common';
+    m.tier = !goal || !won || m.local ? '' : score >= maxOf(trip) * 0.8 ? 'rare' : 'common';
   }
   return { t: trip.t, score, goal, max: maxOf(trip), won, team: list.sort((a, b) => a.local - b.local || b.score - a.score) };
 }

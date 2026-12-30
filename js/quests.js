@@ -126,24 +126,7 @@ export const CLUES = {
   nav: { label: '導航線索', note: '帶路，看方向和距離' },
   observe: { label: '觀察線索', note: '到現場找細節' },
 };
-const PREFER = { elder: 'memory', adult: 'nav', teen: 'nav', kid: 'observe' };
 export const MAX_TEAM = 5;
-// 三種線索分給隊員：先照年齡給適合的，再補到每種線索都有人拿；一個人玩就三種都拿
-export function dealClues(team) {
-  const kinds = Object.keys(CLUES), out = team.map(() => []), left = new Set(kinds);
-  if (!team.length) return out;
-  if (team.length === 1) return [kinds];
-  team.forEach((m, i) => { if (CLUES[m.role]) { out[i].push(m.role); left.delete(m.role); } }); // 自己選的角色優先
-  team.forEach((m, i) => { if (out[i].length) return; const k = PREFER[m.age]; if (left.has(k)) { out[i].push(k); left.delete(k); } });
-  team.forEach((m, i) => { if (!out[i].length && left.size) { const k = [...left][0]; out[i].push(k); left.delete(k); } });
-  team.forEach((m, i) => { if (!out[i].length) out[i].push(PREFER[m.age]); });
-  // 還沒人拿的線索，給手上最少的人（優先給大人和長輩）
-  for (const k of left) {
-    const order = team.map((m, i) => i).sort((a, b) => out[a].length - out[b].length || (team[a].age === 'kid') - (team[b].age === 'kid'));
-    out[order[0]].push(k);
-  }
-  return out;
-}
 // 可不可以出發：未滿 12 歲要有大人同組；有未成年隊員要家長同意
 export function teamProblem(team, consent) {
   if (!team.length) return '至少要有一位隊員';

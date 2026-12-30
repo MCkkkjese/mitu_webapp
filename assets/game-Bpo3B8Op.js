@@ -1,0 +1,1 @@
+import"./theme-C5_dugY2.js";import{f as e,it as t,ot as n,t as r}from"./UpdateBanner-BBcj4FI6.js";import{t as i}from"./GameScreen--s-fnufC.js";var a=n(),o=t();(0,a.createRoot)(document.getElementById(`root`)).render((0,o.jsxs)(o.Fragment,{children:[(0,o.jsx)(i,{mode:`game`}),(0,o.jsx)(e,{}),(0,o.jsx)(r,{bottom:118})]}));

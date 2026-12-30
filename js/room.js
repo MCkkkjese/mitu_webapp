@@ -2,7 +2,7 @@
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   MiTu 謎途 — 組隊房間：房主開房間，朋友掃 QR Code 或輸入 6 碼代碼加入，每支手機即時同步
   Firestore rooms/{代碼}：host 房主、mode explore｜quest、quest 任務代號、state open｜go、members { 帳號: 隊員 }、trip 路線（文字）、stage 走到第幾站、until 期限
-  - 隊員 { name, age, role, local }；local＝沒帶手機，房主幫忙加的，代號 x1、x2…
+  - 隊員 { name, age, role, local }；role＝地標任務的角色（js/roles.js：nav 引路師、memory 解謎師、observe 尋寶師），local＝沒帶手機，房主幫忙加的，代號 x1、x2…
   - 要登入才能開和加入；12 小時後過期。權限在 firestore.rules：自己只能改自己，房主可以改所有人
 */
 import { AGES, CLUES, MAX_TEAM } from './quests.js';
@@ -10,7 +10,6 @@ import { newCode } from './safe.js';
 import { account } from './social.js';
 
 export const ROOM_KEY = 'mitu-room', ROOM_MS = 12 * 3600e3;
-export const ROLES = { memory: { label: '說書人', note: '看往事和老地名的線索' }, nav: { label: '領路人', note: '看方向和距離的線索' }, observe: { label: '眼力王', note: '到現場找細節的線索' } };
 export const cleanRoomCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 export const joinUrl = (code) => { const u = new URL('quest.html', location.href); u.search = `?join=${code}`; u.hash = '#team'; return u.href; };
 // 掃到的 QR Code → 代碼；只認謎途自己的網址

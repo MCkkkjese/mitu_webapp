@@ -24,6 +24,7 @@ import MovePanel, { MOVES } from '../ui/MovePanel';
 import PhotoCheck from './PhotoCheck';
 import Keep from './Keep';
 import QuestCard from '../ui/QuestCard';
+import { toast } from '../ui/Toast';
 import AiPanel from '../ui/AiPanel';
 import WeatherChip from '../ui/WeatherChip';
 import { AiLion } from '../ui/AiReport';
@@ -232,7 +233,8 @@ export default function GameScreen({ mode = 'game' }) {
   );
 
   useEffect(() => {
-    const onOpenPhoto = (e) => window.mituMove?.locked() || setPhoto(e.detail?.place ? e.detail : true); // 有 place：地點卡片按的「拍照，開始解謎」
+    const notMine = (e) => { const v = !e.detail?.place && window.mituTrip?.view(); if (!v?.roles || v.state !== 'on' || v.roles.includes('observe')) return false; toast(`拍照交給尋寶師 ${v.team.filter((m) => m.roles?.includes('observe')).map((m) => m.name).join('、')}`); return true; }; // 地標任務組隊：只有尋寶師能拍
+    const onOpenPhoto = (e) => notMine(e) || window.mituMove?.locked() || setPhoto(e.detail?.place ? e.detail : true); // 有 place：地點卡片按的「拍照，開始解謎」
     addEventListener('mitu-open-photo', onOpenPhoto);
     return () => removeEventListener('mitu-open-photo', onOpenPhoto);
   }, []);

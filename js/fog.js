@@ -280,7 +280,7 @@ export function addFog(map, getMe, getPeeks) {
     ctx.globalAlpha = 1;
   };
 
-  const away = () => document.hidden || document.body.matches('.tab-away, .page-open');
+  const away = () => document.hidden || document.body.matches('.tab-away, .page-open, .role-cover');
   let raf = 0;
   redraw = () => { if (!raf) raf = requestAnimationFrame((t) => { raf = 0; if (!away()) draw(t); }); };
   map.on('render', () => { if (!away()) draw(); });

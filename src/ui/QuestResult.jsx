@@ -10,6 +10,7 @@ import { Btn } from './book';
 import { RESUME_URL, questById } from '../data/quest';
 import { saveTrip, questTrip } from '../../js/trip.js';
 import { leave } from '../data/leave';
+import { roleNames } from '../../js/roles.js';
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // 稀有度三種，顏色和圖鑑一樣（css/game.css 的 .gm-rar）：普通灰棕、稀有藍、非常稀有紫紅
@@ -139,7 +140,7 @@ export default function QuestResult({ v, onAgain }) {
   }, []);
   useEffect(() => { if (page) box.current?.focus(); }, [page]);
   const lion = r.lion, me = r.team.find((m) => m.me), mates = r.team.filter((m) => !m.me && !m.local);
-  const why = !many ? (lion?.tier === 'rare' ? '你拿到八成以上的分數，稀有獅仔想跟你回家' : '拿到八成以上的分數，會遇到稀有獅仔') : me?.tier === 'very' ? '你是這一隊的最高分' : me?.tier === 'rare' ? `你找到 ${me.found} 站` : '這次隊友找得比較快，還是有獅仔想跟你走';
+  const why = r.together ? (lion?.tier === 'very' ? '全隊拿到八成以上的分數' : '大家一起走完了') : !many ? (lion?.tier === 'rare' ? '你拿到八成以上的分數，稀有獅仔想跟你回家' : '拿到八成以上的分數，會遇到稀有獅仔') : me?.tier === 'very' ? '你是這一隊的最高分' : me?.tier === 'rare' ? `你找到 ${me.found} 站` : '這次隊友找得比較快，還是有獅仔想跟你走';
   return createPortal(
     <div className="fixed inset-0 z-[65] overflow-hidden text-line" onClick={() => !page && setPage(true)} data-page={prize ? 2 : 1}>
       {party && !still() && <Confetti />}
@@ -164,18 +165,18 @@ export default function QuestResult({ v, onAgain }) {
             </header>
 
             {many && <section className={quest ? 'mt-12' : 'mt-7'}>
-              <Podium list={r.team.filter((m) => !m.local)} />
+              {!r.together && <Podium list={r.team.filter((m) => !m.local)} />}
               <div className="rounded-3xl bg-white/80 px-4 py-1 shadow-[0_6px_20px_rgba(35,48,42,.1)]">
                 {r.team.map((m) => (
                   <div key={m.id} className="flex min-h-14 items-center gap-3 border-0 border-b border-solid border-line/10 last:border-b-0">
-                    <b className="w-6 shrink-0 text-center text-[17px]">{m.local ? '' : m.place}</b>
-                    <span className="min-w-0 flex-1"><b className="block truncate text-[17px]">{m.name}{m.me ? '（你）' : ''}</b><small className="text-[13.5px] text-line-soft">{m.local ? '沒帶手機，一起走完' : `找到 ${m.found} 站`}</small></span>
-                    {!m.local && <b className="shrink-0 text-[18px] tabular-nums">{m.score} 分</b>}
+                    {r.together ? face(m, 42) : <b className="w-6 shrink-0 text-center text-[17px]">{m.local ? '' : m.place}</b>}
+                    <span className="min-w-0 flex-1"><b className="block truncate text-[17px]">{m.name}{m.me ? '（你）' : ''}</b><small className="text-[13.5px] text-line-soft">{m.local ? '沒帶手機，一起走完' : r.together ? roleNames(m.roles) : `找到 ${m.found} 站`}</small></span>
+                    {!m.local && !r.together && <b className="shrink-0 text-[18px] tabular-nums">{m.score} 分</b>}
                     <Rar t={m.tier} />
                   </div>
                 ))}
               </div>
-              {r.won && quest && <p className="m-0 mt-3 rounded-2xl bg-[#F2C766]/35 px-3.5 py-2.5 text-center text-[16px] leading-relaxed font-bold">第一名拿非常稀有獅仔，有找到站的拿稀有，其他人拿普通</p>}
+              {r.won && quest && <p className="m-0 mt-3 rounded-2xl bg-[#F2C766]/35 px-3.5 py-2.5 text-center text-[16px] leading-relaxed font-bold">{r.team[0]?.tier === 'very' ? '全隊拿到八成以上的分數，每個人都有非常稀有獅仔' : '每個人都有稀有獅仔。拿到八成以上的分數，會是非常稀有'}</p>}
             </section>}
 
             {quest && !r.won && <section className="mt-12 rounded-[28px] bg-white/80 p-5 text-center shadow-[0_6px_20px_rgba(35,48,42,.1)]"><b className="text-[18px]">獅仔還在等你</b><p className="m-0 mt-1.5 text-[16px] leading-relaxed">每到一站拍照就有 100 分；照片對不上，按「我在這裡，先過關」也有 40 分。只要每一站都不跳過，就一定會過關。</p></section>}
