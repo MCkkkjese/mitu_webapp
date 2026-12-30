@@ -85,7 +85,7 @@ export function addCity3d(map, maplibregl, pois = null) {
     return items.filter((o) => z >= o.from && (!pois?.only || pois.only([o.lng, o.lat])) && o.lng > b.getWest() - dx && o.lng < b.getEast() + dx && o.lat > b.getSouth() - dy && o.lat < b.getNorth() + dy);
   };
   // 其他景點的公版模型；特色地標旁邊 90 公尺內不重複放
-  const poi = pois && poiLayer({ map, scene, mat: mat.clone(), getItems: pois.getItems, onShow: pois.onShow, shrink: pois.shrink, street: pois.street, hero: pois.hero, plain: pois.plain,
+  const poi = pois && poiLayer({ map, scene, mat: mat.clone(), getItems: pois.getItems, onShow: pois.onShow, shrink: pois.shrink, street: pois.street, hero: pois.hero, plain: pois.plain, must: pois.must,
     taken: ([lng, lat], n) => items.some((o) => { const r = n.includes(o.name) ? 6 : 1; return Math.abs(o.lat - lat) < 0.0008 * r && Math.abs(o.lng - lng) < 0.0009 * r; }) });
   // 特色地標擋到小人也變半透明
   const thin = mat.clone(), solid = new THREE.MeshBasicMaterial({ colorWrite: false }); thin.transparent = true; thin.depthWrite = false;
@@ -137,6 +137,14 @@ export function addCity3d(map, maplibregl, pois = null) {
       map.setLayoutProperty('b3-landmarks', 'visibility', on ? 'visible' : 'none');
       if (!on) poi?.pick(false);
       map.triggerRepaint();
+    },
+    // 給地標任務的標誌用：這個座標上的建築在哪、屋頂離地幾個像素
+    roof(at) {
+      if (!on) return null;
+      const o = near().find((x) => Math.abs(x.lng - at[0]) < 0.0005 && Math.abs(x.lat - at[1]) < 0.0005), r = o ? { at: [o.lng, o.lat], h: o.tall * grow(map.getZoom()) } : poi?.roof(at);
+      if (!r) return null;
+      const v = viewOf(map);
+      return { at: r.at, up: (r.h * v.scale(r.at) / v.mpp) * Math.sin((map.getPitch() * Math.PI) / 180) };
     },
     // 給迷霧用：哪些地方要讓地標露出來
     peeks: () => { const g = grow(map.getZoom()); return near().map((o) => ({ p: [o.lng, o.lat], tall: o.tall * g, half: o.half * g })); },

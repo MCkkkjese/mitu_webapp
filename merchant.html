@@ -2,7 +2,7 @@
 <!--
   ⚠️ 修改提醒：每次修改本專案任何檔案，請同步在 ai.md 的「修改紀錄」新增一筆紀錄。
   MiTu 謎途 — 商家後台（審核通過的商家才能用；入口：設定 → 店家、登入頁的審查狀態）
-  店家介紹、優惠券、每天幾個人打卡。程式在 js/merchant.js；網址加 ?demo=1 可以看示範資料
+  頁籤：總覽（AI 對話框、打卡人數）／AI 店家故事／AI 獅仔配件／店家資料／優惠券。程式在 js/merchant.js；網址加 ?demo=1 可以看示範資料
 -->
 <html lang="zh-Hant-TW">
 <head>
@@ -28,22 +28,41 @@
     <header class="ad-head">
       <a class="fr-icon-btn" href="settings.html" aria-label="返回設定"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
       <div class="ad-title"><h1>商家後台</h1><p id="shHint">載入中…</p></div>
+      <button class="fr-pill ad-askai" type="button" id="btnAskAi" aria-label="問 AI" hidden><span class="ai-mark" aria-hidden="true">AI</span><span class="ad-asktxt">問 AI</span></button>
       <button class="fr-pill" type="button" id="shLogout" hidden>登出</button>
     </header>
 
     <section class="card ad-login" id="shGate" hidden><h2 id="shGateT"></h2><p class="ad-sub" id="shGateP"></p><a class="fr-cta ad-submit ad-cta-link" id="shGateGo"></a></section>
 
-    <section class="ad-panel" id="shApp" hidden>
-      <div class="ch-tiles is-3" id="shTiles"></div>
-      <figure class="card ad-card" id="shChart"></figure>
+    <section id="shApp" hidden>
+      <nav class="ad-tabs" role="tablist" aria-label="商家後台功能">
+        <button type="button" class="is-on" data-ad-tab="home" role="tab" aria-selected="true">總覽</button>
+        <button type="button" class="" data-ad-tab="story" role="tab" aria-selected="false">AI 店家故事 <span class="ai-mark" aria-hidden="true">AI</span></button>
+        <button type="button" class="" data-ad-tab="gear" role="tab" aria-selected="false">AI 獅仔配件 <span class="ai-mark" aria-hidden="true">AI</span></button>
+        <button type="button" class="" data-ad-tab="info" role="tab" aria-selected="false">店家資料</button>
+        <button type="button" class="" data-ad-tab="coupon" role="tab" aria-selected="false">優惠券</button>
+      </nav>
+      <div class="ad-panels">
+
+      <!-- 總覽：AI 對話框（js/ai-chat.js）、人數、AI 分析 -->
+      <div class="ad-panel" id="tab-home">
+        <section id="shChat" aria-label="AI 助理"></section>
+        <div class="ch-tiles is-3" id="shTiles"></div>
+        <section id="shInsight"></section>
+        <figure class="card ad-card" id="shChart"></figure>
+      </div>
+
+      <!-- AI 店家故事（js/merchant-ai.js） -->
+      <div class="ad-panel" id="tab-story" hidden>
       <section class="card ad-card ad-form" id="shAi">
-        <div class="ad-row-between"><h3>請 AI 幫忙寫故事、畫圖片</h3><span class="ad-badge">示範版</span></div>
+        <div class="ad-row-between"><h3>AI 店家故事</h3><span class="ad-badge">示範版</span></div>
         <p class="ad-muted">跟 AI 說說你的店，它會寫成一段故事，再畫三張圖。你確認之後才會放進店家介紹。真的 AI 還沒接上，現在先用固定句型和遊戲裡的店面模型代替，只會用你寫的內容。</p>
         <label class="ad-field"><span>這間店是怎麼開始的？</span><textarea id="aiFrom" rows="2" maxlength="200" placeholder="例如 1978 年，阿公在廟口擺攤賣冬瓜茶"></textarea></label>
         <label class="ad-field"><span>招牌是什麼？怎麼做的？（可不填）</span><textarea id="aiSign" rows="2" maxlength="160" placeholder="例如 冬瓜每天早上現熬四個小時"></textarea></label>
         <label class="ad-field"><span>想對客人說什麼？（可不填）</span><input type="text" id="aiSay" maxlength="80" placeholder="例如 熱的時候來喝一杯，不買也沒關係" /></label>
         <label class="ad-field"><span>說故事的口氣</span><select class="ad-select" id="aiTone"><option value="warm">溫馨</option><option value="fun">活潑</option><option value="old">懷舊</option></select></label>
-        <button type="button" class="fr-cta ad-submit" id="aiGo">幫我產生</button>
+        <button type="button" class="fr-cta ad-submit" id="aiGo">生成故事和圖片</button>
+        <div id="aiRun" hidden></div>
         <div class="ad-form" id="aiOut" hidden>
           <label class="ad-field"><span>AI 寫的故事（可以直接改）</span><textarea id="aiStory" rows="5" maxlength="600"></textarea></label>
           <div class="ad-field"><span>選一張喜歡的圖</span><div class="ai-pics" id="aiPics"></div></div>
@@ -51,8 +70,29 @@
           <div class="ad-bottom-btns"><button type="button" class="fr-btn fr-btn-line" id="aiUseStory" disabled>用這段故事</button><button type="button" class="fr-btn fr-btn-line" id="aiUsePic" disabled>用這張圖</button></div>
         </div>
       </section>
+      </div>
+
+      <!-- AI 獅仔配件（js/merchant-ai.js） -->
+      <div class="ad-panel" id="tab-gear" hidden>
+        <section class="card ad-card ad-form">
+          <div class="ad-row-between"><h3>AI 獅仔配件</h3><span class="ad-badge">示範版</span></div>
+          <p class="ad-muted">說說你的招牌商品，會做成獅仔能穿戴的小東西。真的 AI 還沒接上，現在是從遊戲的道具庫挑最像的，再換上你說的顏色。</p>
+          <label class="ad-field"><span>你的招牌是什麼？想要什麼顏色？</span><textarea id="geSay" rows="2" maxlength="120" placeholder="例如 我們賣冬瓜茶，想要一個綠色的茶壺"></textarea></label>
+          <button type="button" class="fr-cta ad-submit" id="geGo">生成配件</button>
+          <div id="geRun" hidden></div>
+          <div class="ad-form" id="geOut" hidden>
+            <p class="ar-note" id="geNote" role="status"></p>
+            <canvas class="ge-stage" id="geStage" role="img" aria-label="獅仔戴著配件的立體預覽，可以左右拖曳轉動"></canvas>
+            <div class="ad-field"><span>選一種戴法</span><div class="ai-pics" id="gePics"></div></div>
+            <button type="button" class="fr-btn fr-btn-line" id="geSave">存成草稿</button>
+          </div>
+        </section>
+        <section class="card ad-card"><h3>我的配件草稿</h3><p class="ad-muted">草稿只存在這台裝置，玩家還拿不到。</p><div class="ge-list" id="geList"></div></section>
+      </div>
+
+      <form class="ad-panels" id="shForm" novalidate>
+        <div class="ad-panel" id="tab-info" hidden>
       <section class="card ad-card" id="shSee"></section>
-      <form class="ad-form" id="shForm" novalidate>
         <div class="card ad-card ad-form">
           <h3>店家介紹</h3>
           <div class="ad-file"><img id="shPhoto" alt="店家照片" hidden /><label class="fr-pill"><span id="shPhotoName">選店家照片</span><input type="file" id="shFile" accept="image/*" /></label></div>
@@ -69,8 +109,12 @@
             <div class="ad-row-between ad-loc"><input type="text" id="shLoc" aria-label="地圖座標" placeholder="22.9908, 120.2025" inputmode="decimal" /><button type="button" class="fr-pill" id="shHere">我在店裡，用現在的位置</button></div>
             <p class="ad-muted">玩家走到這個位置 40 公尺內才能打卡，請站在店門口按。</p></div>
         </div>
+        <label class="ad-check card ad-card"><input type="checkbox" id="shActive" /><span><b>在地圖上顯示我的店</b></span></label>
+        </div>
+        <div class="ad-panel" id="tab-coupon" hidden>
         <div class="card ad-card ad-form">
           <label class="ad-check"><input type="checkbox" id="shHasC" /><span><b>提供優惠券</b></span></label>
+          <p class="ad-muted">有優惠券的店，玩家走過時會優先收到支線邀請。</p>
           <div id="shCoupon" class="ad-form" hidden>
             <div class="ad-grid2">
               <label class="ad-field"><span>優惠名稱</span><input type="text" id="shCT" maxlength="40" placeholder="例如 冬瓜茶折 10 元" /></label>
@@ -80,9 +124,10 @@
             <div class="ad-code" id="shCodeBox"><p id="shCodeText"></p><strong id="shCode" hidden></strong><button type="button" class="fr-pill" id="shCodeNew">產生新的優惠碼</button></div>
           </div>
         </div>
-        <label class="ad-check card ad-card"><input type="checkbox" id="shActive" /><span><b>在地圖上顯示我的店</b></span></label>
-        <div class="ad-bottom-bar"><button class="fr-cta ad-submit" type="submit" id="shSave">儲存</button></div>
+        </div>
+        <div class="ad-bottom-bar" id="shBar" hidden><button class="fr-cta ad-submit" type="submit" id="shSave">儲存</button></div>
       </form>
+      </div>
     </section>
   </main>
   <div class="fr-toast" id="adToast" role="status" aria-live="polite"></div>

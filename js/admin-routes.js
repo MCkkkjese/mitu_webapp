@@ -7,6 +7,7 @@
 */
 import { QUESTS, distM, fmtM, CLUES } from './quests.js';
 import { esc, safeImg, safeUrl } from './safe.js';
+import { magic } from './ai-chat.js';
 import { COUNTY, KIND, usable, makeStops, short } from './quest-maker.js';
 
 const $ = (id) => document.getElementById(id), KEY = 'mitu-ai-routes';
@@ -16,6 +17,19 @@ const read = () => { try { const l = JSON.parse(localStorage.getItem(KEY) || '[]
 const write = (l) => { try { localStorage.setItem(KEY, JSON.stringify(l.slice(0, 30))); return true; } catch (e) { return false; } };
 const lenOf = (at) => at.slice(1).reduce((a, p, i) => a + distM(at[i], p), 0) * 1.3; // 直線距離 × 1.3 估走路距離
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// 從一句話裡找出縣市、主題、給誰玩、幾站（關鍵字比對，不是語言模型）；沒提到的就不放
+const PLACE = { 中壢: 'taoyuan', 中原: 'taoyuan', 大溪: 'taoyuan', 府城: 'tainan', 安平: 'tainan', 鹿港: 'changhua', 淡水: 'newtaipei', 九份: 'newtaipei', 三峽: 'newtaipei', 埔里: 'nantou', 集集: 'nantou', 馬祖: 'matsu', 艋舺: 'taipei', 大稻埕: 'taipei', 旗津: 'kaohsiung', 恆春: 'pingtung', 北港: 'yunlin' };
+const NUM = { 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+export function parseRoute(text) {
+  const t = text.replace(/臺/g, '台'), o = {}, c = COUNTY.find((x) => t.includes(x[1])) || COUNTY.find((x) => t.includes(x[1].slice(0, 2))), p = Object.keys(PLACE).find((k) => t.includes(k)), n = t.match(/(\d+|[一二兩三四五六七八九十])\s*(?:個)?\s*(?:站|關|景點|地點|古蹟)/);
+  if (c || p) o.county = c ? c[0] : PLACE[p];
+  if (/廟|牌坊|祠|宗教|拜拜/.test(t)) o.theme = 'temple'; else if (/老街|老屋|老房|洋樓|日式|古厝/.test(t)) o.theme = 'house'; else if (/鐵道|火車|工廠|產業|橋|燈塔/.test(t)) o.theme = 'work';
+  if (/長輩|阿公|阿嬤|老人|銀髮|爺爺|奶奶/.test(t)) o.who = 'elder'; else if (/親子|小孩|孩子|家庭|全家|兒童/.test(t)) o.who = 'family'; else if (/年輕|大學生|朋友|情侶|一般/.test(t)) o.who = 'normal';
+  if (n) { o.asked = +n[1] || NUM[n[1]]; o.want = Math.max(3, Math.min(5, o.asked)); }
+  return o;
+}
+export const describe = (o) => `${COUNTY.find((c) => c[0] === o.county)[1]}、${THEMES[o.theme][0] === '都可以' ? '不限主題' : THEMES[o.theme][0]}、${WHO[o.who][0]}、${o.want} 站`;
 
 let poolP = null;
 const pool = () => (poolP ||= fetch('data/game/heritage.json').then((r) => r.json()).then((j) => usable(j.items)).catch((e) => { poolP = null; throw e; }));
@@ -62,22 +76,24 @@ export function initRoutes(api, { toast, ask }) {
   $('arTheme').innerHTML = Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
   $('arWho').innerHTML = Object.entries(WHO).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join(''); $('arWho').value = 'normal';
 
+  const LOOSE = '附近符合條件的古蹟不夠，所以放寬了主題、距離，或用到已經在別條路線的地點。';
   const STEPS = ['找這個縣市的古蹟', '排出走得到的順序', '寫線索，把答案遮起來', '附上每一站的出處'];
-  const steps = (n) => { $('arSteps').hidden = false; $('arSteps').innerHTML = STEPS.map((t, i) => `<li class="${i < n ? 'is-done' : i === n ? 'is-now' : ''}">${t}</li>`).join(''); };
+  $('arSay').addEventListener('input', () => { const o = parseRoute($('arSay').value); for (const [k, id] of [['county', 'arCounty'], ['theme', 'arTheme'], ['who', 'arWho'], ['want', 'arWant']]) if (o[k]) $(id).value = o[k]; });
   $('arForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (busy) return;
-    busy = true; const btn = $('arGo'); btn.disabled = true; btn.textContent = '排路線中…'; $('arOut').innerHTML = '';
+    busy = true; const btn = $('arGo'); btn.disabled = true; btn.textContent = '生成中…'; $('arOut').innerHTML = '';
     const opt = { county: $('arCounty').value, theme: $('arTheme').value, who: $('arWho').value, want: +$('arWant').value };
+    const m = magic($('arSteps'), STEPS);
     try {
-      steps(0); const [d] = await Promise.all([draftRoute(opt), wait(500)]);
-      if (!d) { $('arSteps').hidden = true; $('arOut').innerHTML = '<p class="ad-empty">這個縣市的古蹟太分散，走路串不起來。減少站數，或換一個縣市試試。</p>'; } else {
-        for (const i of [1, 2, 3]) { steps(i); await wait(420); }
-        steps(4); now = pack(d.r, opt); show(d.loose ? '附近符合條件的古蹟不夠，所以放寬了主題、距離，或用到已經在別條路線的地點。' : '');
+      const [d] = await Promise.all([draftRoute(opt), wait(500)]);
+      if (!d) { m.off(); $('arOut').innerHTML = '<p class="ad-empty">這個縣市的古蹟太分散，走路串不起來。減少站數，或換一個縣市試試。</p>'; } else {
+        for (const i of [1, 2, 3]) { m.at(i); await wait(420); }
+        m.end(); now = pack(d.r, opt); show(d.loose ? LOOSE : ''); $('arOut').firstElementChild?.classList.add('ai-in');
         $('arOut').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
-    } catch (x) { console.warn(x); $('arSteps').hidden = true; toast('古蹟資料讀不到，請確認網路'); }
-    busy = false; btn.disabled = false; btn.textContent = '再排一條';
+    } catch (x) { console.warn(x); m.off(); toast('古蹟資料讀不到，請確認網路'); }
+    busy = false; btn.disabled = false; btn.textContent = '再生成一條';
   });
 
   const field = (label, q, v, max, rows) => `<label class="ad-field"><span>${label}</span><textarea data-r="${q}" rows="${rows}" maxlength="${max}">${esc(v)}</textarea></label>`;
@@ -143,5 +159,9 @@ export function initRoutes(api, { toast, ask }) {
     $('rtNote').textContent = `${l.length} 條上架中。出發、走完是近 30 天的隊數。`;
   }
   $('rtCity').addEventListener('change', list);
-  return { async load() { saved(); list(); try { events = await api.adminEvents(30); list(); } catch (e) { $('rtNote').textContent = '隊數讀不到，請確認網路。'; } } };
+  return {
+    async draft(opt) { const d = await draftRoute(opt); return d && { route: pack(d.r, opt), note: d.loose ? LOOSE : '' }; }, // 給總覽的對話框用
+    preview: (r) => { const el = document.createElement('div'); el.className = 'ai-res'; el.innerHTML = `<b>${esc(r.name)}</b><small>${esc(r.area)}・${r.stops.length} 站・約 ${r.km} 公里</small><div class="ai-route">${sketch(r.stops)}<ol>${r.stops.map((s) => `<li>${esc(s.name)}</li>`).join('')}</ol></div>`; return el; },
+    open(r, note) { now = r; show(note); $('arSteps').hidden = true; $('arOut').scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+    async load() { saved(); list(); try { events = await api.adminEvents(30); list(); } catch (e) { $('rtNote').textContent = '隊數讀不到，請確認網路。'; } } };
 }

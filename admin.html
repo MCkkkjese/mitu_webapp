@@ -37,6 +37,7 @@
         <h1>管理員後台</h1>
         <p id="adModeHint">未登入</p>
       </div>
+      <button class="fr-pill ad-askai" type="button" id="btnAskAi" aria-label="問 AI" hidden><span class="ai-mark" aria-hidden="true">AI</span><span class="ad-asktxt">問 AI</span></button>
       <button class="fr-pill" type="button" id="btnAdminLogout" hidden>登出</button>
     </header>
 
@@ -76,11 +77,11 @@
     <section id="viewAdminApp" hidden>
       <nav class="ad-tabs" role="tablist" aria-label="後台功能">
         <button type="button" class="is-on" data-ad-tab="home" role="tab" aria-selected="true">總覽</button>
+        <button type="button" class="" data-ad-tab="routes" role="tab" aria-selected="false">AI 生成路線 <span class="ai-mark" aria-hidden="true">AI</span></button>
         <button type="button" class="" data-ad-tab="eco" role="tab" aria-selected="false">減碳與獅仔</button>
         <button type="button" class="" data-ad-tab="users" role="tab" aria-selected="false">玩家</button>
         <button type="button" class="" data-ad-tab="values" role="tab" aria-selected="false">遊戲數值</button>
         <button type="button" class="" data-ad-tab="merchants" role="tab" aria-selected="false">商家審核 <em class="ad-dot" id="adPendingCount" hidden>0</em></button>
-        <button type="button" class="" data-ad-tab="routes" role="tab" aria-selected="false">任務路線・AI</button>
         <button type="button" class="" data-ad-tab="acts" role="tab" aria-selected="false">活動</button>
         <button type="button" class="" data-ad-tab="shops" role="tab" aria-selected="false">合作店家</button>
         <button type="button" class="" data-ad-tab="photos" role="tab" aria-selected="false">老照片</button>
@@ -91,12 +92,14 @@
 
       <!-- 總覽 -->
       <div class="ad-panel" id="tab-home">
+        <section id="adAi" aria-label="AI 助理"></section>
         <div class="ad-filter-row" id="adRange" role="group" aria-label="期間">
           <button type="button" class="fr-pill" data-days="7" aria-pressed="false">近 7 天</button>
           <button type="button" class="fr-pill is-on" data-days="14" aria-pressed="true">近 14 天</button>
           <button type="button" class="fr-pill" data-days="30" aria-pressed="false">近 30 天</button>
         </div>
         <div class="ch-tiles" id="adTiles"></div>
+        <section id="adInsight"></section>
         <figure class="card ad-card" id="chStamps"></figure>
         <div class="ad-two">
           <figure class="card ad-card" id="chHot"></figure>
@@ -117,16 +120,17 @@
       <!-- 任務路線、AI 排路線（js/admin-routes.js） -->
       <div class="ad-panel" id="tab-routes" hidden>
         <form class="card ad-card ad-form" id="arForm">
-          <div class="ad-row-between"><h3>請 AI 排一條任務路線</h3><span class="ad-badge">示範版</span></div>
+          <div class="ad-row-between"><h3>AI 生成路線</h3><span class="ad-badge">示範版</span></div>
           <p class="ad-muted">真的 AI 還沒接上。地點、照片和故事是文化資產局的真資料，排路線和寫線索先用固定規則代替。</p>
+          <label class="ad-field"><span>用一句話說你想要的路線（下面的選項會跟著變）</span><textarea id="arSay" rows="2" maxlength="200" placeholder="例如 在台南排 4 站的廟宇路線，要適合帶小孩走"></textarea></label>
           <div class="ad-grid2">
             <label class="ad-field"><span>縣市</span><select class="ad-select" id="arCounty"></select></label>
             <label class="ad-field"><span>主題</span><select class="ad-select" id="arTheme"></select></label>
             <label class="ad-field"><span>給誰玩</span><select class="ad-select" id="arWho"></select></label>
             <label class="ad-field"><span>幾站</span><select class="ad-select" id="arWant"><option>3</option><option selected>4</option><option>5</option></select></label>
           </div>
-          <button class="fr-cta ad-submit" type="submit" id="arGo">幫我排路線</button>
-          <ol class="ar-steps" id="arSteps" hidden></ol>
+          <button class="fr-cta ad-submit" type="submit" id="arGo">生成路線</button>
+          <div id="arSteps" hidden></div>
         </form>
         <div id="arOut"></div>
         <h3 class="ad-h">我存的路線</h3>

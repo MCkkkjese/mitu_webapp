@@ -738,7 +738,7 @@ async function setMap3d(next, quiet = false) {
   try {
     if (next && !city3d) {
       const { addCity3d } = await import('./city3d.js');
-      city3d ||= addCity3d(map, maplibregl, { only: (at) => (!focusPath || nearPath(at, 150)) && waveSize(at, 150) > 0.5, shrink: () => (wiping ? (f) => waveSize(f.geometry.coordinates, 70, f.properties.id) : null), getItems: () => modelPoints, onShow: markModels, street: (street ||= createStreet(map)), hero: heroBox, plain: () => !!focusPath });
+      city3d ||= addCity3d(map, maplibregl, { only: (at) => (!focusPath || nearPath(at, 150)) && waveSize(at, 150) > 0.5, shrink: () => (wiping ? (f) => waveSize(f.geometry.coordinates, 70, f.properties.id) : null), getItems: () => modelPoints, onShow: markModels, street: (street ||= createStreet(map)), hero: heroBox, plain: () => !!focusPath, must: (at) => pinSpots.has(at.join()) });
     }
     city3d?.set(map3d);
     flatIcons();
@@ -1243,6 +1243,9 @@ function addClue(label) {
 }
 
 /* ========== 地標任務入口：地圖上的旗子、任務面板 ========== */
+// 標誌放在哪一站：預設第 1 站；路線裡有大家都認得的特色地標，就放在那一站（要在起點 300 公尺內，走到標誌那裡才接得了任務）
+const PIN_STOP = { 'chihkan-2': 1 }; // 赤嵌樓
+const pinAt = (q) => q.stops[PIN_STOP[q.id] || 0].at, pinSpots = new Set(QUESTS.filter((q) => q.ready).map((q) => pinAt(q).join()));
 const openQuestCard = (q) => { if (checkSpeedLock()) return; closeSheet(); closeQuest(); closeMenu(); dispatchEvent(new CustomEvent('mitu-quest-open', { detail: q.id })); }; // 接任務視窗（src/ui/QuestCard.jsx）
 window.mituNavQuest = (id) => { const q = questById(id); if (q) navigateTo(q.stops[0].at, `${q.name}的起點`); };
 function addQuestPins() {
@@ -1253,25 +1256,34 @@ function addQuestPins() {
     el.type = 'button'; el.className = 'gm-quest-pin'; el.setAttribute('aria-label', `地標任務：${q.name}`);
     el.innerHTML = questMarkSvg();
     el.addEventListener('click', (e) => { e.stopPropagation(); playSfx('tap'); openQuestCard(q); });
-    return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(q.stops[0].at);
+    return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(pinAt(q));
+  };
+  // 近看時建築是立體的：標誌浮在屋頂正上方，跟著建築走；拉遠或全平面就放回地面的位置
+  const lift = () => {
+    for (const [id, m] of pins) {
+      const at = pinAt(questById(id)), r = city3d?.roof(at), to = r?.at || at, up = r ? Math.round(r.up) + 4 : 0, now = m.getLngLat();
+      if (Math.abs(now.lng - to[0]) > 1e-7 || Math.abs(now.lat - to[1]) > 1e-7) m.setLngLat(to);
+      if (m.getOffset().y !== -up) m.setOffset([0, -up]);
+    }
   };
   const sync = () => {
     const z = map.getZoom(), b = map.getBounds(), px = (b.getEast() - b.getWest()) * 0.2, py = (b.getNorth() - b.getSouth()) * 0.2;
     document.body.classList.toggle('quest-far', z < 13);
     for (const q of QUESTS) {
       if (!q.ready) continue;
-      const [x, y] = q.stops[0].at, on = x > b.getWest() - px && x < b.getEast() + px && y > b.getSouth() - py && y < b.getNorth() + py, m = pins.get(q.id);
+      const [x, y] = pinAt(q), on = x > b.getWest() - px && x < b.getEast() + px && y > b.getSouth() - py && y < b.getNorth() + py, m = pins.get(q.id);
       if (on && !m) pins.set(q.id, make(q).addTo(map)); else if (!on && m) { m.remove(); pins.delete(q.id); }
     }
   };
   map.on('moveend', sync);
+  map.on('render', lift);
   sync();
 }
 window.mituMe = () => (sim || !firstFix ? me : null);
 window.mituShowQuest = (id) => { // 任務清單按「看地圖」
   const q = QUESTS.find((x) => x.id === id);
   setFollow(false);
-  map.easeTo({ center: q.stops[0].at, zoom: 15.6, duration: 1200 });
+  map.easeTo({ center: pinAt(q), zoom: 15.6, duration: 1200 });
   setTimeout(() => openQuestCard(q), 1300);
 };
 const nearestQuest = () => QUESTS.filter((q) => q.ready).map((q) => [me ? meters(me, q.stops[0].at) : Infinity, q]).sort((a, b) => a[0] - b[0])[0];
@@ -1289,7 +1301,7 @@ $('gmLandQuest').addEventListener('click', (e) => {
   const [, q] = nearestQuest();
   closeQuest();
   setFollow(false);
-  map.easeTo({ center: q.stops[0].at, zoom: 15.5, duration: 900 });
+  map.easeTo({ center: pinAt(q), zoom: 15.5, duration: 900 });
   setTimeout(() => openQuestCard(q), 350);
 });
 $('gmGo').addEventListener('click', () => {

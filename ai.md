@@ -24,6 +24,7 @@
 | `js/social.js` | 好友、官方活動、通知的同步（主頁每 5 分鐘一次）；縣市清單 `AREAS`、活動種類 `METRICS` |
 | `js/notices.js` | 通知的規則：什麼時候通知什麼（純邏輯，可用 node 測） |
 | `js/lion-rank.js` | 挑最稀有的幾隻獅仔 |
+| `js/ai-chat.js` | 後台的 AI 對話框、產生過程的流動效果、AI 分析卡（管理員、商家共用；示範版，語言模型還沒接） |
 | `js/admin-activities.js` | 後台「活動」：設計官方活動、看進度 |
 | `src/pages/Missions.jsx`（建置成 `missions.html`） | 任務與活動頁：任務（今日成果、今日任務、地標任務）、活動、通知 |
 | `js/friend-scene.js` | 好友資訊卡的 3D 合照；最稀有的排前面（稀有度看 `js/lion-rarity.js`） |
@@ -313,3 +314,4 @@
 | 2026-12-29 | 何彥緻＋Claude | 派獅仔範圍擴大到 200 公尺（使用者：獅仔撿菸蒂的範圍擴大到 200 公尺；2026.12.29-39）：`game.js` 的 `sendRange()` 從 150 改 200 公尺起，每級 +10 不變（Lv.10 到 290）。平常只準備身邊 3×3 格（保證約 150 公尺），所以新增 `spawnsInReach()`，派出去時多看到 5×5 格，多看的用完就從 `spawnCache` 拿掉。地圖上看得到東西的距離（`SEE_M` 100 公尺）和走近自動撿（22 公尺）沒有改 |
 | 2026-12-29 | 陳威中＋Claude | 第一次進來的流程（2026.12.29-40）：① 主頁沒有登入資料時轉到 `login.html?first=1`（說明登入送獅仔、藏返回鍵，訪客連結保留）；② 新增 `src/ui/Tour.jsx`：歡迎 → 送原版小獅仔 → 17 步點對點教學（打亮要點的地方、頁面跟著換）→ 抽一隻；內容改 `STEPS`。誰是新玩家看 `mituKeep.needTour()`，送過沒記在 `save.starter`（1 原版、2 抽過）、看完記在 `save.tour`，跳過也拿得到獅仔；舊玩家不會自動跳，設定頁「重看操作教學」（`index.html?tour=1`）可以看，沒領過的也會送；③ 登入中整頁提示：`login.js` 的 `busy()`（驗證帳號 → 讀取紀錄 → 打開地圖，12 秒還沒好會出現回登入頁），手機從 Google 帶憑證回來時程式還沒載好就先顯示；進主頁後由 `src/index.html` 的 `#entering` 接著蓋到地圖出來（最多 10 秒） |
 | 2026-12-29 | 陳威中＋Claude | 新玩家從 Lv.1 開始（2026.12.29-41）：等級預設值由 `{ lv: 8, xp: 266 }` 改成 `{ lv: 1, xp: 0 }`（game、levels、firebase-app、social、admin、friends、Me、GameScreen）；玩過但沒存過 `mitu-level` 的舊玩家，`js/theme.js` 先補存 Lv.8，雲端已有等級的照舊 |
+| 2026-12-30 | 何彥緻＋Claude | 後台加強 AI、地標任務標誌移到屋頂上（2026.12.30-1）：① 新增 `js/ai-chat.js`：`mountAi()` 對話框、`magic()` 產生過程、`insightCard()` 分析卡，兩個後台共用；之後接語言模型只要把 `think(text)` 換成呼叫伺服器；② 管理員總覽最上面放對話框和 AI 分析，「任務路線・AI」改名「AI 生成路線」移到第 2 個，可以用一句話填條件（`admin-routes.js` 的 `parseRoute`，關鍵字比對）；③ 商家後台分成總覽、AI 店家故事、AI 獅仔配件、店家資料、優惠券，配件從 `js/lions/props.js` 挑、換色（`merchant-ai.js` 的 `initGear`），草稿只存在這台裝置（`mitu-shop-gear`）；④ 地圖上的地標任務標誌跟著立體建築走、浮在屋頂上（`city3d.js`、`poi3d.js` 的 `roof()`，`game.js` 的 `lift()`）；標誌要放在哪一站改 `PIN_STOP`，「府城日式老屋散步」放在赤嵌樓。真的 AI 還沒接，畫面都有標「示範版」 |
