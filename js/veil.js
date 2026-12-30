@@ -8,7 +8,7 @@
     off()             整片慢慢恢復原本的顏色
   tone：0 平常的奶油白（帶路用）、1 AI 推薦的紫金色（js/ai-pick.js）；AI 的刷慢一點，一圈圈紫色、桃紅、金色的光
 */
-const ALPHA = 0.8, SPEED = [1050, 1900], OFF_MS = 650, HALF = 60000;
+const ALPHA = 0.8, SPEED = [1050, 1900], OFF_MS = 650, HALF = 600000;
 export function addVeil(map, maplibregl, before) {
   let base = 0, tone = 0, from = 0, offAt = 0, wave = null, prog, vao, u = {};
   const metres = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos((b[1] * Math.PI) / 180), (a[1] - b[1]) * 111320);

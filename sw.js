@@ -10,11 +10,20 @@
     3. 新版下載完會停在 waiting，等使用者在畫面上點「立即更新」才接手、清掉舊快取、重新整理。
 */
 
-const VERSION = '2026.12.30-2';
+const VERSION = '2026.12.30-4';
 
 // 更新內容：「有新版本」提示會列出比使用者目前版本新的每一筆（新的放最上面）。
 // ⚠️ 發新版時在最上面加一筆，version 要和上面的 VERSION 一樣；items 寫使用者看得懂的話，一句一件事。
 const CHANGES = [
+  { version: '2026.12.30-4', items: [
+    'AI 推薦改成先選「找店家」或「找地標任務」，分開推薦',
+    '店家種類變成 25 種；也可以直接打字，例如「附近的牛肉麵」「淡水」',
+    'AI 按鈕換成漸層的液態玻璃，對話框改成紫金色，和地圖分得更清楚',
+    '活動頁按「AI 幫我整理」，整張卡片會變成 AI 的顏色',
+    '導航時多一行 AI 提示：這段路大約幾步、消耗幾大卡、省多少碳，點開還有天氣提醒',
+    '跳出卡片擋到小人時，小人會自動移到看得到的中間',
+    '主頁玩家卡下面多了小小的天氣和溫度',
+  ] },
   { version: '2026.12.30-2', items: [
     '主頁左下角多了 AI 推薦：選今天想逛什麼，地圖會刷出一圈紫金色的光，只留下適合你的店家和地標任務',
     '活動頁的今日成果可以按「AI 幫我整理」，把今天走的路整理成幾句話',
@@ -617,7 +626,7 @@ const ASSETS = [
   './js/map-scenery3d.js',
   './js/city3d.js', './js/veil.js', './js/release.js',
   './js/city3d-kit.js',
-  './js/poi3d.js', './js/ai-pick.js', './js/ai-day.js',
+  './js/poi3d.js', './js/ai-pick.js', './js/ai-day.js', './js/ai-nav.js',
   './js/daily.js',
   './js/match.js',
   './js/trip.js',
@@ -725,28 +734,28 @@ const ASSETS = [
   './icons/game/tools/medal.png',
   // React 建置出來的檔案（npm run build 自動填）
   // @build-assets-start
-  './assets/GameScreen-CNVKVjGu.js',
+  './assets/GameScreen-Bawj093l.js',
   './assets/QuestList-D91LuY-U.js',
   './assets/TabBar-DdKiQhEK.js',
   './assets/UpdateBanner-DqncsF1w.js',
-  './assets/ai-day-C1r34FJj.js',
-  './assets/ai-pick-B-Kev6Ua.js',
+  './assets/ai-day-B5miqyCA.js',
+  './assets/ai-pick-8vLavvRm.js',
   './assets/announce-Bgi2X_K2.js',
   './assets/daily-BbVzOZ_4.js',
   './assets/firebase-app-wUetPEio.js',
-  './assets/friends-ClkX--lu.js',
+  './assets/friends-CCR5Oh2H.js',
   './assets/friends-DiKGNBWp.js',
-  './assets/game-lYys3fKl.js',
-  './assets/index-BLRmMgcH.js',
+  './assets/game-BY2amgvD.js',
+  './assets/index-DH2jS4qP.js',
   './assets/lion-rank-BM9jqPrC.js',
   './assets/lion-rarity-BucYaVF4.js',
-  './assets/missions-BJUsiMEW.js',
+  './assets/missions-f9LwwNBm.js',
   './assets/mitu-nav.js',
-  './assets/profile-B0qxk83q.js',
-  './assets/quest-D84rz7zb.js',
+  './assets/profile-BkAijLXA.js',
+  './assets/quest-CwCcmYvT.js',
   './assets/room-B8biEbXC.js',
-  './assets/theme-BOjtaOKf.js',
-  './assets/theme-u_TO1k--.css',
+  './assets/theme-DySKpBGh.js',
+  './assets/theme-WFlhMIRg.css',
   './assets/trip-CcIa8sLg.js',
   // @build-assets-end
 ];

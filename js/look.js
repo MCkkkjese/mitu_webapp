@@ -30,7 +30,9 @@ export function viewOf(map) {
 export function addLook(map, { onChange } = {}) {
   const box = map.getCanvasContainer(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let on = false, raf = 0, id = null, x = 0, y = 0, moved = false, dx = 0, dy = 0, fingers = new Map(), tilt = 0;
-  const padFor = (pitch) => ({ top: Math.round(map.getCanvas().clientHeight * 0.36 * closeness(pitch)), bottom: 0, left: 0, right: 0 });
+  // shift：下面或上面有卡片擋住時，小人要往上（負）或往下（正）移幾個像素，才會在看得到的範圍中間（js/game.js 的 keepSeen）
+  let shift = 0;
+  const padFor = (pitch) => { const v = Math.round(map.getCanvas().clientHeight * 0.36 * closeness(pitch) + shift * 2); return { top: Math.max(0, v), bottom: Math.max(0, -v), left: 0, right: 0 }; };
   // 轉到某個角度要用的鏡頭設定（縮放跟著遠近一起變）
   const camera = (pitch, bearing) => {
     const next = clamp(pitch, PITCH.min, map.getZoom() < FAR_ZOOM ? CLOSE_FROM : PITCH.max);
@@ -101,11 +103,12 @@ export function addLook(map, { onChange } = {}) {
   });
   map.touchPitch.disable(); // 兩指仰角自己處理，壓低時才會慢慢靠近小人
   // 滑鼠右鍵也能改角度：放手後把小人的位置補正
-  map.on('pitchend', (e) => { if (e.originalEvent) { const p = padFor(map.getPitch()); if (Math.abs(p.top - (map.getPadding().top || 0)) > 2) map.easeTo({ padding: p, duration: 250 }); } });
+  map.on('pitchend', (e) => { if (e.originalEvent) { const p = padFor(map.getPitch()); if (Math.abs(p.top - (map.getPadding().top || 0)) + Math.abs(p.bottom - (map.getPadding().bottom || 0)) > 2) map.easeTo({ padding: p, duration: 250 }); } });
 
   if (map.getPitch() > CLOSE_FROM) map.jumpTo({ padding: padFor(map.getPitch()) }); // 一打開就壓低：小人放在畫面下面一點
   return {
     pad: padFor,
+    shift: (v) => { shift = v; },
     isOn: () => on,
     // true = 環視（鏡頭繞著小人轉），false = 拖動地圖
     set(next) {
