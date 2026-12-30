@@ -21,7 +21,6 @@ import { saveTrip, saveMine, questTrip } from '../../js/trip.js';
 import { account } from '../../js/social.js';
 import { cleanRoomCode, joinUrl, myRoom, openRoom, enterRoom, watchRoom, setMember, patchRoom, quitRoom } from '../../js/room.js';
 import { ROLES, fixRoles, swapRole, holders } from '../../js/roles.js';
-import { RolePic } from '../ui/RolePage';
 import { QUESTS, AGES, MAX_TEAM, teamProblem, distM, fmtM } from '../data/quest';
 
 const params = new URLSearchParams(location.search), JOIN = cleanRoomCode(params.get('join')), TEAM = params.get('way') === 'team'; // way=team：從接任務視窗按「約朋友一起解」，直接開房間
@@ -72,30 +71,62 @@ function Meet({ way }) { // 會遇到的獅仔
 }
 
 /* ---------- 隊員 ---------- */
-function Member({ m, edit, roles, host, onChange, onRole, onRemove }) { // roles：地標任務才有，系統分好的角色；host：房主可以換
-  const [name, setName] = useState(m.name);
+const FACE = ['#3E6B4F', '#94561A', '#2C6783', '#8A4A6B', '#6B5B2A'];
+function Head({ m, i, size = 44 }) { // 自己用自己的造型，別人用名字第一個字
+  const html = m.me && window.mituAvatar ? window.mituAvatar({ ...(read('mitu-profile', {})?.look || {}), size, label: '' }) : '';
+  return html ? <span className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#E4EFE6]" style={{ width: size, height: size }} dangerouslySetInnerHTML={{ __html: html }} />
+    : <span className="grid shrink-0 place-items-center rounded-full font-black text-white" style={{ width: size, height: size, fontSize: size * 0.44, background: FACE[i % 5] }} aria-hidden="true">{[...m.name][0]}</span>;
+}
+function Member({ m, i, edit, onChange, onRemove }) {
+  const [name, setName] = useState(m.name), [ages, setAges] = useState(false);
   useEffect(() => setName(m.name), [m.name]);
   const save = () => { const n = name.trim().slice(0, 8); if (!n) setName(m.name); else if (n !== m.name) onChange({ ...m, name: n }); };
   return (
-    <Card css className="p-3.5">
-      <div className="flex items-center gap-2">
-        {edit && (m.me || m.local) ? <input className={`${field} flex-1 font-bold`} value={name} maxLength={8} aria-label="稱呼" onChange={(e) => setName(e.target.value)} onBlur={save} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur(); }} />
-          : <b className="min-w-0 flex-1 truncate text-lg">{m.name}</b>}
+    <li className="border-0 border-b border-solid border-line/10 py-2.5 last:border-b-0">
+      <div className="flex items-center gap-2.5">
+        <Head m={m} i={i} />
+        <span className="min-w-0 flex-1">
+          {edit && (m.me || m.local) ? <input className="h-11 w-full min-w-0 rounded-xl border border-line/15 bg-white/85 px-3 text-[17px] font-bold text-line" value={name} maxLength={8} aria-label="稱呼" onChange={(e) => setName(e.target.value)} onBlur={save} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur(); }} />
+            : <b className="block truncate text-[18px]">{m.name}</b>}
+        </span>
         {m.host && <Tag tone="mustard" className="shrink-0">房主</Tag>}{m.me && <Tag tone="forest" className="shrink-0">你</Tag>}{m.local && <Tag tone="cream" className="shrink-0">沒帶手機</Tag>}
+        {edit ? <Btn css tone="cream" size="md" aria-expanded={ages} aria-label={`${m.name}的年齡，現在是${AGES[m.age].label}`} className="!h-11 shrink-0 !px-3 !text-[15px]" onClick={() => setAges(!ages)}>{AGES[m.age].label}</Btn> : <span className="shrink-0 text-[15px] text-line-soft">{AGES[m.age].label}</span>}
         {onRemove && <button type="button" aria-label={`移除${m.name}`} onClick={onRemove} className="grid size-11 shrink-0 place-items-center rounded-full border-0 bg-transparent text-line-soft"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}
       </div>
-      {roles?.map((r) => (
-        <div key={r} className="mt-2.5 flex items-center gap-3 rounded-[18px] p-3 text-white" style={{ background: ROLES[r].color }}>
-          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/20"><RolePic role={r} size={26} /></span>
-          <span className="min-w-0"><b className="block text-[19px] leading-tight font-black">{ROLES[r].name}</b><span className="block text-[15px] leading-snug">{ROLES[r].short}</span></span>
-        </div>
-      ))}
-      {m.local && <p className="m-0 mt-1.5 text-[15px] text-line-soft">跟著大家一起走</p>}
-      <div className={`mt-2.5 grid gap-2 ${roles && host ? 'grid-cols-2' : 'grid-cols-1'}`}>
-        {roles && host && <select className={field} value={m.role} aria-label={`幫${m.name}換角色`} onChange={(e) => onRole(e.target.value)}>{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{k === m.role ? v.name : `換成${v.name}`}</option>)}</select>}
-        {edit ? <select className={field} value={m.age} aria-label={`${m.name}的年齡`} onChange={(e) => onChange({ ...m, age: e.target.value })}>{Object.entries(AGES).map(([k, v]) => <option key={k} value={k}>{roles && host ? v.label : `${v.label}（${v.note}）`}</option>)}</select> : <p className="m-0 text-[15px] text-line-soft">{AGES[m.age].label}</p>}
+      {ages && <div className="mt-2 grid grid-cols-4 gap-1.5" role="radiogroup" aria-label={`${m.name}幾歲`}>{Object.entries(AGES).map(([k, v]) => (
+        <Btn css key={k} role="radio" aria-checked={m.age === k} tone={m.age === k ? 'forest' : 'cream'} size="md" className="!h-[54px] !min-w-0 !rounded-[16px] !px-0" onClick={() => { setAges(false); if (k !== m.age) onChange({ ...m, age: k }); }}><span className="flex flex-col items-center leading-tight"><b className="text-[15px]">{v.label}</b><small className="text-[12.5px] font-medium whitespace-nowrap">{v.note.replace('未滿 12 歲', '12 歲以下').replace('歲以上', '歲以上')}</small></span></Btn>
+      ))}</div>}
+    </li>
+  );
+}
+/* 地標任務的三個角色：每張卡看得到是誰；房主點卡片，再點要給誰（js/roles.js 的 swapRole，原本的人會換過來） */
+function Roles({ members, jobs, host, onGive }) {
+  const [open, setOpen] = useState(''), phones = members.filter((m) => !m.local), can = host && phones.length > 1, at = (m) => members.indexOf(m);
+  return (
+    <section aria-label="角色">
+      <div className="flex items-baseline justify-between px-1"><h2 className="m-0 font-serif text-[21px] font-black">今天的角色</h2><span className="text-[14px] text-line-soft">{can ? '點卡片可以換人' : phones.length < 2 ? '朋友加入就會分配' : '系統分好了'}</span></div>
+      <div className="mt-2.5 flex flex-col gap-3">
+        {Object.entries(ROLES).map(([k, r]) => {
+          const who = phones.filter((m) => jobs[m.id]?.includes(k)), on = open === k, mine = who.some((m) => m.me);
+          return (
+            <div key={k} data-role={k} className="overflow-hidden rounded-[26px] text-white shadow-[0_10px_24px_rgba(35,48,42,.18)] transition-transform" style={{ background: r.color, boxShadow: mine ? '0 0 0 3px #F2C661, 0 10px 24px rgba(35,48,42,.2)' : undefined }}>
+              <button type="button" disabled={!can} aria-expanded={can ? on : undefined} aria-label={`${r.name}：${who.map((m) => m.name).join('、') || '還沒有人'}${can ? '，點一下換人' : ''}`} onClick={() => setOpen(on ? '' : k)} className="flex w-full items-stretch gap-0 border-0 bg-transparent p-0 text-left text-white active:opacity-90">
+                <span className="grid w-[43%] shrink-0 place-items-center bg-[radial-gradient(circle_at_50%_45%,#FFF9EA,#F3E6C6)] py-2"><img src={`icons/game/roles/${k}.webp`} alt="" className="w-full object-contain" /></span>
+                <span className="flex min-w-0 flex-1 flex-col justify-center px-3.5 py-3">
+                  <b className="font-serif text-[25px] leading-tight font-black">{r.name}</b>
+                  <span className="mt-0.5 text-[15px] leading-snug">{r.short}</span>
+                  <span className="mt-2 flex flex-wrap gap-1.5">{who.map((m) => <span key={m.id} className="flex max-w-full items-center gap-1.5 rounded-full bg-white py-1 pr-3 pl-1 text-line"><Head m={m} i={at(m)} size={28} /><b className="truncate text-[16px]">{m.me ? '你' : m.name}</b></span>)}</span>
+                </span>
+              </button>
+              {on && can && <div className="flex flex-wrap items-center gap-2 bg-black/18 px-3.5 py-3"><span className="w-full text-[15px] font-bold">給誰當{r.name}？</span>{phones.map((m) => {
+                const has = jobs[m.id]?.includes(k);
+                return <Btn css key={m.id} tone={has ? 'mustard' : 'cream'} size="md" aria-pressed={has} className={`!h-12 !px-2.5 !text-[16px] ${has ? '' : '!bg-[#FFFDF6]'}`} onClick={() => { setOpen(''); if (!has) onGive(m.id, k); }}><span className="flex items-center gap-2"><Head m={m} i={at(m)} size={30} />{m.me ? '你' : m.name}</span></Btn>;
+              })}</div>}
+            </div>
+          );
+        })}
       </div>
-    </Card>
+    </section>
   );
 }
 
@@ -121,7 +152,7 @@ export default function Team({ q, setQ }) {
   const [way, setWay] = useState(code || TEAM ? 'team' : 'solo'), [step, setStep] = useState(code || TEAM ? 'room' : 'mode'), [relog, setRelog] = useState(false), [me, setMe] = useState(meNow);
   const [busy, setBusy] = useState(''), [err, setErr] = useState(''), [consent, setConsent] = useState(false), [far, setFar] = useState(''), [swap, setSwap] = useState(() => !JOIN && !params.get('id') && params.get('for') !== 'explore' && !myRoom());
   const quest = room ? room.mode === 'quest' : params.get('for') !== 'explore', login = !account() || relog;
-  const left = useRef(false), opening = useRef(0); // opening：第幾次開房間，按了返回就不算數
+  const left = useRef(false), sending = useRef(false), last = useRef(null), opening = useRef(0); last.current = room; // opening：第幾次開房間，按了返回就不算數
   useEffect(() => { if (JOIN) return; const u = new URL(location.href); if (step === 'room') u.searchParams.set('way', 'team'); else u.searchParams.delete('way'); history.replaceState(null, '', u); }, [step]); // 重新整理時還在房間裡
   useEffect(() => write('mitu-team-me', { age: me.age, role: me.role }), [me.age, me.role]);
 
@@ -172,14 +203,19 @@ export default function Team({ q, setQ }) {
     goPage(`index.html?start=team&mode=${quest ? 'quest' : 'explore'}${together && list.length > 1 ? '&with=party' : ''}`);
   }, [quest, theQuest]);
   // 隊員：房主按了出發，跟著出發
-  useEffect(() => { if (room?.state === 'go' && !left.current) depart(room.members, true); }, [room?.state, depart]); // eslint-disable-line react-hooks/exhaustive-deps
+  // ⚠️ 房主不能在這裡就走：Firestore 會先讓自己的手機看到「出發」，這時還沒真的送到雲端，一換頁就斷線，隊友永遠等不到
+  useEffect(() => { if (room?.state === 'go' && !left.current && !sending.current) depart(room.members, true); }, [room?.state, depart]); // eslint-disable-line react-hooks/exhaustive-deps
   const problem = way === 'team' && !room ? '房間還沒開好，等一下' : way === 'team' && team.length < 2 ? '等朋友加入，至少要兩個人' : way === 'solo' && quest === false && me.age === 'kid' ? '未滿 12 歲要和大人一起玩，請選組隊' : teamProblem(team, consent);
   const launch = async () => {
     if (minors) recordConsent(quest ? theQuest.id : 'explore', team);
     if (quest) logEvent('start', theQuest.id);
     if (way === 'solo') { depart(team, false); return; }
     setBusy('go');
-    try { await patchRoom(code, { state: 'go' }); } catch (e) { setBusy(''); toast('沒有出發成功，請檢查網路'); }
+    sending.current = true;
+    const slow = setTimeout(() => toast('網路有點慢，正在通知隊友…'), 6000);
+    try { await patchRoom(code, { state: 'go' }); sending.current = false; if (!left.current) depart(last.current?.members || room.members, true); } // 雲端收到了才走
+    catch (e) { sending.current = false; setBusy(''); toast('沒有出發成功，請檢查網路'); }
+    clearTimeout(slow);
   };
   const go = () => {
     if (way === 'team' && step === 'mode') { setStep('room'); return; }
@@ -193,6 +229,8 @@ export default function Team({ q, setQ }) {
     }, (e) => { setBusy(''); if (e.code === 1) launch(); else toast('還沒抓到你的位置，到空曠一點的地方再按一次'); }, { enableHighAccuracy: true, timeout: 9000, maximumAge: 4000 });
   };
   const guest = room && !room.isHost;
+  const [, drawn] = useState(0);
+  useEffect(() => { if (window.mituAvatar) return; const el = document.createElement('script'); el.src = new URL('js/avatar.js', new URL('.', location.href)).href; el.onload = () => drawn(1); document.head.append(el); }, []); // 自己的頭像
 
   if (swap) return ( // 還沒選路線：先挑一條
     <>
@@ -231,9 +269,11 @@ export default function Team({ q, setQ }) {
         {inRoom && !login && room && (
           <>
             {room.isHost ? <Invite code={code} /> : <Card css className="p-4 text-center text-base"><b>已加入房間 {code}</b><br />{quest ? '系統會幫大家分好角色，等房主按出發。' : '等房主按出發。'}</Card>}
-            <div className="flex items-baseline justify-between px-1"><h2 className="m-0 font-serif text-lg font-black">房間裡 {room.members.length} 人</h2><span className="text-[13px] text-line-soft">{room.members.length < 2 ? '朋友加入會出現在這裡' : quest ? (room.isHost ? '角色分好了，你可以換' : '角色分好了') : ''}</span></div>
-            {quest && <p className="m-0 rounded-2xl bg-white/70 px-3.5 py-3 text-[16px] leading-relaxed">大家走同一條路，每支手機看到的不一樣：<b>引路師</b>看地圖、<b>解謎師</b>看故事、<b>尋寶師</b>看照片和拍照。要說出來，才走得到。</p>}
-            {room.members.map((m) => <Member key={m.id} m={m} edit={room.isHost || m.me} roles={quest && !m.local ? jobs[m.id] : null} host={room.isHost && room.members.filter((x) => !x.local).length > 1} onRole={(r) => changeRole(m.id, r)} onChange={change} onRemove={room.isHost && !m.me ? () => setMember(code, m.id, null).catch(() => toast('沒有移除成功')) : null} />)}
+            {quest && <Roles members={room.members} jobs={jobs} host={room.isHost} onGive={changeRole} />}
+            <Card css tint={0.8} className="px-4 py-3">
+              <div className="flex items-baseline justify-between"><h2 className="m-0 font-serif text-[21px] font-black">房間裡 {room.members.length} 人</h2><span className="text-[14px] text-line-soft">{room.members.length < 2 ? '朋友加入會出現在這裡' : ''}</span></div>
+              <ul className="m-0 mt-1 list-none p-0">{room.members.map((m, i) => <Member key={m.id} m={m} i={i} edit={room.isHost || m.me} onChange={change} onRemove={room.isHost && !m.me ? () => setMember(code, m.id, null).catch(() => toast('沒有移除成功')) : null} />)}</ul>
+            </Card>
             {room.isHost && room.members.length < MAX_TEAM && <Btn css tone="cream" onClick={addLocal}>加一位沒帶手機的隊員</Btn>}
             <button type="button" onClick={leave} className="min-h-11 border-0 bg-transparent text-sm font-bold text-[#A33A22]">{room.isHost ? '關閉房間' : '離開房間'}</button>
           </>

@@ -13,10 +13,10 @@ import { ROLES, maskName, roleNames } from '../../js/roles.js';
 import { useSpeech } from './speak';
 import { fmtM } from '../data/quest';
 
-const PIC = {
-  nav: <><circle cx="12" cy="12" r="9" /><path d="m15.800 8.200-2.200 5.400-5.400 2.200 2.200-5.400Z" /></>,
+const PIC = { // 小圖示：地圖、翻開的書、寶箱（大圖在 icons/game/roles/）
+  nav: <><path d="M9 4.500 3.500 7v13L9 17.500l6 2.500 5.500-2.500v-13L15 7 9 4.500Z" /><path d="M9 4.500v13M15 7v13" /></>,
   memory: <><path d="M4 5.500C6.500 4 9.500 4 12 6c2.500-2 5.500-2 8-.5V19c-2.500-1.500-5.500-1.500-8 .5-2.500-2-5.500-2-8-.5Z" /><path d="M12 6v13.500" /></>,
-  observe: <><path d="M4 8h3l2-3h6l2 3h3v11H4Z" /><circle cx="12" cy="13" r="3.500" /></>,
+  observe: <><path d="M3.500 11V9a4 4 0 0 1 4-4h9a4 4 0 0 1 4 4v2M3.500 11h17v8.500h-17Z" /><path d="M10 9.500h4v4.500h-4Z" /></>,
 };
 export const RolePic = ({ role, size = 24 }) => <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PIC[role]}</svg>;
 export const RoleTag = ({ role }) => <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[14px] leading-none font-black whitespace-nowrap text-white" style={{ background: ROLES[role].color }}><RolePic role={role} size={16} />{ROLES[role].name}</span>;
@@ -34,9 +34,9 @@ export function RoleIntro({ v }) {
       <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="你的角色" className="qc-in w-full max-w-[370px] rounded-[30px] bg-cream p-5 text-center text-line outline-none">
         <p className="m-0 text-[16px] font-bold text-line-soft">今天你是</p>
         {v.roles.map((r) => (
-          <div key={r} className="mt-3 flex items-center gap-3.5 rounded-[24px] p-4 text-left text-white" style={{ background: ROLES[r].color }}>
-            <span className="grid size-[60px] shrink-0 place-items-center rounded-full bg-white/20"><RolePic role={r} size={34} /></span>
-            <span className="min-w-0"><b className="block font-serif text-[27px] leading-tight font-black">{ROLES[r].name}</b><span className="mt-0.5 block text-[16px] leading-snug">{ROLES[r].job}</span></span>
+          <div key={r} className="mt-3 overflow-hidden rounded-[24px] text-left text-white" style={{ background: ROLES[r].color }}>
+            <span className="block bg-[radial-gradient(circle_at_50%_45%,#FFF9EA,#F3E6C6)]"><img src={`icons/game/roles/${r}.webp`} alt="" className={`mx-auto block object-contain ${v.roles.length > 1 ? 'h-[104px]' : 'h-[168px]'}`} /></span>
+            <span className="block p-4"><b className="block font-serif text-[27px] leading-tight font-black">{ROLES[r].name}</b><span className="mt-0.5 block text-[16px] leading-snug">{ROLES[r].job}</span></span>
           </div>
         ))}
         <ul className="m-0 mt-4 list-none rounded-[22px] bg-sage px-4 py-1.5 text-left">
